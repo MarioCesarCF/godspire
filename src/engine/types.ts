@@ -5,6 +5,12 @@ export type Atributos = Record<Atributo, number>;
 /** Atributos que buffs/debuffs podem alterar (PV e PM são recursos, não entram). */
 export type AtributoModificavel = Exclude<Atributo, 'pv' | 'pm'>;
 
+export type ClasseId = 'guerreiro' | 'ladino' | 'arqueiro' | 'mago' | 'clerigo';
+
+export type Raridade = 'comum' | 'raro' | 'epico' | 'lendario';
+
+export type Natureza = 'fisico' | 'magico';
+
 export type Lado = 'aliado' | 'inimigo';
 
 export type RegraAlvo =
@@ -15,16 +21,69 @@ export type RegraAlvo =
   | 'todos_aliados';
 
 export type Efeito =
-  | { tipo: 'dano'; natureza: 'fisico' | 'magico'; poder: number }
+  | { tipo: 'dano'; natureza: Natureza; poder: number }
   | { tipo: 'cura'; poder: number }
-  | { tipo: 'modificador'; atributo: AtributoModificavel; valor: number; duracao: number };
+  | { tipo: 'modificador'; atributo: AtributoModificavel; valor: number; duracao: number }
+  /** Dano por turno da vítima: fixado ao aplicar (ATQ ou ATM × poder), ignora defesa. */
+  | { tipo: 'veneno'; natureza: Natureza; poder: number; duracao: number };
 
-export interface Habilidade {
+export type EfeitoPassivo =
+  /** Aumento percentual de um atributo, inclusive PV e PM máximos. */
+  | { tipo: 'atributo'; atributo: Atributo; valor: number }
+  /** Muda a defesa usada e a esquiva; o atributo de ataque continua o da habilidade. */
+  | { tipo: 'converte_dano'; para: Natureza }
+  | { tipo: 'ao_acertar'; chance: number; efeito: Extract<Efeito, { tipo: 'modificador' | 'veneno' }> };
+
+interface HabilidadeBase {
   id: string;
   nome: string;
+}
+
+export interface HabilidadeAtiva extends HabilidadeBase {
+  tipo: 'ativa';
   custoPm: number;
   alvo: RegraAlvo;
   efeitos: Efeito[];
+}
+
+export interface HabilidadePassiva extends HabilidadeBase {
+  tipo: 'passiva';
+  efeito: EfeitoPassivo;
+}
+
+/** Fora do combate; o efeito entra com a exploração (Fase 3). */
+export interface HabilidadeUtilitaria extends HabilidadeBase {
+  tipo: 'utilitaria';
+  descricao: string;
+}
+
+export type Habilidade = HabilidadeAtiva | HabilidadePassiva | HabilidadeUtilitaria;
+
+export interface Classe {
+  nome: string;
+  /** Atributos no nível 1, iguais para todas as raridades. */
+  iniciais: Atributos;
+  /** Ganho por nível, antes do multiplicador da raridade. */
+  crescimento: Atributos;
+  habilidadesIniciais: string[];
+  /** Aprendidas em ordem sorteada pela semente do personagem. */
+  habilidadesSorteaveis: string[];
+}
+
+export interface Personagem {
+  id: string;
+  nome: string;
+  classe: ClasseId;
+  raridade: Raridade;
+  nivel: number;
+  /** XP acumulado dentro do nível atual. */
+  xp: number;
+  /** Sorteada na criação e gravada: mudar o catálogo não altera quem já existe. */
+  ordemHabilidades: string[];
+  /** Ativas equipadas, na ordem de uso. */
+  sequencia: string[];
+  /** Passivas equipadas. */
+  passivas: string[];
 }
 
 /** Ficha de quem entra no combate: atributos já calculados (nível/raridade/classe ficam fora). */
@@ -34,11 +93,20 @@ export interface FichaCombatente {
   atributos: Atributos;
   /** Ids de habilidades ativas, repetidos em loop. */
   sequencia: string[];
+  /** Ids das passivas equipadas. */
+  passivas?: string[];
 }
 
 export interface Modificador {
   atributo: AtributoModificavel;
   valor: number;
+  turnosRestantes: number;
+  /** Id da habilidade que aplicou; reaplicar a mesma renova em vez de acumular. */
+  origem: string;
+}
+
+export interface Veneno {
+  dano: number;
   turnosRestantes: number;
   /** Id da habilidade que aplicou; reaplicar a mesma renova em vez de acumular. */
   origem: string;
@@ -55,6 +123,8 @@ export interface Combatente {
   posicaoSequencia: number;
   proximaAcao: number;
   modificadores: Modificador[];
+  venenos: Veneno[];
+  passivas: HabilidadePassiva[];
 }
 
 export type EventoCombate =
@@ -63,6 +133,8 @@ export type EventoCombate =
   | { tipo: 'esquiva'; alvo: string }
   | { tipo: 'cura'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'modificador'; alvo: string; atributo: AtributoModificavel; valor: number; duracao: number }
+  | { tipo: 'veneno'; alvo: string; dano: number; duracao: number }
+  | { tipo: 'dano_veneno'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'queda'; alvo: string }
   | { tipo: 'fim'; vencedor: Lado | 'empate' };
 

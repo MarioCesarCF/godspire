@@ -1,65 +1,124 @@
-import type { Habilidade } from '../types';
+import type {
+  AtributoModificavel,
+  Efeito,
+  EfeitoPassivo,
+  Habilidade,
+  Natureza,
+  RegraAlvo,
+} from '../types';
 
-/** Habilidades de teste da Fase 1; o catálogo real vem com as classes (Fase 2). */
+const dano = (natureza: Natureza, poder: number): Efeito => ({ tipo: 'dano', natureza, poder });
+const cura = (poder: number): Efeito => ({ tipo: 'cura', poder });
+
+type EfeitoPersistente = Extract<Efeito, { tipo: 'modificador' | 'veneno' }>;
+const mod = (atributo: AtributoModificavel, valor: number, duracao: number): EfeitoPersistente => ({
+  tipo: 'modificador',
+  atributo,
+  valor,
+  duracao,
+});
+const veneno = (poder: number, duracao: number): EfeitoPersistente => ({
+  tipo: 'veneno',
+  natureza: 'fisico',
+  poder,
+  duracao,
+});
+
+const ativa = (
+  id: string,
+  nome: string,
+  custoPm: number,
+  alvo: RegraAlvo,
+  ...efeitos: Efeito[]
+): Habilidade => ({ tipo: 'ativa', id, nome, custoPm, alvo, efeitos });
+const passiva = (id: string, nome: string, efeito: EfeitoPassivo): Habilidade => ({
+  tipo: 'passiva',
+  id,
+  nome,
+  efeito,
+});
+const utilitaria = (id: string, nome: string, descricao: string): Habilidade => ({
+  tipo: 'utilitaria',
+  id,
+  nome,
+  descricao,
+});
+
 const LISTA: Habilidade[] = [
-  {
-    id: 'ataque',
-    nome: 'Ataque',
-    custoPm: 0,
-    alvo: 'primeiro_inimigo',
-    efeitos: [{ tipo: 'dano', natureza: 'fisico', poder: 1 }],
-  },
-  {
-    id: 'golpe_pesado',
-    nome: 'Golpe Pesado',
-    custoPm: 5,
-    alvo: 'primeiro_inimigo',
-    efeitos: [{ tipo: 'dano', natureza: 'fisico', poder: 1.6 }],
-  },
-  {
-    id: 'bola_de_fogo',
-    nome: 'Bola de Fogo',
-    custoPm: 8,
-    alvo: 'todos_inimigos',
-    efeitos: [{ tipo: 'dano', natureza: 'magico', poder: 0.9 }],
-  },
-  {
-    id: 'seta_magica',
-    nome: 'Seta Mágica',
-    custoPm: 3,
-    alvo: 'primeiro_inimigo',
-    efeitos: [{ tipo: 'dano', natureza: 'magico', poder: 1.3 }],
-  },
-  {
-    id: 'curar',
-    nome: 'Curar',
-    custoPm: 6,
-    alvo: 'aliado_menor_pv',
-    efeitos: [{ tipo: 'cura', poder: 1.2 }],
-  },
-  {
-    id: 'grito_de_guerra',
-    nome: 'Grito de Guerra',
-    custoPm: 6,
-    alvo: 'todos_aliados',
-    efeitos: [{ tipo: 'modificador', atributo: 'atq', valor: 0.2, duracao: 3 }],
-  },
-  {
-    id: 'postura_defensiva',
-    nome: 'Postura Defensiva',
-    custoPm: 4,
-    alvo: 'proprio',
-    efeitos: [{ tipo: 'modificador', atributo: 'def', valor: 0.5, duracao: 2 }],
-  },
-  {
-    id: 'maldicao_fraqueza',
-    nome: 'Maldição da Fraqueza',
-    custoPm: 5,
-    alvo: 'primeiro_inimigo',
-    efeitos: [{ tipo: 'modificador', atributo: 'def', valor: -0.3, duracao: 3 }],
-  },
+  ativa('ataque', 'Ataque', 0, 'primeiro_inimigo', dano('fisico', 1)),
+
+  // Guerreiro
+  ativa('golpe_pesado', 'Golpe Pesado', 5, 'primeiro_inimigo', dano('fisico', 1.6)),
+  ativa('postura_defensiva', 'Postura Defensiva', 4, 'proprio', mod('def', 0.5, 2)),
+  ativa('grito_de_guerra', 'Grito de Guerra', 6, 'todos_aliados', mod('atq', 0.2, 3)),
+  ativa('corte_giratorio', 'Corte Giratório', 7, 'todos_inimigos', dano('fisico', 0.8)),
+  ativa('quebra_armadura', 'Quebra-Armadura', 6, 'primeiro_inimigo', dano('fisico', 1), mod('def', -0.25, 3)),
+  ativa('investida', 'Investida', 6, 'primeiro_inimigo', dano('fisico', 1.3), mod('agi', -0.2, 2)),
+  ativa('golpe_devastador', 'Golpe Devastador', 11, 'primeiro_inimigo', dano('fisico', 2.3)),
+  passiva('vigor', 'Vigor', { tipo: 'atributo', atributo: 'pv', valor: 0.15 }),
+  passiva('lamina_encantada', 'Lâmina Encantada', { tipo: 'converte_dano', para: 'magico' }),
+  utilitaria('ferreiro', 'Ferreiro', 'Conserta e melhora o equipamento do grupo.'),
+
+  // Ladino
+  ativa('ataque_furtivo', 'Ataque Furtivo', 4, 'primeiro_inimigo', dano('fisico', 1.5)),
+  ativa('lamina_envenenada', 'Lâmina Envenenada', 5, 'primeiro_inimigo', dano('fisico', 0.8), veneno(0.35, 3)),
+  ativa('golpe_duplo', 'Golpe Duplo', 7, 'primeiro_inimigo', dano('fisico', 0.95), dano('fisico', 0.95)),
+  ativa('nuvem_toxica', 'Nuvem Tóxica', 8, 'todos_inimigos', veneno(0.35, 3)),
+  ativa('cortina_de_fumaca', 'Cortina de Fumaça', 6, 'todos_aliados', mod('agi', 0.2, 3)),
+  ativa('finta', 'Finta', 5, 'primeiro_inimigo', dano('fisico', 0.9), mod('def', -0.2, 3)),
+  ativa('golpe_baixo', 'Golpe Baixo', 5, 'primeiro_inimigo', dano('fisico', 1), mod('atq', -0.2, 3)),
+  passiva('laminas_sujas', 'Lâminas Sujas', { tipo: 'ao_acertar', chance: 0.25, efeito: veneno(0.25, 3) }),
+  passiva('olho_clinico', 'Olho Clínico', { tipo: 'atributo', atributo: 'sor', valor: 0.3 }),
+  utilitaria('desarmar_armadilhas', 'Desarmar Armadilhas', 'Desativa armadilhas já detectadas.'),
+
+  // Arqueiro
+  ativa('tiro_certeiro', 'Tiro Certeiro', 5, 'primeiro_inimigo', dano('fisico', 1.6)),
+  ativa('chuva_de_flechas', 'Chuva de Flechas', 7, 'todos_inimigos', dano('fisico', 0.75)),
+  ativa('flecha_envenenada', 'Flecha Envenenada', 6, 'primeiro_inimigo', dano('fisico', 0.9), veneno(0.35, 3)),
+  ativa('tiro_perfurante', 'Tiro Perfurante', 6, 'primeiro_inimigo', dano('fisico', 1.1), mod('def', -0.2, 3)),
+  ativa('flecha_paralisante', 'Flecha Paralisante', 6, 'primeiro_inimigo', dano('fisico', 0.9), mod('agi', -0.3, 2)),
+  ativa('mira_apurada', 'Mira Apurada', 4, 'proprio', mod('atq', 0.35, 3)),
+  ativa('rajada', 'Rajada', 9, 'primeiro_inimigo', dano('fisico', 0.7), dano('fisico', 0.7), dano('fisico', 0.7)),
+  passiva('passos_leves', 'Passos Leves', { tipo: 'atributo', atributo: 'agi', valor: 0.12 }),
+  passiva('flechas_farpadas', 'Flechas Farpadas', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('def', -0.15, 2) }),
+  utilitaria('batedor', 'Batedor', 'Revela uma área maior do mapa ao redor do grupo.'),
+
+  // Mago
+  ativa('seta_magica', 'Seta Mágica', 3, 'primeiro_inimigo', dano('magico', 1.3)),
+  ativa('bola_de_fogo', 'Bola de Fogo', 8, 'todos_inimigos', dano('magico', 0.9)),
+  ativa('maldicao_fraqueza', 'Maldição da Fraqueza', 5, 'primeiro_inimigo', mod('def', -0.3, 3)),
+  ativa('nevasca', 'Nevasca', 11, 'todos_inimigos', dano('magico', 0.75), mod('agi', -0.15, 2)),
+  ativa('raio', 'Raio', 10, 'primeiro_inimigo', dano('magico', 2.1)),
+  ativa('escudo_arcano', 'Escudo Arcano', 7, 'todos_aliados', mod('def', 0.25, 3)),
+  ativa('ruptura_magica', 'Ruptura Mágica', 6, 'primeiro_inimigo', dano('magico', 1), mod('defm', -0.25, 3)),
+  passiva('mente_brilhante', 'Mente Brilhante', { tipo: 'atributo', atributo: 'atm', valor: 0.12 }),
+  passiva('reserva_arcana', 'Reserva Arcana', { tipo: 'atributo', atributo: 'pm', valor: 0.3 }),
+  utilitaria('luz_arcana', 'Luz Arcana', 'Ilumina passagens escondidas próximas ao grupo.'),
+
+  // Clérigo
+  ativa('curar', 'Curar', 6, 'aliado_menor_pv', cura(1.2)),
+  ativa('luz_sagrada', 'Luz Sagrada', 4, 'primeiro_inimigo', dano('magico', 1.1)),
+  ativa('cura_em_grupo', 'Cura em Grupo', 10, 'todos_aliados', cura(0.7)),
+  ativa('bencao', 'Bênção', 7, 'todos_aliados', mod('atq', 0.15, 3), mod('atm', 0.15, 3)),
+  ativa('protecao_divina', 'Proteção Divina', 7, 'todos_aliados', mod('def', 0.2, 3), mod('defm', 0.2, 3)),
+  ativa('martelo_sagrado', 'Martelo Sagrado', 7, 'primeiro_inimigo', dano('magico', 1.4), mod('atq', -0.15, 2)),
+  ativa('oracao_restauradora', 'Oração Restauradora', 11, 'aliado_menor_pv', cura(2.1)),
+  passiva('fe_inabalavel', 'Fé Inabalável', { tipo: 'atributo', atributo: 'defm', valor: 0.2 }),
+  passiva('toque_debilitante', 'Toque Debilitante', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('atq', -0.15, 2) }),
+  utilitaria('cozinhar', 'Cozinhar', 'Prepara comida que cura ou fortalece o grupo.'),
 ];
 
 export const HABILIDADES: Record<string, Habilidade> = Object.fromEntries(
   LISTA.map((h) => [h.id, h]),
 );
+
+/** Busca no catálogo exigindo o tipo; falha se o id não existir ou for de outro tipo. */
+export function habilidade<T extends Habilidade['tipo']>(
+  id: string,
+  tipo: T,
+): Extract<Habilidade, { tipo: T }> {
+  const h = HABILIDADES[id];
+  if (!h) throw new Error(`Habilidade desconhecida: ${id}`);
+  if (h.tipo !== tipo) throw new Error(`Habilidade ${id} não é ${tipo}`);
+  return h as Extract<Habilidade, { tipo: T }>;
+}

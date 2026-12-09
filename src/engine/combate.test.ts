@@ -87,3 +87,83 @@ describe('executarCombate', () => {
     expect(cura).toMatchObject({ alvo: 'tanque' });
   });
 });
+
+describe('passivas', () => {
+  // Alvo com AGI alta esquiva no teto contra dano físico; DEF e DEFM bem diferentes.
+  const alvo = ficha('alvo', { pv: 5000, def: 300, defm: 0, agi: 60, atq: 1 });
+  const lutar = (passivas: string[], semente = 3) =>
+    executarCombate({
+      aliados: [{ ...ficha('heroi', { pv: 5000, atq: 50, atm: 1 }), passivas }],
+      inimigos: [alvo],
+      semente,
+    });
+  const danosNoAlvo = (r: ReturnType<typeof lutar>): number[] =>
+    r.log.flatMap((e) => (e.tipo === 'dano' && e.alvo === 'alvo' ? [e.valor] : []));
+
+  it('de atributo aumenta inclusive o PV máximo', () => {
+    const heroi = lutar(['vigor']).combatentes[0];
+    expect(heroi?.base.pv).toBe(5750);
+  });
+
+  it('de conversão usa a DEFM, ignora esquiva e mantém o ATQ', () => {
+    const r = lutar(['lamina_encantada']);
+    expect(r.log.some((e) => e.tipo === 'esquiva' && e.alvo === 'alvo')).toBe(false);
+    expect(Math.min(...danosNoAlvo(r))).toBeGreaterThanOrEqual(45);
+    const semPassiva = lutar([]);
+    expect(semPassiva.log.some((e) => e.tipo === 'esquiva' && e.alvo === 'alvo')).toBe(true);
+    expect(Math.max(...danosNoAlvo(semPassiva))).toBeLessThan(25);
+  });
+
+  it('ao acertar aplica o efeito só em parte dos golpes', () => {
+    const r = lutar(['laminas_sujas']);
+    const aplicados = r.log.filter((e) => e.tipo === 'veneno').length;
+    expect(aplicados).toBeGreaterThan(0);
+    expect(aplicados).toBeLessThan(danosNoAlvo(r).length);
+  });
+
+  it('recusa habilidade ativa no lugar de passiva', () => {
+    expect(() => lutar(['golpe_pesado'])).toThrow('não é passiva');
+  });
+});
+
+describe('veneno', () => {
+  const envenenar = (pvAlvo: number, sequencia: string[], pm: number) =>
+    executarCombate({
+      aliados: [ficha('ladino', { pv: 5000, pm, atq: 100, agi: 10 }, sequencia)],
+      inimigos: [ficha('alvo', { pv: pvAlvo, def: 0, agi: 10, atq: 1 })],
+      semente: 1,
+    });
+
+  it('ignora a defesa, dura o número de turnos e expira', () => {
+    // PM para uma única Nuvem Tóxica (8); depois só ataque básico.
+    const r = envenenar(2000, ['nuvem_toxica'], 8);
+    const ticks = r.log.filter((e) => e.tipo === 'dano_veneno');
+    expect(ticks.map((e) => e.valor)).toEqual([35, 35, 35]);
+  });
+
+  it('derruba a vítima antes de ela agir', () => {
+    const r = envenenar(30, ['nuvem_toxica'], 8);
+    expect(r.vencedor).toBe('aliado');
+    expect(r.log.slice(-3).map((e) => e.tipo)).toEqual(['dano_veneno', 'queda', 'fim']);
+    expect(r.log.some((e) => e.tipo === 'acao' && e.ator === 'alvo')).toBe(false);
+  });
+
+  it('reaplicar renova em vez de acumular', () => {
+    const r = envenenar(2000, ['nuvem_toxica'], 16);
+    // Duas aplicações em turnos seguidos: 1 tick da primeira + 3 da renovada.
+    expect(r.log.filter((e) => e.tipo === 'dano_veneno')).toHaveLength(4);
+  });
+
+  it('golpe esquivado não envenena', () => {
+    for (let semente = 1; semente <= 50; semente++) {
+      const { log } = executarCombate({
+        aliados: [ficha('ladino', { pm: 5 }, ['lamina_envenenada'])],
+        inimigos: [ficha('alvo', { agi: 60 })],
+        semente,
+      });
+      log.forEach((e, i) => {
+        if (e.tipo === 'veneno') expect(log[i - 1]?.tipo).toBe('dano');
+      });
+    }
+  });
+});

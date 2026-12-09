@@ -34,6 +34,10 @@ function formatarEvento(e: EventoCombate, nome: (id: string) => string): string 
       const sinal = e.valor >= 0 ? '+' : '';
       return `  ${nome(e.alvo)}: ${NOME_ATRIBUTO[e.atributo]} ${sinal}${Math.round(e.valor * 100)}% por ${e.duracao} turnos`;
     }
+    case 'veneno':
+      return `  ${nome(e.alvo)} envenenado: ${e.dano} por turno, ${e.duracao} turnos`;
+    case 'dano_veneno':
+      return `${nome(e.alvo)} sofre ${e.valor} de veneno (PV ${e.pvRestante})`;
     case 'queda':
       return `  ${nome(e.alvo)} caiu!`;
     case 'fim':

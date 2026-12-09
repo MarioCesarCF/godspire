@@ -1,14 +1,17 @@
 import { ATAQUE_BASICO, BALANCEAMENTO as B } from './dados/balanceamento';
-import { HABILIDADES } from './dados/habilidades';
+import { habilidade as buscarHabilidade } from './dados/habilidades';
 import { criarRng, type Rng } from './rng';
 import type {
   Atributo,
+  Atributos,
   Combatente,
   Efeito,
   EventoCombate,
   FichaCombatente,
-  Habilidade,
+  HabilidadeAtiva,
+  HabilidadePassiva,
   Lado,
+  Natureza,
   ResultadoCombate,
 } from './types';
 
@@ -42,18 +45,31 @@ export function executarCombate(entrada: EntradaCombate): ResultadoCombate {
 }
 
 function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
+  const passivas = (ficha.passivas ?? []).map((id) => buscarHabilidade(id, 'passiva'));
+  const base = aplicarPassivasDeAtributo(ficha.atributos, passivas);
   return {
     id: ficha.id,
     nome: ficha.nome,
     lado,
-    base: { ...ficha.atributos },
-    pv: ficha.atributos.pv,
-    pm: ficha.atributos.pm,
+    base,
+    pv: base.pv,
+    pm: base.pm,
     sequencia: ficha.sequencia.length > 0 ? [...ficha.sequencia] : [ATAQUE_BASICO],
     posicaoSequencia: 0,
-    proximaAcao: intervaloAcao(ficha.atributos.agi),
+    proximaAcao: intervaloAcao(base.agi),
     modificadores: [],
+    venenos: [],
+    passivas,
   };
+}
+
+function aplicarPassivasDeAtributo(atributos: Atributos, passivas: HabilidadePassiva[]): Atributos {
+  const base = { ...atributos };
+  for (const { efeito } of passivas) {
+    if (efeito.tipo !== 'atributo') continue;
+    base[efeito.atributo] += Math.round(atributos[efeito.atributo] * efeito.valor);
+  }
+  return base;
 }
 
 /** Atributo com buffs/debuffs aplicados. PV e PM máximos são sempre os da base. */
@@ -91,6 +107,9 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
   for (const m of ator.modificadores) m.turnosRestantes--;
   ator.modificadores = ator.modificadores.filter((m) => m.turnosRestantes > 0);
 
+  sofrerVenenos(ator, log);
+  if (!vivo(ator)) return;
+
   const id = ator.sequencia[ator.posicaoSequencia % ator.sequencia.length] ?? ATAQUE_BASICO;
   ator.posicaoSequencia++;
   const { habilidade, semPm } = escolherHabilidade(ator, id);
@@ -98,25 +117,45 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
   log.push({ tipo: 'acao', tempo: ator.proximaAcao, ator: ator.id, habilidade: habilidade.id, semPm });
 
   for (const alvo of escolherAlvos(ator, habilidade, cs)) {
+    let acertou = true;
     for (const efeito of habilidade.efeitos) {
       if (!vivo(alvo)) break;
-      aplicarEfeito(ator, alvo, efeito, habilidade.id, rng, log);
+      // Golpe esquivado não aplica o efeito que vem junto; golpes múltiplos testam um a um.
+      if (!acertou && efeito.tipo !== 'dano') continue;
+      acertou = aplicarEfeito(ator, alvo, efeito, habilidade.id, rng, log);
     }
   }
 
   ator.proximaAcao += intervaloAcao(atributoEfetivo(ator, 'agi'));
 }
 
-function escolherHabilidade(ator: Combatente, id: string): { habilidade: Habilidade; semPm: boolean } {
-  const habilidade = HABILIDADES[id];
-  if (!habilidade) throw new Error(`Habilidade desconhecida: ${id}`);
-  if (habilidade.custoPm <= ator.pm) return { habilidade, semPm: false };
-  const basico = HABILIDADES[ATAQUE_BASICO];
-  if (!basico) throw new Error('Ataque básico ausente do catálogo');
-  return { habilidade: basico, semPm: true };
+/** Cada veneno tira PV no início do turno da vítima e pode derrubá-la antes de agir. */
+function sofrerVenenos(c: Combatente, log: EventoCombate[]): void {
+  for (const v of c.venenos) {
+    v.turnosRestantes--;
+    c.pv = Math.max(0, c.pv - v.dano);
+    log.push({ tipo: 'dano_veneno', alvo: c.id, valor: v.dano, pvRestante: c.pv });
+    if (!vivo(c)) return cair(c, log);
+  }
+  c.venenos = c.venenos.filter((v) => v.turnosRestantes > 0);
 }
 
-function escolherAlvos(ator: Combatente, h: Habilidade, cs: Combatente[]): Combatente[] {
+function cair(c: Combatente, log: EventoCombate[]): void {
+  c.modificadores = [];
+  c.venenos = [];
+  log.push({ tipo: 'queda', alvo: c.id });
+}
+
+function escolherHabilidade(
+  ator: Combatente,
+  id: string,
+): { habilidade: HabilidadeAtiva; semPm: boolean } {
+  const habilidade = buscarHabilidade(id, 'ativa');
+  if (habilidade.custoPm <= ator.pm) return { habilidade, semPm: false };
+  return { habilidade: buscarHabilidade(ATAQUE_BASICO, 'ativa'), semPm: true };
+}
+
+function escolherAlvos(ator: Combatente, h: HabilidadeAtiva, cs: Combatente[]): Combatente[] {
   const aliados = cs.filter((c) => c.lado === ator.lado && vivo(c));
   const inimigos = cs.filter((c) => c.lado !== ator.lado && vivo(c));
   switch (h.alvo) {
@@ -138,6 +177,7 @@ function escolherAlvos(ator: Combatente, h: Habilidade, cs: Combatente[]): Comba
   }
 }
 
+/** Devolve `false` só quando o alvo esquivou. */
 function aplicarEfeito(
   ator: Combatente,
   alvo: Combatente,
@@ -145,7 +185,7 @@ function aplicarEfeito(
   origem: string,
   rng: Rng,
   log: EventoCombate[],
-): void {
+): boolean {
   switch (efeito.tipo) {
     case 'dano':
       return aplicarDano(ator, alvo, efeito, rng, log);
@@ -154,7 +194,15 @@ function aplicarEfeito(
       const valor = Math.min(Math.round(bruto), alvo.base.pv - alvo.pv);
       alvo.pv += valor;
       log.push({ tipo: 'cura', alvo: alvo.id, valor, pvRestante: alvo.pv });
-      return;
+      return true;
+    }
+    case 'veneno': {
+      const ataque = atributoEfetivo(ator, atributoDeAtaque(efeito.natureza));
+      const dano = Math.max(B.danoMinimo, Math.round(ataque * efeito.poder));
+      alvo.venenos = alvo.venenos.filter((v) => v.origem !== origem);
+      alvo.venenos.push({ dano, turnosRestantes: efeito.duracao, origem });
+      log.push({ tipo: 'veneno', alvo: alvo.id, dano, duracao: efeito.duracao });
+      return true;
     }
     case 'modificador': {
       // Reaplicar a mesma habilidade renova a duração em vez de acumular.
@@ -176,7 +224,7 @@ function aplicarEfeito(
         valor: efeito.valor,
         duracao: efeito.duracao,
       });
-      return;
+      return true;
     }
   }
 }
@@ -187,15 +235,16 @@ function aplicarDano(
   efeito: Extract<Efeito, { tipo: 'dano' }>,
   rng: Rng,
   log: EventoCombate[],
-): void {
-  const fisico = efeito.natureza === 'fisico';
+): boolean {
+  // Passiva de conversão muda a defesa e a esquiva; o atributo de ataque segue o da habilidade.
+  const fisico = naturezaDoDano(ator, efeito.natureza) === 'fisico';
 
   if (fisico && rng.chance(chanceEsquiva(ator, alvo))) {
     log.push({ tipo: 'esquiva', alvo: alvo.id });
-    return;
+    return false;
   }
 
-  const ataque = atributoEfetivo(ator, fisico ? 'atq' : 'atm');
+  const ataque = atributoEfetivo(ator, atributoDeAtaque(efeito.natureza));
   const defesa = atributoEfetivo(alvo, fisico ? 'def' : 'defm');
   const critico = rng.chance(chanceCritico(ator));
   const bruto =
@@ -206,10 +255,33 @@ function aplicarDano(
 
   alvo.pv = Math.max(0, alvo.pv - valor);
   log.push({ tipo: 'dano', alvo: alvo.id, valor, critico, pvRestante: alvo.pv });
-  if (alvo.pv === 0) {
-    alvo.modificadores = [];
-    log.push({ tipo: 'queda', alvo: alvo.id });
+  if (!vivo(alvo)) cair(alvo, log);
+  else aplicarPassivasAoAcertar(ator, alvo, rng, log);
+  return true;
+}
+
+function aplicarPassivasAoAcertar(
+  ator: Combatente,
+  alvo: Combatente,
+  rng: Rng,
+  log: EventoCombate[],
+): void {
+  for (const { id, efeito } of ator.passivas) {
+    if (efeito.tipo === 'ao_acertar' && rng.chance(efeito.chance)) {
+      aplicarEfeito(ator, alvo, efeito.efeito, id, rng, log);
+    }
   }
+}
+
+function naturezaDoDano(ator: Combatente, original: Natureza): Natureza {
+  for (const { efeito } of ator.passivas) {
+    if (efeito.tipo === 'converte_dano') return efeito.para;
+  }
+  return original;
+}
+
+function atributoDeAtaque(natureza: Natureza): 'atq' | 'atm' {
+  return natureza === 'fisico' ? 'atq' : 'atm';
 }
 
 export function calcularDanoBase(ataque: number, poder: number, defesa: number): number {

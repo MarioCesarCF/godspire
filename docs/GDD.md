@@ -60,8 +60,11 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido — reentrada:** escolhe qualquer andar até o mais fundo já **pisado**. Pisar num andar
   o registra como recorde (e é o ponto de salvamento do ranking). Ter a chave sem ter aberto o
   próximo andar não conta: volta no andar do boss e enfrenta de novo.
-- **Decidido — limite de XP por andar:** um personagem só ganha XP num andar enquanto o nível dele
-  for ≤ `andar + 5`. Ex.: andar 1 até o nível 5; andar 10 até o nível 15. Impede farmar o começo.
+- **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
+  o nível `andar + 5`. Ex.: andar 1 até o nível 6; andar 10 até o nível 15. Impede farmar o começo.
+  Sem outro teto: o nível máximo é 105.
+- **Decidido — divisão do XP:** cada sobrevivente da luta recebe o valor cheio, sem dividir pelo
+  grupo. Quem terminou caído não ganha.
 - **Decidido:** o limite vale por personagem. Um contratado nível 1 ganha XP no andar 1 mesmo que o
   resto do grupo já não ganhe.
 - **Proposto — salvamento:** automático a cada ação (passo, sala, fim de combate). Fechar o app e
@@ -94,8 +97,10 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 
 - **Proposto — dano:** `ATQ × poder_da_habilidade × 100 / (100 + DEF)` (mágico: ATM/DEFM).
 - **Decidido — PER/SOR:** classes de ladino/explorador/bardo crescem mais nesses atributos.
-- **Risco:** SOR serve para combate e economia, pode virar atributo obrigatório para todos. Medir no
-  simulador. Plano B: tirar SOR; baú e crítico com chance baixa fixa, maior em certas classes.
+- **Risco:** SOR serve para combate e economia, pode virar atributo obrigatório para todos. Plano B:
+  tirar SOR; baú e crítico com chance baixa fixa, maior em certas classes. **Medido na Fase 2:** em
+  combate ela pesa pouco (+30% de SOR sobe a vitória no boss em 1 a 2 pontos; +30% de ATQ/ATM, em
+  27 a 37). Falta medir o efeito nos baús.
 - **Decidido:** no mapa (armadilhas, portas secretas, baús) vale o maior PER/SOR do grupo; o crítico
   usa a SOR de quem ataca.
 
@@ -112,21 +117,26 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 | Épico | ×1,30 | 3 níveis |
 | Lendário | ×1,50 | 2 níveis |
 
-Crescimento por nível = base da classe × multiplicador da raridade. (**Proposto**)
+- **Decidido:** crescimento por nível = base da classe × multiplicador da raridade, sem sorteio. A
+  raridade não muda os atributos do nível 1.
+- **Decidido — aprendizado:** cada classe base tem 10 habilidades: 2 iniciais fixas e 8 sorteáveis
+  (5 ativas, 2 passivas, 1 utilitária). A cada intervalo da tabela, o personagem aprende uma das 8,
+  na ordem sorteada pela semente dele, sem repetir.
 
-- **Decidido:** todas as habilidades aprendidas ficam num repertório; a sequência de combate tem um
-  número limitado de espaços.
+- **Decidido:** todas as habilidades aprendidas ficam num repertório; a sequência de combate tem
+  4 espaços (pode repetir habilidade). O número não cresce com o nível.
 - **Decidido — três tipos de habilidade:**
   - **Ativa:** entra na sequência de combate.
   - **Passiva:** sempre ligada; aumenta atributo, muda o tipo do dano ou dá chance de um efeito.
-    (Proposto: espaços de passiva separados dos de ativa.)
+    Tem 2 espaços próprios, separados dos de ativa.
   - **Utilitária:** fora do combate, ajuda o grupo na exploração. Exemplos: cozinhar (comida que
     cura ou dá buff), montar abrigo (descanso), ferreiro (consertar/melhorar equipamento). Qualquer
-    classe pode ter, inclusive as de combate.
+    classe pode ter, inclusive as de combate. Não ocupa espaço.
 
-## 8. Classes (Proposto)
+## 8. Classes
 
-5 base + 15 avançadas = 20. Troca para avançada num nível fixo (proposto: 20).
+**Decidido:** 5 classes base e troca para avançada no nível 20. **Proposto:** as 15 avançadas abaixo,
+a detalhar em tarefa própria, depois da Fase 2.
 
 | Base | Avançadas |
 |---|---|
@@ -134,13 +144,17 @@ Crescimento por nível = base da classe × multiplicador da raridade. (**Propost
 | Ladino | Assassino (crítico), Explorador (armadilhas, portas secretas, baús), Bardo (buffs) |
 | Arqueiro | Atirador (alvo único), Domador (invoca fera), Arqueiro Arcano (elemental) |
 | Mago | Feiticeiro (área elemental), Bruxo (maldições), Necromante (invoca mortos) |
-| Acólito | Sacerdote (cura), Druida (cura + invocação), Monge (corpo a corpo + buffs) |
+| Clérigo | Sacerdote (cura), Druida (cura + invocação), Monge (corpo a corpo + buffs) |
 
 ## 9. Combate
 
 - **Decidido:** automático. O jogador define uma sequência de ações por personagem, repetida em
   loop; assiste ao log (dano, buffs, debuffs) até o fim. Se ficar lento, acelerar.
 - **Proposto:** ordem de turno por AGI (quem é mais rápido age mais vezes).
+- **Decidido — veneno:** dano por turno, no início do turno da vítima. Elementos (fogo, gelo) entram
+  com os biomas, na Fase 3.
+- **Decidido — dificuldade alvo:** grupo de 1 Épico + 2 Comuns com nível igual ao andar vence ~95%
+  das lutas comuns e 60–70% dos bosses.
 - **Futuro:** condições estilo gambit ("se aliado com PV < 30% → Curar").
 
 ## 10. Cidade
@@ -179,3 +193,10 @@ Crescimento por nível = base da classe × multiplicador da raridade. (**Propost
 ## 14. Pendências gerais
 
 - Tempo até zerar: medir com os primeiros andares jogáveis.
+- Reviver um personagem evita a perda de XP dele? Decidir na Fase 3.
+- Tamanho do grupo: 5 personagens vencem 100% dos bosses calibrados para 3. Decidir se a torre
+  escala com o grupo.
+- Raridade: no andar 20, com nível = andar, um grupo só de Comuns vence 8% dos bosses e um só de
+  Épicos, 98%. Conferir se combina com "nenhum personagem é obrigatório" (§7).
+- Desgaste: a dificuldade alvo (§9) supõe PV e PM cheios em cada luta. Definir a recuperação entre
+  lutas na Fase 3 e recalibrar.
