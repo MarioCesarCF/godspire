@@ -1,6 +1,6 @@
 # fase-4b-publicacao — Publicação e instalação como aplicativo
 
-**Estado:** `implementado`, falta ir ao ar · 2026-12-09
+**Estado:** `implementado` e no ar; falta o teste no celular do Mario · 2026-12-09
 
 ## Pedido
 
@@ -111,3 +111,11 @@ Fase 4b → criar o repositório público e ligar o Pages pelo workflow → push
 - Na versão final, em 375 px: caminhos, fontes e service worker em `/godspire/`; banco `godspire`;
   versão nova na segunda abertura com o jogo salvo intacto; abre e joga com o servidor desligado.
 - Botão do Android e instrução do iPhone conferidos com eventos simulados, não em aparelho.
+
+## Resultado no endereço publicado
+
+- Workflow verde no primeiro push da `main`; a página responde 200.
+- Em 375 px: criar o herói, andar e reabrir continua de onde parou, sem erro no console. Ícones e
+  manifesto carregam de `/godspire/`.
+- Depois de abrir o ConectCor, o cache e o jogo salvo do Godspire continuam lá.
+- Falta, no celular: instalar, modo avião e receber uma versão nova.

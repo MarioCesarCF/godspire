@@ -241,7 +241,7 @@ a detalhar em tarefa própria, depois da Fase 2.
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
 | 3b | Elementos e os outros 9 biomas | – |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
-| 4b | Publicação com HTTPS, para instalar como aplicativo | Pronta, falta ir ao ar |
+| 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |
 | 5 | Cidade: taverna, casa, loja e equipamento | – |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
 
