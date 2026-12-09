@@ -1,0 +1,42 @@
+import { HABILIDADES } from './dados/habilidades';
+import type { AtributoModificavel, EventoCombate, ResultadoCombate } from './types';
+
+const NOME_ATRIBUTO: Record<AtributoModificavel, string> = {
+  atq: 'ATQ',
+  def: 'DEF',
+  atm: 'ATM',
+  defm: 'DEFM',
+  agi: 'AGI',
+  per: 'PER',
+  sor: 'SOR',
+};
+
+/** Converte o log estruturado em linhas de texto para leitura. */
+export function formatarLog(resultado: ResultadoCombate): string[] {
+  const nomes = new Map(resultado.combatentes.map((c) => [c.id, c.nome]));
+  const nome = (id: string): string => nomes.get(id) ?? id;
+  return resultado.log.map((e) => formatarEvento(e, nome));
+}
+
+function formatarEvento(e: EventoCombate, nome: (id: string) => string): string {
+  switch (e.tipo) {
+    case 'acao': {
+      const habilidade = HABILIDADES[e.habilidade]?.nome ?? e.habilidade;
+      return `${nome(e.ator)} usa ${habilidade}${e.semPm ? ' (sem PM)' : ''}`;
+    }
+    case 'dano':
+      return `  ${nome(e.alvo)} sofre ${e.valor}${e.critico ? ' CRÍTICO' : ''} (PV ${e.pvRestante})`;
+    case 'esquiva':
+      return `  ${nome(e.alvo)} esquiva`;
+    case 'cura':
+      return `  ${nome(e.alvo)} recupera ${e.valor} (PV ${e.pvRestante})`;
+    case 'modificador': {
+      const sinal = e.valor >= 0 ? '+' : '';
+      return `  ${nome(e.alvo)}: ${NOME_ATRIBUTO[e.atributo]} ${sinal}${Math.round(e.valor * 100)}% por ${e.duracao} turnos`;
+    }
+    case 'queda':
+      return `  ${nome(e.alvo)} caiu!`;
+    case 'fim':
+      return e.vencedor === 'empate' ? 'Empate.' : e.vencedor === 'aliado' ? 'Vitória!' : 'Derrota.';
+  }
+}
