@@ -1,0 +1,261 @@
+import { describe, expect, it, vi } from 'vitest';
+import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
+import { BALANCEAMENTO } from './dados/balanceamento';
+import { agir, iniciarIncursao } from './incursao';
+import { atributosFinais, fichaDeCombate } from './personagem';
+import type { EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
+
+const SALA = ['########', '#......#', '########'];
+const inicio = { x: 1, y: 1 };
+const fim = { x: 6, y: 1 };
+const ev = (tipo: TipoEventoMapa, x = 4): EventoMapa => ({ id: `${tipo}-1`, tipo, posicao: { x, y: 1 } });
+
+/** Forte o bastante para vencer qualquer luta do andar 1. */
+const forte = (dados: Parameters<typeof heroi>[0] = {}): Personagem => heroi({ nivel: 30, ...dados });
+
+function cenario(eventos: EventoMapa[], grupo: Personagem[] = [forte()]): EstadoIncursao {
+  const e = tudoRevelado(incursaoEm(mapaDe(SALA, inicio, eventos), grupo));
+  return { ...e, conhecidos: eventos.map((v) => v.id) };
+}
+/** Altera um membro do grupo pelo índice. */
+function comMembro(e: EstadoIncursao, i: number, muda: Partial<EstadoIncursao['grupo'][number]>) {
+  return { ...e, grupo: e.grupo.map((m, j) => (i === j ? { ...m, ...muda } : m)) };
+}
+const comXp = (p: Personagem, xp: number): Personagem => ({ ...p, xp });
+const irAoFim = (e: EstadoIncursao) => agir(e, { tipo: 'mover', destino: fim });
+
+describe('iniciarIncursao', () => {
+  const base = { semente: 1, grupo: [heroi()], idPrincipal: 'h' };
+
+  it('recusa andar que o jogador ainda não pisou', () => {
+    expect(() => iniciarIncursao({ ...base, andar: 4, recorde: 3 })).toThrow('não foi pisado');
+    expect(iniciarIncursao({ ...base, andar: 2, recorde: 3 }).estado).toMatchObject({ andar: 2, recorde: 3 });
+  });
+
+  it('recusa grupo sem o principal', () => {
+    expect(() => iniciarIncursao({ ...base, andar: 1, recorde: 1, idPrincipal: 'x' })).toThrow('principal');
+  });
+});
+
+describe('agir', () => {
+  it('não altera o estado recebido', () => {
+    const e = cenario([ev('luta'), ev('bau', 6)]);
+    const copia = structuredClone(e);
+    irAoFim(e);
+    expect(e).toEqual(copia);
+  });
+
+  it('continua igual depois de passar por JSON', () => {
+    const { estado } = iniciarIncursao({ semente: 5, andar: 1, recorde: 1, grupo: [forte()], idPrincipal: 'h' });
+    const recarregado = JSON.parse(JSON.stringify(estado)) as EstadoIncursao;
+    expect(recarregado).toEqual(estado);
+    const destino = { x: estado.posicao.x + 1, y: estado.posicao.y };
+    expect(agir(recarregado, { tipo: 'mover', destino })).toEqual(agir(estado, { tipo: 'mover', destino }));
+  });
+});
+
+describe('luta no mapa', () => {
+  it('dispara ao chegar perto, rende XP e recupera 25%', () => {
+    const p = heroi({ nivel: 5, raridade: 'lendario' });
+    const e = comMembro(cenario([ev('luta')], [p]), 0, { pm: 0 });
+    const { estado, acontecimentos } = irAoFim(e);
+    expect(estado.posicao).toEqual({ x: 3, y: 1 });
+    expect(acontecimentos.map((a) => a.tipo)).toEqual(['andou', 'luta', 'ganhou_xp', 'recuperou']);
+    expect(estado.grupo[0]?.personagem.xp).toBeGreaterThan(0);
+    expect(estado.grupo[0]?.pm).toBe(Math.round(atributosFinais(p).pm * 0.25));
+    expect(estado.resolvidos).toContain('luta-1');
+  });
+
+  it('Cozinhar sobe a recuperação para 35%', () => {
+    const base = { classe: 'clerigo', nivel: 30 } as const;
+    const p = { ...forte(base), ordemHabilidades: ['cozinhar'], sequencia: ['luz_sagrada'], passivas: [] };
+    expect(irAoFim(cenario([ev('luta')], [p])).acontecimentos).toContainEqual({ tipo: 'recuperou', fracao: 0.35 });
+  });
+
+  it('caído não luta, não ganha XP e não se recupera', () => {
+    const e = comMembro(cenario([ev('luta')], [forte(), heroi({ id: 'b' })]), 1, { pv: 0 });
+    const { estado, acontecimentos } = irAoFim(e);
+    const luta = acontecimentos.find((a) => a.tipo === 'luta');
+    expect(luta?.resultado.combatentes.map((c) => c.id)).not.toContain('b');
+    expect(estado.grupo[1]).toMatchObject({ pv: 0, personagem: { xp: 0 } });
+  });
+
+  it('emboscada só surpreende quem não a percebeu', () => {
+    const e = cenario([ev('emboscada')]);
+    const surpresa = (estado: EstadoIncursao) =>
+      irAoFim(estado).acontecimentos.find((a) => a.tipo === 'luta')?.surpresa;
+    expect(surpresa(e)).toBe(false);
+    expect(surpresa({ ...e, conhecidos: [], testados: ['emboscada-1'] })).toBe(true);
+  });
+
+  it('subir de nível soma o PV novo', () => {
+    const p = comXp(heroi({ nivel: 5, raridade: 'lendario' }), 1117);
+    const { estado } = irAoFim(cenario([ev('luta')], [p]));
+    expect(estado.grupo[0]?.personagem.nivel).toBe(6);
+    expect(() => fichaDeCombate(estado.grupo[0]?.personagem ?? p)).not.toThrow();
+  });
+
+  it('empate afasta o grupo e mantém o inimigo', () => {
+    // Com limite de uma ação, nenhuma luta contra dois inimigos termina.
+    vi.spyOn(BALANCEAMENTO, 'limiteAcoes', 'get').mockReturnValue(1 as never);
+    const { estado, acontecimentos } = irAoFim(cenario([ev('luta')]));
+    vi.restoreAllMocks();
+    const luta = acontecimentos.find((a) => a.tipo === 'luta');
+    expect(luta?.resultado.vencedor).toBe('empate');
+    expect(estado).toMatchObject({ situacao: 'explorando', posicao: { x: 2, y: 1 }, resolvidos: [] });
+    expect(estado.empates).toEqual({ 'luta-1': 1 });
+  });
+});
+
+describe('queda e perda de XP', () => {
+  const xp = 200;
+  const grupo = () => [comXp(forte(), xp), comXp(heroi({ id: 'b' }), 50)];
+  const andar10 = (e: EstadoIncursao): EstadoIncursao => ({ ...e, andar: 10 });
+
+  it('grupo inteiro caído perde na hora e encerra', () => {
+    const fraco = [comXp(heroi(), 60), comXp(heroi({ id: 'b' }), 40)];
+    const { estado, acontecimentos } = irAoFim(andar10(cenario([ev('boss')], fraco)));
+    expect(estado.situacao).toBe('derrotado');
+    expect(estado.grupo.map((m) => m.personagem.xp)).toEqual([54, 36]);
+    expect(acontecimentos.at(-1)).toEqual({ tipo: 'fim', situacao: 'derrotado' });
+    expect(() => irAoFim(estado)).toThrow('já terminou');
+  });
+
+  it('reviver a tempo evita a perda', () => {
+    const e = andar10(comMembro(cenario([], grupo()), 1, { pv: 0 }));
+    const comItens = { ...e, inventario: { ...e.inventario, pocao_reviver: 1, pergaminho_retorno: 1 } };
+    const revivido = agir(comItens, { tipo: 'usar_pocao', item: 'pocao_reviver', alvo: 'b' }).estado;
+    expect(revivido.grupo[1]?.pv).toBeGreaterThan(0);
+    expect(agir(revivido, { tipo: 'retornar' }).estado.grupo[1]?.personagem.xp).toBe(50);
+    const semReviver = agir(comItens, { tipo: 'retornar' }).estado;
+    expect(semReviver.grupo.map((m) => m.personagem.xp)).toEqual([xp, 45]);
+    expect(semReviver.situacao).toBe('saiu');
+  });
+
+  it('ao subir, o auxiliar caído vai para a cidade e o principal fica', () => {
+    const pronto = (caido: number): EstadoIncursao => {
+      const e = andar10(comMembro(cenario([ev('boss', 1)], grupo()), caido, { pv: 0 }));
+      return { ...e, temChave: true, resolvidos: ['boss-1'] };
+    };
+    const semAuxiliar = agir(pronto(1), { tipo: 'subir' }).estado;
+    expect(semAuxiliar.grupo).toHaveLength(1);
+    expect(semAuxiliar.naCidade).toMatchObject([{ id: 'b', xp: 45 }]);
+
+    const semPrincipal = agir(pronto(0), { tipo: 'subir' }).estado;
+    expect(semPrincipal.grupo).toHaveLength(2);
+    expect(semPrincipal.grupo[0]).toMatchObject({ pv: 0, perdaCobrada: true, personagem: { xp: 180 } });
+
+    // A mesma queda não é cobrada de novo no andar seguinte.
+    const outra = { ...pronto(0), grupo: semPrincipal.grupo };
+    expect(agir(outra, { tipo: 'subir' }).estado.grupo[0]?.personagem.xp).toBe(180);
+  });
+});
+
+describe('chave e escada', () => {
+  it('vencer o boss dá a chave, e subir abre um andar novo', () => {
+    const { estado } = irAoFim(cenario([ev('boss')]));
+    expect(estado.temChave).toBe(true);
+    expect(() => agir(estado, { tipo: 'subir' })).toThrow('sala do boss');
+    const naEscada = agir(estado, { tipo: 'mover', destino: { x: 4, y: 1 } }).estado;
+    const acima = agir(naEscada, { tipo: 'subir' }).estado;
+    expect(acima).toMatchObject({ andar: 2, recorde: 2, temChave: false, resolvidos: [] });
+    expect(acima.posicao).toEqual(acima.mapa.entrada);
+  });
+
+  it('não sobe sem a chave', () => {
+    expect(() => agir(cenario([ev('boss', 1)]), { tipo: 'subir' })).toThrow('chave');
+  });
+});
+
+describe('eventos do caminho', () => {
+  it('armadilha tira PV de todos, mas não derruba', () => {
+    const e = comMembro(cenario([ev('armadilha')], [forte(), heroi({ id: 'b' })]), 1, { pv: 3 });
+    const { estado } = irAoFim({ ...e, conhecidos: [], testados: ['armadilha-1'] });
+    expect(estado.posicao).toEqual({ x: 4, y: 1 });
+    expect(estado.grupo[0]?.pv).toBeLessThan(atributosFinais(forte()).pv);
+    expect(estado.grupo[1]?.pv).toBe(1);
+  });
+
+  it('Desarmar Armadilhas anula a armadilha percebida', () => {
+    const ladino = { ...forte({ classe: 'ladino' }), ordemHabilidades: ['desarmar_armadilhas'] };
+    // Procura uma semente em que a PER percebe a armadilha.
+    for (let semente = 1; semente <= 50; semente++) {
+      const e = { ...cenario([ev('armadilha')], [ladino]), conhecidos: [], semente };
+      const { estado, acontecimentos } = irAoFim(e);
+      if (!acontecimentos.some((a) => a.tipo === 'revelou')) continue;
+      expect(acontecimentos.some((a) => a.tipo === 'armadilha_desarmada')).toBe(true);
+      expect(irAoFim(estado).estado.grupo[0]?.pv).toBe(atributosFinais(ladino).pv);
+      return;
+    }
+    throw new Error('Nenhuma semente percebeu a armadilha');
+  });
+
+  it('baú vai para o inventário uma vez só', () => {
+    const { estado } = irAoFim(cenario([ev('bau')]));
+    expect(estado.inventario.ouro).toBeGreaterThan(0);
+    const depois = agir(irAoFim(estado).estado, { tipo: 'mover', destino: inicio }).estado;
+    expect(depois.inventario).toEqual(estado.inventario);
+  });
+
+  it('descanso recupera tudo, uma vez, e ativa o Ferreiro na luta seguinte', () => {
+    const ferreiro = { ...forte(), ordemHabilidades: ['ferreiro'], sequencia: ['ataque'], passivas: [] };
+    const e = comMembro(cenario([ev('descanso', 1), ev('luta')], [ferreiro]), 0, { pv: 1, pm: 0 });
+    const { estado } = agir(e, { tipo: 'descansar' });
+    const cheio = atributosFinais(ferreiro);
+    expect(estado.grupo[0]).toMatchObject({ pv: cheio.pv, pm: cheio.pm });
+    expect(() => agir(estado, { tipo: 'descansar' })).toThrow('descansar');
+    const luta = irAoFim(estado).acontecimentos.find((a) => a.tipo === 'luta');
+    expect(luta?.resultado.combatentes[0]?.base.def).toBe(Math.round(cheio.def * 1.1));
+  });
+
+  it('descanso não revive', () => {
+    const e = comMembro(cenario([ev('descanso', 1)], [forte(), heroi({ id: 'b' })]), 1, { pv: 0 });
+    expect(agir(e, { tipo: 'descansar' }).estado.grupo[1]?.pv).toBe(0);
+  });
+});
+
+describe('poções', () => {
+  const comPocoes = (pv: number) => {
+    const e = comMembro(cenario([], [forte()]), 0, { pv });
+    return { ...e, inventario: { ...e.inventario, pocao_vida: 1, pocao_reviver: 1 } };
+  };
+
+  it('poção de vida cura e gasta; não serve para caído', () => {
+    const { estado } = agir(comPocoes(10), { tipo: 'usar_pocao', item: 'pocao_vida', alvo: 'h' });
+    expect(estado.grupo[0]?.pv).toBe(10 + Math.round(atributosFinais(forte()).pv * 0.5));
+    expect(estado.inventario.pocao_vida).toBe(0);
+    expect(() => agir(estado, { tipo: 'usar_pocao', item: 'pocao_vida', alvo: 'h' })).toThrow('falta');
+    expect(() => agir(comPocoes(0), { tipo: 'usar_pocao', item: 'pocao_vida', alvo: 'h' })).toThrow('revivido');
+  });
+
+  it('poção de reviver não serve para quem está de pé', () => {
+    expect(() => agir(comPocoes(10), { tipo: 'usar_pocao', item: 'pocao_reviver', alvo: 'h' })).toThrow('de pé');
+  });
+});
+
+describe('aventureiro', () => {
+  const grupoDe = (n: number) => Array.from({ length: n }, (_, i) => forte({ id: i === 0 ? 'h' : `a${i}` }));
+  const convidado = (n: number) => irAoFim(cenario([ev('aventureiro')], grupoDe(n))).estado;
+
+  it('espera a resposta antes de qualquer outra ação', () => {
+    const e = convidado(2);
+    expect(e.convite).not.toBeNull();
+    expect(() => irAoFim(e)).toThrow('Responda');
+    const recusou = agir(e, { tipo: 'responder_convite', aceitar: false }).estado;
+    expect(recusou).toMatchObject({ convite: null });
+    expect(recusou.grupo).toHaveLength(2);
+  });
+
+  it('entra se há vaga', () => {
+    expect(agir(convidado(4), { tipo: 'responder_convite', aceitar: true }).estado.grupo).toHaveLength(5);
+  });
+
+  it('com o grupo cheio troca por um auxiliar, nunca pelo principal', () => {
+    const e = convidado(5);
+    expect(() => agir(e, { tipo: 'responder_convite', aceitar: true })).toThrow('cheio');
+    expect(() => agir(e, { tipo: 'responder_convite', aceitar: true, substituir: 'h' })).toThrow('principal');
+    const { grupo, naCidade } = agir(e, { tipo: 'responder_convite', aceitar: true, substituir: 'a2' }).estado;
+    expect(grupo).toHaveLength(5);
+    expect(naCidade.map((p) => p.id)).toEqual(['a2']);
+  });
+});

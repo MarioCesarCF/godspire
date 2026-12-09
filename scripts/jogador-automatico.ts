@@ -1,0 +1,103 @@
+/**
+ * Joga um andar como um jogador cuidadoso: explora tudo o que dá, enfrenta todas as lutas que vê,
+ * descansa quando precisa e deixa o boss por último. Só usa o que está revelado.
+ */
+import { alcancaveis, ehLuta, eventosVisiveis, perigosoPara, revelada } from '../src/engine/exploracao';
+import { agir } from '../src/engine/incursao';
+import { indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
+import { atributosFinais } from '../src/engine/personagem';
+import type { AcaoIncursao, Acontecimento, EstadoIncursao, EventoMapa, Ponto } from '../src/engine/types';
+
+const PV_PARA_LUTAR = 0.6;
+const PV_PARA_POCAO = 0.4;
+const LIMITE_ACOES = 2000;
+
+export interface AndarJogado {
+  estado: EstadoIncursao;
+  acontecimentos: Acontecimento[];
+  acoes: number;
+}
+
+/** Joga até ter a chave e estar na escada, ou até a incursão acabar. */
+export function jogarAndar(inicial: EstadoIncursao): AndarJogado {
+  let estado = inicial;
+  const acontecimentos: Acontecimento[] = [];
+  for (let acoes = 0; acoes < LIMITE_ACOES; acoes++) {
+    const acao = estado.situacao === 'explorando' ? decidir(estado) : null;
+    if (!acao) return { estado, acontecimentos, acoes };
+    const passo = agir(estado, acao);
+    estado = passo.estado;
+    acontecimentos.push(...passo.acontecimentos);
+  }
+  throw new Error(`Jogador automático preso (semente ${inicial.semente}, andar ${inicial.andar})`);
+}
+
+const fracaoPv = (e: EstadoIncursao, i: number): number => {
+  const m = e.grupo[i];
+  return m ? m.pv / atributosFinais(m.personagem).pv : 0;
+};
+
+function decidir(e: EstadoIncursao): AcaoIncursao | null {
+  // Recusa aventureiros para o grupo continuar do tamanho que está sendo medido.
+  if (e.convite) return { tipo: 'responder_convite', aceitar: false };
+  const pocao = decidirPocao(e);
+  if (pocao) return pocao;
+
+  const ir = (destino: Ponto): AcaoIncursao => ({ tipo: 'mover', destino });
+  const { lado } = e.mapa;
+  const seguras = alcancaveis(e, perigosoPara(e));
+  const todas = new Set(alcancaveis(e).keys());
+  const visiveis = eventosVisiveis(e).filter((ev) => todas.has(indiceDe(lado, ev.posicao)));
+  const descanso = visiveis.find((ev) => ev.tipo === 'descanso');
+  const irDescansar = (ev: EventoMapa): AcaoIncursao =>
+    mesmoPonto(ev.posicao, e.posicao) ? { tipo: 'descansar' } : ir(ev.posicao);
+
+  const premio = visiveis.find(
+    (ev) =>
+      (ev.tipo === 'bau' || ev.tipo === 'aventureiro') && seguras.has(indiceDe(lado, ev.posicao)),
+  );
+  if (premio) return ir(premio.posicao);
+
+  const fronteira = beiraDoDesconhecido(e, seguras.keys());
+  if (fronteira) return ir(fronteira);
+
+  const media = e.grupo.reduce((s, _, i) => s + fracaoPv(e, i), 0) / e.grupo.length;
+  if (media < PV_PARA_LUTAR && descanso) return irDescansar(descanso);
+
+  const luta = visiveis.find((ev) => ehLuta(ev) && ev.tipo !== 'boss');
+  if (luta) return ir(luta.posicao);
+  if (descanso) return irDescansar(descanso);
+
+  const boss = visiveis.find((ev) => ev.tipo === 'boss');
+  if (boss) return ir(boss.posicao);
+
+  if (e.temChave) {
+    const escada = e.mapa.eventos.find((ev) => ev.tipo === 'boss');
+    return escada && !mesmoPonto(escada.posicao, e.posicao) ? ir(escada.posicao) : null;
+  }
+  // Só sobra chão além de uma armadilha conhecida.
+  const alemDoPerigo = beiraDoDesconhecido(e, todas);
+  if (alemDoPerigo) return ir(alemDoPerigo);
+  throw new Error(`Sem ação possível (semente ${e.semente}, andar ${e.andar})`);
+}
+
+/** Casa mais próxima que encosta em algo ainda não revelado. */
+function beiraDoDesconhecido(e: EstadoIncursao, casas: Iterable<number>): Ponto | null {
+  for (const i of casas) {
+    const p = pontoDe(e.mapa.lado, i);
+    if (vizinhos(e.mapa.lado, p).some((v) => !revelada(e, v))) return p;
+  }
+  return null;
+}
+
+function decidirPocao(e: EstadoIncursao): AcaoIncursao | null {
+  const caido = e.grupo.find((m) => m.pv === 0);
+  if (caido && e.inventario.pocao_reviver > 0) {
+    return { tipo: 'usar_pocao', item: 'pocao_reviver', alvo: caido.personagem.id };
+  }
+  const ferido = e.grupo.find((m, i) => m.pv > 0 && fracaoPv(e, i) < PV_PARA_POCAO);
+  if (ferido && e.inventario.pocao_vida > 0) {
+    return { tipo: 'usar_pocao', item: 'pocao_vida', alvo: ferido.personagem.id };
+  }
+  return null;
+}

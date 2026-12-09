@@ -1,0 +1,237 @@
+import { MAPA as M } from './dados/balanceamento';
+import { criarRng, derivarSemente, type Rng } from './rng';
+import type { EventoMapa, Mapa, Ponto, Sala, TipoEventoMapa } from './types';
+
+export const PAREDE = '#';
+export const CHAO = '.';
+export const PORTA_SECRETA = '+';
+
+const LADO = M.malha * M.bloco;
+
+type Grade = string[][];
+
+export const indiceDe = (lado: number, p: Ponto): number => p.y * lado + p.x;
+export const pontoDe = (lado: number, indice: number): Ponto => ({
+  x: indice % lado,
+  y: Math.floor(indice / lado),
+});
+export const mesmoPonto = (a: Ponto, b: Ponto): boolean => a.x === b.x && a.y === b.y;
+/** Distância em casas contando diagonais. */
+export const distancia = (a: Ponto, b: Ponto): number =>
+  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+export function vizinhos(lado: number, { x, y }: Ponto): Ponto[] {
+  return [
+    { x: x + 1, y },
+    { x: x - 1, y },
+    { x, y: y + 1 },
+    { x, y: y - 1 },
+  ].filter((p) => p.x >= 0 && p.y >= 0 && p.x < lado && p.y < lado);
+}
+
+/** Andar completo a partir da semente da incursão e do número do andar. */
+export function gerarMapa(semente: number, andar: number): Mapa {
+  const rng = criarRng(derivarSemente(semente, andar, 'mapa'));
+  const grade: Grade = Array.from({ length: LADO }, () => Array<string>(LADO).fill(PAREDE));
+
+  const blocos = rng.embaralhar(Array.from({ length: M.malha ** 2 }, (_, i) => i));
+  const quantidade = rng.inteiro(M.salasMin, M.salasMax - 1);
+  const salas = blocos.slice(0, quantidade).map((bloco) => sortearSala(bloco, rng));
+  for (const sala of salas) cavarSala(grade, sala);
+  ligarSalas(grade, salas, rng);
+
+  const salaSecreta = rng.chance(M.chanceSalaSecreta)
+    ? criarSalaSecreta(grade, blocos.slice(quantidade), rng)
+    : null;
+
+  const primeira = salas[0];
+  if (!primeira) throw new Error('Mapa sem salas');
+  const entrada = centro(primeira);
+  return {
+    lado: LADO,
+    casas: grade.map((linha) => linha.join('')),
+    salas: salaSecreta ? [...salas, salaSecreta.sala] : salas,
+    entrada,
+    eventos: posicionarEventos(grade, salas, salaSecreta, entrada, rng),
+  };
+}
+
+/** Sala dentro do bloco, sempre com uma parede de folga em volta. */
+function sortearSala(bloco: number, rng: Rng): Sala {
+  const largura = rng.inteiro(M.ladoSalaMin, M.ladoSalaMax);
+  const altura = rng.inteiro(M.ladoSalaMin, M.ladoSalaMax);
+  return {
+    x: (bloco % M.malha) * M.bloco + rng.inteiro(1, M.bloco - 1 - largura),
+    y: Math.floor(bloco / M.malha) * M.bloco + rng.inteiro(1, M.bloco - 1 - altura),
+    largura,
+    altura,
+  };
+}
+
+const centro = (s: Sala): Ponto => ({
+  x: s.x + Math.floor(s.largura / 2),
+  y: s.y + Math.floor(s.altura / 2),
+});
+
+/** Casas da sala; `margem` descarta a borda (positiva) ou inclui o entorno (negativa). */
+function casasDaSala(s: Sala, margem = 0): Ponto[] {
+  const casas: Ponto[] = [];
+  for (let y = s.y + margem; y < s.y + s.altura - margem; y++) {
+    for (let x = s.x + margem; x < s.x + s.largura - margem; x++) casas.push({ x, y });
+  }
+  return casas;
+}
+
+const ler = (grade: Grade, p: Ponto): string => grade[p.y]?.[p.x] ?? PAREDE;
+function escrever(grade: Grade, p: Ponto, casa: string): void {
+  const linha = grade[p.y];
+  if (linha) linha[p.x] = casa;
+}
+
+function cavarSala(grade: Grade, sala: Sala): void {
+  for (const p of casasDaSala(sala)) escrever(grade, p, CHAO);
+}
+
+/** Liga cada sala à mais próxima já ligada e soma alguns corredores extras. */
+function ligarSalas(grade: Grade, salas: Sala[], rng: Rng): void {
+  const [primeira, ...restantes] = salas;
+  if (!primeira) return;
+  const ligadas = [primeira];
+  const passos = (a: Sala, b: Sala): number => {
+    const [p, q] = [centro(a), centro(b)];
+    return Math.abs(p.x - q.x) + Math.abs(p.y - q.y);
+  };
+  while (restantes.length > 0) {
+    let melhor = { i: 0, de: primeira, passos: Infinity };
+    restantes.forEach((sala, i) => {
+      for (const de of ligadas) {
+        const d = passos(de, sala);
+        if (d < melhor.passos) melhor = { i, de, passos: d };
+      }
+    });
+    const [sala] = restantes.splice(melhor.i, 1);
+    if (!sala) break;
+    cavarCorredor(grade, centro(melhor.de), centro(sala), rng);
+    ligadas.push(sala);
+  }
+  for (let i = 0; i < M.corredoresExtras; i++) {
+    const [a, b] = rng.embaralhar(salas);
+    if (a && b) cavarCorredor(grade, centro(a), centro(b), rng);
+  }
+}
+
+function cavarCorredor(grade: Grade, a: Ponto, b: Ponto, rng: Rng): void {
+  const horizontalPrimeiro = rng.chance(0.5);
+  const quina = horizontalPrimeiro ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
+  for (const [de, ate] of [
+    [a, quina],
+    [quina, b],
+  ] as const) {
+    const p = { ...de };
+    escrever(grade, p, CHAO);
+    while (!mesmoPonto(p, ate)) {
+      p.x += Math.sign(ate.x - p.x);
+      p.y += Math.sign(ate.y - p.y);
+      escrever(grade, p, CHAO);
+    }
+  }
+}
+
+interface SalaSecreta {
+  sala: Sala;
+  porta: Ponto;
+}
+
+/**
+ * Sala num bloco livre, ligada ao resto só por uma porta secreta. O corredor dela fica atrás da
+ * porta e nunca encosta em outro chão. Devolve `null` se nenhum bloco servir.
+ */
+function criarSalaSecreta(grade: Grade, blocosLivres: number[], rng: Rng): SalaSecreta | null {
+  const encostaNoChao = (p: Ponto): boolean =>
+    vizinhos(LADO, p).some((v) => ler(grade, v) === CHAO);
+
+  for (const bloco of blocosLivres) {
+    const sala = sortearSala(bloco, rng);
+    if (casasDaSala(sala, -1).some((p) => ler(grade, p) !== PAREDE)) continue;
+
+    // Busca em largura a partir da sala, por dentro da parede, até encostar num chão existente.
+    const daSala = new Set(casasDaSala(sala).map((p) => indiceDe(LADO, p)));
+    const anterior = new Map<number, number>([...daSala].map((i) => [i, -1]));
+    for (const atual of anterior.keys()) {
+      for (const v of vizinhos(LADO, pontoDe(LADO, atual))) {
+        const i = indiceDe(LADO, v);
+        const naBorda = v.x === 0 || v.y === 0 || v.x === LADO - 1 || v.y === LADO - 1;
+        if (anterior.has(i) || naBorda) continue;
+        anterior.set(i, atual);
+        if (!encostaNoChao(v)) continue;
+        for (let c = atual; !daSala.has(c); c = anterior.get(c) ?? -1) {
+          escrever(grade, pontoDe(LADO, c), CHAO);
+        }
+        cavarSala(grade, sala);
+        escrever(grade, v, PORTA_SECRETA);
+        return { sala, porta: v };
+      }
+    }
+  }
+  return null;
+}
+
+/** Quantos passos de cada casa de chão até a origem, sem passar por porta secreta. */
+function passosDesde(grade: Grade, origem: Ponto): Map<number, number> {
+  const passos = new Map([[indiceDe(LADO, origem), 0]]);
+  for (const [atual, d] of passos) {
+    for (const v of vizinhos(LADO, pontoDe(LADO, atual))) {
+      const i = indiceDe(LADO, v);
+      if (ler(grade, v) === CHAO && !passos.has(i)) passos.set(i, d + 1);
+    }
+  }
+  return passos;
+}
+
+function posicionarEventos(
+  grade: Grade,
+  salas: Sala[],
+  secreta: SalaSecreta | null,
+  entrada: Ponto,
+  rng: Rng,
+): EventoMapa[] {
+  const eventos: EventoMapa[] = [];
+  const ocupadas = new Set([indiceDe(LADO, entrada)]);
+  const contagem = new Map<string, number>();
+  const por = (tipo: TipoEventoMapa, candidatas: Ponto[], prefixo: string = tipo): void => {
+    const posicao = rng.embaralhar(candidatas).find((p) => !ocupadas.has(indiceDe(LADO, p)));
+    if (!posicao) return;
+    const n = (contagem.get(prefixo) ?? 0) + 1;
+    contagem.set(prefixo, n);
+    ocupadas.add(indiceDe(LADO, posicao));
+    eventos.push({ id: `${prefixo}-${n}`, tipo, posicao });
+  };
+
+  const passos = passosDesde(grade, entrada);
+  const longe = (s: Sala): number => passos.get(indiceDe(LADO, centro(s))) ?? 0;
+  const [salaBoss, ...outras] = salas.slice(1).sort((a, b) => longe(b) - longe(a));
+  if (!salaBoss) throw new Error('Mapa sem sala para o boss');
+  por('boss', [centro(salaBoss)]);
+
+  // Uma sala para o descanso, outras para as lutas: o descanso nunca fica guardado.
+  const [salaDescanso, ...livres] = rng.embaralhar(outras);
+  if (salaDescanso) por('descanso', [centro(salaDescanso)]);
+  for (const sala of livres.slice(0, M.lutas)) por('luta', casasDaSala(sala, 1));
+
+  const comuns = outras.flatMap((s) => casasDaSala(s));
+  for (let i = 0; i < M.baus; i++) por('bau', comuns);
+  if (rng.chance(M.chanceAventureiro)) por('aventureiro', comuns);
+  if (secreta) {
+    por('porta_secreta', [secreta.porta]);
+    por('bau', casasDaSala(secreta.sala), 'bau_secreto');
+  }
+
+  const deSala = new Set(salas.flatMap((s) => casasDaSala(s)).map((p) => indiceDe(LADO, p)));
+  const corredores = [...passos.keys()]
+    .filter((i) => !deSala.has(i))
+    .map((i) => pontoDe(LADO, i))
+    .filter((p) => distancia(p, entrada) > M.ladoSalaMax);
+  for (let i = 0; i < M.emboscadas; i++) por('emboscada', corredores);
+  for (let i = 0; i < M.armadilhas; i++) por('armadilha', corredores);
+  return eventos;
+}

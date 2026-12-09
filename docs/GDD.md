@@ -54,12 +54,16 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   com 100 XP no nível → perde 10. Nunca reduz nível (piso em 0 XP do nível). Fica mais punitivo
   conforme se desce.
 - **Decidido:** perde XP só quem caiu. Um morto, só ele perde; grupo inteiro derrotado, todos perdem.
-  Quem sobreviveu mantém o XP.
+  Quem sobreviveu mantém o XP. Reviver evita a perda: ela é aplicada a quem segue caído quando o
+  grupo sobe de andar ou sai da torre. Com o grupo inteiro caído, na hora.
 - **Decidido:** espera de 15 min para testes, configurável.
 - **Decidido — saída voluntária:** pergaminho de retorno, sem penalidade.
 - **Decidido — reentrada:** escolhe qualquer andar até o mais fundo já **pisado**. Pisar num andar
   o registra como recorde (e é o ponto de salvamento do ranking). Ter a chave sem ter aberto o
   próximo andar não conta: volta no andar do boss e enfrenta de novo.
+  O mapa é novo a cada incursão e o boss volta; para subir é preciso vencê-lo de novo.
+- **Decidido — recuperação:** 25% do PV e do PM após cada vitória, e uma sala de descanso por andar,
+  de uso único, que recupera tudo. Nenhuma das duas revive quem caiu.
 - **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
   o nível `andar + 5`. Ex.: andar 1 até o nível 6; andar 10 até o nível 15. Impede farmar o começo.
   Sem outro teto: o nível máximo é 105.
@@ -76,9 +80,16 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   redor é iluminada pela tocha (raio automático, generoso, sem gestão de recurso).
 - **Decidido:** o jogador escolhe a direção; o conteúdo aparece conforme se aproxima: monstros,
   baús, armadilhas, portas secretas, emboscadas, aventureiros perdidos, descanso, boss.
-- **Proposto — controle:** grade de salas e corredores; tocar num ponto do mapa faz o grupo andar
-  até lá, parando ao revelar algo. Alternativa: arrastar o token como joystick. Testar as duas no
-  protótipo.
+- **Decidido — mapa:** grade de 32×32 com 8 a 12 salas e corredores. O grupo anda até uma casa já
+  revelada, parando ao revelar algo.
+- **Proposto — controle:** tocar no destino. Alternativa: arrastar o token como joystick. Testar as
+  duas na Fase 4.
+- **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
+  PER não as detecta, os inimigos agem primeiro.
+- **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
+  mas nunca derruba.
+- **Decidido — baús:** ouro, poção de vida, poção de reviver e pergaminho de retorno. Equipamento
+  entra na fase da cidade.
 - **Decidido — chave:** cada andar termina num boss; derrotá-lo dá a chave do próximo.
 - **Proposto — temas:** 10 biomas de 10 andares (inimigos, fraquezas e resistências próprios);
   o 10º de cada bioma tem um grande chefe. Geração aleatória por semente, dentro do tema.
@@ -113,10 +124,12 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 | Raridade | Multiplicador de crescimento | Nova habilidade a cada |
 |---|---|---|
 | Comum | ×1,00 | 5 níveis |
-| Raro | ×1,15 | 4 níveis |
-| Épico | ×1,30 | 3 níveis |
-| Lendário | ×1,50 | 2 níveis |
+| Raro | ×1,05 | 4 níveis |
+| Épico | ×1,10 | 3 níveis |
+| Lendário | ×1,20 | 2 níveis |
 
+- **Decidido — peso da raridade:** um grupo de Comuns 2 níveis acima equivale a um de Épicos. Os
+  multiplicadores partem daí e são ajustados pelo simulador.
 - **Decidido:** crescimento por nível = base da classe × multiplicador da raridade, sem sorteio. A
   raridade não muda os atributos do nível 1.
 - **Decidido — aprendizado:** cada classe base tem 10 habilidades: 2 iniciais fixas e 8 sorteáveis
@@ -131,7 +144,10 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
     Tem 2 espaços próprios, separados dos de ativa.
   - **Utilitária:** fora do combate, ajuda o grupo na exploração. Exemplos: cozinhar (comida que
     cura ou dá buff), montar abrigo (descanso), ferreiro (consertar/melhorar equipamento). Qualquer
-    classe pode ter, inclusive as de combate. Não ocupa espaço.
+    classe pode ter, inclusive as de combate. Não ocupa espaço. Efeitos das classes base: Batedor
+    (raio da tocha), Luz Arcana (achar portas secretas), Desarmar Armadilhas (anula as detectadas),
+    Cozinhar (recuperação após a luta de 35%), Ferreiro (+10% de DEF na luta após o descanso, até
+    existir equipamento).
 
 ## 8. Classes
 
@@ -152,9 +168,10 @@ a detalhar em tarefa própria, depois da Fase 2.
   loop; assiste ao log (dano, buffs, debuffs) até o fim. Se ficar lento, acelerar.
 - **Proposto:** ordem de turno por AGI (quem é mais rápido age mais vezes).
 - **Decidido — veneno:** dano por turno, no início do turno da vítima. Elementos (fogo, gelo) entram
-  com os biomas, na Fase 3.
-- **Decidido — dificuldade alvo:** grupo de 1 Épico + 2 Comuns com nível igual ao andar vence ~95%
-  das lutas comuns e 60–70% dos bosses.
+  com os demais biomas, na Fase 3b.
+- **Decidido — dificuldade alvo:** com nível igual ao andar, 60–70% de chance de completar o andar
+  inteiro, boss incluído. Grupo esperado: principal Épico + Comuns, com 3 personagens até o andar 4,
+  4 do 5 ao 9 e 5 a partir do 10. A torre não escala com o tamanho do grupo.
 - **Futuro:** condições estilo gambit ("se aliado com PV < 30% → Curar").
 
 ## 10. Cidade
@@ -192,11 +209,27 @@ a detalhar em tarefa própria, depois da Fase 2.
 
 ## 14. Pendências gerais
 
-- Tempo até zerar: medir com os primeiros andares jogáveis.
-- Reviver um personagem evita a perda de XP dele? Decidir na Fase 3.
-- Tamanho do grupo: 5 personagens vencem 100% dos bosses calibrados para 3. Decidir se a torre
-  escala com o grupo.
-- Raridade: no andar 20, com nível = andar, um grupo só de Comuns vence 8% dos bosses e um só de
-  Épicos, 98%. Conferir se combina com "nenhum personagem é obrigatório" (§7).
-- Desgaste: a dificuldade alvo (§9) supõe PV e PM cheios em cada luta. Definir a recuperação entre
-  lutas na Fase 3 e recalibrar.
+- Tempo até zerar: medir com os primeiros andares jogáveis. Com a curva atual, completar o andar
+  rende o XP de 1,3 nível no andar 1, 0,4 no 5 e no 10 (`npm run simular`).
+- Salto de 3 para 4 personagens: no andar 5, com nível = andar, um grupo de 3 completa 0% e um de 4,
+  67%. Com 3 níveis a mais, o de 3 chega a 76%. Dar ao jogador um jeito de conseguir o 4º até lá
+  (taverna, Fase 5).
+- Nível pesa muito: 2 níveis acima do andar levam de ~65% para ~98%.
+- Clérigo: no andar 3, trocar o Clérigo por um Ladino sobe de 71% para 95%. Conferir se a cura está
+  fraca ou se é efeito da preparação padrão do simulador.
+- Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
+  bioma, os 2 níveis pesam mais que a raridade.
+
+## 15. Fases
+
+| Fase | Conteúdo | Estado |
+|---|---|---|
+| 1 | Motor de combate | Feita |
+| 2 | Nível, raridade, classes e habilidades | Feita |
+| 3 | Mapa, eventos e incursão no 1º bioma | Feita |
+| 3b | Elementos e os outros 9 biomas | – |
+| 4 | Tela (Vite, React, PWA) e gravação local | – |
+| 5 | Cidade: taverna, casa, loja e equipamento | – |
+| 6 | Supabase: nuvem, ranking e conquistas | – |
+
+Classes avançadas: tarefa própria, ainda sem fase.

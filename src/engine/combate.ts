@@ -19,6 +19,8 @@ export interface EntradaCombate {
   aliados: FichaCombatente[];
   inimigos: FichaCombatente[];
   semente: number;
+  /** Emboscada: cada inimigo age uma vez antes do grupo. */
+  inimigosPrimeiro?: boolean;
 }
 
 /** Roda o combate inteiro de forma determinística: mesma entrada → mesmo resultado. */
@@ -28,6 +30,9 @@ export function executarCombate(entrada: EntradaCombate): ResultadoCombate {
     ...entrada.aliados.map((f) => criarCombatente(f, 'aliado')),
     ...entrada.inimigos.map((f) => criarCombatente(f, 'inimigo')),
   ];
+  if (entrada.inimigosPrimeiro) {
+    for (const c of combatentes) if (c.lado === 'inimigo') c.proximaAcao = 0;
+  }
   const log: EventoCombate[] = [];
   let acoes = 0;
   let vencedor = verificarVencedor(combatentes);
@@ -52,8 +57,8 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
     nome: ficha.nome,
     lado,
     base,
-    pv: base.pv,
-    pm: base.pm,
+    pv: Math.min(ficha.pvAtual ?? base.pv, base.pv),
+    pm: Math.min(ficha.pmAtual ?? base.pm, base.pm),
     sequencia: ficha.sequencia.length > 0 ? [...ficha.sequencia] : [ATAQUE_BASICO],
     posicaoSequencia: 0,
     proximaAcao: intervaloAcao(base.agi),
@@ -63,7 +68,10 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
   };
 }
 
-function aplicarPassivasDeAtributo(atributos: Atributos, passivas: HabilidadePassiva[]): Atributos {
+export function aplicarPassivasDeAtributo(
+  atributos: Atributos,
+  passivas: HabilidadePassiva[],
+): Atributos {
   const base = { ...atributos };
   for (const { efeito } of passivas) {
     if (efeito.tipo !== 'atributo') continue;

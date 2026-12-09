@@ -1,162 +1,177 @@
 /**
- * Roda N lutas por cenário com sementes 1..N e resume o resultado.
- * Uso: npm run simular -- [lutas=1000] [--log]   (--log imprime uma luta contra o boss do 1º andar)
+ * Joga N andares por cenário com sementes 1..N e resume o resultado.
+ * Uso: npm run simular -- [andares=100] [--mapa] [--log]
+ *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
  *
- * A preparação é a de um jogador que não otimiza: as primeiras ativas e passivas aprendidas.
- * Todo mundo entra com PV e PM cheios.
+ * O grupo chega da cidade com PV e PM cheios, sem itens, com a preparação padrão (as primeiras
+ * habilidades aprendidas) e o tamanho esperado para o andar.
  */
-import { executarCombate } from '../src/engine/combate';
-import { ESPACOS } from '../src/engine/dados/balanceamento';
-import { HABILIDADES } from '../src/engine/dados/habilidades';
-import { inimigo } from '../src/engine/dados/inimigos';
 import { formatarLog } from '../src/engine/log';
-import { criarPersonagem, fichaDeCombate, repertorio } from '../src/engine/personagem';
-import type { Atributo, ClasseId, FichaCombatente, Raridade } from '../src/engine/types';
+import { iniciarIncursao } from '../src/engine/incursao';
+import { criarPersonagem, prepararPadrao } from '../src/engine/personagem';
+import type { ClasseId, EstadoIncursao, Personagem, Raridade, TipoEventoMapa } from '../src/engine/types';
+import { xpParaProximoNivel } from '../src/engine/xp';
+import { CLASSES } from '../src/engine/dados/classes';
+import { jogarAndar } from './jogador-automatico';
 
-type Vaga = [ClasseId, Raridade];
-
-const ANDARES = [1, 5, 10, 20];
-const INICIAL: Vaga[] = [['guerreiro', 'epico'], ['mago', 'comum'], ['clerigo', 'comum']];
-
-const COMUNS: Record<string, (andar: number) => FichaCombatente[]> = {
-  '3 slimes': (a) => [inimigo('slime', '1', a), inimigo('slime', '2', a), inimigo('slime', '3', a)],
-  '2 goblins + esqueleto': (a) => [
-    inimigo('goblin', '1', a),
-    inimigo('goblin', '2', a),
-    inimigo('esqueleto', '', a),
-  ],
-};
-const BOSS = (a: number): FichaCombatente[] => [inimigo('rei_goblin', '', a), inimigo('goblin', '1', a)];
+const ANDARES = [1, 3, 5, 7, 9, 10];
+/** Ordem de entrada conforme o grupo cresce; o primeiro é o principal. */
+const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 'arqueiro'];
+const tamanhoEsperado = (andar: number): number => (andar < 5 ? 3 : andar < 10 ? 4 : 5);
 
 const args = process.argv.slice(2);
-const lutas = Number(args.find((a) => /^\d+$/.test(a)) ?? 1000);
-
-function montarGrupo(vagas: Vaga[], nivel: number, semente: number): FichaCombatente[] {
-  return vagas.map(([classe, raridade], i) => {
-    const p = criarPersonagem({
-      id: `${classe}${i}`,
-      nome: classe,
-      classe,
-      raridade,
-      nivel,
-      semente: semente * 10 + i,
-    });
-    const doTipo = (tipo: string) => repertorio(p).filter((id) => HABILIDADES[id]?.tipo === tipo);
-    return fichaDeCombate({
-      ...p,
-      sequencia: doTipo('ativa').slice(0, ESPACOS.ativas),
-      passivas: doTipo('passiva').slice(0, ESPACOS.passivas),
-    });
-  });
-}
+const quantidade = Number(args.find((a) => /^\d+$/.test(a)) ?? 100);
 
 interface Cenario {
-  vagas?: Vaga[];
-  nivel: number;
-  inimigos: FichaCombatente[];
-  ajustar?: (ficha: FichaCombatente) => FichaCombatente;
+  andar: number;
+  /** Somado ao andar para dar o nível do grupo. */
+  bonusNivel?: number;
+  tamanho?: number;
+  classes?: ClasseId[];
+  raridade?: (indice: number) => Raridade;
 }
 
-function simular({ vagas = INICIAL, nivel, inimigos, ajustar = (f) => f }: Cenario) {
-  let vitorias = 0;
-  let empates = 0;
-  let acoes = 0;
-  let pvNasVitorias = 0;
-  let quedas = 0;
-  for (let semente = 1; semente <= lutas; semente++) {
-    const r = executarCombate({
-      aliados: montarGrupo(vagas, nivel, semente).map(ajustar),
-      inimigos,
-      semente,
-    });
-    const aliados = r.combatentes.filter((c) => c.lado === 'aliado');
-    acoes += r.acoes;
-    quedas += aliados.filter((c) => c.pv === 0).length;
-    if (r.vencedor === 'empate') empates++;
-    if (r.vencedor === 'aliado') {
-      vitorias++;
-      pvNasVitorias +=
-        aliados.reduce((s, c) => s + c.pv, 0) / aliados.reduce((s, c) => s + c.base.pv, 0);
+function montarGrupo(c: Cenario, semente: number): Personagem[] {
+  const classes = c.classes ?? CLASSES_DO_GRUPO.slice(0, c.tamanho ?? tamanhoEsperado(c.andar));
+  const raridade = c.raridade ?? ((i) => (i === 0 ? 'epico' : 'comum'));
+  return classes.map((classe, i) =>
+    prepararPadrao(
+      criarPersonagem({
+        id: `${classe}${i}`,
+        nome: CLASSES[classe].nome,
+        classe,
+        raridade: raridade(i),
+        nivel: c.andar + (c.bonusNivel ?? 0),
+        semente: semente * 10 + i,
+      }),
+    ),
+  );
+}
+
+function jogar(c: Cenario, semente: number) {
+  const grupo = montarGrupo(c, semente);
+  const { estado } = iniciarIncursao({
+    semente,
+    andar: c.andar,
+    recorde: c.andar,
+    grupo,
+    idPrincipal: grupo[0]?.id ?? '',
+  });
+  return jogarAndar(estado);
+}
+
+function simular(c: Cenario) {
+  const soma = { completo: 0, chegouAoBoss: 0, lutas: 0, passos: 0, xp: 0, ouro: 0, quedas: 0 };
+  for (let semente = 1; semente <= quantidade; semente++) {
+    const { estado, acontecimentos } = jogar(c, semente);
+    for (const a of acontecimentos) {
+      if (a.tipo === 'andou') soma.passos += a.caminho.length;
+      if (a.tipo === 'ganhou_xp') soma.xp += a.quantidade;
+      if (a.tipo === 'luta') {
+        soma.lutas++;
+        if (a.evento.tipo === 'boss') soma.chegouAoBoss++;
+      }
+    }
+    soma.ouro += estado.inventario.ouro;
+    if (estado.temChave) {
+      soma.completo++;
+      soma.quedas += estado.grupo.filter((m) => m.pv === 0).length;
     }
   }
+  const media = (x: number): number => x / quantidade;
   return {
-    vitoria: vitorias / lutas,
-    empate: empates / lutas,
-    acoes: acoes / lutas,
-    pv: vitorias ? pvNasVitorias / vitorias : 0,
-    quedas: quedas / lutas,
+    completo: media(soma.completo),
+    chegouAoBoss: media(soma.chegouAoBoss),
+    venceuBoss: soma.chegouAoBoss ? soma.completo / soma.chegouAoBoss : 0,
+    quedas: soma.completo ? soma.quedas / soma.completo : 0,
+    lutas: media(soma.lutas),
+    passos: media(soma.passos),
+    xp: media(soma.xp),
+    ouro: media(soma.ouro),
   };
 }
 
 const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
 const linha = (nome: string, valores: string[]): void =>
-  console.log(nome.padEnd(34) + valores.map((v) => v.padStart(10)).join(''));
-const vitoriaPorAndar = (cenario: (andar: number) => Cenario): string[] =>
-  ANDARES.map((a) => pct(simular(cenario(a)).vitoria));
+  console.log(nome.padEnd(30) + valores.map((v) => v.padStart(11)).join(''));
+const tabelaPorAndar = (titulo: string, linhas: Record<string, (andar: number) => Cenario>): void => {
+  console.log(`\n${titulo}`);
+  linha('', ANDARES.map((a) => `andar ${a}`));
+  for (const [nome, cenario] of Object.entries(linhas)) {
+    linha(nome, ANDARES.map((a) => pct(simular(cenario(a)).completo)));
+  }
+};
 
-console.log(`${lutas} lutas por cenário\n\nGrupo inicial (1 Épico + 2 Comuns), nível = andar`);
-linha('', ['vitória', 'empate', 'ações', 'PV final', 'quedas']);
+function desenhar(e: EstadoIncursao): string {
+  const letras: Record<TipoEventoMapa, string> = {
+    luta: 'L', emboscada: 'E', boss: 'B', armadilha: '^', bau: '$', descanso: 'D', aventureiro: 'A', porta_secreta: '+',
+  };
+  const grade = e.mapa.casas.map((l) => [...l].map((c) => (c === '#' ? ' ' : c)));
+  for (const { tipo, posicao } of e.mapa.eventos) {
+    const l = grade[posicao.y];
+    if (l) l[posicao.x] = letras[tipo];
+  }
+  const l = grade[e.mapa.entrada.y];
+  if (l) l[e.mapa.entrada.x] = '@';
+  return grade.map((g) => g.join('')).join('\n');
+}
+
+console.log(`${quantidade} andares por cenário\n\nGrupo esperado (1 Épico + Comuns), nível = andar`);
+linha('', ['completo', 'viu boss', 'venceu', 'quedas', 'lutas', 'passos', 'XP', 'p/ subir', 'ouro']);
 for (const andar of ANDARES) {
-  for (const [nome, criar] of Object.entries({ ...COMUNS, boss: BOSS })) {
-    const r = simular({ nivel: andar, inimigos: criar(andar) });
-    linha(`andar ${andar}: ${nome}`, [
-      pct(r.vitoria),
-      pct(r.empate),
-      r.acoes.toFixed(1),
-      pct(r.pv),
-      r.quedas.toFixed(2),
-    ]);
+  const r = simular({ andar });
+  linha(`andar ${andar}, ${tamanhoEsperado(andar)} personagens`, [
+    pct(r.completo),
+    pct(r.chegouAoBoss),
+    pct(r.venceuBoss),
+    r.quedas.toFixed(2),
+    r.lutas.toFixed(1),
+    r.passos.toFixed(0),
+    r.xp.toFixed(0),
+    String(xpParaProximoNivel(andar)),
+    r.ouro.toFixed(0),
+  ]);
+}
+
+const todos = (raridade: Raridade) => (): Raridade => raridade;
+tabelaPorAndar('Andar completo, por nível acima do andar', {
+  '+0': (andar) => ({ andar }),
+  '+2': (andar) => ({ andar, bonusNivel: 2 }),
+  '+5': (andar) => ({ andar, bonusNivel: 5 }),
+});
+tabelaPorAndar('Andar completo, por raridade do grupo inteiro', {
+  'Comuns': (andar) => ({ andar, raridade: todos('comum') }),
+  'Comuns, nível +2': (andar) => ({ andar, raridade: todos('comum'), bonusNivel: 2 }),
+  'Raros': (andar) => ({ andar, raridade: todos('raro') }),
+  'Épicos': (andar) => ({ andar, raridade: todos('epico') }),
+  'Lendários': (andar) => ({ andar, raridade: todos('lendario') }),
+});
+tabelaPorAndar('Andar completo, por tamanho do grupo', {
+  '3 personagens': (andar) => ({ andar, tamanho: 3 }),
+  '4 personagens': (andar) => ({ andar, tamanho: 4 }),
+  '5 personagens': (andar) => ({ andar, tamanho: 5 }),
+});
+tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
+  mago: (andar) => ({ andar, classes: ['guerreiro', 'mago', 'clerigo'] }),
+  ladino: (andar) => ({ andar, classes: ['guerreiro', 'ladino', 'clerigo'] }),
+  arqueiro: (andar) => ({ andar, classes: ['guerreiro', 'arqueiro', 'clerigo'] }),
+  'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino'] }),
+});
+
+if (args.includes('--mapa')) {
+  for (const semente of [1, 2, 3]) {
+    const { estado, acoes } = jogar({ andar: 1 }, semente);
+    const vistas = estado.reveladas.filter(Boolean).length;
+    console.log(`\n--- Andar 1, semente ${semente}: ${estado.mapa.salas.length} salas, ${acoes} ações, ${vistas} casas reveladas ---`);
+    console.log(desenhar(estado));
   }
 }
-
-console.log('\nVitória contra o boss, por andar');
-linha('', ANDARES.map((a) => `andar ${a}`));
-for (const bonus of [0, 2, 5]) {
-  linha(`nível = andar + ${bonus}`, vitoriaPorAndar((a) => ({ nivel: a + bonus, inimigos: BOSS(a) })));
-}
-
-console.log('\nBoss, trocando a raridade do grupo inteiro');
-linha('', ANDARES.map((a) => `andar ${a}`));
-for (const raridade of ['comum', 'raro', 'epico', 'lendario'] as const) {
-  const vagas = INICIAL.map(([classe]): Vaga => [classe, raridade]);
-  linha(raridade, vitoriaPorAndar((a) => ({ vagas, nivel: a, inimigos: BOSS(a) })));
-}
-
-console.log('\nBoss, trocando a composição (1º Épico, resto Comum)');
-linha('', ANDARES.map((a) => `andar ${a}`));
-const COMPOSICOES: ClasseId[][] = [
-  ['guerreiro', 'mago', 'clerigo'],
-  ['guerreiro', 'ladino', 'clerigo'],
-  ['guerreiro', 'arqueiro', 'clerigo'],
-  ['ladino', 'arqueiro', 'mago'],
-  ['guerreiro', 'ladino', 'arqueiro', 'mago', 'clerigo'],
-];
-for (const classes of COMPOSICOES) {
-  const vagas = classes.map((classe, i): Vaga => [classe, i === 0 ? 'epico' : 'comum']);
-  linha(classes.map((c) => c.slice(0, 5)).join('+'), vitoriaPorAndar((a) => ({ vagas, nivel: a, inimigos: BOSS(a) })));
-}
-
-console.log('\nPeso de cada atributo contra o boss: +30% em um só, no grupo inteiro');
-linha('', ANDARES.map((a) => `andar ${a}`));
-const REFORCOS: Record<string, Atributo[]> = {
-  nenhum: [],
-  SOR: ['sor'],
-  'ATQ e ATM': ['atq', 'atm'],
-  'DEF e DEFM': ['def', 'defm'],
-  PV: ['pv'],
-  AGI: ['agi'],
-};
-for (const [nome, atributos] of Object.entries(REFORCOS)) {
-  const ajustar = (f: FichaCombatente): FichaCombatente => {
-    const reforcados = { ...f.atributos };
-    for (const a of atributos) reforcados[a] = Math.round(reforcados[a] * 1.3);
-    return { ...f, atributos: reforcados };
-  };
-  linha(nome, vitoriaPorAndar((a) => ({ nivel: a, inimigos: BOSS(a), ajustar })));
-}
-
 if (args.includes('--log')) {
-  console.log('\n--- Boss do andar 1 (semente 1) ---');
-  const r = executarCombate({ aliados: montarGrupo(INICIAL, 1, 1), inimigos: BOSS(1), semente: 1 });
-  for (const texto of formatarLog(r)) console.log(texto);
+  for (let semente = 1; semente <= 100; semente++) {
+    const luta = jogar({ andar: 1 }, semente).acontecimentos.find((a) => a.tipo === 'luta' && a.evento.tipo === 'boss');
+    if (luta?.tipo !== 'luta') continue;
+    console.log(`\n--- Boss do andar 1 (semente ${semente}) ---`);
+    for (const texto of formatarLog(luta.resultado)) console.log(texto);
+    break;
+  }
 }

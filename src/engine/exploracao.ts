@@ -1,0 +1,112 @@
+import { EXPLORACAO as X } from './dados/balanceamento';
+import { CHAO, PORTA_SECRETA, distancia, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
+import type { EstadoIncursao, EventoMapa, Ponto, TipoEventoMapa } from './types';
+
+const LUTAS: TipoEventoMapa[] = ['luta', 'emboscada', 'boss'];
+const SEGREDOS: TipoEventoMapa[] = ['emboscada', 'armadilha', 'porta_secreta'];
+
+export const ehLuta = (e: EventoMapa): boolean => LUTAS.includes(e.tipo);
+export const ehSegredo = (e: EventoMapa): boolean => SEGREDOS.includes(e.tipo);
+
+/** Eventos que o jogador já vê e ainda não resolveu. */
+export function eventosVisiveis(e: EstadoIncursao): EventoMapa[] {
+  return e.mapa.eventos.filter(
+    (ev) => e.conhecidos.includes(ev.id) && !e.resolvidos.includes(ev.id),
+  );
+}
+
+/** Casa em que dá para pisar. Porta secreta só depois de descoberta. */
+export function transitavel(e: EstadoIncursao, p: Ponto): boolean {
+  const casa = e.mapa.casas[p.y]?.[p.x];
+  if (casa === CHAO) return true;
+  if (casa !== PORTA_SECRETA) return false;
+  return e.mapa.eventos.some((ev) => mesmoPonto(ev.posicao, p) && e.conhecidos.includes(ev.id));
+}
+
+export const revelada = (e: EstadoIncursao, p: Ponto): boolean =>
+  e.reveladas[indiceDe(e.mapa.lado, p)] === true;
+
+/** O evento dispara com o grupo nesta casa? Inimigos alcançam as casas vizinhas. */
+export function alcanca(evento: EventoMapa, p: Ponto): boolean {
+  return ehLuta(evento)
+    ? distancia(evento.posicao, p) <= X.alcanceInimigo
+    : mesmoPonto(evento.posicao, p);
+}
+
+/** Casas que a tocha ilumina: dentro do raio e sem parede no caminho. */
+export function casasIluminadas(e: EstadoIncursao, raio: number): Ponto[] {
+  const { x: cx, y: cy } = e.posicao;
+  const casas: Ponto[] = [];
+  for (let y = Math.max(0, cy - raio); y <= Math.min(e.mapa.lado - 1, cy + raio); y++) {
+    for (let x = Math.max(0, cx - raio); x <= Math.min(e.mapa.lado - 1, cx + raio); x++) {
+      if (temLinhaDeVisao(e, e.posicao, { x, y })) casas.push({ x, y });
+    }
+  }
+  return casas;
+}
+
+/** Linha de Bresenham; só as casas intermediárias bloqueiam, então a parede em si é vista. */
+function temLinhaDeVisao(e: EstadoIncursao, de: Ponto, ate: Ponto): boolean {
+  const dx = Math.abs(ate.x - de.x);
+  const dy = -Math.abs(ate.y - de.y);
+  const p = { ...de };
+  let erro = dx + dy;
+  while (!mesmoPonto(p, ate)) {
+    if (!mesmoPonto(p, de) && !transitavel(e, p)) return false;
+    const dobro = 2 * erro;
+    if (dobro >= dy) {
+      erro += dy;
+      p.x += Math.sign(ate.x - de.x);
+    }
+    if (dobro <= dx) {
+      erro += dx;
+      p.y += Math.sign(ate.y - de.y);
+    }
+  }
+  return true;
+}
+
+/**
+ * Casas reveladas alcançáveis, da mais perto para a mais longe, com a casa anterior de cada uma.
+ * Não entra nas `evitadas`.
+ */
+export function alcancaveis(
+  e: EstadoIncursao,
+  evitadas: (p: Ponto) => boolean = () => false,
+): Map<number, number> {
+  const { lado } = e.mapa;
+  const anterior = new Map([[indiceDe(lado, e.posicao), -1]]);
+  for (const atual of anterior.keys()) {
+    for (const v of vizinhos(lado, pontoDe(lado, atual))) {
+      const i = indiceDe(lado, v);
+      if (!anterior.has(i) && revelada(e, v) && transitavel(e, v) && !evitadas(v)) {
+        anterior.set(i, atual);
+      }
+    }
+  }
+  return anterior;
+}
+
+/** Casas onde um inimigo ou armadilha que o jogador já vê dispararia. */
+export function perigosoPara(e: EstadoIncursao, destino?: Ponto): (p: Ponto) => boolean {
+  const perigos = eventosVisiveis(e).filter(
+    (ev) =>
+      (ehLuta(ev) || ev.tipo === 'armadilha') && !(destino !== undefined && alcanca(ev, destino)),
+  );
+  return (p) => perigos.some((ev) => alcanca(ev, p));
+}
+
+/**
+ * Caminho por casas reveladas, sem a casa atual. Desvia dos perigos visíveis quando há outro
+ * caminho; `null` se o destino não é alcançável.
+ */
+export function caminho(e: EstadoIncursao, destino: Ponto): Ponto[] | null {
+  const { lado } = e.mapa;
+  const fim = indiceDe(lado, destino);
+  const seguro = alcancaveis(e, perigosoPara(e, destino));
+  const anterior = seguro.has(fim) ? seguro : alcancaveis(e);
+  if (!anterior.has(fim)) return null;
+  const rota: Ponto[] = [];
+  for (let i = fim; anterior.get(i) !== -1; i = anterior.get(i) ?? -1) rota.unshift(pontoDe(lado, i));
+  return rota;
+}

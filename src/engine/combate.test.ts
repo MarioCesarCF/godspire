@@ -167,3 +167,27 @@ describe('veneno', () => {
     }
   });
 });
+
+describe('estado de entrada', () => {
+  it('usa o PV e o PM com que o personagem chega, sem passar do máximo', () => {
+    const r = executarCombate({
+      aliados: [{ ...ficha('heroi', { pm: 20 }, ['golpe_pesado']), pvAtual: 1, pmAtual: 0 }],
+      inimigos: [{ ...ficha('alvo', { pv: 50 }), pvAtual: 999 }],
+      semente: 1,
+    });
+    expect(r.vencedor).toBe('inimigo');
+    expect(r.log.some((e) => e.tipo === 'acao' && e.habilidade === 'golpe_pesado')).toBe(false);
+    expect(r.combatentes[1]?.pv).toBeLessThanOrEqual(50);
+  });
+
+  it('na emboscada cada inimigo age antes do grupo, mesmo mais lento', () => {
+    const { log } = executarCombate({
+      aliados: [ficha('heroi', { agi: 50, pv: 500 })],
+      inimigos: [ficha('a', { agi: 1 }), ficha('b', { agi: 1 })],
+      semente: 1,
+      inimigosPrimeiro: true,
+    });
+    const atores = log.flatMap((e) => (e.tipo === 'acao' ? [e.ator] : []));
+    expect(atores.slice(0, 3)).toEqual(['a', 'b', 'heroi']);
+  });
+});

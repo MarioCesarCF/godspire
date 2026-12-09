@@ -95,6 +95,9 @@ export interface FichaCombatente {
   sequencia: string[];
   /** Ids das passivas equipadas. */
   passivas?: string[];
+  /** PV e PM com que entra na luta; ausentes = cheios. */
+  pvAtual?: number;
+  pmAtual?: number;
 }
 
 export interface Modificador {
@@ -145,3 +148,109 @@ export interface ResultadoCombate {
   /** Estado final de cada combatente (PV/PM), na ordem de entrada. */
   combatentes: Combatente[];
 }
+
+export interface Ponto {
+  x: number;
+  y: number;
+}
+
+export interface Sala extends Ponto {
+  largura: number;
+  altura: number;
+}
+
+export type TipoEventoMapa =
+  | 'luta'
+  | 'emboscada'
+  | 'boss'
+  | 'armadilha'
+  | 'bau'
+  | 'descanso'
+  | 'aventureiro'
+  | 'porta_secreta';
+
+export interface EventoMapa {
+  id: string;
+  tipo: TipoEventoMapa;
+  posicao: Ponto;
+}
+
+/** Não muda durante a incursão; o que o jogador fez fica em `EstadoIncursao`. */
+export interface Mapa {
+  lado: number;
+  /** Uma linha por posição y: `#` parede, `.` chão, `+` porta secreta. */
+  casas: string[];
+  salas: Sala[];
+  entrada: Ponto;
+  eventos: EventoMapa[];
+}
+
+export type Item = 'pocao_vida' | 'pocao_reviver' | 'pergaminho_retorno';
+
+export type Inventario = Record<Item, number> & { ouro: number };
+
+export interface MembroIncursao {
+  personagem: Personagem;
+  /** 0 = caído. */
+  pv: number;
+  pm: number;
+  /** A perda de XP desta queda já foi cobrada; zera ao ser revivido. */
+  perdaCobrada: boolean;
+}
+
+/** Só dados: pode ser gravado em JSON a cada ação e retomado. */
+export interface EstadoIncursao {
+  semente: number;
+  andar: number;
+  /** Andar mais alto já pisado. */
+  recorde: number;
+  mapa: Mapa;
+  posicao: Ponto;
+  /** Por índice `y × lado + x`. */
+  reveladas: boolean[];
+  /** Ids de eventos que o jogador já vê. */
+  conhecidos: string[];
+  /** Ids de segredos que já passaram pelo teste de PER. */
+  testados: string[];
+  resolvidos: string[];
+  /** Lutas empatadas por evento, para a próxima tentativa ter outra semente. */
+  empates: Record<string, number>;
+  grupo: MembroIncursao[];
+  idPrincipal: string;
+  inventario: Inventario;
+  temChave: boolean;
+  /** Bônus do Ferreiro: vale para a próxima luta. */
+  descansado: boolean;
+  /** Aventureiro esperando resposta. */
+  convite: Personagem | null;
+  /** Quem deixou o grupo e espera na cidade. */
+  naCidade: Personagem[];
+  situacao: 'explorando' | 'saiu' | 'derrotado';
+}
+
+export type AcaoIncursao =
+  | { tipo: 'mover'; destino: Ponto }
+  | { tipo: 'usar_pocao'; item: 'pocao_vida' | 'pocao_reviver'; alvo: string }
+  | { tipo: 'descansar' }
+  | { tipo: 'responder_convite'; aceitar: boolean; substituir?: string }
+  | { tipo: 'subir' }
+  | { tipo: 'retornar' };
+
+export type Acontecimento =
+  | { tipo: 'andou'; caminho: Ponto[] }
+  | { tipo: 'revelou'; evento: EventoMapa }
+  | { tipo: 'luta'; evento: EventoMapa; surpresa: boolean; resultado: ResultadoCombate }
+  | { tipo: 'ganhou_xp'; quantidade: number }
+  | { tipo: 'subiu_nivel'; id: string; nivel: number }
+  | { tipo: 'perdeu_xp'; id: string; quantidade: number }
+  | { tipo: 'recuperou'; fracao: number }
+  | { tipo: 'armadilha'; danos: Record<string, number> }
+  | { tipo: 'armadilha_desarmada'; evento: EventoMapa }
+  | { tipo: 'bau'; conteudo: Inventario }
+  | { tipo: 'usou_pocao'; item: Item; alvo: string; pv: number }
+  | { tipo: 'convite'; personagem: Personagem }
+  | { tipo: 'entrou_no_grupo'; id: string }
+  | { tipo: 'saiu_do_grupo'; id: string; motivo: 'caido' | 'retirado' }
+  | { tipo: 'chave' }
+  | { tipo: 'subiu_andar'; andar: number }
+  | { tipo: 'fim'; situacao: 'saiu' | 'derrotado' };

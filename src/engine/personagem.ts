@@ -1,6 +1,7 @@
+import { aplicarPassivasDeAtributo } from './combate';
 import { ATAQUE_BASICO, ESPACOS, RARIDADES } from './dados/balanceamento';
 import { CLASSES } from './dados/classes';
-import { habilidade } from './dados/habilidades';
+import { HABILIDADES, habilidade } from './dados/habilidades';
 import { criarRng } from './rng';
 import type { Atributo, Atributos, ClasseId, FichaCombatente, Personagem, Raridade } from './types';
 
@@ -23,20 +24,10 @@ export function criarPersonagem(novo: NovoPersonagem): Personagem {
     raridade: novo.raridade,
     nivel: novo.nivel ?? 1,
     xp: 0,
-    ordemHabilidades: embaralhar(classe.habilidadesSorteaveis, novo.semente),
+    ordemHabilidades: criarRng(novo.semente).embaralhar(classe.habilidadesSorteaveis),
     sequencia: [...classe.habilidadesIniciais],
     passivas: [],
   };
-}
-
-function embaralhar(itens: string[], semente: number): string[] {
-  const rng = criarRng(semente);
-  const restantes = [...itens];
-  const ordem: string[] = [];
-  while (restantes.length > 0) {
-    ordem.push(...restantes.splice(Math.floor(rng.proximo() * restantes.length), 1));
-  }
-  return ordem;
 }
 
 /** Atributos por classe, raridade e nível, sem passivas. Arredonda só no fim. */
@@ -48,6 +39,25 @@ export function atributosNoNivel(classeId: ClasseId, raridade: Raridade, nivel: 
     atributos[a] = Math.round(iniciais[a] + crescimento[a] * multiplicador * (nivel - 1));
   }
   return atributos;
+}
+
+/** Atributos já com as passivas equipadas. */
+export function atributosFinais(p: Personagem): Atributos {
+  return aplicarPassivasDeAtributo(
+    atributosNoNivel(p.classe, p.raridade, p.nivel),
+    p.passivas.map((id) => habilidade(id, 'passiva')),
+  );
+}
+
+/** Equipa as primeiras ativas e passivas aprendidas, para quem chega sem preparação. */
+export function prepararPadrao(p: Personagem): Personagem {
+  const doTipo = (tipo: string): string[] =>
+    repertorio(p).filter((id) => HABILIDADES[id]?.tipo === tipo);
+  return {
+    ...p,
+    sequencia: doTipo('ativa').slice(0, ESPACOS.ativas),
+    passivas: doTipo('passiva').slice(0, ESPACOS.passivas),
+  };
 }
 
 /** Ids de todas as habilidades que o personagem já conhece. */

@@ -17,7 +17,7 @@ describe('atributosNoNivel', () => {
 
   it('cresce conforme o multiplicador da raridade', () => {
     // Guerreiro: 120 + 12 × multiplicador × 10 níveis.
-    expect(RARIDADES.map((r) => atributosNoNivel('guerreiro', r, 11).pv)).toEqual([240, 258, 276, 300]);
+    expect(RARIDADES.map((r) => atributosNoNivel('guerreiro', r, 11).pv)).toEqual([240, 246, 252, 264]);
   });
 });
 

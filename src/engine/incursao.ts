@@ -1,0 +1,396 @@
+import { executarCombate } from './combate';
+import { EXPLORACAO as X, GRUPO } from './dados/balanceamento';
+import {
+  aventureiroDoEvento,
+  conteudoDoBau,
+  fichasDosInimigos,
+  inimigosDoEvento,
+  percebe,
+  raioDaTocha,
+  temUtilitaria,
+  vivos,
+  xpDoEncontro,
+} from './eventos';
+import { alcanca, caminho, casasIluminadas, ehLuta, ehSegredo, eventosVisiveis, revelada } from './exploracao';
+import { gerarMapa, indiceDe, mesmoPonto } from './mapa';
+import { atributosFinais, fichaDeCombate } from './personagem';
+import { derivarSemente } from './rng';
+import type {
+  AcaoIncursao,
+  Acontecimento,
+  EstadoIncursao,
+  EventoMapa,
+  FichaCombatente,
+  Inventario,
+  MembroIncursao,
+  Personagem,
+  Ponto,
+} from './types';
+import { distribuirXp, perderXp } from './xp';
+
+export interface NovaIncursao {
+  semente: number;
+  andar: number;
+  /** Andar mais alto já pisado pelo jogador. */
+  recorde: number;
+  grupo: Personagem[];
+  idPrincipal: string;
+  inventario?: Partial<Inventario>;
+}
+
+export interface Passo {
+  estado: EstadoIncursao;
+  acontecimentos: Acontecimento[];
+}
+
+export function iniciarIncursao(nova: NovaIncursao): Passo {
+  if (nova.andar < 1 || nova.andar > Math.max(1, nova.recorde)) {
+    throw new Error(`Andar ${nova.andar} ainda não foi pisado`);
+  }
+  if (nova.grupo.length > GRUPO.maximo) throw new Error(`Grupo de no máximo ${GRUPO.maximo}`);
+  if (!nova.grupo.some((p) => p.id === nova.idPrincipal)) throw new Error('Grupo sem o principal');
+  const estado: EstadoIncursao = {
+    semente: nova.semente,
+    recorde: Math.max(nova.recorde, nova.andar),
+    ...andarNovo(nova.semente, nova.andar),
+    grupo: nova.grupo.map(membroCheio),
+    idPrincipal: nova.idPrincipal,
+    inventario: {
+      ouro: 0,
+      pocao_vida: 0,
+      pocao_reviver: 0,
+      pergaminho_retorno: 0,
+      ...nova.inventario,
+    },
+    descansado: false,
+    naCidade: [],
+    situacao: 'explorando',
+  };
+  const acontecimentos: Acontecimento[] = [];
+  iluminar(estado, acontecimentos);
+  return { estado, acontecimentos };
+}
+
+/** Tudo o que recomeça a cada andar. */
+function andarNovo(semente: number, andar: number) {
+  const mapa = gerarMapa(semente, andar);
+  return {
+    andar,
+    mapa,
+    posicao: mapa.entrada,
+    reveladas: Array<boolean>(mapa.lado ** 2).fill(false),
+    conhecidos: [],
+    testados: [],
+    resolvidos: [],
+    empates: {},
+    temChave: false,
+    convite: null,
+  };
+}
+
+function membroCheio(personagem: Personagem): MembroIncursao {
+  const { pv, pm } = atributosFinais(personagem);
+  return { personagem, pv, pm, perdaCobrada: false };
+}
+
+/** Aplica uma ação do jogador. Não altera o estado recebido; ação inválida lança erro. */
+export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
+  if (anterior.situacao !== 'explorando') throw new Error('A incursão já terminou');
+  if (anterior.convite && acao.tipo !== 'responder_convite') {
+    throw new Error('Responda ao aventureiro antes');
+  }
+  // As funções abaixo alteram esta cópia. O mapa nunca muda, então é compartilhado.
+  const { mapa, reveladas, ...resto } = anterior;
+  const e: EstadoIncursao = { ...structuredClone(resto), mapa, reveladas: [...reveladas] };
+  const acontecimentos: Acontecimento[] = [];
+  switch (acao.tipo) {
+    case 'mover':
+      mover(e, acao.destino, acontecimentos);
+      break;
+    case 'usar_pocao':
+      usarPocao(e, acao.item, acao.alvo, acontecimentos);
+      break;
+    case 'descansar':
+      descansar(e, acontecimentos);
+      break;
+    case 'responder_convite':
+      responderConvite(e, acao.aceitar, acao.substituir, acontecimentos);
+      break;
+    case 'subir':
+      subir(e, acontecimentos);
+      break;
+    case 'retornar':
+      retornar(e, acontecimentos);
+      break;
+  }
+  return { estado: e, acontecimentos };
+}
+
+function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void {
+  const rota = revelada(e, destino) ? caminho(e, destino) : null;
+  if (!rota) throw new Error('Destino fora de alcance');
+  const andado: Ponto[] = [];
+  saida.push({ tipo: 'andou', caminho: andado });
+  for (const casa of rota) {
+    const casaAnterior = e.posicao;
+    e.posicao = casa;
+    andado.push(casa);
+    const revelouAlgo = iluminar(e, saida);
+    const disparou = dispararEventos(e, casaAnterior, saida);
+    if (revelouAlgo || disparou) return;
+  }
+}
+
+/** Revela o que a tocha alcança e testa a PER nos segredos. Devolve se apareceu algo novo. */
+function iluminar(e: EstadoIncursao, saida: Acontecimento[]): boolean {
+  const iluminadas = new Set(
+    casasIluminadas(e, raioDaTocha(e)).map((p) => indiceDe(e.mapa.lado, p)),
+  );
+  for (const i of iluminadas) e.reveladas[i] = true;
+
+  let revelou = false;
+  for (const evento of e.mapa.eventos) {
+    if (e.conhecidos.includes(evento.id) || e.resolvidos.includes(evento.id)) continue;
+    if (!iluminadas.has(indiceDe(e.mapa.lado, evento.posicao))) continue;
+    if (ehSegredo(evento)) {
+      if (e.testados.includes(evento.id)) continue;
+      e.testados.push(evento.id);
+      if (!percebe(e, evento)) continue;
+    }
+    e.conhecidos.push(evento.id);
+    saida.push({ tipo: 'revelou', evento });
+    if (evento.tipo === 'armadilha' && temUtilitaria(e, 'desarmar_armadilhas')) {
+      e.resolvidos.push(evento.id);
+      saida.push({ tipo: 'armadilha_desarmada', evento });
+    }
+    revelou = true;
+  }
+  return revelou;
+}
+
+/** Resolve os eventos da casa atual. Devolve se algum disparou. */
+function dispararEventos(e: EstadoIncursao, casaAnterior: Ponto, saida: Acontecimento[]): boolean {
+  let disparou = false;
+  for (const evento of e.mapa.eventos) {
+    if (e.resolvidos.includes(evento.id) || !alcanca(evento, e.posicao)) continue;
+    if (ehLuta(evento)) {
+      disparou = true;
+      // Derrota encerra a incursão; empate afasta o grupo da casa.
+      if (lutar(e, evento, casaAnterior, saida) !== 'aliado') return true;
+    } else if (evento.tipo === 'armadilha') {
+      disparou = true;
+      cairNaArmadilha(e, evento, saida);
+    } else if (evento.tipo === 'bau') {
+      disparou = true;
+      abrirBau(e, evento, saida);
+    } else if (evento.tipo === 'aventureiro') {
+      disparou = true;
+      e.resolvidos.push(evento.id);
+      e.convite = aventureiroDoEvento(e, evento);
+      saida.push({ tipo: 'convite', personagem: e.convite });
+    }
+  }
+  return disparou;
+}
+
+function lutar(
+  e: EstadoIncursao,
+  evento: EventoMapa,
+  casaAnterior: Ponto,
+  saida: Acontecimento[],
+): 'aliado' | 'inimigo' | 'empate' {
+  const chaves = inimigosDoEvento(e, evento);
+  const surpresa = evento.tipo === 'emboscada' && !e.conhecidos.includes(evento.id);
+  const empates = e.empates[evento.id] ?? 0;
+  const lutadores = vivos(e);
+  const resultado = executarCombate({
+    aliados: lutadores.map((m) => fichaDoMembro(e, m)),
+    inimigos: fichasDosInimigos(chaves, e.andar),
+    semente: derivarSemente(e.semente, e.andar, evento.id, 'luta', empates),
+    inimigosPrimeiro: surpresa,
+  });
+  saida.push({ tipo: 'luta', evento, surpresa, resultado });
+  e.descansado = false;
+  // O combate devolve os combatentes na ordem de entrada, aliados primeiro.
+  lutadores.forEach((m, i) => {
+    const c = resultado.combatentes[i];
+    if (c) [m.pv, m.pm] = [c.pv, c.pm];
+  });
+
+  if (resultado.vencedor === 'inimigo') {
+    encerrar(e, 'derrotado', saida);
+  } else if (resultado.vencedor === 'empate') {
+    e.empates[evento.id] = empates + 1;
+    if (!e.conhecidos.includes(evento.id)) e.conhecidos.push(evento.id);
+    e.posicao = casaAnterior;
+  } else {
+    e.resolvidos.push(evento.id);
+    receberXp(e, xpDoEncontro(chaves, e.andar), saida);
+    const fracao = temUtilitaria(e, 'cozinhar') ? X.recuperacaoCozinhar : X.recuperacaoAposLuta;
+    for (const m of vivos(e)) recuperar(m, fracao);
+    saida.push({ tipo: 'recuperou', fracao });
+    if (evento.tipo === 'boss') {
+      e.temChave = true;
+      saida.push({ tipo: 'chave' });
+    }
+  }
+  return resultado.vencedor;
+}
+
+function fichaDoMembro(e: EstadoIncursao, m: MembroIncursao): FichaCombatente {
+  const ficha = fichaDeCombate(m.personagem);
+  if (e.descansado && temUtilitaria(e, 'ferreiro')) {
+    ficha.atributos.def = Math.round(ficha.atributos.def * (1 + X.bonusDefFerreiro));
+  }
+  return { ...ficha, pvAtual: m.pv, pmAtual: m.pm };
+}
+
+/** Quem sobe de nível também ganha o PV e o PM que o máximo aumentou. */
+function receberXp(e: EstadoIncursao, quantidade: number, saida: Acontecimento[]): void {
+  saida.push({ tipo: 'ganhou_xp', quantidade });
+  const sobreviventes = vivos(e).map((m) => m.personagem.id);
+  const depois = distribuirXp(e.grupo.map((m) => m.personagem), sobreviventes, quantidade, e.andar);
+  e.grupo.forEach((m, i) => {
+    const novo = depois[i];
+    if (!novo) return;
+    if (novo.nivel > m.personagem.nivel) {
+      const [antes, agora] = [atributosFinais(m.personagem), atributosFinais(novo)];
+      m.pv += agora.pv - antes.pv;
+      m.pm += agora.pm - antes.pm;
+      saida.push({ tipo: 'subiu_nivel', id: novo.id, nivel: novo.nivel });
+    }
+    m.personagem = novo;
+  });
+}
+
+function recuperar(m: MembroIncursao, fracao: number): void {
+  const maximo = atributosFinais(m.personagem);
+  m.pv = Math.min(maximo.pv, m.pv + Math.round(maximo.pv * fracao));
+  m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * fracao));
+}
+
+/** Nunca derruba: deixa no mínimo 1 de PV. */
+function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
+  const danos: Record<string, number> = {};
+  for (const m of vivos(e)) {
+    const bruto = Math.round(atributosFinais(m.personagem).pv * X.danoArmadilha);
+    const dano = Math.min(bruto, m.pv - 1);
+    m.pv -= dano;
+    danos[m.personagem.id] = dano;
+  }
+  e.resolvidos.push(evento.id);
+  saida.push({ tipo: 'armadilha', danos });
+}
+
+function abrirBau(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
+  const conteudo = conteudoDoBau(e, evento);
+  for (const item of Object.keys(conteudo) as (keyof Inventario)[]) {
+    e.inventario[item] += conteudo[item];
+  }
+  e.resolvidos.push(evento.id);
+  saida.push({ tipo: 'bau', conteudo });
+}
+
+function usarPocao(
+  e: EstadoIncursao,
+  item: 'pocao_vida' | 'pocao_reviver',
+  alvo: string,
+  saida: Acontecimento[],
+): void {
+  const m = e.grupo.find((g) => g.personagem.id === alvo);
+  if (!m) throw new Error(`${alvo} não está no grupo`);
+  if (e.inventario[item] < 1) throw new Error('Item em falta');
+  if ((item === 'pocao_reviver') !== (m.pv === 0)) {
+    throw new Error(m.pv === 0 ? 'Personagem caído precisa ser revivido' : 'Personagem está de pé');
+  }
+  const maximo = atributosFinais(m.personagem).pv;
+  const fracao = item === 'pocao_vida' ? X.pocaoVida : X.pocaoReviver;
+  m.pv = Math.min(maximo, m.pv + Math.round(maximo * fracao));
+  m.perdaCobrada = false;
+  e.inventario[item]--;
+  saida.push({ tipo: 'usou_pocao', item, alvo, pv: m.pv });
+}
+
+function descansar(e: EstadoIncursao, saida: Acontecimento[]): void {
+  const lugar = eventosVisiveis(e).find(
+    (ev) => ev.tipo === 'descanso' && mesmoPonto(ev.posicao, e.posicao),
+  );
+  if (!lugar) throw new Error('Não há onde descansar aqui');
+  for (const m of vivos(e)) recuperar(m, 1);
+  e.descansado = true;
+  e.resolvidos.push(lugar.id);
+  saida.push({ tipo: 'recuperou', fracao: 1 });
+}
+
+function responderConvite(
+  e: EstadoIncursao,
+  aceitar: boolean,
+  substituir: string | undefined,
+  saida: Acontecimento[],
+): void {
+  const novo = e.convite;
+  if (!novo) throw new Error('Nenhum aventureiro esperando');
+  if (aceitar) {
+    if (substituir !== undefined) {
+      const i = e.grupo.findIndex((m) => m.personagem.id === substituir);
+      if (i < 0) throw new Error(`${substituir} não está no grupo`);
+      if (substituir === e.idPrincipal) throw new Error('O principal nunca sai do grupo');
+      mandarParaCidade(e, i, 'retirado', saida);
+    }
+    if (e.grupo.length >= GRUPO.maximo) throw new Error('Grupo cheio: escolha quem sai');
+    e.grupo.push(membroCheio(novo));
+    saida.push({ tipo: 'entrou_no_grupo', id: novo.id });
+  }
+  e.convite = null;
+}
+
+function mandarParaCidade(
+  e: EstadoIncursao,
+  indice: number,
+  motivo: 'caido' | 'retirado',
+  saida: Acontecimento[],
+): void {
+  const [m] = e.grupo.splice(indice, 1);
+  if (!m) return;
+  cobrarQueda(e, m, saida);
+  e.naCidade.push(m.personagem);
+  saida.push({ tipo: 'saiu_do_grupo', id: m.personagem.id, motivo });
+}
+
+/** Perda de XP de quem está caído, uma vez por queda. */
+function cobrarQueda(e: EstadoIncursao, m: MembroIncursao, saida: Acontecimento[]): void {
+  if (m.pv > 0 || m.perdaCobrada) return;
+  const depois = perderXp(m.personagem, e.andar);
+  saida.push({ tipo: 'perdeu_xp', id: depois.id, quantidade: m.personagem.xp - depois.xp });
+  m.personagem = depois;
+  m.perdaCobrada = true;
+}
+
+function subir(e: EstadoIncursao, saida: Acontecimento[]): void {
+  const escada = e.mapa.eventos.find((ev) => ev.tipo === 'boss');
+  if (!e.temChave) throw new Error('Falta a chave do boss');
+  if (!escada || !mesmoPonto(escada.posicao, e.posicao)) throw new Error('A escada fica na sala do boss');
+  for (let i = e.grupo.length - 1; i >= 0; i--) {
+    const m = e.grupo[i];
+    if (!m || m.pv > 0) continue;
+    // O principal nunca sai: segue caído até ser revivido.
+    if (m.personagem.id === e.idPrincipal) cobrarQueda(e, m, saida);
+    else mandarParaCidade(e, i, 'caido', saida);
+  }
+  Object.assign(e, andarNovo(e.semente, e.andar + 1));
+  e.recorde = Math.max(e.recorde, e.andar);
+  saida.push({ tipo: 'subiu_andar', andar: e.andar });
+  iluminar(e, saida);
+}
+
+function retornar(e: EstadoIncursao, saida: Acontecimento[]): void {
+  if (e.inventario.pergaminho_retorno < 1) throw new Error('Sem pergaminho de retorno');
+  e.inventario.pergaminho_retorno--;
+  encerrar(e, 'saiu', saida);
+}
+
+function encerrar(e: EstadoIncursao, situacao: 'saiu' | 'derrotado', saida: Acontecimento[]): void {
+  for (const m of e.grupo) cobrarQueda(e, m, saida);
+  e.situacao = situacao;
+  saida.push({ tipo: 'fim', situacao });
+}

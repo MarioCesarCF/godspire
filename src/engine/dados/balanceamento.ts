@@ -25,9 +25,9 @@ export const BALANCEAMENTO = {
 /** Crescimento e ritmo de aprendizado por raridade (GDD §7). */
 export const RARIDADES: Record<Raridade, { multiplicador: number; niveisPorHabilidade: number }> = {
   comum: { multiplicador: 1, niveisPorHabilidade: 5 },
-  raro: { multiplicador: 1.15, niveisPorHabilidade: 4 },
-  epico: { multiplicador: 1.3, niveisPorHabilidade: 3 },
-  lendario: { multiplicador: 1.5, niveisPorHabilidade: 2 },
+  raro: { multiplicador: 1.05, niveisPorHabilidade: 4 },
+  epico: { multiplicador: 1.1, niveisPorHabilidade: 3 },
+  lendario: { multiplicador: 1.2, niveisPorHabilidade: 2 },
 };
 
 export const ESPACOS = { ativas: 4, passivas: 2 } as const;
@@ -60,5 +60,58 @@ export const CRESCIMENTO_INIMIGO: Atributos & { xp: number } = {
   sor: 0.028,
   xp: 0.35,
 };
+
+export const GRUPO = { maximo: 5 } as const;
+
+export const MAPA = {
+  /** Salas ocupam blocos de uma malha `malha × malha`; o lado do mapa é `malha × bloco`. */
+  malha: 4,
+  bloco: 8,
+  salasMin: 8,
+  /** Máximo já contando a sala secreta. */
+  salasMax: 12,
+  ladoSalaMin: 4,
+  ladoSalaMax: 6,
+  /** Corredores além dos que ligam tudo; criam caminhos para desviar. */
+  corredoresExtras: 2,
+  chanceSalaSecreta: 0.5,
+  lutas: 4,
+  emboscadas: 1,
+  armadilhas: 2,
+  baus: 2,
+  chanceAventureiro: 0.2,
+} as const;
+
+export const EXPLORACAO = {
+  raioTocha: 5,
+  raioBatedor: 2,
+  /** Distância em que inimigos percebem o grupo. */
+  alcanceInimigo: 1,
+
+  /** Chance de notar um segredo: `base + PER × porPonto`, até o máximo. */
+  percepcaoBase: 0.25,
+  percepcaoPorPonto: 0.02,
+  percepcaoMaxima: 0.95,
+  bonusLuzArcana: 0.25,
+
+  recuperacaoAposLuta: 0.25,
+  recuperacaoCozinhar: 0.35,
+  bonusDefFerreiro: 0.1,
+  danoArmadilha: 0.15,
+  pocaoVida: 0.5,
+  pocaoReviver: 0.5,
+} as const;
+
+export const BAU = {
+  ouroBase: 20,
+  ouroPorAndar: 6,
+  ouroVariacao: 0.3,
+  /** Aumento do ouro e das chances de item por ponto de SOR. */
+  bonusPorSorte: 0.02,
+  chances: { pocao_vida: 0.4, pocao_reviver: 0.12, pergaminho_retorno: 0.15 },
+  chanceMaxima: 0.95,
+  /** Multiplica ouro e chances no baú da sala secreta. */
+  multiplicadorSecreto: 2,
+} as const;
 
 export const ATAQUE_BASICO = 'ataque';

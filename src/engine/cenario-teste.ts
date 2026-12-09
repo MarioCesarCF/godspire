@@ -1,0 +1,40 @@
+import { prepararPadrao, criarPersonagem, type NovoPersonagem } from './personagem';
+import { iniciarIncursao } from './incursao';
+import type { EstadoIncursao, EventoMapa, Mapa, Personagem, Ponto } from './types';
+
+/** Apoio dos testes: andar pequeno desenhado à mão, com os eventos escolhidos. */
+export function mapaDe(desenho: string[], entrada: Ponto, eventos: EventoMapa[] = []): Mapa {
+  const lado = Math.max(desenho.length, ...desenho.map((l) => l.length));
+  const casas = Array.from({ length: lado }, (_, y) => (desenho[y] ?? '').padEnd(lado, '#'));
+  return { lado, casas, salas: [], entrada, eventos };
+}
+
+export function heroi(dados: Partial<NovoPersonagem> = {}): Personagem {
+  return prepararPadrao(
+    criarPersonagem({ id: 'h', nome: 'H', classe: 'guerreiro', raridade: 'comum', semente: 1, ...dados }),
+  );
+}
+
+/** Incursão nesse mapa, com nada revelado ainda. */
+export function incursaoEm(
+  mapa: Mapa,
+  grupo: Personagem[] = [heroi()],
+  andar = 1,
+  semente = 1,
+): EstadoIncursao {
+  const { estado } = iniciarIncursao({ semente, andar, recorde: andar, grupo, idPrincipal: grupo[0]?.id ?? '' });
+  return {
+    ...estado,
+    mapa,
+    posicao: mapa.entrada,
+    reveladas: Array<boolean>(mapa.lado ** 2).fill(false),
+    conhecidos: [],
+    testados: [],
+    resolvidos: [],
+  };
+}
+
+export const tudoRevelado = (e: EstadoIncursao): EstadoIncursao => ({
+  ...e,
+  reveladas: e.reveladas.map(() => true),
+});
