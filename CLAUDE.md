@@ -2,6 +2,8 @@
 
 RPG de torre de 100 andares para celular (PWA), combate automático e grupo de até 5 personagens.
 Projeto pessoal, MVP em serviços gratuitos.
+Publicado no GitHub Pages: https://mariocesarcf.github.io/godspire/ — repositório público, e **todo
+push na `main` publica** (`.github/workflows/publicar.yml`). Fase em andamento fica em branch.
 
 ## Stack, contra os defaults
 
@@ -28,6 +30,9 @@ Documento acima de ~10 KB: leia por seção (`Grep` pelo título, `Read` com `of
   semente entram como parâmetro. Ele vai rodar no servidor para validar o ranking.
 - Números de balanceamento (crescimento, multiplicadores, penalidades, tempos) ficam em dados,
   não espalhados no código.
+- Mudou o formato de `EstadoJogo`: suba `VERSAO_JOGO` e converta o jogo salvo da versão anterior em
+  `src/ui/gravacao.ts`, com teste. Há jogos salvos em aparelhos que não dá para recriar.
+- Os jogos do GitHub Pages dividem a mesma origem: banco, cache e chave local levam o nome `godspire`.
 - Decisão de design nova ou alterada: atualizar `docs/GDD.md` no mesmo trabalho.
 
 ## Verificação

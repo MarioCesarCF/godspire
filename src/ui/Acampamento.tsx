@@ -11,6 +11,7 @@ import {
 import type { EstadoJogo } from '../engine/types';
 import { xpParaProximoNivel } from '../engine/xp';
 import { Barra, Carta } from './Carta';
+import { Instalar } from './Instalar';
 import { Preparacao, temHabilidadeSemUso } from './Preparacao';
 import { sortearSemente } from './semente';
 
@@ -126,6 +127,8 @@ export function Acampamento({ jogo, aoMudar, aoRecomecar }: Props) {
               </ul>
             </section>
           )}
+
+          <Instalar />
 
           <section className="recomecar">
             {confirmando ? (

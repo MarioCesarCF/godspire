@@ -193,6 +193,8 @@ a detalhar em tarefa própria, depois da Fase 2.
 ## 11. Online, ranking e conquistas
 
 - **Decidido:** jogável offline com salvamento local; sincroniza com a nuvem quando há rede.
+- **Decidido — versões:** publicado no GitHub Pages. Mudança no formato do jogo salvo converte o jogo
+  antigo; ninguém recomeça do zero por causa de uma atualização.
 - **Decidido (MVP online):** ranking por andar mais fundo pisado; conquistas únicas do tipo
   "primeiro a…" (chegar ao 10º andar, conseguir um lendário etc.).
 - **Proposto:** espera da morte e recordes validados pela hora do servidor (o relógio do celular é
@@ -239,7 +241,7 @@ a detalhar em tarefa própria, depois da Fase 2.
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
 | 3b | Elementos e os outros 9 biomas | – |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
-| 4b | Publicação com HTTPS, para instalar como aplicativo | – |
+| 4b | Publicação com HTTPS, para instalar como aplicativo | Pronta, falta ir ao ar |
 | 5 | Cidade: taverna, casa, loja e equipamento | – |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
 

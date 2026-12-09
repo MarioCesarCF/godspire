@@ -4,6 +4,8 @@ import type { NovoHeroi } from '../engine/jogo';
 import type { ClasseId } from '../engine/types';
 import { Moldura } from './Carta';
 import { RESUMO_CLASSE } from './descricoes';
+import { useInstalacao } from './instalacao';
+import { Instalar } from './Instalar';
 import { Retrato } from './Retrato';
 
 const IDS = Object.keys(CLASSES) as ClasseId[];
@@ -12,6 +14,8 @@ export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi) => void })
   const [classe, setClasse] = useState<ClasseId>('guerreiro');
   const [retrato, setRetrato] = useState(0);
   const [nome, setNome] = useState('');
+  // No iPhone, instalar depois de começar perderia o jogo: o aviso vem antes.
+  const avisarAntes = useInstalacao() === 'instrucao_iphone';
 
   return (
     <main className="tela criar">
@@ -22,6 +26,7 @@ export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi) => void })
           entre eles.
         </p>
       </header>
+      {avisarAntes && <Instalar />}
       <form
         onSubmit={(ev) => {
           ev.preventDefault();

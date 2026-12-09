@@ -2,7 +2,9 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => ({
+  // Endereço no GitHub Pages. No desenvolvimento, o jogo fica na raiz.
+  base: command === 'build' || isPreview ? '/godspire/' : '/',
   plugins: [
     react(),
     VitePWA({
@@ -20,9 +22,10 @@ export default defineConfig({
         theme_color: '#0c0f16',
         icons: [
           { src: 'icone-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+          { src: 'icone-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icone-mascara-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),
   ],
-});
+}));
