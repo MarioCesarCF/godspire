@@ -11,13 +11,13 @@ import { iniciarIncursao } from '../src/engine/incursao';
 import { criarPersonagem, prepararPadrao } from '../src/engine/personagem';
 import type { ClasseId, EstadoIncursao, Personagem, Raridade, TipoEventoMapa } from '../src/engine/types';
 import { xpParaProximoNivel } from '../src/engine/xp';
+import { tamanhoEsperado } from '../src/engine/dados/balanceamento';
 import { CLASSES } from '../src/engine/dados/classes';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
 /** Ordem de entrada conforme o grupo cresce; o primeiro é o principal. */
 const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 'arqueiro'];
-const tamanhoEsperado = (andar: number): number => (andar < 5 ? 3 : andar < 10 ? 4 : 5);
 
 const args = process.argv.slice(2);
 const quantidade = Number(args.find((a) => /^\d+$/.test(a)) ?? 100);

@@ -1,5 +1,5 @@
 import { executarCombate } from './combate';
-import { EXPLORACAO as X, GRUPO } from './dados/balanceamento';
+import { EXPLORACAO as X, GRUPO, tamanhoEsperado } from './dados/balanceamento';
 import {
   aventureiroDoEvento,
   conteudoDoBau,
@@ -11,7 +11,17 @@ import {
   vivos,
   xpDoEncontro,
 } from './eventos';
-import { alcanca, caminho, casasIluminadas, ehLuta, ehSegredo, eventosVisiveis, revelada } from './exploracao';
+import {
+  alcanca,
+  caminho,
+  casasIluminadas,
+  ehLuta,
+  ehPerigo,
+  ehSegredo,
+  eventosVisiveis,
+  perigosoPara,
+  revelada,
+} from './exploracao';
 import { gerarMapa, indiceDe, mesmoPonto } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { derivarSemente } from './rng';
@@ -23,6 +33,7 @@ import type {
   FichaCombatente,
   Inventario,
   MembroIncursao,
+  MotivoSaida,
   Personagem,
   Ponto,
 } from './types';
@@ -52,7 +63,7 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
   const estado: EstadoIncursao = {
     semente: nova.semente,
     recorde: Math.max(nova.recorde, nova.andar),
-    ...andarNovo(nova.semente, nova.andar),
+    ...andarNovo(nova.semente, nova.andar, nova.grupo.length),
     grupo: nova.grupo.map(membroCheio),
     idPrincipal: nova.idPrincipal,
     inventario: {
@@ -72,8 +83,10 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
 }
 
 /** Tudo o que recomeça a cada andar. */
-function andarNovo(semente: number, andar: number) {
-  const mapa = gerarMapa(semente, andar);
+function andarNovo(semente: number, andar: number, tamanhoGrupo: number) {
+  const reforco =
+    GRUPO.andaresComReforco.some((a) => a === andar) && tamanhoGrupo < tamanhoEsperado(andar + 1);
+  const mapa = gerarMapa(semente, andar, reforco);
   return {
     andar,
     mapa,
@@ -129,26 +142,28 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
 function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void {
   const rota = revelada(e, destino) ? caminho(e, destino) : null;
   if (!rota) throw new Error('Destino fora de alcance');
+  // Quem já escolheu enfrentar um perigo só para no meio se aparecer outro perigo.
+  const decidido = rota.some(perigosoPara(e));
   const andado: Ponto[] = [];
   saida.push({ tipo: 'andou', caminho: andado });
   for (const casa of rota) {
     const casaAnterior = e.posicao;
     e.posicao = casa;
     andado.push(casa);
-    const revelouAlgo = iluminar(e, saida);
+    const novos = iluminar(e, saida);
     const disparou = dispararEventos(e, casaAnterior, saida);
-    if (revelouAlgo || disparou) return;
+    if (disparou || novos.some((ev) => !decidido || ehPerigo(ev))) return;
   }
 }
 
-/** Revela o que a tocha alcança e testa a PER nos segredos. Devolve se apareceu algo novo. */
-function iluminar(e: EstadoIncursao, saida: Acontecimento[]): boolean {
+/** Revela o que a tocha alcança e testa a PER nos segredos. Devolve o que apareceu de novo. */
+function iluminar(e: EstadoIncursao, saida: Acontecimento[]): EventoMapa[] {
   const iluminadas = new Set(
     casasIluminadas(e, raioDaTocha(e)).map((p) => indiceDe(e.mapa.lado, p)),
   );
   for (const i of iluminadas) e.reveladas[i] = true;
 
-  let revelou = false;
+  const novos: EventoMapa[] = [];
   for (const evento of e.mapa.eventos) {
     if (e.conhecidos.includes(evento.id) || e.resolvidos.includes(evento.id)) continue;
     if (!iluminadas.has(indiceDe(e.mapa.lado, evento.posicao))) continue;
@@ -163,9 +178,9 @@ function iluminar(e: EstadoIncursao, saida: Acontecimento[]): boolean {
       e.resolvidos.push(evento.id);
       saida.push({ tipo: 'armadilha_desarmada', evento });
     }
-    revelou = true;
+    novos.push(evento);
   }
-  return revelou;
+  return novos;
 }
 
 /** Resolve os eventos da casa atual. Devolve se algum disparou. */
@@ -347,13 +362,13 @@ function responderConvite(
 function mandarParaCidade(
   e: EstadoIncursao,
   indice: number,
-  motivo: 'caido' | 'retirado',
+  motivo: MotivoSaida,
   saida: Acontecimento[],
 ): void {
   const [m] = e.grupo.splice(indice, 1);
   if (!m) return;
   cobrarQueda(e, m, saida);
-  e.naCidade.push(m.personagem);
+  e.naCidade.push({ personagem: m.personagem, motivo });
   saida.push({ tipo: 'saiu_do_grupo', id: m.personagem.id, motivo });
 }
 
@@ -377,7 +392,7 @@ function subir(e: EstadoIncursao, saida: Acontecimento[]): void {
     if (m.personagem.id === e.idPrincipal) cobrarQueda(e, m, saida);
     else mandarParaCidade(e, i, 'caido', saida);
   }
-  Object.assign(e, andarNovo(e.semente, e.andar + 1));
+  Object.assign(e, andarNovo(e.semente, e.andar + 1, e.grupo.length));
   e.recorde = Math.max(e.recorde, e.andar);
   saida.push({ tipo: 'subiu_andar', andar: e.andar });
   iluminar(e, saida);

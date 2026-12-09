@@ -4,15 +4,29 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "lint": "tsc --noEmit",
-    "build": "tsc -p tsconfig.json",
+    "dev": "vite --host",
+    "lint": "tsc -p tsconfig.json && tsc -p tsconfig.ui.json",
+    "build": "npm run lint && vite build",
+    "preview": "vite preview --host",
     "test": "vitest run",
     "simular": "tsx scripts/simular.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/grenze-gotisch": "^5.3.1",
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "idb-keyval": "^6.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

@@ -18,7 +18,8 @@ export function formatarLog(resultado: ResultadoCombate): string[] {
   return resultado.log.map((e) => formatarEvento(e, nome));
 }
 
-function formatarEvento(e: EventoCombate, nome: (id: string) => string): string {
+/** Uma linha do log; o recuo indica consequência da ação acima. */
+export function formatarEvento(e: EventoCombate, nome: (id: string) => string): string {
   switch (e.tipo) {
     case 'acao': {
       const habilidade = HABILIDADES[e.habilidade]?.nome ?? e.habilidade;

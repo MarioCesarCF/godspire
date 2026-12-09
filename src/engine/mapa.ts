@@ -30,7 +30,7 @@ export function vizinhos(lado: number, { x, y }: Ponto): Ponto[] {
 }
 
 /** Andar completo a partir da semente da incursão e do número do andar. */
-export function gerarMapa(semente: number, andar: number): Mapa {
+export function gerarMapa(semente: number, andar: number, garantirAventureiro = false): Mapa {
   const rng = criarRng(derivarSemente(semente, andar, 'mapa'));
   const grade: Grade = Array.from({ length: LADO }, () => Array<string>(LADO).fill(PAREDE));
 
@@ -52,7 +52,7 @@ export function gerarMapa(semente: number, andar: number): Mapa {
     casas: grade.map((linha) => linha.join('')),
     salas: salaSecreta ? [...salas, salaSecreta.sala] : salas,
     entrada,
-    eventos: posicionarEventos(grade, salas, salaSecreta, entrada, rng),
+    eventos: posicionarEventos(grade, salas, salaSecreta, entrada, garantirAventureiro, rng),
   };
 }
 
@@ -193,6 +193,7 @@ function posicionarEventos(
   salas: Sala[],
   secreta: SalaSecreta | null,
   entrada: Ponto,
+  garantirAventureiro: boolean,
   rng: Rng,
 ): EventoMapa[] {
   const eventos: EventoMapa[] = [];
@@ -220,7 +221,7 @@ function posicionarEventos(
 
   const comuns = outras.flatMap((s) => casasDaSala(s));
   for (let i = 0; i < M.baus; i++) por('bau', comuns);
-  if (rng.chance(M.chanceAventureiro)) por('aventureiro', comuns);
+  if (rng.chance(M.chanceAventureiro) || garantirAventureiro) por('aventureiro', comuns);
   if (secreta) {
     por('porta_secreta', [secreta.porta]);
     por('bau', casasDaSala(secreta.sala), 'bau_secreto');

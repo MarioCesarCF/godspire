@@ -1,6 +1,6 @@
 import { aplicarPassivasDeAtributo } from './combate';
 import { ATAQUE_BASICO, ESPACOS, RARIDADES } from './dados/balanceamento';
-import { CLASSES } from './dados/classes';
+import { CLASSES, RETRATOS_POR_CLASSE } from './dados/classes';
 import { HABILIDADES, habilidade } from './dados/habilidades';
 import { criarRng } from './rng';
 import type { Atributo, Atributos, ClasseId, FichaCombatente, Personagem, Raridade } from './types';
@@ -13,6 +13,8 @@ export interface NovoPersonagem {
   /** Define a ordem em que as habilidades são aprendidas. */
   semente: number;
   nivel?: number;
+  /** Ausente: sai da semente. */
+  retrato?: number;
 }
 
 export function criarPersonagem(novo: NovoPersonagem): Personagem {
@@ -22,6 +24,7 @@ export function criarPersonagem(novo: NovoPersonagem): Personagem {
     nome: novo.nome,
     classe: novo.classe,
     raridade: novo.raridade,
+    retrato: novo.retrato ?? novo.semente % RETRATOS_POR_CLASSE,
     nivel: novo.nivel ?? 1,
     xp: 0,
     ordemHabilidades: criarRng(novo.semente).embaralhar(classe.habilidadesSorteaveis),

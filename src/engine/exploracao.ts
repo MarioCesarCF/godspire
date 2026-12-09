@@ -87,11 +87,13 @@ export function alcancaveis(
   return anterior;
 }
 
+/** Faz mal ao grupo se ele passar perto. */
+export const ehPerigo = (ev: EventoMapa): boolean => ehLuta(ev) || ev.tipo === 'armadilha';
+
 /** Casas onde um inimigo ou armadilha que o jogador já vê dispararia. */
 export function perigosoPara(e: EstadoIncursao, destino?: Ponto): (p: Ponto) => boolean {
   const perigos = eventosVisiveis(e).filter(
-    (ev) =>
-      (ehLuta(ev) || ev.tipo === 'armadilha') && !(destino !== undefined && alcanca(ev, destino)),
+    (ev) => ehPerigo(ev) && !(destino !== undefined && alcanca(ev, destino)),
   );
   return (p) => perigos.some((ev) => alcanca(ev, p));
 }

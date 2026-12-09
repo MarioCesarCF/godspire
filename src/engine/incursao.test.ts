@@ -54,6 +54,30 @@ describe('agir', () => {
   });
 });
 
+describe('mover', () => {
+  const comLutaConhecida = (novo: EventoMapa): EstadoIncursao => ({
+    ...cenario([ev('luta', 6), novo]),
+    conhecidos: ['luta-1'],
+  });
+
+  it('a caminho de uma luta escolhida, um achado inofensivo não interrompe', () => {
+    const { estado, acontecimentos } = irAoFim(comLutaConhecida(ev('bau', 1)));
+    expect(acontecimentos.map((a) => a.tipo).slice(0, 3)).toEqual(['andou', 'revelou', 'luta']);
+    expect(estado.posicao).toEqual({ x: 5, y: 1 });
+  });
+
+  it('a caminho de uma luta escolhida, outro perigo interrompe', () => {
+    const { estado, acontecimentos } = irAoFim(comLutaConhecida(ev('boss', 4)));
+    expect(acontecimentos.map((a) => a.tipo)).toEqual(['andou', 'revelou']);
+    expect(estado.posicao).toEqual({ x: 2, y: 1 });
+  });
+
+  it('sem perigo no caminho, qualquer achado interrompe', () => {
+    const e = { ...cenario([ev('bau', 6)]), conhecidos: [] };
+    expect(irAoFim(e).estado.posicao).toEqual({ x: 2, y: 1 });
+  });
+});
+
 describe('luta no mapa', () => {
   it('dispara ao chegar perto, rende XP e recupera 25%', () => {
     const p = heroi({ nivel: 5, raridade: 'lendario' });
@@ -139,7 +163,7 @@ describe('queda e perda de XP', () => {
     };
     const semAuxiliar = agir(pronto(1), { tipo: 'subir' }).estado;
     expect(semAuxiliar.grupo).toHaveLength(1);
-    expect(semAuxiliar.naCidade).toMatchObject([{ id: 'b', xp: 45 }]);
+    expect(semAuxiliar.naCidade).toMatchObject([{ motivo: 'caido', personagem: { id: 'b', xp: 45 } }]);
 
     const semPrincipal = agir(pronto(0), { tipo: 'subir' }).estado;
     expect(semPrincipal.grupo).toHaveLength(2);
@@ -256,6 +280,18 @@ describe('aventureiro', () => {
     expect(() => agir(e, { tipo: 'responder_convite', aceitar: true, substituir: 'h' })).toThrow('principal');
     const { grupo, naCidade } = agir(e, { tipo: 'responder_convite', aceitar: true, substituir: 'a2' }).estado;
     expect(grupo).toHaveLength(5);
-    expect(naCidade.map((p) => p.id)).toEqual(['a2']);
+    expect(naCidade).toMatchObject([{ motivo: 'retirado', personagem: { id: 'a2' } }]);
+  });
+
+  it('é garantido nos andares 4 e 9 enquanto falta gente', () => {
+    const tem = (andar: number, tamanho: number): boolean[] =>
+      Array.from({ length: 40 }, (_, i) =>
+        iniciarIncursao({ semente: i, andar, recorde: andar, grupo: grupoDe(tamanho), idPrincipal: 'h' })
+          .estado.mapa.eventos.some((e) => e.tipo === 'aventureiro'),
+      );
+    expect(tem(4, 3)).not.toContain(false);
+    expect(tem(9, 4)).not.toContain(false);
+    expect(tem(4, 4)).toContain(false);
+    expect(tem(5, 3)).toContain(false);
   });
 });

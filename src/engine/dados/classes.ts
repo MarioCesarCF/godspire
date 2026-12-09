@@ -1,5 +1,8 @@
 import type { Classe, ClasseId } from '../types';
 
+/** Variações de retrato de cada classe. */
+export const RETRATOS_POR_CLASSE = 6;
+
 export const CLASSES: Record<ClasseId, Classe> = {
   guerreiro: {
     nome: 'Guerreiro',

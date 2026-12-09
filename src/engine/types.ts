@@ -51,7 +51,7 @@ export interface HabilidadePassiva extends HabilidadeBase {
   efeito: EfeitoPassivo;
 }
 
-/** Fora do combate; o efeito entra com a exploração (Fase 3). */
+/** Fora do combate; o efeito está em `eventos.ts` e `incursao.ts`. */
 export interface HabilidadeUtilitaria extends HabilidadeBase {
   tipo: 'utilitaria';
   descricao: string;
@@ -75,6 +75,8 @@ export interface Personagem {
   nome: string;
   classe: ClasseId;
   raridade: Raridade;
+  /** Variação do desenho da classe, de 0 a `RETRATOS_POR_CLASSE` − 1. */
+  retrato: number;
   nivel: number;
   /** XP acumulado dentro do nível atual. */
   xp: number;
@@ -144,6 +146,8 @@ export type EventoCombate =
 export interface ResultadoCombate {
   vencedor: Lado | 'empate';
   acoes: number;
+  /** PV e PM na entrada, na ordem de `combatentes`; com o log, dá para reproduzir a luta. */
+  inicio: { pv: number; pm: number }[];
   log: EventoCombate[];
   /** Estado final de cada combatente (PV/PM), na ordem de entrada. */
   combatentes: Combatente[];
@@ -198,6 +202,8 @@ export interface MembroIncursao {
   perdaCobrada: boolean;
 }
 
+export type MotivoSaida = 'caido' | 'retirado';
+
 /** Só dados: pode ser gravado em JSON a cada ação e retomado. */
 export interface EstadoIncursao {
   semente: number;
@@ -224,7 +230,7 @@ export interface EstadoIncursao {
   /** Aventureiro esperando resposta. */
   convite: Personagem | null;
   /** Quem deixou o grupo e espera na cidade. */
-  naCidade: Personagem[];
+  naCidade: { personagem: Personagem; motivo: MotivoSaida }[];
   situacao: 'explorando' | 'saiu' | 'derrotado';
 }
 
@@ -250,7 +256,22 @@ export type Acontecimento =
   | { tipo: 'usou_pocao'; item: Item; alvo: string; pv: number }
   | { tipo: 'convite'; personagem: Personagem }
   | { tipo: 'entrou_no_grupo'; id: string }
-  | { tipo: 'saiu_do_grupo'; id: string; motivo: 'caido' | 'retirado' }
+  | { tipo: 'saiu_do_grupo'; id: string; motivo: MotivoSaida }
   | { tipo: 'chave' }
   | { tipo: 'subiu_andar'; andar: number }
   | { tipo: 'fim'; situacao: 'saiu' | 'derrotado' };
+
+/** O jogo salvo inteiro. Só dados. */
+export interface EstadoJogo {
+  versao: number;
+  grupo: Personagem[];
+  idPrincipal: string;
+  reserva: Personagem[];
+  /** Andar mais alto já pisado. */
+  recorde: number;
+  inventario: Inventario;
+  /** Hora (ms) em que o grupo pode voltar à torre depois de uma derrota. */
+  esperaAte: number | null;
+  /** Continua aqui depois de terminar, até o jogador voltar ao acampamento. */
+  incursao: EstadoIncursao | null;
+}

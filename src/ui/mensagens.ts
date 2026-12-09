@@ -1,0 +1,84 @@
+import { INIMIGOS } from '../engine/dados/inimigos';
+import { inimigosDoEvento } from '../engine/eventos';
+import type { Acontecimento, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
+import { NOME_ITEM } from './descricoes';
+
+const ACHADO: Record<TipoEventoMapa, string> = {
+  luta: 'Inimigos à vista.',
+  emboscada: 'Uma emboscada! O grupo percebeu a tempo.',
+  boss: 'O guardião da escada está aqui.',
+  armadilha: 'Uma armadilha no caminho.',
+  bau: 'Um baú.',
+  descanso: 'Um lugar seguro para descansar.',
+  aventureiro: 'Alguém perdido na torre.',
+  porta_secreta: 'Uma porta secreta!',
+};
+
+const juntar = (itens: string[]): string =>
+  itens.length < 2 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}`;
+
+/** Repetidos viram um só com a quantidade: "Slime (2) e Goblin". */
+export function listarInimigos(e: EstadoIncursao, evento: EventoMapa): string {
+  const contagem = new Map<string, number>();
+  for (const chave of inimigosDoEvento(e, evento)) contagem.set(chave, (contagem.get(chave) ?? 0) + 1);
+  return juntar(
+    [...contagem].map(([chave, n]) => `${INIMIGOS[chave]?.nome ?? chave}${n > 1 ? ` (${n})` : ''}`),
+  );
+}
+
+function listarConteudo(c: Inventario): string {
+  const itens = (Object.keys(NOME_ITEM) as (keyof typeof NOME_ITEM)[])
+    .filter((i) => c[i] > 0)
+    .map((i) => NOME_ITEM[i].toLowerCase());
+  return juntar([`${c.ouro} de ouro`, ...itens]);
+}
+
+/** Texto do que aconteceu, para o jogador. `null` = não vale uma linha. */
+export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
+  const todos = [...e.grupo.map((m) => m.personagem), ...e.naCidade.map((c) => c.personagem)];
+  const nome = (id: string): string => todos.find((p) => p.id === id)?.nome ?? id;
+  switch (a.tipo) {
+    case 'andou':
+    case 'fim':
+    case 'convite':
+      return null;
+    case 'revelou':
+      return ACHADO[a.evento.tipo];
+    case 'luta':
+      return {
+        aliado: 'O grupo venceu a luta.',
+        empate: 'Ninguém venceu. O grupo recuou e os inimigos continuam lá.',
+        inimigo: 'O grupo inteiro caiu.',
+      }[a.resultado.vencedor];
+    case 'ganhou_xp':
+      return `${a.quantidade} de experiência para cada um de pé.`;
+    case 'subiu_nivel':
+      return `${nome(a.id)} chegou ao nível ${a.nivel}.`;
+    case 'perdeu_xp':
+      return a.quantidade > 0 ? `${nome(a.id)} perdeu ${a.quantidade} de experiência.` : null;
+    case 'recuperou':
+      return a.fracao === 1
+        ? 'O grupo descansou e recuperou toda a vida e a mana.'
+        : `O grupo recuperou ${Math.round(a.fracao * 100)}% da vida e da mana.`;
+    case 'armadilha':
+      return `Armadilha! ${juntar(Object.entries(a.danos).map(([id, dano]) => `${nome(id)} perdeu ${dano}`))} de vida.`;
+    case 'armadilha_desarmada':
+      return 'O grupo desarmou a armadilha.';
+    case 'bau':
+      return `No baú: ${listarConteudo(a.conteudo)}.`;
+    case 'usou_pocao':
+      return a.item === 'pocao_reviver'
+        ? `${nome(a.alvo)} está de pé outra vez.`
+        : `${nome(a.alvo)} bebeu a poção e tem ${a.pv} de vida.`;
+    case 'entrou_no_grupo':
+      return `${nome(a.id)} entrou no grupo.`;
+    case 'saiu_do_grupo':
+      return a.motivo === 'caido'
+        ? `${nome(a.id)} não conseguiu seguir e voltou à cidade.`
+        : `${nome(a.id)} voltou à cidade.`;
+    case 'chave':
+      return 'A chave do próximo andar é sua. A escada fica onde o guardião estava.';
+    case 'subiu_andar':
+      return `Andar ${a.andar}.`;
+  }
+}

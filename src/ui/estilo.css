@@ -1,0 +1,789 @@
+/* Frio é o que está na sombra; quente é o que a tocha alcança. */
+:root {
+  --noite: #0c0f16;
+  --pedra: #171c27;
+  --pedra-clara: #2a3242;
+  --aresta: #465168;
+  --nevoa: #a3aec2;
+  --pergaminho: #ead9b5;
+  --ouro: #f0cf7a;
+  --tocha: #f0a03c;
+  --carvao: #1d1206;
+  --sangue: #d0473a;
+  --mana: #5c93d6;
+
+  --comum: #8d95a3;
+  --raro: #5fa8a0;
+  --epico: #a98be0;
+  --lendario: #f0cf7a;
+
+  --titulo: 'Grenze Gotisch Variable', serif;
+  --texto: 'Alegreya Sans', sans-serif;
+  --margem: 16px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--noite);
+  color: var(--pergaminho);
+  font: 400 1.0625rem/1.4 var(--texto);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  overscroll-behavior: none;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+fieldset {
+  min-width: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3,
+legend {
+  font-family: var(--titulo);
+  font-weight: 500;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 1.9rem;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3,
+legend {
+  font-size: 1.25rem;
+}
+
+.suave {
+  color: var(--nevoa);
+  font-size: 0.97rem;
+}
+
+.ouro,
+.novidade {
+  color: var(--ouro);
+}
+
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Botões */
+
+button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--aresta);
+  border-radius: 3px;
+  background: var(--pedra-clara);
+  color: var(--pergaminho);
+  font: 700 1rem/1.2 var(--texto);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active {
+  background: var(--aresta);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button[aria-pressed='true'] {
+  border-color: var(--tocha);
+  color: var(--ouro);
+}
+
+button.principal {
+  border-color: var(--ouro);
+  background: var(--tocha);
+  color: var(--carvao);
+}
+
+button.perigo {
+  border-color: var(--sangue);
+  background: #5a1d19;
+}
+
+button.texto {
+  align-self: start;
+  justify-self: start;
+  padding-inline: 0;
+  border: 0;
+  background: none;
+  color: var(--nevoa);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ouro);
+  outline-offset: 2px;
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controles > button {
+  flex: 1 1 auto;
+}
+
+/* Estrutura das telas */
+
+.tela {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding: calc(var(--margem) + env(safe-area-inset-top)) var(--margem)
+    calc(var(--margem) + env(safe-area-inset-bottom));
+}
+
+.tela > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tela section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aviso-geral {
+  position: fixed;
+  z-index: 2;
+  inset: auto var(--margem) calc(var(--margem) + env(safe-area-inset-bottom));
+  max-width: 448px;
+  margin-inline: auto;
+  padding: 12px;
+  border: 1px solid var(--sangue);
+  background: var(--pedra);
+}
+
+/* Retrato em arco de capela; a cor da moldura é a raridade */
+
+.moldura {
+  --cor: var(--aresta);
+  display: block;
+  aspect-ratio: 5 / 6;
+  overflow: hidden;
+  border: 2px solid var(--cor);
+  border-radius: 50% 50% 3px 3px / 42% 42% 3px 3px;
+  background: radial-gradient(circle at 50% 30%, #4a3524, var(--pedra) 75%);
+}
+
+.raridade-comum {
+  --cor: var(--comum);
+}
+.raridade-raro {
+  --cor: var(--raro);
+}
+.raridade-epico {
+  --cor: var(--epico);
+}
+.raridade-lendario {
+  --cor: var(--lendario);
+}
+.texto-raro {
+  color: var(--raro);
+}
+.texto-epico {
+  color: var(--epico);
+}
+.texto-lendario {
+  color: var(--lendario);
+}
+
+.retrato {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.barra {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #05070b;
+}
+
+.barra > span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  transition: transform 0.25s;
+}
+
+.barra-pv > span {
+  background: var(--sangue);
+}
+.barra-pm > span {
+  background: var(--mana);
+}
+.barra-xp > span {
+  background: var(--ouro);
+}
+
+.carta {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.carta-texto {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.carta .nome {
+  overflow: hidden;
+  font: 500 1.3rem/1.1 var(--titulo);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Criação do herói */
+
+.tela.criar > header {
+  display: grid;
+  gap: 12px;
+}
+
+.titulo-jogo {
+  color: var(--ouro);
+  font-size: 4rem;
+  line-height: 0.9;
+}
+
+.criar form {
+  display: grid;
+  gap: 20px;
+}
+
+.criar-retrato {
+  width: 128px;
+  margin-inline: auto;
+  filter: drop-shadow(0 0 28px rgb(240 160 60 / 0.35));
+}
+
+.opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+.opcao {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px solid var(--aresta);
+  border-radius: 3px;
+  background: var(--pedra);
+}
+
+.opcao > span {
+  padding: 8px 12px;
+}
+
+.opcao input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcao:has(:checked) {
+  border-color: var(--tocha);
+  background: #3b2a1d;
+  color: var(--ouro);
+}
+
+.opcao:has(:focus-visible) {
+  outline: 2px solid var(--ouro);
+  outline-offset: 2px;
+}
+
+.opcoes.rostos {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.rostos .opcao {
+  padding: 4px;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+  font: 500 1.25rem/1.1 var(--titulo);
+}
+
+.campo input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--aresta);
+  border-radius: 3px;
+  background: var(--pedra);
+  color: var(--pergaminho);
+  font: 400 1.125rem var(--texto);
+}
+
+/* Acampamento: a torre sobe pela margem, acesa no andar escolhido */
+
+.acampamento-corpo {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 56px 1fr;
+  align-items: start;
+  gap: 16px;
+}
+
+.acampamento-corpo > div:last-child {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.torre-andares {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 190px);
+  overflow-y: auto;
+  border-bottom: 6px solid var(--aresta);
+  scrollbar-width: none;
+}
+
+.torre-andares > * {
+  flex: none;
+  height: 52px;
+  border: solid var(--noite);
+  border-width: 0 0 2px;
+  border-radius: 0;
+  background: var(--pedra-clara);
+}
+
+.torre-andares button {
+  padding: 0;
+  color: var(--nevoa);
+  font: 500 1.4rem var(--titulo);
+}
+
+.torre-andares button[aria-checked='true'] {
+  background: radial-gradient(circle at 50% 45%, var(--ouro), var(--tocha) 35%, #a5652a 90%);
+  color: var(--carvao);
+}
+
+.torre-andares button:focus-visible {
+  outline-offset: -3px;
+}
+
+.torre-andares .andar-escuro {
+  background: var(--pedra);
+}
+
+/* Ameias no alto */
+.torre-andares .andar-escuro:first-child {
+  height: 40px;
+  clip-path: polygon(
+    0 0, 18% 0, 18% 45%, 41% 45%, 41% 0, 59% 0, 59% 45%, 82% 45%, 82% 0, 100% 0, 100% 100%, 0 100%
+  );
+}
+
+.lista {
+  display: grid;
+  gap: 16px;
+}
+
+.lista li {
+  display: grid;
+  gap: 8px;
+}
+
+button.abrir {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 400;
+}
+
+button.abrir:active {
+  background: var(--pedra);
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+  padding-left: 68px;
+}
+
+.acoes button {
+  flex: 1;
+  max-width: 120px;
+  padding-inline: 8px;
+}
+
+.acampamento > footer {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  margin: 0 calc(-1 * var(--margem)) calc(-1 * (var(--margem) + env(safe-area-inset-bottom)));
+  padding: 12px var(--margem) calc(var(--margem) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pedra-clara);
+  background: var(--noite);
+}
+
+/* Preparação */
+
+.atributos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 12px;
+}
+
+.atributos dt {
+  color: var(--nevoa);
+  font-size: 0.94rem;
+}
+
+.atributos dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.sequencia {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  counter-reset: ordem;
+}
+
+.sequencia li {
+  display: grid;
+  grid-template-columns: 1.2em 1fr;
+  align-items: center;
+  gap: 6px;
+  counter-increment: ordem;
+}
+
+.sequencia li::before {
+  color: var(--tocha);
+  font: 500 1.4rem var(--titulo);
+  content: counter(ordem);
+}
+
+.sequencia .vazio {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border: 1px dashed var(--aresta);
+  border-radius: 3px;
+  color: var(--nevoa);
+}
+
+.habilidades li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--pedra-clara);
+}
+
+.habilidades .suave {
+  display: block;
+}
+
+.habilidades button {
+  flex: none;
+}
+
+.custo {
+  color: var(--mana);
+}
+
+/* Torre */
+
+.tela.torre,
+.tela.combate {
+  height: 100dvh;
+  gap: 12px;
+}
+
+.mapa {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+  margin-inline: calc(-1 * var(--margem));
+  overflow: hidden;
+  background: #05070b;
+  touch-action: manipulation;
+}
+
+.mapa > svg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transition: transform 0.11s linear;
+}
+
+.mapa:focus-visible {
+  outline-offset: -2px;
+}
+
+.parede {
+  fill: #10141d;
+  stroke: #1b2130;
+}
+.chao {
+  fill: #283043;
+  stroke: #1d2433;
+}
+.parede.acesa {
+  fill: #33241a;
+  stroke: #4a3322;
+}
+.chao.aceso {
+  fill: #76522f;
+  stroke: #5d3f24;
+}
+
+.luz {
+  animation: tremular 2.6s ease-in-out infinite;
+}
+
+@keyframes tremular {
+  50% {
+    opacity: 0.82;
+  }
+}
+
+.inimigo {
+  fill: #3a1512;
+  stroke: var(--sangue);
+  stroke-width: 2;
+}
+.inimigo.boss {
+  stroke: var(--ouro);
+  stroke-width: 3;
+}
+
+.token circle {
+  fill: #3b2a1d;
+  stroke: var(--ouro);
+  stroke-width: 2.5;
+}
+
+.narracao {
+  flex: none;
+  height: 4.2em;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.narracao li {
+  color: var(--nevoa);
+}
+
+.narracao li:last-child {
+  color: var(--pergaminho);
+}
+
+.fileira {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 8px;
+}
+
+.lutador {
+  display: grid;
+  flex: 0 1 72px;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lutador .nome {
+  overflow: hidden;
+  font-size: 0.94rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lutador .valor {
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.lutador.caido .moldura {
+  filter: grayscale(1) brightness(0.45);
+}
+
+/* Combate */
+
+.lutador.agindo .moldura {
+  box-shadow:
+    0 0 0 2px var(--tocha),
+    0 0 18px rgb(240 160 60 / 0.6);
+}
+
+.golpe-dano,
+.golpe-queda {
+  animation: apanhar 0.28s;
+}
+.golpe-cura {
+  animation: curar 0.45s;
+}
+
+@keyframes apanhar {
+  30% {
+    transform: translateX(-5px);
+    filter: brightness(1.9) saturate(1.6);
+  }
+  65% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes curar {
+  40% {
+    filter: brightness(1.5) hue-rotate(50deg);
+  }
+}
+
+.log {
+  flex: 1;
+  min-height: 0;
+  padding-block: 8px;
+  overflow-y: auto;
+  border-block: 1px solid var(--pedra-clara);
+}
+
+.log .consequencia {
+  padding-left: 16px;
+  color: var(--nevoa);
+}
+
+.log li:last-child {
+  color: var(--ouro);
+}
+
+.combate > footer {
+  display: grid;
+  flex: none;
+  gap: 8px;
+}
+
+.desfecho {
+  font: 500 2.2rem/1 var(--titulo);
+  text-align: center;
+}
+.desfecho-aliado {
+  color: var(--ouro);
+}
+.desfecho-inimigo {
+  color: #ea7a6e;
+}
+
+/* Painel que sobe do pé da tela */
+
+.folha {
+  width: 100%;
+  max-width: 480px;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+  border-top: 2px solid var(--tocha);
+  background: var(--pedra);
+  color: inherit;
+  animation: subir 0.18s ease-out;
+}
+
+.folha::backdrop {
+  background: rgb(5 7 11 / 0.7);
+}
+
+.folha-corpo {
+  display: grid;
+  gap: 16px;
+  padding: 20px var(--margem) calc(20px + env(safe-area-inset-bottom));
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

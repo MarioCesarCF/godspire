@@ -57,7 +57,7 @@ const LISTA: Habilidade[] = [
   ativa('golpe_devastador', 'Golpe Devastador', 11, 'primeiro_inimigo', dano('fisico', 2.3)),
   passiva('vigor', 'Vigor', { tipo: 'atributo', atributo: 'pv', valor: 0.15 }),
   passiva('lamina_encantada', 'Lâmina Encantada', { tipo: 'converte_dano', para: 'magico' }),
-  utilitaria('ferreiro', 'Ferreiro', 'Conserta e melhora o equipamento do grupo.'),
+  utilitaria('ferreiro', 'Ferreiro', 'Depois do descanso, o grupo luta a próxima batalha com mais defesa.'),
 
   // Ladino
   ativa('ataque_furtivo', 'Ataque Furtivo', 4, 'primeiro_inimigo', dano('fisico', 1.5)),
@@ -69,7 +69,7 @@ const LISTA: Habilidade[] = [
   ativa('golpe_baixo', 'Golpe Baixo', 5, 'primeiro_inimigo', dano('fisico', 1), mod('atq', -0.2, 3)),
   passiva('laminas_sujas', 'Lâminas Sujas', { tipo: 'ao_acertar', chance: 0.25, efeito: veneno(0.25, 3) }),
   passiva('olho_clinico', 'Olho Clínico', { tipo: 'atributo', atributo: 'sor', valor: 0.3 }),
-  utilitaria('desarmar_armadilhas', 'Desarmar Armadilhas', 'Desativa armadilhas já detectadas.'),
+  utilitaria('desarmar_armadilhas', 'Desarmar Armadilhas', 'Anula as armadilhas que o grupo percebe.'),
 
   // Arqueiro
   ativa('tiro_certeiro', 'Tiro Certeiro', 5, 'primeiro_inimigo', dano('fisico', 1.6)),
@@ -81,7 +81,7 @@ const LISTA: Habilidade[] = [
   ativa('rajada', 'Rajada', 9, 'primeiro_inimigo', dano('fisico', 0.7), dano('fisico', 0.7), dano('fisico', 0.7)),
   passiva('passos_leves', 'Passos Leves', { tipo: 'atributo', atributo: 'agi', valor: 0.12 }),
   passiva('flechas_farpadas', 'Flechas Farpadas', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('def', -0.15, 2) }),
-  utilitaria('batedor', 'Batedor', 'Revela uma área maior do mapa ao redor do grupo.'),
+  utilitaria('batedor', 'Batedor', 'A tocha ilumina mais longe.'),
 
   // Mago
   ativa('seta_magica', 'Seta Mágica', 3, 'primeiro_inimigo', dano('magico', 1.3)),
@@ -93,7 +93,7 @@ const LISTA: Habilidade[] = [
   ativa('ruptura_magica', 'Ruptura Mágica', 6, 'primeiro_inimigo', dano('magico', 1), mod('defm', -0.25, 3)),
   passiva('mente_brilhante', 'Mente Brilhante', { tipo: 'atributo', atributo: 'atm', valor: 0.12 }),
   passiva('reserva_arcana', 'Reserva Arcana', { tipo: 'atributo', atributo: 'pm', valor: 0.3 }),
-  utilitaria('luz_arcana', 'Luz Arcana', 'Ilumina passagens escondidas próximas ao grupo.'),
+  utilitaria('luz_arcana', 'Luz Arcana', 'Aumenta a chance de achar portas secretas.'),
 
   // Clérigo
   ativa('curar', 'Curar', 6, 'aliado_menor_pv', cura(1.2)),
@@ -105,7 +105,7 @@ const LISTA: Habilidade[] = [
   ativa('oracao_restauradora', 'Oração Restauradora', 11, 'aliado_menor_pv', cura(2.1)),
   passiva('fe_inabalavel', 'Fé Inabalável', { tipo: 'atributo', atributo: 'defm', valor: 0.2 }),
   passiva('toque_debilitante', 'Toque Debilitante', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('atq', -0.15, 2) }),
-  utilitaria('cozinhar', 'Cozinhar', 'Prepara comida que cura ou fortalece o grupo.'),
+  utilitaria('cozinhar', 'Cozinhar', 'O grupo recupera mais vida e mana depois de cada vitória.'),
 ];
 
 export const HABILIDADES: Record<string, Habilidade> = Object.fromEntries(

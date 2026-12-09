@@ -36,6 +36,10 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido:** personagem principal (do jogador) + até 4 auxiliares. O principal nunca sai.
 - **Decidido:** o principal é **Épico** e customizável (retrato/rosto); o rosto é o token que anda
   no mapa e aparece no ranking.
+- **Decidido — grupo inicial:** o jogador escolhe nome, retrato e classe do principal. Dois Comuns
+  completam o grupo: os primeiros de Guerreiro, Mago e Clérigo que não repetem a classe dele.
+- **Decidido — reforços:** há um aventureiro perdido garantido nos andares 4 e 9, enquanto o grupo
+  estiver abaixo do tamanho esperado para o andar seguinte (§9).
 - **Decidido:** auxiliar não morre de vez. Caído em combate: pode ser revivido na torre (poção ou
   habilidade, após o combate); sem isso, sai da incursão e espera na cidade, vivo.
 - **Decidido:** aventureiros encontrados na torre podem entrar no grupo. Com grupo cheio, é
@@ -57,7 +61,8 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   Quem sobreviveu mantém o XP. Reviver evita a perda: ela é aplicada a quem segue caído quando o
   grupo sobe de andar ou sai da torre. Com o grupo inteiro caído, na hora.
 - **Decidido:** espera de 15 min para testes, configurável.
-- **Decidido — saída voluntária:** pergaminho de retorno, sem penalidade.
+- **Decidido — saída voluntária:** pergaminho de retorno, sem penalidade. Até existir a loja, cada
+  incursão começa com pelo menos 1.
 - **Decidido — reentrada:** escolhe qualquer andar até o mais fundo já **pisado**. Pisar num andar
   o registra como recorde (e é o ponto de salvamento do ranking). Ter a chave sem ter aberto o
   próximo andar não conta: volta no andar do boss e enfrenta de novo.
@@ -81,9 +86,10 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido:** o jogador escolhe a direção; o conteúdo aparece conforme se aproxima: monstros,
   baús, armadilhas, portas secretas, emboscadas, aventureiros perdidos, descanso, boss.
 - **Decidido — mapa:** grade de 32×32 com 8 a 12 salas e corredores. O grupo anda até uma casa já
-  revelada, parando ao revelar algo.
-- **Proposto — controle:** tocar no destino. Alternativa: arrastar o token como joystick. Testar as
-  duas na Fase 4.
+  revelada, parando ao revelar algo. Se o jogador já escolheu passar por um perigo, só outro perigo
+  novo interrompe.
+- **Decidido — controle:** tocar no destino, com a câmera seguindo o grupo. Arrastar o token como
+  joystick só entra se o toque incomodar no teste.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
@@ -165,8 +171,10 @@ a detalhar em tarefa própria, depois da Fase 2.
 ## 9. Combate
 
 - **Decidido:** automático. O jogador define uma sequência de ações por personagem, repetida em
-  loop; assiste ao log (dano, buffs, debuffs) até o fim. Se ficar lento, acelerar.
+  loop; assiste ao log (dano, buffs, debuffs) até o fim. Cartas com barras de PV e PM, velocidade 1×, 2× e pular.
 - **Proposto:** ordem de turno por AGI (quem é mais rápido age mais vezes).
+- **Decidido — linha:** o grupo tem ordem. O primeiro de pé é o alvo dos golpes no "inimigo da frente";
+  o jogador muda a ordem no acampamento.
 - **Decidido — veneno:** dano por turno, no início do turno da vítima. Elementos (fogo, gelo) entram
   com os demais biomas, na Fase 3b.
 - **Decidido — dificuldade alvo:** com nível igual ao andar, 60–70% de chance de completar o andar
@@ -206,6 +214,8 @@ a detalhar em tarefa própria, depois da Fase 2.
 
 - **Decidido:** texto + retratos. Personagens exibidos como cartas (retrato, raridade, classe).
   No mapa, só o token com o rosto do principal.
+- **Decidido:** medieval escuro à luz de tocha (quase preto, dourado e pergaminho), só com o celular
+  em pé. Retratos em SVG por classe até existir arte definitiva.
 
 ## 14. Pendências gerais
 
@@ -228,7 +238,8 @@ a detalhar em tarefa própria, depois da Fase 2.
 | 2 | Nível, raridade, classes e habilidades | Feita |
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
 | 3b | Elementos e os outros 9 biomas | – |
-| 4 | Tela (Vite, React, PWA) e gravação local | – |
+| 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
+| 4b | Publicação com HTTPS, para instalar como aplicativo | – |
 | 5 | Cidade: taverna, casa, loja e equipamento | – |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
 

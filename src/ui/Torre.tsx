@@ -1,0 +1,271 @@
+import { useEffect, useRef, useState } from 'react';
+import { EXPLORACAO } from '../engine/dados/balanceamento';
+import { raioDaTocha } from '../engine/eventos';
+import {
+  alcanca,
+  caminho,
+  casasIluminadas,
+  ehPerigo,
+  eventosVisiveis,
+  perigosoPara,
+  revelada,
+} from '../engine/exploracao';
+import { agirNaTorre, voltarAoAcampamento } from '../engine/jogo';
+import { indiceDe, mesmoPonto } from '../engine/mapa';
+import { atributosFinais } from '../engine/personagem';
+import type {
+  AcaoIncursao,
+  Acontecimento,
+  EstadoIncursao,
+  EstadoJogo,
+  EventoMapa,
+  MembroIncursao,
+  Ponto,
+} from '../engine/types';
+import { Barra, Moldura } from './Carta';
+import { Combate } from './Combate';
+import { Folha } from './Folha';
+import { Convite, Mochila } from './FolhasDaTorre';
+import { Mapa } from './Mapa';
+import { listarInimigos, narrar } from './mensagens';
+import { Retrato } from './Retrato';
+
+const PASSO_MS = 110;
+const LINHAS_GUARDADAS = 30;
+const DICA = 'Toque no chão já revelado para andar até lá.';
+
+type Luta = Extract<Acontecimento, { tipo: 'luta' }>;
+
+/** O que o motor já decidiu e ainda está sendo mostrado. */
+interface EmCurso {
+  rota: Ponto[];
+  lutas: Luta[];
+  depois: EstadoIncursao;
+  linhas: string[];
+  perdas: string[];
+}
+
+const semMovimento = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** A tocha anda junto: revela em volta da nova posição. */
+function darPasso(cena: EstadoIncursao, posicao: Ponto): EstadoIncursao {
+  const nova = { ...cena, posicao, reveladas: [...cena.reveladas] };
+  for (const p of casasIluminadas(nova, raioDaTocha(nova))) {
+    nova.reveladas[indiceDe(nova.mapa.lado, p)] = true;
+  }
+  return nova;
+}
+
+interface Props {
+  jogo: EstadoJogo;
+  aoMudar: (jogo: EstadoJogo) => void;
+}
+
+export function Torre({ jogo, aoMudar }: Props) {
+  const atual = jogo.incursao;
+  if (!atual) throw new Error('Torre sem incursão');
+  // O jogo já está salvo no estado final; a cena o alcança conforme a animação anda.
+  const [cena, setCena] = useState(atual);
+  const [emCurso, setEmCurso] = useState<EmCurso | null>(null);
+  const [linhas, setLinhas] = useState<string[]>([`Andar ${atual.andar}.`, DICA]);
+  const [perdas, setPerdas] = useState<string[]>([]);
+  const [velocidade, setVelocidade] = useState(1);
+  const [mochila, setMochila] = useState(false);
+  const [perigo, setPerigo] = useState<{ evento: EventoMapa; destino: Ponto } | null>(null);
+  const narracao = useRef<HTMLOListElement>(null);
+
+  const agir = (acao: AcaoIncursao): void => {
+    setMochila(false);
+    setPerigo(null);
+    const passo = agirNaTorre(jogo, acao, Date.now());
+    const depois = passo.jogo.incursao;
+    if (!depois) return;
+    aoMudar(passo.jogo);
+    const contar = (as: Acontecimento[]): string[] => as.flatMap((a) => narrar(a, depois) ?? []);
+    setEmCurso({
+      rota: passo.acontecimentos.flatMap((a) => (a.tipo === 'andou' ? a.caminho : [])),
+      lutas: passo.acontecimentos.filter((a) => a.tipo === 'luta'),
+      depois,
+      linhas: contar(passo.acontecimentos),
+      perdas: contar(passo.acontecimentos.filter((a) => a.tipo === 'perdeu_xp')),
+    });
+  };
+
+  useEffect(() => {
+    if (!emCurso) return;
+    const [casa, ...rota] = emCurso.rota;
+    if (casa) {
+      const relogio = setTimeout(
+        () => {
+          setCena(darPasso(cena, casa));
+          setEmCurso({ ...emCurso, rota });
+        },
+        semMovimento() ? 0 : PASSO_MS,
+      );
+      return () => clearTimeout(relogio);
+    }
+    if (emCurso.lutas.length > 0) return;
+    setCena(emCurso.depois);
+    setLinhas((antes) => [...antes, ...emCurso.linhas].slice(-LINHAS_GUARDADAS));
+    setPerdas(emCurso.perdas);
+    setEmCurso(null);
+  }, [emCurso, cena]);
+
+  useEffect(() => {
+    narracao.current?.scrollTo({ top: narracao.current.scrollHeight });
+  }, [linhas]);
+
+  const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
+  if (emCurso && luta) {
+    return (
+      <Combate
+        key={luta.evento.id}
+        resultado={luta.resultado}
+        surpresa={luta.surpresa}
+        grupo={cena.grupo.map((m) => m.personagem)}
+        velocidade={velocidade}
+        aoMudarVelocidade={setVelocidade}
+        aoTerminar={() => setEmCurso({ ...emCurso, lutas: outrasLutas })}
+      />
+    );
+  }
+
+  const tocar = (destino: Ponto): void => {
+    if (emCurso || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
+    const rota = revelada(cena, destino) ? caminho(cena, destino) : null;
+    if (!rota) {
+      setLinhas((antes) => (antes.at(-1) === DICA ? antes : [...antes, DICA]));
+      return;
+    }
+    const casaRuim = rota.find(perigosoPara(cena));
+    const evento =
+      casaRuim &&
+      eventosVisiveis(cena).find((ev) => ehPerigo(ev) && alcanca(ev, casaRuim));
+    if (evento) setPerigo({ evento, destino });
+    else agir({ tipo: 'mover', destino });
+  };
+
+  const principal = cena.grupo.find((m) => m.personagem.id === cena.idPrincipal)?.personagem;
+  if (!principal) throw new Error('Grupo sem o principal');
+  const aqui = cena.mapa.eventos.filter((ev) => mesmoPonto(ev.posicao, cena.posicao));
+  const podeDescansar = aqui.some((ev) => ev.tipo === 'descanso' && !cena.resolvidos.includes(ev.id));
+  const podeSubir = cena.temChave && aqui.some((ev) => ev.tipo === 'boss');
+  const parado = !emCurso;
+
+  return (
+    <main className="tela torre">
+      <header>
+        <h1>Andar {cena.andar}</h1>
+        {cena.temChave && <p className="novidade">Com a chave</p>}
+        <p className="ouro">{cena.inventario.ouro} de ouro</p>
+      </header>
+
+      <Mapa cena={cena} principal={principal} aoTocar={tocar} />
+
+      <ol className="narracao" role="log" aria-label="Acontecimentos" ref={narracao}>
+        {linhas.map((l, i) => (
+          <li key={i}>{l}</li>
+        ))}
+      </ol>
+
+      <ul className="fileira">
+        {cena.grupo.map((m) => (
+          <Membro key={m.personagem.id} m={m} />
+        ))}
+      </ul>
+
+      <footer className="controles">
+        <button onClick={() => setMochila(true)} disabled={!parado}>
+          Mochila
+        </button>
+        {podeDescansar && (
+          <button className="principal" disabled={!parado} onClick={() => agir({ tipo: 'descansar' })}>
+            Descansar
+          </button>
+        )}
+        {podeSubir && (
+          <button className="principal" disabled={!parado} onClick={() => agir({ tipo: 'subir' })}>
+            Subir ao andar {cena.andar + 1}
+          </button>
+        )}
+      </footer>
+
+      {perigo && (
+        <Perigo
+          evento={perigo.evento}
+          cena={cena}
+          aoFechar={() => setPerigo(null)}
+          aoSeguir={() => agir({ tipo: 'mover', destino: perigo.destino })}
+        />
+      )}
+      {mochila && <Mochila cena={cena} aoAgir={agir} aoFechar={() => setMochila(false)} />}
+      {parado && cena.convite && <Convite cena={cena} aoAgir={agir} />}
+      {parado && cena.situacao !== 'explorando' && (
+        <Folha titulo={cena.situacao === 'derrotado' ? 'O grupo caiu' : 'De volta à cidade'}>
+          <p>
+            {cena.situacao === 'derrotado'
+              ? 'A torre devolveu todos à cidade. O ouro e os itens ficam com você, mas o grupo precisa se recuperar antes de voltar.'
+              : `O pergaminho trouxe o grupo em segurança. Dá para voltar direto ao andar ${jogo.recorde}.`}
+          </p>
+          {perdas.length > 0 && (
+            <ul>
+              {perdas.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          )}
+          <button className="principal" onClick={() => aoMudar(voltarAoAcampamento(jogo))}>
+            Ir ao acampamento
+          </button>
+        </Folha>
+      )}
+    </main>
+  );
+}
+
+function Membro({ m }: { m: MembroIncursao }) {
+  const { nome, raridade } = m.personagem;
+  const maximo = atributosFinais(m.personagem);
+  return (
+    <li className={m.pv === 0 ? 'lutador caido' : 'lutador'}>
+      <Moldura raridade={raridade}>
+        <Retrato p={m.personagem} />
+      </Moldura>
+      <span className="nome">{nome}</span>
+      <Barra tipo="pv" nome={`Vida de ${nome}`} valor={m.pv} maximo={maximo.pv} />
+      <Barra tipo="pm" nome={`Mana de ${nome}`} valor={m.pm} maximo={maximo.pm} />
+    </li>
+  );
+}
+
+interface PropsPerigo {
+  evento: EventoMapa;
+  cena: EstadoIncursao;
+  aoFechar: () => void;
+  aoSeguir: () => void;
+}
+
+/** Confirma antes de pisar num perigo que o jogador já vê. */
+function Perigo({ evento, cena, aoFechar, aoSeguir }: PropsPerigo) {
+  const armadilha = evento.tipo === 'armadilha';
+  return (
+    <Folha titulo={armadilha ? 'Armadilha no caminho' : 'Inimigos no caminho'} aoFechar={aoFechar}>
+      {armadilha ? (
+        <p>
+          Cada um perde até {Math.round(EXPLORACAO.danoArmadilha * 100)}% da vida, mas ninguém cai.
+        </p>
+      ) : (
+        <p>
+          {listarInimigos(cena, evento)}. A luta vai até o fim, sem fuga.
+          {evento.tipo === 'boss' && ' Vencer dá a chave do próximo andar.'}
+        </p>
+      )}
+      <div className="controles">
+        <button onClick={aoFechar}>Ficar aqui</button>
+        <button className="principal" onClick={aoSeguir}>
+          {armadilha ? 'Passar' : 'Lutar'}
+        </button>
+      </div>
+    </Folha>
+  );
+}

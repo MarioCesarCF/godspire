@@ -1,0 +1,113 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Combatente, Personagem, ResultadoCombate } from '../engine/types';
+import { Barra, Moldura } from './Carta';
+import { reproduzir } from './reproducao';
+import { Retrato, RetratoInimigo } from './Retrato';
+
+/** Pausa antes do próximo momento, em ms, na velocidade 1×. */
+const PAUSA_ACAO = 900;
+const PAUSA_CONSEQUENCIA = 500;
+const VELOCIDADES = [1, 2];
+
+const DESFECHO: Record<ResultadoCombate['vencedor'], string> = {
+  aliado: 'Vitória',
+  inimigo: 'Derrota',
+  empate: 'Empate',
+};
+
+interface Props {
+  resultado: ResultadoCombate;
+  surpresa: boolean;
+  grupo: Personagem[];
+  velocidade: number;
+  aoMudarVelocidade: (v: number) => void;
+  aoTerminar: () => void;
+}
+
+export function Combate({ resultado, surpresa, grupo, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
+  const momentos = useMemo(() => reproduzir(resultado), [resultado]);
+  /** -1 = antes da primeira ação. */
+  const [atual, setAtual] = useState(-1);
+  const logRef = useRef<HTMLOListElement>(null);
+  const ultimo = momentos.length - 1;
+  const acabou = atual >= ultimo;
+
+  useEffect(() => {
+    if (acabou) return;
+    const pausa = momentos[atual + 1]?.consequencia ? PAUSA_CONSEQUENCIA : PAUSA_ACAO;
+    const relogio = setTimeout(() => setAtual(atual + 1), pausa / velocidade);
+    return () => clearTimeout(relogio);
+  }, [atual, acabou, momentos, velocidade]);
+
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
+  }, [atual]);
+
+  const momento = momentos[atual];
+  const estado = momento?.estado ?? resultado.inicio;
+
+  const lutador = (c: Combatente, i: number) => {
+    const { pv, pm } = estado[i] ?? c;
+    const p = grupo.find((g) => g.id === c.id);
+    const atingido = momento?.alvo === c.id ? momento.efeito : null;
+    const classes = ['lutador', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
+    return (
+      <li key={c.id} className={classes.filter(Boolean).join(' ')}>
+        {/* A chave muda a cada golpe para a animação recomeçar. */}
+        <span key={atingido ? atual : 'parado'} className={atingido ? `golpe-${atingido}` : undefined}>
+          <Moldura raridade={p?.raridade}>
+            {p ? <Retrato p={p} /> : <RetratoInimigo chave={c.id.replace(/\d+$/, '')} />}
+          </Moldura>
+        </span>
+        <span className="nome">{c.nome}</span>
+        <Barra tipo="pv" nome={`Vida de ${c.nome}`} valor={pv} maximo={c.base.pv} />
+        {c.base.pm > 0 && <Barra tipo="pm" nome={`Mana de ${c.nome}`} valor={pm} maximo={c.base.pm} />}
+        <span className="valor">{pv}</span>
+      </li>
+    );
+  };
+  const doLado = (lado: Combatente['lado']) =>
+    resultado.combatentes.flatMap((c, i) => (c.lado === lado ? [lutador(c, i)] : []));
+
+  return (
+    <main className="tela combate">
+      <h1 className="so-leitor">Combate</h1>
+      <ul className="fileira">{doLado('inimigo')}</ul>
+      <ol className="log" ref={logRef} tabIndex={0} aria-label="O que aconteceu na luta">
+        {surpresa && <li>Emboscada! Os inimigos atacam primeiro.</li>}
+        {momentos.slice(0, atual + 1).map((m, i) => (
+          <li key={i} className={m.consequencia ? 'consequencia' : undefined}>
+            {m.linha}
+          </li>
+        ))}
+      </ol>
+      <ul className="fileira">{doLado('aliado')}</ul>
+      <footer>
+        {acabou ? (
+          <>
+            <p className={`desfecho desfecho-${resultado.vencedor}`} role="status">
+              {DESFECHO[resultado.vencedor]}
+            </p>
+            <button className="principal" autoFocus onClick={aoTerminar}>
+              Continuar
+            </button>
+          </>
+        ) : (
+          <div className="controles">
+            {VELOCIDADES.map((v) => (
+              <button
+                key={v}
+                aria-pressed={velocidade === v}
+                aria-label={`Velocidade ${v}`}
+                onClick={() => aoMudarVelocidade(v)}
+              >
+                {v}×
+              </button>
+            ))}
+            <button onClick={() => setAtual(ultimo)}>Pular</button>
+          </div>
+        )}
+      </footer>
+    </main>
+  );
+}

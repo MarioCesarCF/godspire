@@ -61,7 +61,27 @@ export const CRESCIMENTO_INIMIGO: Atributos & { xp: number } = {
   xp: 0.35,
 };
 
-export const GRUPO = { maximo: 5 } as const;
+export const GRUPO = {
+  maximo: 5,
+  /** Tamanho para o qual cada faixa de andares é calibrada. */
+  esperado: [
+    { ate: 4, tamanho: 3 },
+    { ate: 9, tamanho: 4 },
+    { ate: Infinity, tamanho: 5 },
+  ],
+  /** Aventureiro garantido, se o grupo estiver abaixo do esperado para o andar seguinte. */
+  andaresComReforco: [4, 9],
+} as const;
+
+export function tamanhoEsperado(andar: number): number {
+  return GRUPO.esperado.find((f) => andar <= f.ate)?.tamanho ?? GRUPO.maximo;
+}
+
+/** Espera na cidade depois de uma derrota. */
+export const ESPERA_DERROTA_MS = 15 * 60 * 1000;
+
+/** Até existir a loja, toda incursão começa com pelo menos isto. */
+export const PERGAMINHOS_MINIMOS = 1;
 
 export const MAPA = {
   /** Salas ocupam blocos de uma malha `malha × malha`; o lado do mapa é `malha × bloco`. */

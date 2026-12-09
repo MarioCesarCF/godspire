@@ -1,0 +1,153 @@
+import { ATAQUE_BASICO, ESPACOS } from '../engine/dados/balanceamento';
+import { HABILIDADES } from '../engine/dados/habilidades';
+import { atributosFinais, repertorio } from '../engine/personagem';
+import type { Atributo, Habilidade, Personagem } from '../engine/types';
+import { xpParaProximoNivel } from '../engine/xp';
+import { Barra, Carta } from './Carta';
+import { NOME_ATRIBUTO, descrever } from './descricoes';
+
+interface Props {
+  p: Personagem;
+  aoEquipar: (preparo: Pick<Personagem, 'sequencia' | 'passivas'>) => void;
+  aoFechar: () => void;
+}
+
+const porTipo = (ids: string[], tipo: Habilidade['tipo']): Habilidade[] =>
+  ids.flatMap((id) => {
+    const h = HABILIDADES[id];
+    return h?.tipo === tipo ? [h] : [];
+  });
+
+export function Preparacao({ p, aoEquipar, aoFechar }: Props) {
+  const conhecidas = [...repertorio(p), ATAQUE_BASICO];
+  const atributos = atributosFinais(p);
+  const { sequencia, passivas } = p;
+  const cheia = sequencia.length >= ESPACOS.ativas;
+  const utilitarias = porTipo(conhecidas, 'utilitaria');
+  const listaPassivas = porTipo(conhecidas, 'passiva');
+
+  return (
+    <main className="tela preparo">
+      <button className="texto" onClick={aoFechar}>
+        Voltar ao acampamento
+      </button>
+      <Carta p={p}>
+        <Barra tipo="xp" nome="Experiência" valor={p.xp} maximo={xpParaProximoNivel(p.nivel)} />
+        <span className="suave">
+          {p.xp} de {xpParaProximoNivel(p.nivel)} de experiência
+        </span>
+      </Carta>
+      <dl className="atributos">
+        {(Object.keys(NOME_ATRIBUTO) as Atributo[]).map((a) => (
+          <div key={a}>
+            <dt>{NOME_ATRIBUTO[a]}</dt>
+            <dd>{atributos[a]}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section>
+        <h2>Ordem de ataque</h2>
+        <p className="suave">
+          Na luta, {p.nome} repete esta ordem até o fim. Toque numa habilidade para tirá-la.
+        </p>
+        <ol className="sequencia">
+          {Array.from({ length: ESPACOS.ativas }, (_, i) => {
+            const id = sequencia[i];
+            return (
+              <li key={i}>
+                {id ? (
+                  <button
+                    onClick={() => aoEquipar({ sequencia: sequencia.filter((_s, j) => j !== i), passivas })}
+                    aria-label={`Tirar ${HABILIDADES[id]?.nome} da posição ${i + 1}`}
+                  >
+                    {HABILIDADES[id]?.nome}
+                  </button>
+                ) : (
+                  <span className="vazio">Vazio</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        <ul className="habilidades">
+          {porTipo(conhecidas, 'ativa').map((h) => (
+            <li key={h.id}>
+              <span>
+                <strong>{h.nome}</strong>
+                {h.tipo === 'ativa' && h.custoPm > 0 && <span className="custo"> {h.custoPm} de mana</span>}
+                <span className="suave">{descrever(h)}</span>
+              </span>
+              <button
+                disabled={cheia}
+                aria-label={`Adicionar ${h.nome}`}
+                onClick={() => aoEquipar({ sequencia: [...sequencia, h.id], passivas })}
+              >
+                Adicionar
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>Passivas</h2>
+        <p className="suave">
+          {listaPassivas.length > 0
+            ? `Sempre ligadas. Até ${ESPACOS.passivas} ao mesmo tempo.`
+            : 'Nenhuma aprendida ainda. Elas vêm ao subir de nível.'}
+        </p>
+        <ul className="habilidades">
+          {listaPassivas.map((h) => {
+            const ligada = passivas.includes(h.id);
+            return (
+              <li key={h.id}>
+                <span>
+                  <strong>{h.nome}</strong>
+                  <span className="suave">{descrever(h)}</span>
+                </span>
+                <button
+                  aria-pressed={ligada}
+                  disabled={!ligada && passivas.length >= ESPACOS.passivas}
+                  aria-label={`${ligada ? 'Desligar' : 'Ligar'} ${h.nome}`}
+                  onClick={() =>
+                    aoEquipar({
+                      sequencia,
+                      passivas: ligada ? passivas.filter((id) => id !== h.id) : [...passivas, h.id],
+                    })
+                  }
+                >
+                  {ligada ? 'Desligar' : 'Ligar'}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {utilitarias.length > 0 && (
+        <section>
+          <h2>Na exploração</h2>
+          <ul className="habilidades">
+            {utilitarias.map((h) => (
+              <li key={h.id}>
+                <span>
+                  <strong>{h.nome}</strong>
+                  <span className="suave">{descrever(h)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+}
+
+/** Há espaço livre e habilidade aprendida que não está em uso? */
+export function temHabilidadeSemUso(p: Personagem): boolean {
+  const ids = repertorio(p);
+  const livre = (tipo: 'ativa' | 'passiva', usadas: string[], espacos: number): boolean =>
+    usadas.length < espacos && porTipo(ids, tipo).some((h) => !usadas.includes(h.id));
+  return livre('ativa', p.sequencia, ESPACOS.ativas) || livre('passiva', p.passivas, ESPACOS.passivas);
+}

@@ -33,6 +33,7 @@ export function executarCombate(entrada: EntradaCombate): ResultadoCombate {
   if (entrada.inimigosPrimeiro) {
     for (const c of combatentes) if (c.lado === 'inimigo') c.proximaAcao = 0;
   }
+  const inicio = combatentes.map(({ pv, pm }) => ({ pv, pm }));
   const log: EventoCombate[] = [];
   let acoes = 0;
   let vencedor = verificarVencedor(combatentes);
@@ -46,7 +47,7 @@ export function executarCombate(entrada: EntradaCombate): ResultadoCombate {
 
   const final = vencedor ?? 'empate';
   log.push({ tipo: 'fim', vencedor: final });
-  return { vencedor: final, acoes, log, combatentes };
+  return { vencedor: final, acoes, inicio, log, combatentes };
 }
 
 function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
