@@ -1,11 +1,13 @@
-# GDD — masmorra (nome provisório)
+# GDD — Godspire
 
 Documento vivo. Cada decisão tem status: **Decidido**, **Proposto** (sugestão ainda não confirmada)
 ou **Aberto**. Números são ponto de partida e serão ajustados pelo simulador.
 
 ## 1. Visão
 
-RPG de masmorra para celular (PWA). O jogador comanda um grupo de aventureiros por uma masmorra de
+**Nome:** Godspire (subtítulo em português: Desafio dos Deuses).
+
+RPG de torre para celular (PWA). O jogador comanda um grupo de aventureiros por uma torre de
 100 andares. Combate automático, decidido na preparação. Chegar ao 100º andar zera o jogo.
 
 **Pilares**
@@ -17,8 +19,7 @@ RPG de masmorra para celular (PWA). O jogador comanda um grupo de aventureiros p
 **Lore (Decidido):** no passado, os deuses ergueram torres pelo mundo para desafiar a humanidade.
 Ninguém sabe como surgiram, só que vieram dos deuses. Quem conquistar o topo (100º andar) ganha o
 tesouro dos deuses: o direito de viver entre eles. A cidade nasceu ao pé da torre, em torno dos
-aventureiros que tentam escalá-la. A "masmorra" é, portanto, uma **torre que sobe**: andar 1 é a
-base, andar 100 o topo.
+aventureiros que tentam escalá-la. A torre **sobe**: andar 1 é a base, andar 100 o topo.
 
 **Cutscene de abertura (Futuro):** os deuses enviando a torre ao mundo; depois, o grupo inicial
 (guerreiro, mago, clérigo) chegando à base para explorar.
@@ -27,7 +28,7 @@ base, andar 100 o topo.
 
 ## 2. Loop
 
-Cidade (contratar, equipar, configurar ações) → masmorra (explorar, combater, boss, chave) →
+Cidade (contratar, equipar, configurar ações) → torre (explorar, combater, boss, chave) →
 saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes de voltar.
 
 ## 3. Grupo
@@ -35,9 +36,9 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido:** personagem principal (do jogador) + até 4 auxiliares. O principal nunca sai.
 - **Decidido:** o principal é **Épico** e customizável (retrato/rosto); o rosto é o token que anda
   no mapa e aparece no ranking.
-- **Decidido:** auxiliar não morre de vez. Caído em combate: pode ser revivido na masmorra (poção ou
+- **Decidido:** auxiliar não morre de vez. Caído em combate: pode ser revivido na torre (poção ou
   habilidade, após o combate); sem isso, sai da incursão e espera na cidade, vivo.
-- **Decidido:** aventureiros encontrados na masmorra podem entrar no grupo. Com grupo cheio, é
+- **Decidido:** aventureiros encontrados na torre podem entrar no grupo. Com grupo cheio, é
   preciso tirar alguém; o retirado volta para a cidade (casa). O encontrado não conhece a casa, então
   não pode ser mandado para lá.
 - **Decidido:** retirado sem casa comprada volta para a taverna e pode ser recontratado de graça
@@ -145,7 +146,7 @@ Crescimento por nível = base da classe × multiplicador da raridade. (**Propost
 ## 10. Cidade
 
 - **Decidido — taverna:** lista de aventureiros/mercenários à venda (raridade sorteada). A lista
-  renova toda vez que o jogador entra e sai da masmorra. É possível **reservar** 1–2 da lista; a
+  renova toda vez que o jogador entra e sai da torre. É possível **reservar** 1–2 da lista; a
   reserva não expira até o jogador desfazer.
 - **Decidido — casa:** banco de personagens reserva + baú de itens. Necessária para trocar membros.
 - **A definir:** loja de itens, troca de itens, compra de habilidades.
@@ -177,5 +178,4 @@ Crescimento por nível = base da classe × multiplicador da raridade. (**Propost
 
 ## 14. Pendências gerais
 
-- Nome do jogo. Direção: torre divina / desafio dos deuses.
 - Tempo até zerar: medir com os primeiros andares jogáveis.

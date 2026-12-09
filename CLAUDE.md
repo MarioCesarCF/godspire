@@ -1,6 +1,6 @@
-# CLAUDE.md — masmorra (nome provisório)
+# CLAUDE.md — Godspire
 
-RPG de masmorra de 100 andares para celular (PWA), combate automático e grupo de até 5 personagens.
+RPG de torre de 100 andares para celular (PWA), combate automático e grupo de até 5 personagens.
 Projeto pessoal, MVP em serviços gratuitos.
 
 ## Stack, contra os defaults
