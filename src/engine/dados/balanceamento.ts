@@ -1,4 +1,4 @@
-import type { Atributos, Raridade } from '../types';
+import type { Atributos, Item, Raridade } from '../types';
 
 /** Números de balanceamento do combate. Ajustar pelo simulador (`npm run simular`). */
 export const BALANCEAMENTO = {
@@ -80,8 +80,42 @@ export function tamanhoEsperado(andar: number): number {
 /** Espera na cidade depois de uma derrota. */
 export const ESPERA_DERROTA_MS = 15 * 60 * 1000;
 
-/** Até existir a loja, toda incursão começa com pelo menos isto. */
+/** Toda incursão começa com pelo menos isto, de graça. */
 export const PERGAMINHOS_MINIMOS = 1;
+
+/** O que cabe na mochila ao entrar na torre; o resto fica na cidade. Achados lá dentro não contam. */
+export const LIMITE_POR_INCURSAO: Record<Item, number> = {
+  pocao_vida: 5,
+  pocao_reviver: 2,
+  pergaminho_retorno: 2,
+};
+
+/** Ouro médio de um andar completo; os preços da cidade são múltiplos dele. */
+const OURO_POR_ANDAR = { primeiro: 51, aumento: 24 } as const;
+export const ouroDoAndar = (andar: number): number =>
+  OURO_POR_ANDAR.primeiro + OURO_POR_ANDAR.aumento * (andar - 1);
+
+/** Preços em andares de ouro no recorde do jogador. */
+export const TAVERNA = {
+  ofertas: 4,
+  preco: { comum: 2, raro: 6, epico: 15, lendario: 40 } satisfies Record<Raridade, number>,
+  /** Quanto espera quem saiu do grupo e não tem lugar na casa. */
+  esperaMs: 24 * 60 * 60 * 1000,
+} as const;
+
+/** Compra e ampliações, em ordem. */
+export const CASA = [
+  { lugares: 3, preco: 3 },
+  { lugares: 5, preco: 5 },
+  { lugares: 7, preco: 8 },
+  { lugares: 9, preco: 12 },
+] as const;
+
+export const LOJA: Record<Item, number> = {
+  pocao_vida: 0.2,
+  pergaminho_retorno: 0.4,
+  pocao_reviver: 0.6,
+};
 
 export const MAPA = {
   /** Salas ocupam blocos de uma malha `malha × malha`; o lado do mapa é `malha × bloco`. */

@@ -31,7 +31,8 @@ Documento acima de ~10 KB: leia por seção (`Grep` pelo título, `Read` com `of
 - Números de balanceamento (crescimento, multiplicadores, penalidades, tempos) ficam em dados,
   não espalhados no código.
 - Mudou o formato de `EstadoJogo`: suba `VERSAO_JOGO` e converta o jogo salvo da versão anterior em
-  `src/ui/gravacao.ts`, com teste. Há jogos salvos em aparelhos que não dá para recriar.
+  `src/engine/conversao.ts`, testada com salvos gerados pela versão publicada
+  (`src/engine/salvos-teste`). Há jogos salvos em aparelhos que não dá para recriar.
 - Os jogos do GitHub Pages dividem a mesma origem: banco, cache e chave local levam o nome `godspire`.
 - Decisão de design nova ou alterada: atualizar `docs/GDD.md` no mesmo trabalho.
 

@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { heroi } from './cenario-teste';
-import { ESPERA_DERROTA_MS } from './dados/balanceamento';
+import { ESPERA_DERROTA_MS, TAVERNA } from './dados/balanceamento';
 import { CLASSES } from './dados/classes';
 import {
   agirNaTorre,
   avancarNaLinha,
   entrarNaTorre,
   equipar,
-  mandarParaReserva,
   novoJogo,
-  trazerDaReserva,
-  voltarAoAcampamento,
+  voltarACidade,
 } from './jogo';
 import type { ClasseId, EstadoIncursao, EstadoJogo } from './types';
 
@@ -50,7 +48,7 @@ describe('novoJogo', () => {
   });
 });
 
-describe('acampamento', () => {
+describe('na cidade', () => {
   it('equipa só o que o personagem conhece', () => {
     const { habilidadesIniciais: iniciais } = CLASSES.guerreiro;
     const j = equipar(jogo(), 'principal', { sequencia: [...iniciais].reverse(), passivas: [] });
@@ -65,26 +63,39 @@ describe('acampamento', () => {
     expect(avancarNaLinha(jogo(), antes[0] ?? '').grupo.map((p) => p.id)).toEqual(antes);
   });
 
-  it('troca com a reserva, menos o principal', () => {
-    const semMago = mandarParaReserva(jogo(), 'mago');
-    expect(semMago.grupo).toHaveLength(2);
-    expect(trazerDaReserva(semMago, 'mago').grupo).toHaveLength(3);
-    expect(() => mandarParaReserva(jogo(), 'principal')).toThrow('principal');
-    const cheio = { ...semMago, grupo: Array.from({ length: 5 }, (_, i) => heroi({ id: `x${i}` })) };
-    expect(() => trazerDaReserva(cheio, 'mago')).toThrow('cheio');
-  });
-
   it('não muda nada com o grupo na torre', () => {
     const { jogo: dentro } = entrarNaTorre(jogo(), 1, 7, AGORA);
-    expect(() => mandarParaReserva(dentro, 'mago')).toThrow('na torre');
+    expect(() => avancarNaLinha(dentro, 'mago')).toThrow('na torre');
   });
 });
 
 describe('torre', () => {
   it('completa o pergaminho até 1 sem acumular', () => {
-    const comTres = { ...jogo(), inventario: { ...jogo().inventario, pergaminho_retorno: 3 } };
     expect(entrarNaTorre(jogo(), 1, 7, AGORA).jogo.incursao?.inventario.pergaminho_retorno).toBe(1);
-    expect(entrarNaTorre(comTres, 1, 7, AGORA).jogo.incursao?.inventario.pergaminho_retorno).toBe(3);
+    const saiu = agirNaTorre(naTorre(jogo(), () => ({})), { tipo: 'retornar' }, AGORA).jogo;
+    expect(voltarACidade(saiu, 99, AGORA).inventario.pergaminho_retorno).toBe(0);
+  });
+
+  it('leva até o limite da mochila e soma o resto na volta', () => {
+    const inventario = { ouro: 30, pocao_vida: 8, pocao_reviver: 1, pergaminho_retorno: 4 };
+    const dentro = entrarNaTorre({ ...jogo(), inventario }, 1, 7, AGORA).jogo;
+    expect(dentro.incursao?.inventario).toEqual({
+      ouro: 30, pocao_vida: 5, pocao_reviver: 1, pergaminho_retorno: 2,
+    });
+    expect(dentro.inventario).toEqual({ ouro: 0, pocao_vida: 3, pocao_reviver: 0, pergaminho_retorno: 2 });
+    const volta = voltarACidade(agirNaTorre(dentro, { tipo: 'retornar' }, AGORA).jogo, 99, AGORA);
+    expect(volta.inventario).toEqual({ ...inventario, pergaminho_retorno: 3 });
+  });
+
+  it('a taverna só renova se houve vitória', () => {
+    const volta = (lutasVencidas: number) => {
+      const j = naTorre(jogo(), () => ({ lutasVencidas }));
+      return voltarACidade(agirNaTorre(j, { tipo: 'retornar' }, AGORA).jogo, 99, AGORA);
+    };
+    expect(volta(0).taverna).toEqual(jogo().taverna);
+    const [antes, depois] = [jogo().taverna.lista, volta(1).taverna.lista];
+    expect(depois).toHaveLength(4);
+    expect(depois.some((o) => antes.some((a) => a.personagem.id === o.personagem.id))).toBe(false);
   });
 
   it('derrota começa a espera; sair com pergaminho, não', () => {
@@ -103,16 +114,16 @@ describe('torre', () => {
     const destino = perto.incursao?.mapa.eventos.find((ev) => ev.tipo === 'boss')?.posicao ?? { x: 0, y: 0 };
     const perdeu = agirNaTorre(perto, { tipo: 'mover', destino }, AGORA).jogo;
     expect(perdeu.incursao?.situacao).toBe('derrotado');
-    const acampado = voltarAoAcampamento(perdeu);
+    const acampado = voltarACidade(perdeu, 99, AGORA);
     expect(acampado.esperaAte).toBe(AGORA + ESPERA_DERROTA_MS);
     expect(() => entrarNaTorre(acampado, 1, 8, AGORA + 1000)).toThrow('se recupera');
     expect(() => entrarNaTorre(acampado, 1, 8, AGORA + ESPERA_DERROTA_MS)).not.toThrow();
 
     const saiu = agirNaTorre(naTorre(jogo(), () => ({})), { tipo: 'retornar' }, AGORA).jogo;
-    expect(voltarAoAcampamento(saiu).esperaAte).toBeNull();
+    expect(voltarACidade(saiu, 99, AGORA).esperaAte).toBeNull();
   });
 
-  it('na volta traz itens; caído retorna ao grupo e trocado vai para a reserva', () => {
+  it('na volta traz itens; caído retorna ao grupo e trocado espera na taverna', () => {
     const j = naTorre(jogo(), (e) => ({
       grupo: e.grupo.slice(0, 1),
       naCidade: [
@@ -121,10 +132,12 @@ describe('torre', () => {
       ],
       inventario: { ...e.inventario, ouro: 40 },
     }));
-    expect(() => voltarAoAcampamento(j)).toThrow('não terminou');
-    const volta = voltarAoAcampamento(agirNaTorre(j, { tipo: 'retornar' }, AGORA).jogo);
+    expect(() => voltarACidade(j, 99, AGORA)).toThrow('não terminou');
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }, AGORA).jogo, 99, AGORA);
     expect(volta.grupo.map((p) => p.id)).toEqual(['principal', 'caiu']);
-    expect(volta.reserva.map((p) => p.id)).toEqual(['trocado']);
+    expect(volta.reserva).toEqual([]);
+    expect(volta.taverna.esperando.map((x) => x.personagem.id)).toEqual(['trocado']);
+    expect(volta.taverna.esperando[0]?.ate).toBe(AGORA + TAVERNA.esperaMs);
     expect(volta.inventario).toMatchObject({ ouro: 40, pergaminho_retorno: 0 });
     expect(volta.incursao).toBeNull();
   });

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { GRUPO } from '../engine/dados/balanceamento';
+import { GRUPO, TAVERNA } from '../engine/dados/balanceamento';
 import { atributosFinais } from '../engine/personagem';
 import type { AcaoIncursao, EstadoIncursao } from '../engine/types';
 import { Carta } from './Carta';
-import { NOME_ITEM } from './descricoes';
+import { NOME_ITEM, horas } from './descricoes';
 import { Folha } from './Folha';
 
 interface Props {
@@ -88,7 +88,10 @@ export function Convite({ cena, aoAgir }: Props) {
         </button>
       ) : (
         <>
-          <p>O grupo está cheio. Escolha quem volta para a cidade no lugar.</p>
+          <p>
+            O grupo está cheio. Escolha quem sai: vai para a casa, se houver lugar, ou espera{' '}
+            {horas(TAVERNA.esperaMs)} na taverna a partir da sua volta.
+          </p>
           <div className="controles">
             {grupo
               .filter((m) => m.personagem.id !== idPrincipal)

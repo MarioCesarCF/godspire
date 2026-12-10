@@ -29,7 +29,7 @@ export function Preparacao({ p, aoEquipar, aoFechar }: Props) {
   return (
     <main className="tela preparo">
       <button className="texto" onClick={aoFechar}>
-        Voltar ao acampamento
+        Voltar
       </button>
       <Carta p={p}>
         <Barra tipo="xp" nome="Experiência" valor={p.xp} maximo={xpParaProximoNivel(p.nivel)} />

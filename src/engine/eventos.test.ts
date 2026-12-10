@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe } from './cenario-teste';
+import { NOMES } from './dados/aventureiros';
+import { ROSTOS } from './dados/classes';
 import { GRANDE_CHEFE } from './dados/encontros';
 import { aventureiroDoEvento, chancePercepcao, conteudoDoBau, inimigosDoEvento } from './eventos';
 import { fichaDeCombate } from './personagem';
@@ -68,6 +70,9 @@ describe('aventureiroDoEvento', () => {
     for (let semente = 1; semente <= 50; semente++) {
       const p = aventureiroDoEvento(com(heroi(), 8, semente), ev('aventureiro'));
       expect(p.nivel).toBe(8);
+      const genero = NOMES.feminino.includes(p.nome) ? 'feminino' : 'masculino';
+      expect(NOMES[genero]).toContain(p.nome);
+      expect(ROSTOS[genero]).toContain(p.retrato);
       expect(() => fichaDeCombate(p)).not.toThrow();
     }
   });

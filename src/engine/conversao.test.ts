@@ -1,0 +1,89 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { converter } from './conversao';
+import { NOMES } from './dados/aventureiros';
+import { ROSTOS } from './dados/classes';
+import { VERSAO_JOGO, agirNaTorre, novoJogo, voltarACidade } from './jogo';
+import { fichaDeCombate } from './personagem';
+import type { EstadoJogo } from './types';
+
+/** Gravados pelo motor da versão publicada em 2026-12-09 (68c4f6a). Não editar à mão. */
+const SALVOS = JSON.parse(
+  readFileSync(new URL('./salvos-teste/versao-1.json', import.meta.url), 'utf8'),
+) as Record<'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada', EstadoJogo>;
+const AGORA = 1_765_300_000_000;
+
+function convertido(salvo: unknown): EstadoJogo {
+  const r = converter(salvo, 1);
+  if ('problema' in r) throw new Error(r.problema);
+  return r.jogo;
+}
+
+describe('converter da versão 1', () => {
+  it.each(Object.entries(SALVOS))('%s: mantém progresso e prepara a cidade', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(j).toMatchObject({ versao: VERSAO_JOGO, recorde: salvo.recorde, esperaAte: salvo.esperaAte });
+    expect(j.taverna.lista).toHaveLength(4);
+    const semRosto = (ps: EstadoJogo['grupo']) => ps.map((p) => ({ ...p, retrato: 0 }));
+    expect(semRosto(j.grupo)).toEqual(semRosto(salvo.grupo));
+    for (const p of [...j.grupo, ...j.reserva]) expect(() => fichaDeCombate(p)).not.toThrow();
+    expect(JSON.parse(JSON.stringify(j))).toEqual(j);
+  });
+
+  it('com gente na reserva, dá a casa com lugar para todos', () => {
+    const j = convertido(SALVOS.comReserva);
+    expect(j.reserva.map((p) => p.id)).toEqual(SALVOS.comReserva.reserva.map((p) => p.id));
+    expect(j.lugaresCasa).toBe(3);
+    expect(convertido(SALVOS.cidade).lugaresCasa).toBe(0);
+    const doze = Array.from({ length: 12 }, () => SALVOS.comReserva.reserva[0]);
+    expect(convertido({ ...SALVOS.comReserva, reserva: doze }).lugaresCasa).toBe(12);
+  });
+
+  it('no meio do andar, não duplica ouro nem itens', () => {
+    const salvo = SALVOS.noMeioDoAndar;
+    // O salvo tem mesmo a cópia que duplicaria.
+    expect(salvo.inventario.ouro).toBeGreaterThan(0);
+    const j = convertido(salvo);
+    expect(j.incursao).toMatchObject({ posicao: salvo.incursao?.posicao, andar: 2 });
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }, AGORA).jogo, 1, AGORA);
+    const naMochila = salvo.incursao?.inventario;
+    expect(volta.inventario).toEqual({
+      ...naMochila,
+      pergaminho_retorno: (naMochila?.pergaminho_retorno ?? 0) - 1,
+    });
+  });
+
+  it('com a incursão terminada, traz tudo de volta', () => {
+    const j = convertido(SALVOS.incursaoTerminada);
+    expect(j.incursao?.lutasVencidas).toBeGreaterThan(0);
+    expect(voltarACidade(j, 1, AGORA).inventario).toEqual(SALVOS.incursaoTerminada.incursao?.inventario);
+  });
+
+  it('acerta o rosto dos auxiliares e não mexe no principal', () => {
+    for (const salvo of Object.values(SALVOS)) {
+      const j = convertido(salvo);
+      for (const p of [...j.grupo, ...j.reserva]) {
+        if (p.id === j.idPrincipal) expect(p.retrato).toBe(3);
+        else if (p.nome === 'Selene' || NOMES.feminino.includes(p.nome)) {
+          expect(ROSTOS.feminino).toContain(p.retrato);
+        } else expect(ROSTOS.masculino).toContain(p.retrato);
+      }
+    }
+  });
+});
+
+describe('converter', () => {
+  it('versão atual passa intacta', () => {
+    const j = novoJogo({ nome: 'Ana', classe: 'mago', retrato: 0 }, 1);
+    expect(convertido(j)).toBe(j);
+  });
+
+  it('recusa o que não entende, sem lançar erro', () => {
+    expect(converter({ versao: VERSAO_JOGO + 1 }, 1)).toEqual({ problema: 'versao_nova' });
+    for (const ruim of [{ versao: 1 }, {}, 'x', 7, null]) {
+      expect(converter(ruim, 1)).toEqual({ problema: 'ilegivel' });
+    }
+  });
+});

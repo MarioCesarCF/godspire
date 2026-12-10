@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ROSTOS } from '../engine/dados/classes';
 import type { ClasseId, Personagem } from '../engine/types';
 
 const PELES = ['#e3b48c', '#8a5a3c', '#f0c9a6', '#b97f56', '#5f3d2a', '#d39c70'];
@@ -9,7 +10,7 @@ const METAL_ESCURO = '#667182';
 const TRACO = '#120d0a';
 
 /** O que distingue a classe, desenhado sobre o busto. */
-function traje(classe: ClasseId, manto: string): ReactNode {
+function traje(classe: ClasseId, manto: string, masculino: boolean): ReactNode {
   switch (classe) {
     case 'guerreiro':
       return (
@@ -41,7 +42,9 @@ function traje(classe: ClasseId, manto: string): ReactNode {
         <>
           <path d="M12 44c22 8 54 8 76 0L62 32 58 2 36 30z" fill={manto} />
           <path d="M35 31c10 4 18 4 27 1l1 5c-10 4-20 4-30 0z" fill="#d9b25c" />
-          <path d="M36 68c2 24 8 34 14 40 6-6 12-16 14-40-8 8-20 8-28 0z" fill="#cfc8bb" />
+          {masculino && (
+            <path d="M36 68c2 24 8 34 14 40 6-6 12-16 14-40-8 8-20 8-28 0z" fill="#cfc8bb" />
+          )}
         </>
       );
     case 'clerigo':
@@ -57,6 +60,7 @@ function traje(classe: ClasseId, manto: string): ReactNode {
 
 export function Retrato({ p }: { p: Pick<Personagem, 'classe' | 'retrato'> }) {
   const v = p.retrato;
+  const masculino = ROSTOS.masculino.includes(v);
   const pele = PELES[v % PELES.length] ?? '';
   const cabelo = CABELOS[v % CABELOS.length] ?? '';
   const manto = MANTOS[v % MANTOS.length] ?? '';
@@ -69,13 +73,13 @@ export function Retrato({ p }: { p: Pick<Personagem, 'classe' | 'retrato'> }) {
       )}
       <path d="M29 48c0-18 8-26 21-26s21 8 21 26c0 18-9 32-21 32S29 66 29 48z" fill={pele} />
       <path d="M29 46c0-18 8-27 21-27s21 9 21 27c-4-9-9-13-15-13-9 0-19 2-27 13z" fill={cabelo} />
-      {v % 3 === 0 && p.classe !== 'mago' && (
+      {masculino && v % 3 === 0 && p.classe !== 'mago' && (
         <path d="M30 58c5 5 10 6 20 6s15-1 20-6c0 15-9 25-20 25S30 73 30 58z" fill={cabelo} />
       )}
       <path d="M37 50h8M55 50h8" stroke={TRACO} strokeWidth="3.5" strokeLinecap="round" />
       <path d="M50 52l-2 9h4" fill="none" stroke={TRACO} strokeWidth="1.5" opacity=".5" />
       <path d="M44 69h12" stroke={TRACO} strokeWidth="2" strokeLinecap="round" opacity=".7" />
-      {traje(p.classe, manto)}
+      {traje(p.classe, manto, masculino)}
     </svg>
   );
 }

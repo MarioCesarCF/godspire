@@ -11,7 +11,7 @@ import { iniciarIncursao } from '../src/engine/incursao';
 import { criarPersonagem, prepararPadrao } from '../src/engine/personagem';
 import type { ClasseId, EstadoIncursao, Personagem, Raridade, TipoEventoMapa } from '../src/engine/types';
 import { xpParaProximoNivel } from '../src/engine/xp';
-import { tamanhoEsperado } from '../src/engine/dados/balanceamento';
+import { CASA, LOJA, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
 import { CLASSES } from '../src/engine/dados/classes';
 import { jogarAndar } from './jogador-automatico';
 
@@ -61,7 +61,7 @@ function jogar(c: Cenario, semente: number) {
 }
 
 function simular(c: Cenario) {
-  const soma = { completo: 0, chegouAoBoss: 0, lutas: 0, passos: 0, xp: 0, ouro: 0, quedas: 0 };
+  const soma = { ouroCompleto: 0, completo: 0, chegouAoBoss: 0, lutas: 0, passos: 0, xp: 0, ouro: 0, quedas: 0 };
   for (let semente = 1; semente <= quantidade; semente++) {
     const { estado, acontecimentos } = jogar(c, semente);
     for (const a of acontecimentos) {
@@ -75,6 +75,7 @@ function simular(c: Cenario) {
     soma.ouro += estado.inventario.ouro;
     if (estado.temChave) {
       soma.completo++;
+      soma.ouroCompleto += estado.inventario.ouro;
       soma.quedas += estado.grupo.filter((m) => m.pv === 0).length;
     }
   }
@@ -88,6 +89,7 @@ function simular(c: Cenario) {
     passos: media(soma.passos),
     xp: media(soma.xp),
     ouro: media(soma.ouro),
+    ouroCompleto: soma.completo ? soma.ouroCompleto / soma.completo : 0,
   };
 }
 
@@ -157,6 +159,23 @@ tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
   arqueiro: (andar) => ({ andar, classes: ['guerreiro', 'arqueiro', 'clerigo'] }),
   'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino'] }),
 });
+
+/** Sem repetir andares nem gastar antes: quanto já se juntou ao chegar a cada andar, e o que cabe no bolso. */
+console.log('\nEconomia: ouro juntado ao chegar ao andar, contra o preço de cada coisa');
+const chegadas = [2, 3, 4, 5, 6, 8, 10, 11];
+linha('', chegadas.map((a) => `andar ${a}`));
+const ouroPorAndar = Array.from({ length: 10 }, (_, i) => simular({ andar: i + 1 }).ouroCompleto);
+const juntado = (chegada: number): number => ouroPorAndar.slice(0, chegada - 1).reduce((s, x) => s + x, 0);
+linha('rende o andar anterior', chegadas.map((a) => (ouroPorAndar[a - 2] ?? 0).toFixed(0)));
+linha('ouroDoAndar (dados)', chegadas.map((a) => String(ouroDoAndar(a - 1))));
+linha('juntado', chegadas.map((a) => juntado(a).toFixed(0)));
+const compras: Record<string, number> = { ...TAVERNA.preco, 'casa (3 lugares)': CASA[0].preco, ...LOJA };
+for (const [nome, andares] of Object.entries(compras)) {
+  linha(nome, chegadas.map((a) => {
+    const preco = Math.round(andares * ouroDoAndar(a));
+    return `${preco}${juntado(a) >= preco ? ' sim' : ' não'}`;
+  }));
+}
 
 if (args.includes('--mapa')) {
   for (const semente of [1, 2, 3]) {

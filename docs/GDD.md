@@ -45,9 +45,9 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido:** aventureiros encontrados na torre podem entrar no grupo. Com grupo cheio, é
   preciso tirar alguém; o retirado volta para a cidade (casa). O encontrado não conhece a casa, então
   não pode ser mandado para lá.
-- **Decidido:** retirado sem casa comprada volta para a taverna e pode ser recontratado de graça
-  durante um prazo em tempo real; depois disso some e o jogador o perde. (Proposto: 24 h,
-  configurável.)
+- **Decidido:** quem sai do grupo vai para a casa. Sem lugar nela, espera 24 h na taverna e volta de
+  graça; depois disso some e o jogador o perde. Vale também para o caído que não coube no grupo na
+  volta. O prazo é em tempo real, começa na volta à cidade e só é cobrado lá.
 - **Futuro:** sistema de lealdade (auxiliar pode abandonar o grupo).
 
 ## 4. Morte, saída e progresso
@@ -61,8 +61,8 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   Quem sobreviveu mantém o XP. Reviver evita a perda: ela é aplicada a quem segue caído quando o
   grupo sobe de andar ou sai da torre. Com o grupo inteiro caído, na hora.
 - **Decidido:** espera de 15 min para testes, configurável.
-- **Decidido — saída voluntária:** pergaminho de retorno, sem penalidade. Até existir a loja, cada
-  incursão começa com pelo menos 1.
+- **Decidido — saída voluntária:** pergaminho de retorno, sem penalidade. Cada incursão começa com
+  pelo menos 1, de graça.
 - **Decidido — reentrada:** escolhe qualquer andar até o mais fundo já **pisado**. Pisar num andar
   o registra como recorde (e é o ponto de salvamento do ranking). Ter a chave sem ter aberto o
   próximo andar não conta: volta no andar do boss e enfrenta de novo.
@@ -174,7 +174,7 @@ a detalhar em tarefa própria, depois da Fase 2.
   loop; assiste ao log (dano, buffs, debuffs) até o fim. Cartas com barras de PV e PM, velocidade 1×, 2× e pular.
 - **Proposto:** ordem de turno por AGI (quem é mais rápido age mais vezes).
 - **Decidido — linha:** o grupo tem ordem. O primeiro de pé é o alvo dos golpes no "inimigo da frente";
-  o jogador muda a ordem no acampamento.
+  o jogador muda a ordem na cidade.
 - **Decidido — veneno:** dano por turno, no início do turno da vítima. Elementos (fogo, gelo) entram
   com os demais biomas, na Fase 3b.
 - **Decidido — dificuldade alvo:** com nível igual ao andar, 60–70% de chance de completar o andar
@@ -184,17 +184,29 @@ a detalhar em tarefa própria, depois da Fase 2.
 
 ## 10. Cidade
 
-- **Decidido — taverna:** lista de aventureiros/mercenários à venda (raridade sorteada). A lista
-  renova toda vez que o jogador entra e sai da torre. É possível **reservar** 1–2 da lista; a
-  reserva não expira até o jogador desfazer.
-- **Decidido — casa:** banco de personagens reserva + baú de itens. Necessária para trocar membros.
-- **A definir:** loja de itens, troca de itens, compra de habilidades.
+A cidade funciona mesmo durante a espera da derrota.
+
+- **Decidido — preços:** em **andares de ouro**, o ouro médio de um andar completo no recorde do
+  jogador (51 no andar 1, 267 no 10). Assim nada fica barato demais com o tempo.
+- **Decidido — taverna:** 4 aventureiros à venda, no nível do recorde e com as raridades da torre
+  (60/28/10/2). Comum 2 andares de ouro, Raro 6, Épico 15, Lendário 40. O preço é fixado quando a
+  pessoa aparece. Contratar exige vaga no grupo ou na casa.
+- **Decidido — renovação:** a lista muda quando o grupo volta da torre com ao menos uma vitória. Dá
+  para **reservar** 1 pessoa, que fica com o mesmo preço até o jogador desfazer.
+- **Decidido — casa:** onde moram os que não estão no grupo. 3 lugares por 3 andares de ouro; depois
+  5, 7 e 9 lugares, por 5, 8 e 12.
+- **Decidido — loja:** poção de vida 0,2; pergaminho 0,4; poção de reviver 0,6. Estoque sem limite.
+- **Decidido — limite por incursão:** 5 poções de vida, 2 de reviver e 2 pergaminhos. O excesso fica
+  na cidade sozinho; o que se acha na torre não conta. O ouro vai todo.
+- **Fase 5b:** equipamento, melhorias do Ferreiro e venda de itens.
+- **A definir:** compra de habilidades.
 
 ## 11. Online, ranking e conquistas
 
 - **Decidido:** jogável offline com salvamento local; sincroniza com a nuvem quando há rede.
 - **Decidido — versões:** publicado no GitHub Pages. Mudança no formato do jogo salvo converte o jogo
-  antigo; ninguém recomeça do zero por causa de uma atualização.
+  antigo; ninguém recomeça do zero por causa de uma atualização. Salvo que não abre não é apagado: a tela
+  avisa e só um herói novo o substitui.
 - **Decidido (MVP online):** ranking por andar mais fundo pisado; conquistas únicas do tipo
   "primeiro a…" (chegar ao 10º andar, conseguir um lendário etc.).
 - **Proposto:** espera da morte e recordes validados pela hora do servidor (o relógio do celular é
@@ -218,14 +230,18 @@ a detalhar em tarefa própria, depois da Fase 2.
   No mapa, só o token com o rosto do principal.
 - **Decidido:** medieval escuro à luz de tocha (quase preto, dourado e pergaminho), só com o celular
   em pé. Retratos em SVG por classe até existir arte definitiva.
+- **Decidido:** rostos e nomes são marcados como masculinos ou femininos e sorteados juntos; barba só
+  nos masculinos.
 
 ## 14. Pendências gerais
 
 - Tempo até zerar: medir com os primeiros andares jogáveis. Com a curva atual, completar o andar
   rende o XP de 1,3 nível no andar 1, 0,4 no 5 e no 10 (`npm run simular`).
 - Salto de 3 para 4 personagens: no andar 5, com nível = andar, um grupo de 3 completa 0% e um de 4,
-  67%. Com 3 níveis a mais, o de 3 chega a 76%. Dar ao jogador um jeito de conseguir o 4º até lá
-  (taverna, Fase 5).
+  67%. Com 3 níveis a mais, o de 3 chega a 76%. O 4º vem da taverna (um Comum cabe no bolso ao fim
+  do andar 4, com pouca folga) ou do aventureiro garantido no andar 4. Com 4, o andar 3 fica em 100%: conferir jogando.
+- Sem repetir andares, um Raro não cabe no bolso no 1º bioma: ao fim do andar 10 há ~1.540 de ouro, e
+  ele custa ~1.750. Conferir jogando se o preço desanima.
 - Nível pesa muito: 2 níveis acima do andar levam de ~65% para ~98%.
 - Clérigo: no andar 3, trocar o Clérigo por um Ladino sobe de 71% para 95%. Conferir se a cura está
   fraca ou se é efeito da preparação padrão do simulador.
@@ -242,7 +258,8 @@ a detalhar em tarefa própria, depois da Fase 2.
 | 3b | Elementos e os outros 9 biomas | – |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
 | 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |
-| 5 | Cidade: taverna, casa, loja e equipamento | – |
+| 5a | Cidade: taverna, casa e loja de itens | Feita; falta publicar |
+| 5b | Equipamento, Ferreiro e venda de itens | – |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
 
 Classes avançadas: tarefa própria, ainda sem fase.

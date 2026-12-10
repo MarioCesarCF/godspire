@@ -229,6 +229,8 @@ export interface EstadoIncursao {
   descansado: boolean;
   /** Aventureiro esperando resposta. */
   convite: Personagem | null;
+  /** Na incursão inteira; a taverna só renova se houve alguma. */
+  lutasVencidas: number;
   /** Quem deixou o grupo e espera na cidade. */
   naCidade: { personagem: Personagem; motivo: MotivoSaida }[];
   situacao: 'explorando' | 'saiu' | 'derrotado';
@@ -261,17 +263,36 @@ export type Acontecimento =
   | { tipo: 'subiu_andar'; andar: number }
   | { tipo: 'fim'; situacao: 'saiu' | 'derrotado' };
 
+/** Alguém à venda na taverna. O preço não muda depois que a pessoa aparece. */
+export interface Oferta {
+  personagem: Personagem;
+  preco: number;
+}
+
+export interface Taverna {
+  lista: Oferta[];
+  /** Não sai na renovação. */
+  reservada: Oferta | null;
+  /** Saíram do grupo sem lugar na casa; voltam de graça até `ate` (ms) e depois somem. */
+  esperando: { personagem: Personagem; ate: number }[];
+}
+
 /** O jogo salvo inteiro. Só dados. */
 export interface EstadoJogo {
   versao: number;
   grupo: Personagem[];
   idPrincipal: string;
+  /** Quem mora na casa. */
   reserva: Personagem[];
+  /** 0 = ainda não comprou a casa. */
+  lugaresCasa: number;
+  taverna: Taverna;
   /** Andar mais alto já pisado. */
   recorde: number;
+  /** Com o grupo na torre, é só o que ficou na cidade; os dois se somam na volta. */
   inventario: Inventario;
   /** Hora (ms) em que o grupo pode voltar à torre depois de uma derrota. */
   esperaAte: number | null;
-  /** Continua aqui depois de terminar, até o jogador voltar ao acampamento. */
+  /** Continua aqui depois de terminar, até o jogador voltar à cidade. */
   incursao: EstadoIncursao | null;
 }

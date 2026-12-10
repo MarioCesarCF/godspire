@@ -1,20 +1,17 @@
-import { NOMES, PESO_RARIDADE } from './dados/aventureiros';
+import { sortearAventureiro } from './aventureiros';
 import { BAU, EXPLORACAO as X } from './dados/balanceamento';
-import { CLASSES } from './dados/classes';
 import { ANDARES_POR_BIOMA, ENCONTROS, GRANDE_CHEFE } from './dados/encontros';
 import { inimigo, xpDoInimigo } from './dados/inimigos';
-import { atributosFinais, criarPersonagem, prepararPadrao, repertorio } from './personagem';
+import { atributosFinais, repertorio } from './personagem';
 import { criarRng, derivarSemente, type Rng } from './rng';
 import type {
   Atributo,
-  ClasseId,
   EstadoIncursao,
   EventoMapa,
   FichaCombatente,
   Inventario,
   MembroIncursao,
   Personagem,
-  Raridade,
 } from './types';
 
 export const vivos = (e: EstadoIncursao): MembroIncursao[] => e.grupo.filter((m) => m.pv > 0);
@@ -88,30 +85,9 @@ export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario
   };
 }
 
-export function aventureiroDoEvento(e: EstadoIncursao, evento: EventoMapa): Personagem {
-  const rng = rngDoEvento(e, evento, 'aventureiro');
-  const [classe] = rng.embaralhar(Object.keys(CLASSES) as ClasseId[]);
-  const [nome] = rng.embaralhar(NOMES);
-  if (!classe || !nome) throw new Error('Catálogo de aventureiros vazio');
-  const semente = derivarSemente(e.semente, e.andar, evento.id);
-  return prepararPadrao(
-    criarPersonagem({
-      id: `aventureiro-${semente}`,
-      nome,
-      classe,
-      raridade: sortearRaridade(rng),
-      nivel: e.andar,
-      semente,
-    }),
+export const aventureiroDoEvento = (e: EstadoIncursao, evento: EventoMapa): Personagem =>
+  sortearAventureiro(
+    derivarSemente(e.semente, e.andar, evento.id),
+    e.andar,
+    e.grupo.map((m) => m.personagem.nome),
   );
-}
-
-function sortearRaridade(rng: Rng): Raridade {
-  const opcoes = Object.entries(PESO_RARIDADE) as [Raridade, number][];
-  let ponto = rng.entre(0, opcoes.reduce((s, [, peso]) => s + peso, 0));
-  for (const [raridade, peso] of opcoes) {
-    ponto -= peso;
-    if (ponto < 0) return raridade;
-  }
-  return 'comum';
-}

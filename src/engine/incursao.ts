@@ -74,6 +74,7 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
       ...nova.inventario,
     },
     descansado: false,
+    lutasVencidas: 0,
     naCidade: [],
     situacao: 'explorando',
   };
@@ -239,6 +240,7 @@ function lutar(
     if (!e.conhecidos.includes(evento.id)) e.conhecidos.push(evento.id);
     e.posicao = casaAnterior;
   } else {
+    e.lutasVencidas++;
     e.resolvidos.push(evento.id);
     receberXp(e, xpDoEncontro(chaves, e.andar), saida);
     const fracao = temUtilitaria(e, 'cozinhar') ? X.recuperacaoCozinhar : X.recuperacaoAposLuta;

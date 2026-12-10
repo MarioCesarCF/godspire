@@ -1,23 +1,20 @@
 import { createStore, get, set } from 'idb-keyval';
-import { VERSAO_JOGO } from '../engine/jogo';
+import { converter, type Conversao } from '../engine/conversao';
 import type { EstadoJogo } from '../engine/types';
+import { sortearSemente } from './semente';
 
 /** Banco próprio: no GitHub Pages, outros jogos dividem a mesma origem. */
 const BANCO = createStore('godspire', 'salvo');
 const CHAVE = 'jogo';
 
-export interface Carregado {
-  jogo: EstadoJogo | null;
-  /** Havia um jogo salvo num formato antigo, que não serve mais. */
-  incompativel: boolean;
-}
-
-export async function carregar(): Promise<Carregado> {
-  const salvo = await get<EstadoJogo>(CHAVE, BANCO);
-  if (!salvo) return { jogo: null, incompativel: false };
-  return salvo.versao === VERSAO_JOGO
-    ? { jogo: salvo, incompativel: false }
-    : { jogo: null, incompativel: true };
+/** `null` = ainda não há jogo. Um salvo com problema continua gravado, como está. */
+export async function carregar(): Promise<Conversao | null> {
+  const salvo = await get<unknown>(CHAVE, BANCO);
+  if (!salvo) return null;
+  const resultado = converter(salvo, sortearSemente());
+  // Só grava por cima depois de converter o jogo inteiro.
+  if ('jogo' in resultado && resultado.jogo !== salvo) await gravar(resultado.jogo);
+  return resultado;
 }
 
 let fila: Promise<void> = Promise.resolve();

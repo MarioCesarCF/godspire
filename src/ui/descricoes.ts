@@ -41,6 +41,13 @@ const ALVO: Record<RegraAlvo, string> = {
   todos_aliados: 'no grupo inteiro',
 };
 
+/** "3 h 20 min"; abaixo de uma hora, só os minutos. */
+export function horas(ms: number): string {
+  const total = Math.max(1, Math.round(ms / 60_000));
+  const [h, min] = [Math.floor(total / 60), total % 60];
+  return [h > 0 && `${h} h`, min > 0 && `${min} min`].filter(Boolean).join(' ');
+}
+
 const pct = (x: number): string => `${Math.round(Math.abs(x) * 100)}%`;
 const turnos = (n: number): string => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
 

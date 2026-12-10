@@ -10,7 +10,7 @@ import {
   perigosoPara,
   revelada,
 } from '../engine/exploracao';
-import { agirNaTorre, voltarAoAcampamento } from '../engine/jogo';
+import { agirNaTorre, voltarACidade } from '../engine/jogo';
 import { indiceDe, mesmoPonto } from '../engine/mapa';
 import { atributosFinais } from '../engine/personagem';
 import type {
@@ -29,6 +29,7 @@ import { Convite, Mochila } from './FolhasDaTorre';
 import { Mapa } from './Mapa';
 import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
+import { sortearSemente } from './semente';
 
 const PASSO_MS = 110;
 const LINHAS_GUARDADAS = 30;
@@ -214,8 +215,8 @@ export function Torre({ jogo, aoMudar }: Props) {
               ))}
             </ul>
           )}
-          <button className="principal" onClick={() => aoMudar(voltarAoAcampamento(jogo))}>
-            Ir ao acampamento
+          <button className="principal" onClick={() => aoMudar(voltarACidade(jogo, sortearSemente(), Date.now()))}>
+            Ir à cidade
           </button>
         </Folha>
       )}

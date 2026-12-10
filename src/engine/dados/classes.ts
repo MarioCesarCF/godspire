@@ -3,6 +3,11 @@ import type { Classe, ClasseId } from '../types';
 /** Variações de retrato de cada classe. */
 export const RETRATOS_POR_CLASSE = 6;
 
+export type Genero = 'feminino' | 'masculino';
+
+/** Quais variações combinam com cada nome. Barba só nos masculinos. */
+export const ROSTOS: Record<Genero, number[]> = { feminino: [1, 4, 5], masculino: [0, 2, 3] };
+
 export const CLASSES: Record<ClasseId, Classe> = {
   guerreiro: {
     nome: 'Guerreiro',
