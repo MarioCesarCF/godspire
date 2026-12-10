@@ -1,4 +1,3 @@
-import { sortear } from './aventureiros';
 import { TAVERNA_VAZIA, exigirCidade, hospedar, renovarTaverna } from './cidade';
 import {
   ESPERA_DERROTA_MS,
@@ -9,7 +8,7 @@ import {
 import { ROSTOS, type Genero } from './dados/classes';
 import { agir, iniciarIncursao } from './incursao';
 import { criarPersonagem, fichaDeCombate } from './personagem';
-import { criarRng, derivarSemente } from './rng';
+import { criarRng, derivarSemente, sortear } from './rng';
 import type {
   AcaoIncursao,
   Acontecimento,
@@ -21,7 +20,7 @@ import type {
 } from './types';
 
 /** Aumentar quando o formato do jogo salvo mudar, com a conversão em `conversao.ts`. */
-export const VERSAO_JOGO = 2;
+export const VERSAO_JOGO = 3;
 
 /** Quem vem antes fica na frente e apanha primeiro. */
 const LINHA: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'clerigo', 'mago'];
@@ -74,6 +73,7 @@ export function novoJogo(heroi: NovoHeroi, semente: number): EstadoJogo {
     taverna: TAVERNA_VAZIA,
     recorde: 1,
     inventario: { ouro: 0, pocao_vida: 0, pocao_reviver: 0, pergaminho_retorno: 0 },
+    pecas: [],
     esperaAte: null,
     incursao: null,
   };
@@ -178,6 +178,7 @@ export function voltarACidade(jogo: EstadoJogo, semente: number, agora: number):
     ...jogo,
     grupo: incursao.grupo.map((m) => m.personagem),
     inventario: somar(jogo.inventario, incursao.inventario),
+    pecas: [...jogo.pecas, ...incursao.pecas],
     incursao: null,
   };
   for (const { personagem, motivo } of incursao.naCidade) {

@@ -1,12 +1,11 @@
 /** Leva o jogo salvo de versões anteriores ao formato atual. Há salvos que ninguém pode recriar. */
-import { sortear } from './aventureiros';
 import { TAVERNA_VAZIA, renovarTaverna } from './cidade';
 import { NOMES } from './dados/aventureiros';
 import { CASA } from './dados/balanceamento';
 import { ROSTOS, type Genero } from './dados/classes';
 import { ehLuta } from './exploracao';
 import { COMPANHEIROS, VERSAO_JOGO } from './jogo';
-import { criarRng, derivarSemente } from './rng';
+import { criarRng, derivarSemente, sortear } from './rng';
 import type { EstadoIncursao, EstadoJogo, Personagem } from './types';
 
 export type Conversao =
@@ -14,8 +13,11 @@ export type Conversao =
   /** `versao_nova`: salvo por um app mais novo que este. */
   | { problema: 'versao_nova' | 'ilegivel' };
 
-type IncursaoV1 = Omit<EstadoIncursao, 'lutasVencidas'>;
-type JogoV1 = Omit<EstadoJogo, 'lugaresCasa' | 'taverna' | 'incursao'> & { incursao: IncursaoV1 | null };
+// Os personagens das versões 1 e 2 ainda não têm `arma` nem `armadura`: só `daVersao2` os completa.
+type IncursaoV2 = Omit<EstadoIncursao, 'pecas'>;
+type JogoV2 = Omit<EstadoJogo, 'pecas' | 'incursao'> & { incursao: IncursaoV2 | null };
+type IncursaoV1 = Omit<IncursaoV2, 'lutasVencidas'>;
+type JogoV1 = Omit<JogoV2, 'lugaresCasa' | 'taverna' | 'incursao'> & { incursao: IncursaoV1 | null };
 
 /** Não altera o que recebe. `semente` só é usada no que a versão antiga não tinha. */
 export function converter(salvo: unknown, semente: number): Conversao {
@@ -24,14 +26,15 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    return { jogo: daVersao1(salvo as JogoV1, semente) };
+    const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
+    return { jogo: daVersao2(v2) };
   } catch {
     return { problema: 'ilegivel' };
   }
 }
 
 /** A versão 2 trouxe a taverna, a casa e a mochila com limite. */
-function daVersao1(antigo: JogoV1, semente: number): EstadoJogo {
+function daVersao1(antigo: JogoV1, semente: number): JogoV2 {
   const comRosto = (p: Personagem): Personagem =>
     p.id === antigo.idPrincipal ? p : combinarRosto(p);
   const { incursao } = antigo;
@@ -62,6 +65,35 @@ function daVersao1(antigo: JogoV1, semente: number): EstadoJogo {
     },
     semente,
   );
+}
+
+/** A versão 3 trouxe o equipamento. */
+function daVersao2(antigo: JogoV2): EstadoJogo {
+  const semPecas = (p: Personagem): Personagem => ({ ...p, arma: null, armadura: null });
+  const comPersonagem = <T extends { personagem: Personagem }>(x: T): T => ({
+    ...x,
+    personagem: semPecas(x.personagem),
+  });
+  const { incursao, taverna } = antigo;
+  return {
+    ...antigo,
+    versao: 3,
+    grupo: antigo.grupo.map(semPecas),
+    reserva: antigo.reserva.map(semPecas),
+    taverna: {
+      lista: taverna.lista.map(comPersonagem),
+      reservada: taverna.reservada && comPersonagem(taverna.reservada),
+      esperando: taverna.esperando.map(comPersonagem),
+    },
+    pecas: [],
+    incursao: incursao && {
+      ...incursao,
+      pecas: [],
+      grupo: incursao.grupo.map(comPersonagem),
+      naCidade: incursao.naCidade.map(comPersonagem),
+      convite: incursao.convite && semPecas(incursao.convite),
+    },
+  };
 }
 
 function combinarRosto(p: Personagem): Personagem {

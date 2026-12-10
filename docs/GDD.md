@@ -94,8 +94,8 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
   mas nunca derruba.
-- **Decidido — baús:** ouro, poção de vida, poção de reviver e pergaminho de retorno. Equipamento
-  entra na fase da cidade.
+- **Decidido — baús:** ouro, poção de vida, poção de reviver, pergaminho de retorno e equipamento
+  (§10).
 - **Decidido — chave:** cada andar termina num boss; derrotá-lo dá a chave do próximo.
 - **Proposto — temas:** 10 biomas de 10 andares (inimigos, fraquezas e resistências próprios);
   o 10º de cada bioma tem um grande chefe. Geração aleatória por semente, dentro do tema.
@@ -149,11 +149,10 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   - **Passiva:** sempre ligada; aumenta atributo, muda o tipo do dano ou dá chance de um efeito.
     Tem 2 espaços próprios, separados dos de ativa.
   - **Utilitária:** fora do combate, ajuda o grupo na exploração. Exemplos: cozinhar (comida que
-    cura ou dá buff), montar abrigo (descanso), ferreiro (consertar/melhorar equipamento). Qualquer
+    cura ou dá buff), montar abrigo (descanso), ferreiro (reforçar a defesa). Qualquer
     classe pode ter, inclusive as de combate. Não ocupa espaço. Efeitos das classes base: Batedor
     (raio da tocha), Luz Arcana (achar portas secretas), Desarmar Armadilhas (anula as detectadas),
-    Cozinhar (recuperação após a luta de 35%), Ferreiro (+10% de DEF na luta após o descanso, até
-    existir equipamento).
+    Cozinhar (recuperação após a luta de 35%), Ferreiro (+10% de DEF na luta após o descanso).
 
 ## 8. Classes
 
@@ -198,8 +197,28 @@ A cidade funciona mesmo durante a espera da derrota.
 - **Decidido — loja:** poção de vida 0,2; pergaminho 0,4; poção de reviver 0,6. Estoque sem limite.
 - **Decidido — limite por incursão:** 5 poções de vida, 2 de reviver e 2 pergaminhos. O excesso fica
   na cidade sozinho; o que se acha na torre não conta. O ouro vai todo.
-- **Fase 5b:** equipamento, melhorias do Ferreiro e venda de itens.
 - **A definir:** compra de habilidades.
+
+### Equipamento
+
+- **Decidido — espaços:** uma arma e uma armadura por personagem. Arma física para Guerreiro, Ladino e
+  Arqueiro; mágica para Mago e Clérigo. A armadura serve em todos e dá vida e as duas defesas.
+- **Decidido — força:** valor fixo pelo nível da peça (andar em que foi achada) e pela raridade, sem
+  habilidades. Para quem está no nível dela, uma arma Comum dá cerca de +6% de ataque e uma armadura
+  Comum, +3% de vida e +8% das defesas; Lendária, o triplo. Contratados chegam sem peças.
+- **Decidido — origem:** 30% em cada baú (o dobro no da sala secreta), sem efeito da Sorte, e uma Rara
+  ou melhor no grande chefe do bioma. Nada à venda. Dá cerca de 3 peças a cada 4 andares.
+- **Decidido — uso:** as peças ficam guardadas na cidade, sem limite, e só se troca lá. As achadas
+  chegam na volta, mesmo após derrota. Quem vai para a casa leva as suas; quem vai esperar na taverna
+  as deixa.
+- **Decidido — Forja:** melhora de +1 a +5, sem falha e sem desgaste. Uma +5 rende como a raridade
+  seguinte (a Lendária anda no passo da Épica), e custa 1,15 andar de ouro somando as cinco, no nível
+  da peça.
+- **Decidido — venda:** só de peças guardadas: Comum 0,1 andar de ouro no nível da peça, Rara 0,25,
+  Épica 0,6, Lendária 2. O gasto em melhorias não volta. Poções não se vendem: o preço da loja sobe com
+  o recorde, e guardar para vender depois daria lucro.
+- **Decidido — dificuldade:** os inimigos não mudaram; o alvo de 60–70% (§9) é para quem está sem peças.
+  Com o grupo todo de Comuns do andar, 79–89%; de Lendárias, 95–99%.
 
 ## 11. Online, ranking e conquistas
 
@@ -258,8 +277,8 @@ A cidade funciona mesmo durante a espera da derrota.
 | 3b | Elementos e os outros 9 biomas | – |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
 | 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |
-| 5a | Cidade: taverna, casa e loja de itens | Feita; falta publicar |
-| 5b | Equipamento, Ferreiro e venda de itens | – |
+| 5a | Cidade: taverna, casa e loja de itens | No ar; falta o teste no celular |
+| 5b | Equipamento, Forja e venda de peças | No ar; falta o teste no celular |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
 
 Classes avançadas: tarefa própria, ainda sem fase.

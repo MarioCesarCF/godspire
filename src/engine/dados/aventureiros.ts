@@ -1,7 +1,7 @@
 import type { Raridade } from '../types';
 import type { Genero } from './classes';
 
-/** Peso de cada raridade no sorteio de aventureiros, na torre e na taverna. */
+/** Peso de cada raridade no sorteio de aventureiros e de peças. */
 export const PESO_RARIDADE: Record<Raridade, number> = {
   comum: 60,
   raro: 28,

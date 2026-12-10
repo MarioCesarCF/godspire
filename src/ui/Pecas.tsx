@@ -1,0 +1,139 @@
+import { useState, type ReactNode } from 'react';
+import { atributosDaPeca, espacoDe, serveEm } from '../engine/equipamento';
+import { atributosFinais } from '../engine/personagem';
+import type { Atributo, Espaco, Peca, Personagem } from '../engine/types';
+import { NOME_ATRIBUTO, NOME_QUALIDADE, listarAtributos, nomeDaPeca, numero } from './descricoes';
+import { Folha } from './Folha';
+
+/** Nome, qualidade, nível e o que a peça dá. `children` vem abaixo. */
+export function FichaPeca({ peca, children }: { peca: Peca; children?: ReactNode }) {
+  return (
+    <span className="peca">
+      <strong className={`texto-${peca.raridade}`}>{nomeDaPeca(peca)}</strong>
+      <span className="suave">
+        Qualidade {NOME_QUALIDADE[peca.raridade]}, nível {peca.nivel}
+      </span>
+      <span>{listarAtributos(atributosDaPeca(peca))}</span>
+      {children}
+    </span>
+  );
+}
+
+const forca = (peca: Peca): number =>
+  Object.values(atributosDaPeca(peca)).reduce((s, x) => s + x, 0);
+
+/** Agrupa por tipo, com as mais fortes primeiro. */
+export const ordenarPecas = (pecas: Peca[]): Peca[] =>
+  [...pecas].sort((a, b) => a.tipo.localeCompare(b.tipo) || forca(b) - forca(a));
+
+const ESPACOS: { espaco: Espaco; nome: string }[] = [
+  { espaco: 'arma', nome: 'Arma' },
+  { espaco: 'armadura', nome: 'Armadura' },
+];
+
+/** Há um espaço vazio e uma peça guardada que serve nele? */
+export const temPecaParaUsar = (p: Personagem, guardadas: Peca[]): boolean =>
+  guardadas.some((peca) => p[espacoDe(peca)] === null && serveEm(peca, p.classe));
+
+interface Props {
+  p: Personagem;
+  guardadas: Peca[];
+  aoVestir: (idPeca: string) => void;
+  aoTirar: (espaco: Espaco) => void;
+}
+
+export function Equipamento({ p, guardadas, aoVestir, aoTirar }: Props) {
+  const [escolhendo, setEscolhendo] = useState<Espaco | null>(null);
+  const opcoesDe = (espaco: Espaco): Peca[] =>
+    ordenarPecas(guardadas.filter((x) => espacoDe(x) === espaco && serveEm(x, p.classe)));
+
+  return (
+    <section>
+      <h2>Equipamento</h2>
+      <ul className="habilidades">
+        {ESPACOS.map(({ espaco, nome }) => {
+          const atual = p[espaco];
+          const temOpcao = opcoesDe(espaco).length > 0;
+          return (
+            <li key={espaco}>
+              {atual ? (
+                <FichaPeca peca={atual} />
+              ) : (
+                <span>
+                  <strong>{nome}</strong>
+                  <span className="suave">
+                    {temOpcao ? 'Espaço vazio.' : `Nenhuma guardada que sirva em ${p.nome}.`}
+                  </span>
+                </span>
+              )}
+              {(atual ?? temOpcao) && (
+                <button
+                  aria-label={`${atual ? 'Trocar' : 'Escolher'} ${nome.toLowerCase()}`}
+                  onClick={() => setEscolhendo(espaco)}
+                >
+                  {atual ? 'Trocar' : 'Escolher'}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {escolhendo && (
+        <Folha titulo={escolhendo === 'arma' ? 'Escolher arma' : 'Escolher armadura'} aoFechar={() => setEscolhendo(null)}>
+          {opcoesDe(escolhendo).length === 0 && <p>Nenhuma outra guardada que sirva em {p.nome}.</p>}
+          <ul className="habilidades">
+            {opcoesDe(escolhendo).map((peca) => (
+              <li key={peca.id}>
+                <FichaPeca peca={peca}>
+                  {p[escolhendo] && <Diferenca p={p} peca={peca} />}
+                </FichaPeca>
+                <button
+                  aria-label={`Usar ${nomeDaPeca(peca)}`}
+                  onClick={() => {
+                    aoVestir(peca.id);
+                    setEscolhendo(null);
+                  }}
+                >
+                  Usar
+                </button>
+              </li>
+            ))}
+          </ul>
+          {p[escolhendo] && (
+            <button
+              onClick={() => {
+                aoTirar(escolhendo);
+                setEscolhendo(null);
+              }}
+            >
+              Tirar {nomeDaPeca(p[escolhendo])}
+            </button>
+          )}
+          <button className="texto" onClick={() => setEscolhendo(null)}>
+            Deixar como está
+          </button>
+        </Folha>
+      )}
+    </section>
+  );
+}
+
+/** O que muda em cada atributo ao trocar a peça atual por esta. */
+function Diferenca({ p, peca }: { p: Personagem; peca: Peca }) {
+  const antes = atributosFinais(p);
+  const depois = atributosFinais({ ...p, [espacoDe(peca)]: peca });
+  const mudancas = (Object.keys(NOME_ATRIBUTO) as Atributo[])
+    .map((a) => ({ a, delta: depois[a] - antes[a] }))
+    .filter(({ delta }) => Math.abs(delta) >= 0.05);
+  if (mudancas.length === 0) return <span className="suave">Igual à atual.</span>;
+  return (
+    <span className="diferencas">
+      {mudancas.map(({ a, delta }) => (
+        <span key={a} className={delta > 0 ? 'melhora' : 'piora'}>
+          {NOME_ATRIBUTO[a]} {delta > 0 ? '+' : '−'}
+          {numero(Math.abs(delta))}
+        </span>
+      ))}
+    </span>
+  );
+}

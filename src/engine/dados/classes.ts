@@ -11,6 +11,7 @@ export const ROSTOS: Record<Genero, number[]> = { feminino: [1, 4, 5], masculino
 export const CLASSES: Record<ClasseId, Classe> = {
   guerreiro: {
     nome: 'Guerreiro',
+    arma: 'arma_fisica',
     iniciais: { pv: 120, pm: 20, atq: 16, def: 14, atm: 4, defm: 6, agi: 9, per: 5, sor: 5 },
     crescimento: { pv: 12, pm: 1.5, atq: 1.6, def: 1.4, atm: 0.3, defm: 0.6, agi: 0.3, per: 0.2, sor: 0.2 },
     habilidadesIniciais: ['golpe_pesado', 'postura_defensiva'],
@@ -27,6 +28,7 @@ export const CLASSES: Record<ClasseId, Classe> = {
   },
   ladino: {
     nome: 'Ladino',
+    arma: 'arma_fisica',
     iniciais: { pv: 85, pm: 30, atq: 14, def: 8, atm: 5, defm: 7, agi: 14, per: 10, sor: 10 },
     crescimento: { pv: 8.5, pm: 2, atq: 1.4, def: 0.8, atm: 0.4, defm: 0.7, agi: 0.5, per: 0.8, sor: 0.7 },
     habilidadesIniciais: ['ataque_furtivo', 'lamina_envenenada'],
@@ -43,6 +45,7 @@ export const CLASSES: Record<ClasseId, Classe> = {
   },
   arqueiro: {
     nome: 'Arqueiro',
+    arma: 'arma_fisica',
     iniciais: { pv: 80, pm: 30, atq: 16, def: 7, atm: 6, defm: 7, agi: 12, per: 8, sor: 7 },
     crescimento: { pv: 8, pm: 2, atq: 1.6, def: 0.7, atm: 0.5, defm: 0.7, agi: 0.4, per: 0.5, sor: 0.4 },
     habilidadesIniciais: ['tiro_certeiro', 'chuva_de_flechas'],
@@ -59,6 +62,7 @@ export const CLASSES: Record<ClasseId, Classe> = {
   },
   mago: {
     nome: 'Mago',
+    arma: 'arma_magica',
     iniciais: { pv: 70, pm: 50, atq: 5, def: 6, atm: 18, defm: 12, agi: 10, per: 6, sor: 6 },
     crescimento: { pv: 7, pm: 4, atq: 0.3, def: 0.6, atm: 1.8, defm: 1.2, agi: 0.35, per: 0.3, sor: 0.3 },
     habilidadesIniciais: ['seta_magica', 'bola_de_fogo'],
@@ -75,6 +79,7 @@ export const CLASSES: Record<ClasseId, Classe> = {
   },
   clerigo: {
     nome: 'Clérigo',
+    arma: 'arma_magica',
     iniciais: { pv: 85, pm: 45, atq: 8, def: 9, atm: 14, defm: 12, agi: 8, per: 5, sor: 7 },
     crescimento: { pv: 8.5, pm: 3.5, atq: 0.7, def: 0.9, atm: 1.4, defm: 1.2, agi: 0.3, per: 0.3, sor: 0.3 },
     habilidadesIniciais: ['curar', 'luz_sagrada'],

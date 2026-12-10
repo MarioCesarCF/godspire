@@ -1,7 +1,9 @@
 import { sortearAventureiro } from './aventureiros';
 import { BAU, EXPLORACAO as X } from './dados/balanceamento';
 import { ANDARES_POR_BIOMA, ENCONTROS, GRANDE_CHEFE } from './dados/encontros';
+import { EQUIPAMENTO } from './dados/equipamento';
 import { inimigo, xpDoInimigo } from './dados/inimigos';
+import { sortearPeca } from './equipamento';
 import { atributosFinais, repertorio } from './personagem';
 import { criarRng, derivarSemente, type Rng } from './rng';
 import type {
@@ -11,6 +13,7 @@ import type {
   FichaCombatente,
   Inventario,
   MembroIncursao,
+  Peca,
   Personagem,
 } from './types';
 
@@ -45,9 +48,12 @@ export function percebe(e: EstadoIncursao, evento: EventoMapa): boolean {
   return rngDoEvento(e, evento, 'percepcao').chance(chancePercepcao(e, evento));
 }
 
+const ehGrandeChefe = (e: EstadoIncursao, evento: EventoMapa): boolean =>
+  evento.tipo === 'boss' && e.andar % ANDARES_POR_BIOMA === 0;
+
 /** Chaves dos inimigos do evento. */
 export function inimigosDoEvento(e: EstadoIncursao, evento: EventoMapa): string[] {
-  if (evento.tipo === 'boss' && e.andar % ANDARES_POR_BIOMA === 0) return GRANDE_CHEFE;
+  if (ehGrandeChefe(e, evento)) return GRANDE_CHEFE;
   if (evento.tipo !== 'luta' && evento.tipo !== 'emboscada' && evento.tipo !== 'boss') return [];
   const opcoes = ENCONTROS[evento.tipo].filter((o) => e.andar >= o.de && e.andar <= o.ate);
   const escolhido = rngDoEvento(e, evento, 'encontro').embaralhar(opcoes)[0];
@@ -69,11 +75,12 @@ export function fichasDosInimigos(chaves: string[], andar: number): FichaCombate
 export const xpDoEncontro = (chaves: string[], andar: number): number =>
   chaves.reduce((total, chave) => total + xpDoInimigo(chave, andar), 0);
 
+const ehBauSecreto = (evento: EventoMapa): boolean => evento.id.startsWith('bau_secreto');
+
 export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario {
   const rng = rngDoEvento(e, evento, 'bau');
-  const secreto = evento.id.startsWith('bau_secreto');
   const fator =
-    (1 + melhorDoGrupo(e, 'sor') * BAU.bonusPorSorte) * (secreto ? BAU.multiplicadorSecreto : 1);
+    (1 + melhorDoGrupo(e, 'sor') * BAU.bonusPorSorte) * (ehBauSecreto(evento) ? BAU.multiplicadorSecreto : 1);
   const item = (chance: number): number =>
     rng.chance(Math.min(BAU.chanceMaxima, chance * fator)) ? 1 : 0;
   const ouro = BAU.ouroBase + BAU.ouroPorAndar * (e.andar - 1);
@@ -84,6 +91,23 @@ export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario
     pergaminho_retorno: item(BAU.chances.pergaminho_retorno),
   };
 }
+
+/** Peça do baú, com sorteio próprio: o resto do conteúdo não depende dela. */
+export function pecaDoBau(e: EstadoIncursao, evento: EventoMapa): Peca | null {
+  const chance = EQUIPAMENTO.chanceBau * (ehBauSecreto(evento) ? BAU.multiplicadorSecreto : 1);
+  if (!rngDoEvento(e, evento, 'tem_peca').chance(chance)) return null;
+  return sortearPeca(derivarSemente(e.semente, e.andar, evento.id, 'peca'), e.andar);
+}
+
+/** O grande chefe do bioma sempre deixa uma peça boa. */
+export const pecaDoBoss = (e: EstadoIncursao, evento: EventoMapa): Peca | null =>
+  ehGrandeChefe(e, evento)
+    ? sortearPeca(
+        derivarSemente(e.semente, e.andar, evento.id, 'peca'),
+        e.andar,
+        EQUIPAMENTO.minimoGrandeChefe,
+      )
+    : null;
 
 export const aventureiroDoEvento = (e: EstadoIncursao, evento: EventoMapa): Personagem =>
   sortearAventureiro(

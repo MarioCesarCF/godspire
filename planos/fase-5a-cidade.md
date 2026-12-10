@@ -1,6 +1,6 @@
 # fase-5a-cidade — Taverna, casa e loja de itens
 
-**Estado:** `feito, sem publicar` · 2026-12-09
+**Estado:** `verificado, publicado` · 2026-12-09
 
 ## Pedido
 

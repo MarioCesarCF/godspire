@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { cobrarPrazo } from '../engine/cidade';
+import { cobrarPrazo, tirarPeca, vestirPeca } from '../engine/cidade';
 import { tamanhoEsperado } from '../engine/dados/balanceamento';
 import { entrarNaTorre, equipar, pularEspera } from '../engine/jogo';
 import type { EstadoJogo } from '../engine/types';
 import { Casa } from './Casa';
+import { Forja } from './Forja';
 import { Grupo } from './Grupo';
 import { Loja } from './Loja';
 import { Preparacao } from './Preparacao';
@@ -24,7 +25,7 @@ interface Props {
   aoRecomecar: () => void;
 }
 
-const ABAS = ['Grupo', 'Taverna', 'Loja', 'Casa'] as const;
+const ABAS = ['Grupo', 'Taverna', 'Loja', 'Forja', 'Casa'] as const;
 type Aba = (typeof ABAS)[number];
 
 function useAgora(): number {
@@ -62,6 +63,9 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
     return (
       <Preparacao
         p={escolhido}
+        guardadas={jogo.pecas}
+        aoVestir={(idPeca) => aoMudar(vestirPeca(jogo, escolhido.id, idPeca))}
+        aoTirar={(espaco) => aoMudar(tirarPeca(jogo, escolhido.id, espaco))}
         aoEquipar={(preparo) => aoMudar(equipar(jogo, escolhido.id, preparo))}
         aoFechar={() => setAberto(null)}
       />
@@ -95,6 +99,7 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
         )}
         {aba === 'Taverna' && <Taverna {...daAba} agora={agora} />}
         {aba === 'Loja' && <Loja {...daAba} />}
+        {aba === 'Forja' && <Forja {...daAba} />}
         {aba === 'Casa' && <Casa {...daAba} />}
       </div>
 

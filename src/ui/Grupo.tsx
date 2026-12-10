@@ -7,6 +7,7 @@ import { Barra, Carta } from './Carta';
 import type { PropsAba } from './Cidade';
 import { horas } from './descricoes';
 import { Instalar } from './Instalar';
+import { temPecaParaUsar } from './Pecas';
 import { temHabilidadeSemUso } from './Preparacao';
 
 interface Props extends PropsAba {
@@ -43,7 +44,7 @@ export function Grupo({ jogo, aoMudar, aoAbrir, andar, aoEscolherAndar, aoRecome
           <p className="suave">
             Quem está no alto da lista vai na frente e apanha primeiro.
             {!cabeNaCasa &&
-              ` Sem lugar na casa, quem sai do grupo espera ${horas(TAVERNA.esperaMs)} na taverna e depois vai embora.`}
+              ` Sem lugar na casa, quem sai do grupo espera ${horas(TAVERNA.esperaMs)} na taverna e depois vai embora. As peças ficam com você.`}
           </p>
           <ol className="lista">
             {jogo.grupo.map((p, i) => (
@@ -52,6 +53,7 @@ export function Grupo({ jogo, aoMudar, aoAbrir, andar, aoEscolherAndar, aoRecome
                   <Carta p={p}>
                     <Barra tipo="xp" nome="Experiência" valor={p.xp} maximo={xpParaProximoNivel(p.nivel)} />
                     {temHabilidadeSemUso(p) && <span className="novidade">Habilidade sem uso</span>}
+                    {temPecaParaUsar(p, jogo.pecas) && <span className="novidade">Há peça para usar</span>}
                   </Carta>
                 </button>
                 <span className="acoes">

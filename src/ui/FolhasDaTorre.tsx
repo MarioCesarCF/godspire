@@ -5,6 +5,7 @@ import type { AcaoIncursao, EstadoIncursao } from '../engine/types';
 import { Carta } from './Carta';
 import { NOME_ITEM, horas } from './descricoes';
 import { Folha } from './Folha';
+import { FichaPeca } from './Pecas';
 
 interface Props {
   cena: EstadoIncursao;
@@ -18,6 +19,19 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
     <Folha titulo="Mochila" aoFechar={aoFechar}>
       <Pocao item="pocao_vida" cena={cena} aoAgir={aoAgir} />
       <Pocao item="pocao_reviver" cena={cena} aoAgir={aoAgir} />
+      {cena.pecas.length > 0 && (
+        <section>
+          <h3>Peças achadas</h3>
+          <p className="suave">Dá para usar depois de voltar à cidade.</p>
+          <ul className="lista">
+            {cena.pecas.map((peca) => (
+              <li key={peca.id}>
+                <FichaPeca peca={peca} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section>
         <h3>
           {NOME_ITEM.pergaminho_retorno} <span className="suave">({inventario.pergaminho_retorno})</span>

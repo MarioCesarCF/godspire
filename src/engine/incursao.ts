@@ -5,6 +5,8 @@ import {
   conteudoDoBau,
   fichasDosInimigos,
   inimigosDoEvento,
+  pecaDoBau,
+  pecaDoBoss,
   percebe,
   raioDaTocha,
   temUtilitaria,
@@ -34,6 +36,7 @@ import type {
   Inventario,
   MembroIncursao,
   MotivoSaida,
+  Peca,
   Personagem,
   Ponto,
 } from './types';
@@ -73,6 +76,7 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
       pergaminho_retorno: 0,
       ...nova.inventario,
     },
+    pecas: [],
     descansado: false,
     lutasVencidas: 0,
     naCidade: [],
@@ -249,6 +253,7 @@ function lutar(
     if (evento.tipo === 'boss') {
       e.temChave = true;
       saida.push({ tipo: 'chave' });
+      guardarPeca(e, pecaDoBoss(e, evento), saida);
     }
   }
   return resultado.vencedor;
@@ -306,6 +311,13 @@ function abrirBau(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[])
   }
   e.resolvidos.push(evento.id);
   saida.push({ tipo: 'bau', conteudo });
+  guardarPeca(e, pecaDoBau(e, evento), saida);
+}
+
+function guardarPeca(e: EstadoIncursao, peca: Peca | null, saida: Acontecimento[]): void {
+  if (!peca) return;
+  e.pecas.push(peca);
+  saida.push({ tipo: 'achou_peca', peca });
 }
 
 function usarPocao(

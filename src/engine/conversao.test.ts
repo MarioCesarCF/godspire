@@ -7,10 +7,15 @@ import { VERSAO_JOGO, agirNaTorre, novoJogo, voltarACidade } from './jogo';
 import { fichaDeCombate } from './personagem';
 import type { EstadoJogo } from './types';
 
-/** Gravados pelo motor da versão publicada em 2026-12-09 (68c4f6a). Não editar à mão. */
-const SALVOS = JSON.parse(
-  readFileSync(new URL('./salvos-teste/versao-1.json', import.meta.url), 'utf8'),
-) as Record<'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada', EstadoJogo>;
+const ler = (versao: number): unknown =>
+  JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
+
+// Gravados pelo motor de cada versão (68c4f6a, a publicada, e 8882ad9). Não editar à mão.
+const SALVOS = ler(1) as Record<
+  'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
+  EstadoJogo
+>;
+const SALVOS_V2 = ler(2) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 
 function convertido(salvo: unknown): EstadoJogo {
@@ -26,8 +31,10 @@ describe('converter da versão 1', () => {
     expect(salvo).toEqual(copia);
     expect(j).toMatchObject({ versao: VERSAO_JOGO, recorde: salvo.recorde, esperaAte: salvo.esperaAte });
     expect(j.taverna.lista).toHaveLength(4);
-    const semRosto = (ps: EstadoJogo['grupo']) => ps.map((p) => ({ ...p, retrato: 0 }));
-    expect(semRosto(j.grupo)).toEqual(semRosto(salvo.grupo));
+    const semNovidades = (ps: EstadoJogo['grupo']) =>
+      ps.map((p) => ({ ...p, retrato: 0, arma: null, armadura: null }));
+    expect(semNovidades(j.grupo)).toEqual(semNovidades(salvo.grupo));
+    expect(j.grupo.every((p) => p.arma === null && p.armadura === null)).toBe(true);
     for (const p of [...j.grupo, ...j.reserva]) expect(() => fichaDeCombate(p)).not.toThrow();
     expect(JSON.parse(JSON.stringify(j))).toEqual(j);
   });
@@ -71,6 +78,37 @@ describe('converter da versão 1', () => {
         } else expect(ROSTOS.masculino).toContain(p.retrato);
       }
     }
+  });
+});
+
+describe('converter da versão 2', () => {
+  it.each(Object.entries(SALVOS_V2))('%s: só acrescenta o equipamento', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    // Tirando os campos novos, sobra o salvo original.
+    const semNovidades: unknown = JSON.parse(
+      JSON.stringify(j, (chave, valor: unknown) =>
+        ['arma', 'armadura', 'pecas'].includes(chave) ? undefined : valor,
+      ),
+    );
+    expect(semNovidades).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    expect(j.pecas).toEqual([]);
+    for (const p of [...j.grupo, ...j.reserva]) {
+      expect(p).toMatchObject({ arma: null, armadura: null });
+      expect(() => fichaDeCombate(p)).not.toThrow();
+    }
+  });
+
+  it('no meio do andar, o que ficou na cidade se soma ao que volta', () => {
+    const { noMeioDoAndar: salvo } = SALVOS_V2;
+    const j = convertido(salvo);
+    expect(j.incursao?.pecas).toEqual([]);
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }, AGORA).jogo, 1, AGORA);
+    const [fica, vem] = [salvo.inventario, salvo.incursao?.inventario];
+    expect(volta.inventario.ouro).toBe(fica.ouro + (vem?.ouro ?? 0));
+    expect(volta.inventario.pocao_vida).toBe(fica.pocao_vida + (vem?.pocao_vida ?? 0));
+    expect(volta.taverna.reservada?.personagem.id).toBe(salvo.taverna.reservada?.personagem.id);
   });
 });
 

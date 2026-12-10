@@ -402,7 +402,7 @@ button.texto {
 
 .abas {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   margin-inline: calc(-1 * var(--margem));
 }
 
@@ -448,6 +448,33 @@ button.comprar {
 .estoque {
   display: block;
   margin-top: 4px;
+}
+
+.peca {
+  display: grid;
+  gap: 2px;
+}
+
+.pecas > li {
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--pedra-clara);
+}
+
+.pecas .acoes {
+  padding-left: 0;
+}
+
+.diferencas {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  font-weight: 700;
+}
+.melhora {
+  color: #8fc98a;
+}
+.piora {
+  color: #ea7a6e;
 }
 
 /* Grupo: a torre sobe pela margem, acesa no andar escolhido */

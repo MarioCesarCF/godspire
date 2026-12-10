@@ -2,6 +2,7 @@ import { aplicarPassivasDeAtributo } from './combate';
 import { ATAQUE_BASICO, ESPACOS, RARIDADES } from './dados/balanceamento';
 import { CLASSES, RETRATOS_POR_CLASSE } from './dados/classes';
 import { HABILIDADES, habilidade } from './dados/habilidades';
+import { atributosDaPeca, serveEm, umaCasa } from './equipamento';
 import { criarRng } from './rng';
 import type { Atributo, Atributos, ClasseId, FichaCombatente, Personagem, Raridade } from './types';
 
@@ -30,10 +31,12 @@ export function criarPersonagem(novo: NovoPersonagem): Personagem {
     ordemHabilidades: criarRng(novo.semente).embaralhar(classe.habilidadesSorteaveis),
     sequencia: [...classe.habilidadesIniciais],
     passivas: [],
+    arma: null,
+    armadura: null,
   };
 }
 
-/** Atributos por classe, raridade e nível, sem passivas. Arredonda só no fim. */
+/** Atributos por classe, raridade e nível, sem peças nem passivas. Arredonda só no fim. */
 export function atributosNoNivel(classeId: ClasseId, raridade: Raridade, nivel: number): Atributos {
   const { iniciais, crescimento } = CLASSES[classeId];
   const { multiplicador } = RARIDADES[raridade];
@@ -44,10 +47,23 @@ export function atributosNoNivel(classeId: ClasseId, raridade: Raridade, nivel: 
   return atributos;
 }
 
-/** Atributos já com as passivas equipadas. */
+/** Atributos com a arma e a armadura, sem passivas. A luta e o mapa partem daqui. */
+function atributosComPecas(p: Personagem): Atributos {
+  const atributos = atributosNoNivel(p.classe, p.raridade, p.nivel);
+  for (const peca of [p.arma, p.armadura]) {
+    if (!peca) continue;
+    const soma = atributosDaPeca(peca);
+    for (const a of Object.keys(soma) as Atributo[]) {
+      atributos[a] = umaCasa(atributos[a] + (soma[a] ?? 0));
+    }
+  }
+  return atributos;
+}
+
+/** Atributos já com as peças e as passivas equipadas. */
 export function atributosFinais(p: Personagem): Atributos {
   return aplicarPassivasDeAtributo(
-    atributosNoNivel(p.classe, p.raridade, p.nivel),
+    atributosComPecas(p),
     p.passivas.map((id) => habilidade(id, 'passiva')),
   );
 }
@@ -75,7 +91,7 @@ export function fichaDeCombate(p: Personagem): FichaCombatente {
   return {
     id: p.id,
     nome: p.nome,
-    atributos: atributosNoNivel(p.classe, p.raridade, p.nivel),
+    atributos: atributosComPecas(p),
     sequencia: [...p.sequencia],
     passivas: [...p.passivas],
   };
@@ -94,6 +110,9 @@ function validarPreparacao(p: Personagem): void {
   const conhecidas = new Set([ATAQUE_BASICO, ...repertorio(p)]);
   for (const id of [...p.sequencia, ...p.passivas]) {
     if (!conhecidas.has(id)) throw new Error(`${p.nome} não conhece a habilidade ${id}`);
+  }
+  for (const peca of [p.arma, p.armadura]) {
+    if (peca && !serveEm(peca, p.classe)) throw new Error(`${peca.nome} não serve em ${p.nome}`);
   }
   for (const id of p.sequencia) habilidade(id, 'ativa');
   for (const id of p.passivas) habilidade(id, 'passiva');

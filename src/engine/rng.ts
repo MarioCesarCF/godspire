@@ -46,3 +46,17 @@ export function criarRng(semente: number): Rng {
     entre: (min, max) => min + proximo() * (max - min),
   };
 }
+
+export function sortear<T>(rng: Rng, opcoes: readonly T[]): T {
+  const [escolhido] = rng.embaralhar(opcoes);
+  if (escolhido === undefined) throw new Error('Nada para sortear');
+  return escolhido;
+}
+
+export function sortearPorPeso<T extends string>(rng: Rng, pesos: Partial<Record<T, number>>): T {
+  const opcoes = Object.entries(pesos) as [T, number][];
+  const ultima = opcoes.at(-1);
+  if (!ultima) throw new Error('Nada para sortear');
+  let ponto = rng.entre(0, opcoes.reduce((s, [, peso]) => s + peso, 0));
+  return (opcoes.find(([, peso]) => (ponto -= peso) < 0) ?? ultima)[0];
+}

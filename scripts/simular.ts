@@ -3,16 +3,25 @@
  * Uso: npm run simular -- [andares=100] [--mapa] [--log]
  *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
  *
- * O grupo chega da cidade com PV e PM cheios, sem itens, com a preparação padrão (as primeiras
+ * O grupo chega da cidade com PV e PM cheios, sem itens nem peças (salvo onde diz), com a preparação padrão (as primeiras
  * habilidades aprendidas) e o tamanho esperado para o andar.
  */
 import { formatarLog } from '../src/engine/log';
 import { iniciarIncursao } from '../src/engine/incursao';
 import { criarPersonagem, prepararPadrao } from '../src/engine/personagem';
-import type { ClasseId, EstadoIncursao, Personagem, Raridade, TipoEventoMapa } from '../src/engine/types';
+import type {
+  ClasseId,
+  EstadoIncursao,
+  Peca,
+  Personagem,
+  Raridade,
+  TipoEventoMapa,
+  TipoPeca,
+} from '../src/engine/types';
 import { xpParaProximoNivel } from '../src/engine/xp';
 import { CASA, LOJA, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
 import { CLASSES } from '../src/engine/dados/classes';
+import { EQUIPAMENTO } from '../src/engine/dados/equipamento';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
@@ -29,13 +38,17 @@ interface Cenario {
   tamanho?: number;
   classes?: ClasseId[];
   raridade?: (indice: number) => Raridade;
+  /** Arma e armadura do nível do andar para todos; ausente = sem peças. */
+  pecas?: Pick<Peca, 'raridade' | 'melhoria'>;
 }
 
 function montarGrupo(c: Cenario, semente: number): Personagem[] {
   const classes = c.classes ?? CLASSES_DO_GRUPO.slice(0, c.tamanho ?? tamanhoEsperado(c.andar));
   const raridade = c.raridade ?? ((i) => (i === 0 ? 'epico' : 'comum'));
-  return classes.map((classe, i) =>
-    prepararPadrao(
+  const peca = (tipo: TipoPeca): Peca | null =>
+    c.pecas ? { ...c.pecas, id: tipo, nome: tipo, tipo, nivel: c.andar } : null;
+  return classes.map((classe, i) => ({
+    ...prepararPadrao(
       criarPersonagem({
         id: `${classe}${i}`,
         nome: CLASSES[classe].nome,
@@ -45,7 +58,9 @@ function montarGrupo(c: Cenario, semente: number): Personagem[] {
         semente: semente * 10 + i,
       }),
     ),
-  );
+    arma: peca(CLASSES[classe].arma),
+    armadura: peca('armadura'),
+  }));
 }
 
 function jogar(c: Cenario, semente: number) {
@@ -61,7 +76,7 @@ function jogar(c: Cenario, semente: number) {
 }
 
 function simular(c: Cenario) {
-  const soma = { ouroCompleto: 0, completo: 0, chegouAoBoss: 0, lutas: 0, passos: 0, xp: 0, ouro: 0, quedas: 0 };
+  const soma = { pecas: 0, ouroCompleto: 0, completo: 0, chegouAoBoss: 0, lutas: 0, passos: 0, xp: 0, ouro: 0, quedas: 0 };
   for (let semente = 1; semente <= quantidade; semente++) {
     const { estado, acontecimentos } = jogar(c, semente);
     for (const a of acontecimentos) {
@@ -76,6 +91,7 @@ function simular(c: Cenario) {
     if (estado.temChave) {
       soma.completo++;
       soma.ouroCompleto += estado.inventario.ouro;
+      soma.pecas += estado.pecas.length;
       soma.quedas += estado.grupo.filter((m) => m.pv === 0).length;
     }
   }
@@ -89,6 +105,7 @@ function simular(c: Cenario) {
     passos: media(soma.passos),
     xp: media(soma.xp),
     ouro: media(soma.ouro),
+    pecas: soma.completo ? soma.pecas / soma.completo : 0,
     ouroCompleto: soma.completo ? soma.ouroCompleto / soma.completo : 0,
   };
 }
@@ -148,6 +165,20 @@ tabelaPorAndar('Andar completo, por raridade do grupo inteiro', {
   'Épicos': (andar) => ({ andar, raridade: todos('epico') }),
   'Lendários': (andar) => ({ andar, raridade: todos('lendario') }),
 });
+const maximo = EQUIPAMENTO.melhorias.length;
+tabelaPorAndar('Andar completo, com arma e armadura do andar em todo o grupo', {
+  'sem peças': (andar) => ({ andar }),
+  'Comuns': (andar) => ({ andar, pecas: { raridade: 'comum', melhoria: 0 } }),
+  [`Comuns +${maximo}`]: (andar) => ({ andar, pecas: { raridade: 'comum', melhoria: maximo } }),
+  'Épicas': (andar) => ({ andar, pecas: { raridade: 'epico', melhoria: 0 } }),
+  'Lendárias': (andar) => ({ andar, pecas: { raridade: 'lendario', melhoria: 0 } }),
+  [`Lendárias +${maximo}`]: (andar) => ({ andar, pecas: { raridade: 'lendario', melhoria: maximo } }),
+  'Lendárias, 1 a menos': (andar) => ({
+    andar,
+    tamanho: tamanhoEsperado(andar) - 1,
+    pecas: { raridade: 'lendario', melhoria: 0 },
+  }),
+});
 tabelaPorAndar('Andar completo, por tamanho do grupo', {
   '3 personagens': (andar) => ({ andar, tamanho: 3 }),
   '4 personagens': (andar) => ({ andar, tamanho: 4 }),
@@ -164,12 +195,16 @@ tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
 console.log('\nEconomia: ouro juntado ao chegar ao andar, contra o preço de cada coisa');
 const chegadas = [2, 3, 4, 5, 6, 8, 10, 11];
 linha('', chegadas.map((a) => `andar ${a}`));
-const ouroPorAndar = Array.from({ length: 10 }, (_, i) => simular({ andar: i + 1 }).ouroCompleto);
+const porAndar = Array.from({ length: 10 }, (_, i) => simular({ andar: i + 1 }));
+const ouroPorAndar = porAndar.map((r) => r.ouroCompleto);
 const juntado = (chegada: number): number => ouroPorAndar.slice(0, chegada - 1).reduce((s, x) => s + x, 0);
 linha('rende o andar anterior', chegadas.map((a) => (ouroPorAndar[a - 2] ?? 0).toFixed(0)));
 linha('ouroDoAndar (dados)', chegadas.map((a) => String(ouroDoAndar(a - 1))));
+linha('peças achadas, somadas', chegadas.map((a) =>
+  porAndar.slice(0, a - 1).reduce((s, r) => s + r.pecas, 0).toFixed(1)));
 linha('juntado', chegadas.map((a) => juntado(a).toFixed(0)));
 const compras: Record<string, number> = { ...TAVERNA.preco, 'casa (3 lugares)': CASA[0].preco, ...LOJA };
+EQUIPAMENTO.melhorias.forEach((preco, i) => { compras[`melhoria +${i + 1} (peça do andar)`] = preco; });
 for (const [nome, andares] of Object.entries(compras)) {
   linha(nome, chegadas.map((a) => {
     const preco = Math.round(andares * ouroDoAndar(a));

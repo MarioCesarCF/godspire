@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heroi } from './cenario-teste';
+import { heroi, peca } from './cenario-teste';
 import { ESPERA_DERROTA_MS, TAVERNA } from './dados/balanceamento';
 import { CLASSES } from './dados/classes';
 import {
@@ -121,6 +121,12 @@ describe('torre', () => {
 
     const saiu = agirNaTorre(naTorre(jogo(), () => ({})), { tipo: 'retornar' }, AGORA).jogo;
     expect(voltarACidade(saiu, 99, AGORA).esperaAte).toBeNull();
+  });
+
+  it.each(['saiu', 'derrotado'] as const)('na volta (%s) as peças achadas se juntam às guardadas', (situacao) => {
+    const [guardada, achada] = [peca({ id: 'a' }), peca({ id: 'b' })];
+    const j = naTorre({ ...jogo(), pecas: [guardada] }, () => ({ pecas: [achada], situacao }));
+    expect(voltarACidade(j, 99, AGORA).pecas).toEqual([guardada, achada]);
   });
 
   it('na volta traz itens; caído retorna ao grupo e trocado espera na taverna', () => {

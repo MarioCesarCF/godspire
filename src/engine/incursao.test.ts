@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
 import { BALANCEAMENTO } from './dados/balanceamento';
+import { EQUIPAMENTO } from './dados/equipamento';
 import { agir, iniciarIncursao } from './incursao';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import type { EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
@@ -219,6 +220,31 @@ describe('eventos do caminho', () => {
     expect(estado.inventario.ouro).toBeGreaterThan(0);
     const depois = agir(irAoFim(estado).estado, { tipo: 'mover', destino: inicio }).estado;
     expect(depois.inventario).toEqual(estado.inventario);
+  });
+
+  it('baú às vezes traz peça do andar; sem peça, o resto do baú é o mesmo', () => {
+    const N = 400;
+    const com = (semente: number) => irAoFim({ ...cenario([ev('bau')]), semente });
+    const achadas = Array.from({ length: N }, (_, i) => com(i)).filter((p) => p.estado.pecas.length > 0);
+    expect(achadas.length / N).toBeCloseTo(EQUIPAMENTO.chanceBau, 1);
+    for (const { estado, acontecimentos } of achadas) {
+      expect(estado.pecas[0]).toMatchObject({ nivel: 1, melhoria: 0 });
+      expect(acontecimentos).toContainEqual({ tipo: 'achou_peca', peca: estado.pecas[0] });
+    }
+  });
+
+  it('o grande chefe sempre dá peça Rara ou melhor; os outros bosses, nenhuma', () => {
+    const vencer = (andar: number, semente: number) => {
+      const e = cenario([ev('boss')], [forte({ nivel: 90 })]);
+      return irAoFim({ ...e, andar, semente }).estado;
+    };
+    for (let semente = 1; semente <= 30; semente++) {
+      const { temChave, pecas } = vencer(10, semente);
+      expect(temChave).toBe(true);
+      expect(pecas).toHaveLength(1);
+      expect(pecas[0]?.raridade).not.toBe('comum');
+      expect(vencer(9, semente).pecas).toEqual([]);
+    }
   });
 
   it('descanso recupera tudo, uma vez, e ativa o Ferreiro na luta seguinte', () => {

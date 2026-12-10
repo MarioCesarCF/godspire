@@ -68,6 +68,23 @@ export interface Classe {
   habilidadesIniciais: string[];
   /** Aprendidas em ordem sorteada pela semente do personagem. */
   habilidadesSorteaveis: string[];
+  arma: TipoArma;
+}
+
+/** A arma física serve a quem bate com Ataque; a mágica, a quem usa Magia. */
+export type TipoArma = 'arma_fisica' | 'arma_magica';
+export type TipoPeca = TipoArma | 'armadura';
+export type Espaco = 'arma' | 'armadura';
+
+export interface Peca {
+  id: string;
+  tipo: TipoPeca;
+  nome: string;
+  /** Andar em que foi achada. */
+  nivel: number;
+  raridade: Raridade;
+  /** Quantas vezes foi melhorada na Forja. */
+  melhoria: number;
 }
 
 export interface Personagem {
@@ -86,6 +103,8 @@ export interface Personagem {
   sequencia: string[];
   /** Passivas equipadas. */
   passivas: string[];
+  arma: Peca | null;
+  armadura: Peca | null;
 }
 
 /** Ficha de quem entra no combate: atributos já calculados (nível/raridade/classe ficam fora). */
@@ -224,6 +243,8 @@ export interface EstadoIncursao {
   grupo: MembroIncursao[];
   idPrincipal: string;
   inventario: Inventario;
+  /** Achadas nesta incursão; só dá para equipar na cidade. */
+  pecas: Peca[];
   temChave: boolean;
   /** Bônus do Ferreiro: vale para a próxima luta. */
   descansado: boolean;
@@ -255,6 +276,7 @@ export type Acontecimento =
   | { tipo: 'armadilha'; danos: Record<string, number> }
   | { tipo: 'armadilha_desarmada'; evento: EventoMapa }
   | { tipo: 'bau'; conteudo: Inventario }
+  | { tipo: 'achou_peca'; peca: Peca }
   | { tipo: 'usou_pocao'; item: Item; alvo: string; pv: number }
   | { tipo: 'convite'; personagem: Personagem }
   | { tipo: 'entrou_no_grupo'; id: string }
@@ -291,6 +313,8 @@ export interface EstadoJogo {
   recorde: number;
   /** Com o grupo na torre, é só o que ficou na cidade; os dois se somam na volta. */
   inventario: Inventario;
+  /** Guardadas na cidade, sem dono. */
+  pecas: Peca[];
   /** Hora (ms) em que o grupo pode voltar à torre depois de uma derrota. */
   esperaAte: number | null;
   /** Continua aqui depois de terminar, até o jogador voltar à cidade. */

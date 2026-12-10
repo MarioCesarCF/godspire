@@ -1,6 +1,6 @@
 import { prepararPadrao, criarPersonagem, type NovoPersonagem } from './personagem';
 import { iniciarIncursao } from './incursao';
-import type { EstadoIncursao, EventoMapa, Mapa, Personagem, Ponto } from './types';
+import type { EstadoIncursao, EventoMapa, Mapa, Peca, Personagem, Ponto } from './types';
 
 /** Apoio dos testes: andar pequeno desenhado à mão, com os eventos escolhidos. */
 export function mapaDe(desenho: string[], entrada: Ponto, eventos: EventoMapa[] = []): Mapa {
@@ -14,6 +14,16 @@ export function heroi(dados: Partial<NovoPersonagem> = {}): Personagem {
     criarPersonagem({ id: 'h', nome: 'H', classe: 'guerreiro', raridade: 'comum', semente: 1, ...dados }),
   );
 }
+
+export const peca = (dados: Partial<Peca> = {}): Peca => ({
+  id: 'p',
+  tipo: 'arma_fisica',
+  nome: 'Espada',
+  nivel: 1,
+  raridade: 'comum',
+  melhoria: 0,
+  ...dados,
+});
 
 /** Incursão nesse mapa, com nada revelado ainda. */
 export function incursaoEm(

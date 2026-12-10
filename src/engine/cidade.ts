@@ -1,8 +1,9 @@
-/** O que se faz na cidade: taverna, casa e loja. Nada aqui vale com o grupo na torre. */
+/** O que se faz na cidade: taverna, casa, loja e equipamento. Nada aqui vale com o grupo na torre. */
 import { sortearAventureiro } from './aventureiros';
 import { CASA, GRUPO, LOJA, TAVERNA, ouroDoAndar } from './dados/balanceamento';
+import { espacoDe, precoDaMelhoria, precoDeVenda, serveEm } from './equipamento';
 import { derivarSemente } from './rng';
-import type { EstadoJogo, Item, Oferta, Personagem, Taverna } from './types';
+import type { EstadoJogo, Espaco, Item, Oferta, Peca, Personagem, Taverna } from './types';
 
 export function exigirCidade(jogo: EstadoJogo): void {
   if (jogo.incursao) throw new Error('O grupo está na torre');
@@ -92,11 +93,17 @@ export function contratar(jogo: EstadoJogo, id: string): EstadoJogo {
 
 // Quem sai do grupo
 
-/** Vai para a casa; sem lugar, espera na taverna até o prazo acabar. */
+/** Vai para a casa; sem lugar, deixa as peças na cidade e espera na taverna até o prazo acabar. */
 export function hospedar(jogo: EstadoJogo, p: Personagem, agora: number): EstadoJogo {
   if (jogo.reserva.length < jogo.lugaresCasa) return { ...jogo, reserva: [...jogo.reserva, p] };
-  const esperando = [...jogo.taverna.esperando, { personagem: p, ate: agora + TAVERNA.esperaMs }];
-  return { ...jogo, taverna: { ...jogo.taverna, esperando } };
+  const deixadas = [p.arma, p.armadura].filter((peca) => peca !== null);
+  const personagem = { ...p, arma: null, armadura: null };
+  const esperando = [...jogo.taverna.esperando, { personagem, ate: agora + TAVERNA.esperaMs }];
+  return {
+    ...jogo,
+    pecas: [...jogo.pecas, ...deixadas],
+    taverna: { ...jogo.taverna, esperando },
+  };
 }
 
 export function tirarDoGrupo(jogo: EstadoJogo, id: string, agora: number): EstadoJogo {
@@ -157,4 +164,73 @@ export function comprarItem(jogo: EstadoJogo, item: Item): EstadoJogo {
   exigirCidade(jogo);
   const pago = pagar(jogo, precoDoItem(item, jogo.recorde));
   return { ...pago, inventario: { ...pago.inventario, [item]: pago.inventario[item] + 1 } };
+}
+
+// Equipamento
+
+/** Aplica a mudança em quem está no grupo ou na casa. */
+function mudarPersonagem(
+  jogo: EstadoJogo,
+  id: string,
+  mudar: (p: Personagem) => Personagem,
+): EstadoJogo {
+  const em = (ps: Personagem[]): Personagem[] => ps.map((p) => (p.id === id ? mudar(p) : p));
+  return { ...jogo, grupo: em(jogo.grupo), reserva: em(jogo.reserva) };
+}
+
+function acharPersonagem(jogo: EstadoJogo, id: string): Personagem {
+  const p = [...jogo.grupo, ...jogo.reserva].find((x) => x.id === id);
+  if (!p) throw new Error(`${id} não está no grupo nem na casa`);
+  return p;
+}
+
+/** Deixa o espaço vazio e guarda a peça na cidade. */
+export function tirarPeca(jogo: EstadoJogo, id: string, espaco: Espaco): EstadoJogo {
+  exigirCidade(jogo);
+  const peca = acharPersonagem(jogo, id)[espaco];
+  if (!peca) return jogo;
+  return mudarPersonagem({ ...jogo, pecas: [...jogo.pecas, peca] }, id, (p) => ({ ...p, [espaco]: null }));
+}
+
+/** Veste uma peça guardada; a que estava no lugar volta para a cidade. */
+export function vestirPeca(jogo: EstadoJogo, id: string, idPeca: string): EstadoJogo {
+  exigirCidade(jogo);
+  const peca = jogo.pecas.find((x) => x.id === idPeca);
+  if (!peca) throw new Error(`${idPeca} não está guardada`);
+  const { classe, nome } = acharPersonagem(jogo, id);
+  if (!serveEm(peca, classe)) throw new Error(`${peca.nome} não serve em ${nome}`);
+  const livre = tirarPeca(jogo, id, espacoDe(peca));
+  return mudarPersonagem({ ...livre, pecas: livre.pecas.filter((x) => x !== peca) }, id, (p) => ({
+    ...p,
+    [espacoDe(peca)]: peca,
+  }));
+}
+
+/** Melhora a peça onde ela estiver: guardada ou com alguém. */
+export function melhorarPeca(jogo: EstadoJogo, idPeca: string): EstadoJogo {
+  exigirCidade(jogo);
+  const dono = [...jogo.grupo, ...jogo.reserva].find(
+    (p) => p.arma?.id === idPeca || p.armadura?.id === idPeca,
+  );
+  const peca = [...jogo.pecas, dono?.arma, dono?.armadura].find((x) => x?.id === idPeca);
+  if (!peca) throw new Error(`${idPeca} não existe`);
+  const preco = precoDaMelhoria(peca);
+  if (preco === null) throw new Error('A peça já está no máximo');
+  const pago = pagar(jogo, preco);
+  const melhor: Peca = { ...peca, melhoria: peca.melhoria + 1 };
+  return dono
+    ? mudarPersonagem(pago, dono.id, (p) => ({ ...p, [espacoDe(peca)]: melhor }))
+    : { ...pago, pecas: pago.pecas.map((x) => (x === peca ? melhor : x)) };
+}
+
+/** Só vende peça guardada; a que está com alguém precisa ser tirada antes. */
+export function venderPeca(jogo: EstadoJogo, idPeca: string): EstadoJogo {
+  exigirCidade(jogo);
+  const peca = jogo.pecas.find((x) => x.id === idPeca);
+  if (!peca) throw new Error(`${idPeca} não está guardada`);
+  return {
+    ...jogo,
+    pecas: jogo.pecas.filter((x) => x !== peca),
+    inventario: { ...jogo.inventario, ouro: jogo.inventario.ouro + precoDeVenda(peca) },
+  };
 }

@@ -1,13 +1,18 @@
 import { ATAQUE_BASICO, ESPACOS } from '../engine/dados/balanceamento';
 import { HABILIDADES } from '../engine/dados/habilidades';
 import { atributosFinais, repertorio } from '../engine/personagem';
-import type { Atributo, Habilidade, Personagem } from '../engine/types';
+import type { Atributo, Espaco, Habilidade, Peca, Personagem } from '../engine/types';
 import { xpParaProximoNivel } from '../engine/xp';
 import { Barra, Carta } from './Carta';
-import { NOME_ATRIBUTO, descrever } from './descricoes';
+import { NOME_ATRIBUTO, descrever, numero } from './descricoes';
+import { Equipamento } from './Pecas';
 
 interface Props {
   p: Personagem;
+  /** Peças guardadas na cidade. */
+  guardadas: Peca[];
+  aoVestir: (idPeca: string) => void;
+  aoTirar: (espaco: Espaco) => void;
   aoEquipar: (preparo: Pick<Personagem, 'sequencia' | 'passivas'>) => void;
   aoFechar: () => void;
 }
@@ -18,7 +23,7 @@ const porTipo = (ids: string[], tipo: Habilidade['tipo']): Habilidade[] =>
     return h?.tipo === tipo ? [h] : [];
   });
 
-export function Preparacao({ p, aoEquipar, aoFechar }: Props) {
+export function Preparacao({ p, guardadas, aoVestir, aoTirar, aoEquipar, aoFechar }: Props) {
   const conhecidas = [...repertorio(p), ATAQUE_BASICO];
   const atributos = atributosFinais(p);
   const { sequencia, passivas } = p;
@@ -41,10 +46,12 @@ export function Preparacao({ p, aoEquipar, aoFechar }: Props) {
         {(Object.keys(NOME_ATRIBUTO) as Atributo[]).map((a) => (
           <div key={a}>
             <dt>{NOME_ATRIBUTO[a]}</dt>
-            <dd>{atributos[a]}</dd>
+            <dd>{numero(atributos[a])}</dd>
           </div>
         ))}
       </dl>
+
+      <Equipamento p={p} guardadas={guardadas} aoVestir={aoVestir} aoTirar={aoTirar} />
 
       <section>
         <h2>Ordem de ataque</h2>

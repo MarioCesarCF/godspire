@@ -24,6 +24,7 @@ import type {
 } from '../engine/types';
 import { Barra, Moldura } from './Carta';
 import { Combate } from './Combate';
+import { nomeDaPeca } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila } from './FolhasDaTorre';
 import { Mapa } from './Mapa';
@@ -208,6 +209,12 @@ export function Torre({ jogo, aoMudar }: Props) {
               ? 'A torre devolveu todos à cidade. O ouro e os itens ficam com você, mas o grupo precisa se recuperar antes de voltar.'
               : `O pergaminho trouxe o grupo em segurança. Dá para voltar direto ao andar ${jogo.recorde}.`}
           </p>
+          {cena.pecas.length > 0 && (
+            <p>
+              Peças achadas: {cena.pecas.map(nomeDaPeca).join(', ')}. Para usar, toque em alguém do
+              grupo na cidade.
+            </p>
+          )}
           {perdas.length > 0 && (
             <ul>
               {perdas.map((l) => (

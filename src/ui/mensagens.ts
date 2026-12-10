@@ -1,7 +1,7 @@
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { inimigosDoEvento } from '../engine/eventos';
 import type { Acontecimento, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
-import { NOME_ITEM } from './descricoes';
+import { NOME_ITEM, NOME_QUALIDADE, nomeDaPeca } from './descricoes';
 
 const ACHADO: Record<TipoEventoMapa, string> = {
   luta: 'Inimigos à vista.',
@@ -66,6 +66,8 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       return 'O grupo desarmou a armadilha.';
     case 'bau':
       return `No baú: ${listarConteudo(a.conteudo)}.`;
+    case 'achou_peca':
+      return `Achou uma peça ${NOME_QUALIDADE[a.peca.raridade]}: ${nomeDaPeca(a.peca)}.`;
     case 'usou_pocao':
       return a.item === 'pocao_reviver'
         ? `${nome(a.alvo)} está de pé outra vez.`

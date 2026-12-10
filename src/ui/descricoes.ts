@@ -1,4 +1,4 @@
-import type { Atributo, ClasseId, Efeito, Habilidade, Item, Raridade, RegraAlvo } from '../engine/types';
+import type { Atributo, ClasseId, Efeito, Habilidade, Item, Peca, Raridade, RegraAlvo } from '../engine/types';
 
 export const NOME_ATRIBUTO: Record<Atributo, string> = {
   pv: 'Vida',
@@ -18,6 +18,22 @@ export const NOME_RARIDADE: Record<Raridade, string> = {
   epico: 'épico',
   lendario: 'lendário',
 };
+
+/** Para peças, que são femininas. */
+export const NOME_QUALIDADE: Record<Raridade, string> = {
+  comum: 'comum',
+  raro: 'rara',
+  epico: 'épica',
+  lendario: 'lendária',
+};
+
+export const nomeDaPeca = (p: Peca): string => (p.melhoria > 0 ? `${p.nome} +${p.melhoria}` : p.nome);
+
+export const numero = (x: number): string => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** "+3 de Vida, +0,3 de Defesa". */
+export const listarAtributos = (soma: Partial<Record<Atributo, number>>): string =>
+  (Object.keys(soma) as Atributo[]).map((a) => `+${numero(soma[a] ?? 0)} de ${NOME_ATRIBUTO[a]}`).join(', ');
 
 export const NOME_ITEM: Record<Item, string> = {
   pocao_vida: 'Poção de vida',
