@@ -690,15 +690,31 @@ button.abrir:active {
   min-height: 200px;
   margin-inline: calc(-1 * var(--margem));
   overflow: hidden;
-  background: #05070b;
+  background: var(--trevas);
   touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-.mapa > svg {
+.camada,
+.luz,
+.token {
   position: absolute;
   top: 50%;
   left: 50%;
-  transition: transform 0.11s linear;
+}
+
+/* Um pouco mais longa que o tempo de cada passo (PASSO_MS): o seguinte começa antes de esta parar. */
+.camada {
+  overflow: visible;
+  transition: transform 0.15s linear;
+  will-change: transform;
+}
+
+.luz,
+.token {
+  overflow: visible;
+  translate: -50% -50%;
 }
 
 .mapa:focus-visible {
@@ -707,6 +723,7 @@ button.abrir:active {
 
 /* Cada bioma troca o tom da tocha; a pedra vem do desenho. */
 .mapa {
+  --trevas: #05070b;
   --luz-centro: #ffc46b;
   --luz-borda: #f0a03c;
 }
@@ -730,20 +747,18 @@ button.abrir:active {
 .penumbra {
   fill: rgb(8 11 20 / 0.66);
 }
-.luz-centro {
-  stop-color: var(--luz-centro);
-}
-.luz-borda {
-  stop-color: var(--luz-borda);
+.trevas {
+  fill: var(--trevas);
 }
 
 .luz {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--luz-centro) 60%, transparent),
+    color-mix(in srgb, var(--luz-borda) 22%, transparent) 50%,
+    transparent
+  );
   animation: tremular 2.6s ease-in-out infinite;
-}
-
-.luz,
-.token {
-  transition: transform 0.11s linear;
 }
 
 @keyframes tremular {

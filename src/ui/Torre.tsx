@@ -34,6 +34,7 @@ import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
 
+/** Tempo em cada casa. A transição da câmera, no CSS, dura mais, para um passo emendar no outro. */
 const PASSO_MS = 110;
 const LINHAS_GUARDADAS = 30;
 const DICA = 'Deslize o dedo no mapa para andar, ou toque no chão já revelado.';
@@ -49,14 +50,12 @@ interface EmCurso {
   perdas: string[];
 }
 
-/** Revelar algo inofensivo não para quem desliza; o resto pede um gesto novo. */
-const interrompe = (a: Acontecimento): boolean =>
-  a.tipo === 'revelou' ? ehPerigo(a.evento) : a.tipo !== 'andou';
+/** O que não para quem desliza. Perigo à vista também não: pisar nele já pede confirmação. */
+const SEM_PARAR: Acontecimento['tipo'][] = ['andou', 'revelou', 'armadilha_desarmada'];
+const interrompe = (a: Acontecimento): boolean => !SEM_PARAR.includes(a.tipo);
 
 const mesmosPassos = (a: Ponto[], b: Ponto[]): boolean =>
   a.length === b.length && a.every((p, i) => p.x === b[i]?.x && p.y === b[i].y);
-
-const semMovimento = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A tocha anda junto: revela em volta da nova posição. */
 function darPasso(cena: EstadoIncursao, posicao: Ponto): EstadoIncursao {
@@ -86,6 +85,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [passos, setPassos] = useState<Ponto[]>([]);
   /** O grupo parou no meio do gesto: só volta a andar depois que o dedo sair da tela. */
   const esperandoSoltar = useRef(false);
+  /** Quando o passo atual termina. */
+  const fimDoPasso = useRef(0);
   const narracao = useRef<HTMLOListElement>(null);
 
   const deslizar = (novos: Ponto[]): void => {
@@ -120,13 +121,13 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (!emCurso) return;
     const [casa, ...rota] = emCurso.rota;
     if (casa) {
-      const relogio = setTimeout(
-        () => {
-          setCena(darPasso(cena, casa));
-          setEmCurso({ ...emCurso, rota });
-        },
-        semMovimento() ? 0 : PASSO_MS,
-      );
+      // Anda já e espera depois: o gesto responde na hora e a direção seguinte só é lida na chegada.
+      setCena((antes) => darPasso(antes, casa));
+      // Num aparelho lento o passo começa atrasado: o atraso sai da espera, para não virar parada.
+      const agora = performance.now();
+      const atraso = agora - fimDoPasso.current;
+      fimDoPasso.current = (atraso < PASSO_MS ? fimDoPasso.current : agora) + PASSO_MS;
+      const relogio = setTimeout(() => setEmCurso({ ...emCurso, rota }), fimDoPasso.current - agora);
       return () => clearTimeout(relogio);
     }
     if (emCurso.lutas.length > 0) return;
@@ -134,7 +135,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     setLinhas((antes) => [...antes, ...emCurso.linhas].slice(-LINHAS_GUARDADAS));
     setPerdas(emCurso.perdas);
     setEmCurso(null);
-  }, [emCurso, cena]);
+  }, [emCurso]);
 
   useEffect(() => {
     narracao.current?.scrollTo({ top: narracao.current.scrollHeight });

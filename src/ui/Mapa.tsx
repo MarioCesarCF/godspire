@@ -69,10 +69,18 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
 
   const { lado } = cena.mapa;
   const tamanho = lado * CASA;
-  const centro = { x: (cena.posicao.x + 0.5) * CASA, y: (cena.posicao.y + 0.5) * CASA };
   const raio = raioDaTocha(cena);
-  /** Anda junto com a câmera, na mesma transição: na tela, o grupo não sai do centro. */
-  const noGrupo = { transform: `translate(${centro.x}px, ${centro.y}px)` };
+  // Só a câmera se move, e o navegador faz isso sem redesenhar. O herói e a luz ficam no centro.
+  const camada = {
+    className: 'camada',
+    width: tamanho,
+    height: tamanho,
+    viewBox: `0 0 ${tamanho} ${tamanho}`,
+    style: {
+      transform: `translate(${-(cena.posicao.x + 0.5) * CASA}px, ${-(cena.posicao.y + 0.5) * CASA}px)`,
+    },
+  };
+  const alcanceDaLuz = (raio + 1.5) * CASA;
 
   const bioma = biomaDoAndar(cena.andar).id;
   const pisos = variacoes(`cenario/${bioma}/chao`);
@@ -80,13 +88,13 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
 
   const casas = useMemo(() => {
     const acesas = new Set(casasIluminadas(cena, raio).map((p) => indiceDe(lado, p)));
-    const d = { chao: ['', '', '', ''], parede: ['', '', '', ''], acesas: '', penumbra: '', sombra: '' };
+    const d = { chao: ['', '', '', ''], parede: ['', '', '', ''], penumbra: '', sombra: '' };
     cena.reveladas.forEach((vista, i) => {
       if (!vista) return;
       const p = pontoDe(lado, i);
       const piso = transitavel(cena, p);
       d[piso ? 'chao' : 'parede'][variacaoDe(p) % 4] += quadrado(p);
-      d[acesas.has(i) ? 'acesas' : 'penumbra'] += quadrado(p);
+      if (!acesas.has(i)) d.penumbra += quadrado(p);
       // A parede de cima projeta sombra no chão: dá altura a ela.
       if (piso && !transitavel(cena, { x: p.x, y: p.y - 1 })) {
         d.sombra += `M${p.x * CASA} ${p.y * CASA}h${CASA}v${CASA / 4}h-${CASA}z`;
@@ -129,22 +137,8 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
         });
       }}
     >
-      <svg
-        ref={ref}
-        width={tamanho}
-        height={tamanho}
-        viewBox={`0 0 ${tamanho} ${tamanho}`}
-        style={{ transform: `translate(${-centro.x}px, ${-centro.y}px)` }}
-      >
+      <svg ref={ref} {...camada}>
         <defs>
-          <radialGradient id="tocha">
-            <stop className="luz-centro" offset="0" stopOpacity=".6" />
-            <stop className="luz-borda" offset=".5" stopOpacity=".22" />
-            <stop className="luz-borda" offset="1" stopOpacity="0" />
-          </radialGradient>
-          <clipPath id="alcance">
-            <path d={casas.acesas} />
-          </clipPath>
           {[...pisos, ...muros].map((href, i) => (
             <pattern key={href} id={`textura-${i}`} patternUnits="userSpaceOnUse" width={CASA} height={CASA}>
               <image className="pixel" href={href} width={CASA} height={CASA} />
@@ -158,10 +152,16 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
           <path key={i} className="chao" d={d} fill={`url(#textura-${i})`} />
         ))}
         <path className="sombra" d={casas.sombra} />
+      </svg>
+      <div className="luz" style={{ width: 2 * alcanceDaLuz, height: 2 * alcanceDaLuz }} />
+      <svg {...camada}>
         <path className="penumbra" d={casas.penumbra} />
-        <g clipPath="url(#alcance)">
-          <circle className="luz" r={(raio + 1.5) * CASA} fill="url(#tocha)" style={noGrupo} />
-        </g>
+        {/* Tudo menos o revelado: a luz não vaza para o que o grupo ainda não viu. */}
+        <path
+          className="trevas"
+          fillRule="evenodd"
+          d={`M${-alcanceDaLuz} ${-alcanceDaLuz}h${tamanho + 2 * alcanceDaLuz}v${tamanho + 2 * alcanceDaLuz}h${-tamanho - 2 * alcanceDaLuz}z${casas.chao.join('')}${casas.parede.join('')}`}
+        />
         {escada && <Marca em={escada.posicao} href={desenho('objetos/escada')} />}
         {eventosVisiveis(cena).map((ev) => {
           if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
@@ -180,19 +180,19 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
             </g>
           );
         })}
-        <g className="token" style={noGrupo}>
-          <ellipse cy={CASA * 0.34} rx={CASA * 0.42} ry={CASA * 0.18} />
-          {/* A chave muda a cada casa para o passo recomeçar. */}
-          <image
-            key={`${cena.posicao.x},${cena.posicao.y}`}
-            className="pixel passo"
-            href={desenhoDoHeroi(principal)}
-            x={-CASA / 2}
-            y={-CASA / 2}
-            width={CASA}
-            height={CASA}
-          />
-        </g>
+      </svg>
+      <svg className="token" width={CASA} height={CASA} viewBox={`${-CASA / 2} ${-CASA / 2} ${CASA} ${CASA}`}>
+        <ellipse cy={CASA * 0.34} rx={CASA * 0.42} ry={CASA * 0.18} />
+        {/* A chave muda a cada casa para o passo recomeçar. */}
+        <image
+          key={`${cena.posicao.x},${cena.posicao.y}`}
+          className="pixel passo"
+          href={desenhoDoHeroi(principal)}
+          x={-CASA / 2}
+          y={-CASA / 2}
+          width={CASA}
+          height={CASA}
+        />
       </svg>
     </div>
   );

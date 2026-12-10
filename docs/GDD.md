@@ -90,8 +90,9 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   novo interrompe.
 - **Decidido — controle:** deslizar o dedo em qualquer ponto do mapa faz o grupo andar naquela direção
   enquanto o dedo estiver na tela (o toque sozinho incomodou no teste no celular). Tocar num destino
-  já revelado continua valendo, para ir longe. A câmera segue o grupo. Luta, armadilha, baú, convite ou
-  perigo novo interrompem o gesto: para seguir, é preciso soltar e deslizar de novo.
+  já revelado continua valendo, para ir longe. A câmera segue o grupo. Luta, armadilha,
+  baú ou convite interrompem o gesto: para seguir, é preciso soltar e deslizar de novo. Um perigo que
+  aparece não interrompe (no teste no celular parecia travamento); pisar nele pede confirmação.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
@@ -264,6 +265,8 @@ A cidade funciona mesmo durante a espera da derrota.
   A luta é uma cena só, com os dois lados no cenário do bioma. Inimigo, bioma ou classe novos precisam de
   desenho: `src/ui/arte.test.ts` cobra.
 - **Futuro:** a arma equipada aparecer no personagem; ícones de poções e peças.
+- **Futuro:** detalhes soltos nas masmorras (rachaduras, teias, caixas, ossos, estalactites), só de enfeite:
+  não bloqueiam nem atrapalham o movimento.
 - **Decidido:** aparências e nomes são marcados como masculinos ou femininos e sorteados juntos; barba só
   nos masculinos.
 
