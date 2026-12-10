@@ -3,6 +3,7 @@ import { BIOMAS } from '../engine/dados/biomas';
 import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { desenho, variacoes } from './arte';
+import { ENFEITES } from './enfeites';
 
 describe('desenhos', () => {
   it('toda classe tem todas as aparências', () => {
@@ -13,6 +14,14 @@ describe('desenhos', () => {
 
   it('todo inimigo tem desenho', () => {
     for (const chave of Object.keys(INIMIGOS)) expect(desenho(`inimigos/${chave}`)).toBeTruthy();
+  });
+
+  it('todo bioma tem enfeites, e todo enfeite tem desenho', () => {
+    for (const { id } of BIOMAS) {
+      const lugares = Object.values(ENFEITES[id] ?? {});
+      expect(lugares).toHaveLength(5);
+      for (const nome of lugares.flatMap((l) => Object.keys(l))) expect(desenho(`enfeites/${nome}`)).toBeTruthy();
+    }
   });
 
   it('todo bioma tem cenário no mapa e na luta', () => {

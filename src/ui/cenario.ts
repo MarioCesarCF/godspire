@@ -1,7 +1,8 @@
 import { transitavel } from '../engine/exploracao';
 import { indiceDe, pontoDe } from '../engine/mapa';
 import type { EstadoIncursao, Ponto } from '../engine/types';
-import { variacoes } from './arte';
+import { desenho, variacoes } from './arte';
+import { enfeitesDoAndar } from './enfeites';
 
 /** Lado do desenho de cada casa, em pontos. O CSS amplia sem borrar. */
 export const PONTOS = 32;
@@ -44,6 +45,7 @@ export function pintarAndar(tela: HTMLCanvasElement, cena: EstadoIncursao, bioma
   const { lado } = cena.mapa;
   const pisos = variacoes(`cenario/${bioma}/chao`).map(imagem);
   const muros = variacoes(`cenario/${bioma}/parede`).map(imagem);
+  const enfeites = enfeitesDoAndar(cena, bioma).map((e) => ({ ...e, img: imagem(desenho(`enfeites/${e.nome}`)) }));
   const pintar = (): void => {
     const p = pincel(tela);
     p.fillStyle = SOMBRA;
@@ -57,8 +59,15 @@ export function pintarAndar(tela: HTMLCanvasElement, cena: EstadoIncursao, bioma
         p.fillRect(casa.x * PONTOS, casa.y * PONTOS, PONTOS, PONTOS / 4);
       }
     }
+    for (const { em, img, espelhado, subida } of enfeites) {
+      p.save();
+      p.translate(em.x * PONTOS + PONTOS / 2, em.y * PONTOS - subida);
+      if (espelhado) p.scale(-1, 1);
+      p.drawImage(img, -PONTOS / 2, 0, PONTOS, PONTOS);
+      p.restore();
+    }
   };
-  const faltam = [...pisos, ...muros].filter((img) => !img.complete);
+  const faltam = [...pisos, ...muros, ...new Set(enfeites.map((e) => e.img))].filter((img) => !img.complete);
   let desistiu = false;
   // Na volta de uma luta já está tudo carregado: pinta antes de a tela aparecer.
   if (faltam.length === 0) pintar();

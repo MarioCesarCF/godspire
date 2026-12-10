@@ -265,8 +265,9 @@ A cidade funciona mesmo durante a espera da derrota.
   A luta é uma cena só, com os dois lados no cenário do bioma. Inimigo, bioma ou classe novos precisam de
   desenho: `src/ui/arte.test.ts` cobra.
 - **Futuro:** a arma equipada aparecer no personagem; ícones de poções e peças.
-- **Futuro:** detalhes soltos nas masmorras (rachaduras, teias, caixas, ossos, estalactites), só de enfeite:
-  não bloqueiam nem atrapalham o movimento.
+- **Decidido — enfeites:** rachaduras, teias, caixas, ossos, estalactites e outros, próprios de cada bioma
+  (`src/ui/enfeites.ts`). São só visuais: não bloqueiam o movimento, saem da semente do andar e não
+  cobrem nem denunciam evento ou segredo. Bioma novo precisa dos seus.
 - **Decidido — desempenho do mapa:** o andar é desenhado inteiro uma vez, ao entrar (`src/ui/cenario.ts`), e
   uma camada de escuridão esconde o não revelado. Detalhe de cenário novo entra nesse desenho, para não
   pesar ao andar.

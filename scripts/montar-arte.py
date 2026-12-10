@@ -233,6 +233,259 @@ def objetos():
     }
 
 
+# Enfeites: sem efeito no jogo. O pacote não tem teia, caixa, osso nem estalactite, então são próprios.
+# Cada desenho fica baixo ou encostado na borda, para não parecer que fecha a passagem.
+CONTORNO = '#14110f'
+
+
+def tela():
+    im = Image.new('RGBA', (32, 32))
+    return im, ImageDraw.Draw(im)
+
+
+def teia():
+    """Presa no canto de cima, à esquerda; o jogo espelha para o outro canto."""
+    im, d = tela()
+    fio, claro = (205, 210, 220, 150), (225, 230, 240, 190)
+    pontas = [(25, 0), (23, 8), (17, 17), (8, 23), (0, 25)]
+    for p in pontas:
+        d.line((0, 0, *p), fill=fio)
+    for f in (0.3, 0.52, 0.74, 0.94):
+        nos = [(round(x * f), round(y * f)) for x, y in pontas]
+        for (x1, y1), (x2, y2) in zip(nos, nos[1:]):
+            # O fio cede para o lado do canto.
+            meio = (round((x1 + x2) / 2 * 0.9), round((y1 + y2) / 2 * 0.9))
+            d.line((x1, y1, *meio, x2, y2), fill=claro if f < 0.6 else fio)
+    return im
+
+
+def rachadura(*tracos):
+    im, d = tela()
+    for t in tracos:
+        d.line([(x + 1, y + 1) for x, y in t], fill=(255, 255, 255, 45))
+    for t in tracos:
+        d.line(t, fill=(8, 8, 12, 215))
+    # Mais larga onde os traços se encontram.
+    x, y = tracos[0][len(tracos[0]) // 2]
+    d.rectangle((x, y, x + 1, y + 1), fill=(8, 8, 12, 215))
+    return im
+
+
+def osso(d, x1, y1, x2, y2):
+    """Osso comprido com as duas cabeças."""
+    for cor, largura, r in ((CONTORNO, 4, 2), ('#d8cfb4', 2, 1)):
+        d.line((x1, y1, x2, y2), fill=cor, width=largura)
+        for x, y in ((x1, y1), (x2, y2)):
+            d.rectangle((x - r, y - r, x + r, y + r), fill=cor)
+
+
+def cranio(d, x, y):
+    d.ellipse((x, y, x + 10, y + 8), fill='#d8cfb4', outline=CONTORNO)
+    d.rectangle((x + 3, y + 7, x + 7, y + 10), fill='#c2b797', outline=CONTORNO)
+    d.rectangle((x + 2, y + 4, x + 3, y + 5), fill=CONTORNO)
+    d.rectangle((x + 7, y + 4, x + 8, y + 5), fill=CONTORNO)
+    d.point((x + 5, y + 6), fill=CONTORNO)
+    d.line((x + 3, y + 1, x + 6, y + 1), fill='#efe8d2')
+
+
+def ossos(variacao):
+    im, d = tela()
+    if variacao == 0:
+        osso(d, 14, 24, 25, 18)
+        osso(d, 19, 7, 23, 12)
+        cranio(d, 5, 11)
+    elif variacao == 1:
+        osso(d, 5, 12, 14, 8)
+        osso(d, 19, 22, 27, 25)
+        # Costelas
+        d.line((9, 21, 18, 17), fill=CONTORNO, width=3)
+        d.line((9, 21, 18, 17), fill='#d8cfb4')
+        for i in range(4):
+            x, y = 10 + i * 2, 21 - i
+            d.line((x, y, x + 2, y + 5), fill='#b9ae8e')
+    else:
+        osso(d, 8, 20, 17, 23)
+        cranio(d, 17, 12)
+    return im
+
+
+def caixa(quebrada=False):
+    im, d = tela()
+    d.ellipse((5, 20, 28, 27), fill=(0, 0, 0, 90))
+    d.rectangle((7, 5, 24, 23), fill='#6b4a28', outline=CONTORNO)
+    for y in (10, 15):
+        d.line((8, y, 23, y), fill='#3d2813')
+    d.line((8, 6, 23, 6), fill='#94693a')
+    for x in (8, 21):
+        d.rectangle((x, 6, x + 2, 22), fill='#83592f')
+        d.point([(x + 1, 8), (x + 1, 20)], fill='#c9b48a')
+    if quebrada:
+        d.polygon(((12, 5), (20, 5), (18, 11), (16, 9), (13, 13)), fill='#1c120a')
+        d.line((20, 26, 28, 23), fill=CONTORNO, width=3)
+        d.line((20, 26, 28, 23), fill='#83592f')
+    else:
+        d.line((11, 21, 20, 8), fill='#83592f', width=2)
+    return im
+
+
+def barril():
+    im, d = tela()
+    d.ellipse((6, 20, 27, 28), fill=(0, 0, 0, 90))
+    d.polygon(((10, 6), (21, 6), (24, 12), (24, 18), (21, 25), (10, 25), (7, 18), (7, 12)), fill='#6e4726', outline=CONTORNO)
+    for x in (12, 16, 20):
+        d.line((x, 8, x, 24), fill='#4a2d16')
+    d.line((9, 12, 9, 18), fill='#95653a')
+    for y in (11, 20):
+        d.line((8, y, 23, y), fill='#8a8d94')
+        d.line((8, y + 1, 23, y + 1), fill='#43464d')
+    d.ellipse((9, 3, 22, 9), fill='#83592f', outline=CONTORNO)
+    return im
+
+
+def tabuas():
+    im, d = tela()
+    for (a, b), cor in ((((5, 21), (22, 13)), '#6b4a28'), (((11, 11), (25, 22)), '#83592f'), (((6, 26), (16, 25)), '#5a3c1f')):
+        d.line((*a, *b), fill=CONTORNO, width=5)
+        d.line((*a, *b), fill=cor, width=3)
+    d.point([(8, 20), (20, 14), (13, 13), (23, 20)], fill='#c9b48a')
+    return im
+
+
+def vaso(quebrado=False):
+    im, d = tela()
+    barro, luz = '#9a5b3a', '#c07e55'
+    if quebrado:
+        d.pieslice((8, 10, 22, 24), 0, 180, fill=barro, outline=CONTORNO)
+        d.polygon(((8, 17), (11, 13), (14, 17), (18, 14), (22, 17)), fill=barro)
+        for x, y in ((4, 23), (24, 22), (20, 26)):
+            d.polygon(((x, y), (x + 4, y - 2), (x + 3, y + 2)), fill=luz, outline=CONTORNO)
+        return im
+    d.ellipse((8, 20, 25, 27), fill=(0, 0, 0, 90))
+    d.ellipse((8, 9, 23, 25), fill=barro, outline=CONTORNO)
+    d.rectangle((12, 6, 19, 10), fill=barro, outline=CONTORNO)
+    d.line((11, 5, 20, 5), fill=luz)
+    d.line((11, 14, 11, 19), fill=luz)
+    d.line((10, 17, 21, 17), fill='#5f3520')
+    return im
+
+
+def pedras(cor, luz, variacao):
+    im, d = tela()
+    lugares = [((6, 18, 13, 24), (15, 21, 19, 24), (20, 13, 25, 17)), ((8, 9, 12, 12), (16, 15, 25, 22), (9, 22, 13, 25))][variacao]
+    for x1, y1, x2, y2 in lugares:
+        d.ellipse((x1, y1 + 2, x2 + 2, y2 + 2), fill=(0, 0, 0, 90))
+        d.ellipse((x1, y1, x2, y2), fill=cor, outline=CONTORNO)
+        d.line((x1 + 2, y1 + 1, x2 - 2, y1 + 1), fill=luz)
+    return im
+
+
+def pontas(cor, luz, variacao):
+    """Estalactites: descem da parede de cima."""
+    im, d = tela()
+    for x, largura, altura in [((2, 6, 11), (9, 4, 7), (14, 7, 15), (23, 5, 9)), ((4, 5, 8), (11, 6, 13), (19, 4, 6), (24, 6, 12))][variacao]:
+        meio = x + largura // 2
+        d.polygon(((x, 0), (x + largura, 0), (meio, altura)), fill=cor, outline=CONTORNO)
+        d.line((x + 2, 0, meio, altura - 3), fill=luz)
+    return im
+
+
+def cogumelos():
+    im, d = tela()
+    for x, y, r in ((7, 19, 4), (15, 15, 5), (22, 22, 3)):
+        d.rectangle((x - 1, y, x + 1, y + r + 2), fill='#cbbd9c', outline=CONTORNO)
+        d.pieslice((x - r, y - r, x + r, y + r), 180, 360, fill='#a5432f', outline=CONTORNO)
+        d.point([(x - 1, y - r + 2), (x + 1, y - 2)], fill='#ecdcc0')
+    return im
+
+
+def velas():
+    im, d = tela()
+    d.ellipse((8, 20, 24, 26), fill='#b8ad92')
+    for x, y in ((10, 14), (15, 10), (20, 16)):
+        d.rectangle((x, y, x + 3, 23), fill='#d9d0b6', outline=CONTORNO)
+        d.point((x + 1, y - 1), fill=CONTORNO)
+    return im
+
+
+def conchas():
+    im, d = tela()
+    for x, y, cor in ((7, 18, '#d9b8a4'), (19, 12, '#cfc7b4')):
+        d.pieslice((x, y, x + 8, y + 9), 180, 360, fill=cor, outline=CONTORNO)
+        for i in (2, 4, 6):
+            d.line((x + 4, y + 4, x + i, y + 1), fill='#8d6f62')
+    d.line((17, 23, 25, 23), fill='#c9673f', width=2)
+    d.line((21, 19, 21, 23), fill='#c9673f', width=2)
+    d.line((21, 23, 18, 27), fill='#c9673f')
+    d.line((21, 23, 24, 27), fill='#c9673f')
+    return im
+
+
+def estandarte():
+    im, d = tela()
+    d.line((7, 4, 24, 4), fill=CONTORNO, width=3)
+    d.line((7, 4, 24, 4), fill='#83592f')
+    d.polygon(((9, 6), (22, 6), (22, 22), (19, 19), (17, 26), (14, 21), (11, 24), (9, 18)), fill='#7a2620', outline=CONTORNO)
+    d.line((10, 7, 10, 17), fill='#a03a2e')
+    # Olho tosco no pano
+    d.ellipse((12, 10, 19, 15), fill='#c9a14a')
+    d.rectangle((15, 11, 16, 14), fill=CONTORNO)
+    return im
+
+
+def correntes():
+    im, d = tela()
+    for x, fim in ((10, 22), (21, 15)):
+        d.rectangle((x - 2, 3, x + 2, 5), fill='#5b5e66', outline=CONTORNO)
+        for y in range(6, fim, 4):
+            d.rectangle((x - 1, y, x + 1, y + 3), outline='#8a8d94')
+            d.point((x + 2, y + 2), fill=CONTORNO)
+        d.arc((x - 3, fim, x + 3, fim + 6), 0, 360, fill='#8a8d94')
+    return im
+
+
+def encolher(im, lado):
+    """Assenta na parte de baixo do centro, menor."""
+    peca = im.resize((lado, lado), Image.Resampling.NEAREST)
+    base = Image.new('RGBA', (32, 32))
+    base.alpha_composite(peca, ((32 - lado) // 2, (32 - lado) // 2))
+    return base
+
+
+def enfeites():
+    coluna = lambda i: abrir(f'dngn/statues/crumbled_column_{i}')
+    return {
+        'teia': teia(),
+        'rachadura0': rachadura([(3, 9), (9, 12), (13, 11), (18, 17), (24, 18), (28, 23)], [(13, 11), (15, 5), (19, 3)], [(18, 17), (16, 23), (18, 28)]),
+        'rachadura1': rachadura([(26, 4), (21, 9), (22, 14), (14, 19), (11, 26)], [(22, 14), (28, 17)], [(14, 19), (7, 17), (4, 19)]),
+        'fenda0': rachadura([(12, 0), (14, 6), (11, 11), (15, 17), (13, 24)], [(11, 11), (6, 14)], [(15, 17), (20, 20)]),
+        'fenda1': rachadura([(22, 2), (18, 8), (20, 13), (15, 18), (16, 27)], [(20, 13), (26, 16)]),
+        **{f'ossos{i}': ossos(i) for i in range(3)},
+        'caixa0': caixa(),
+        'caixa1': caixa(quebrada=True),
+        'barril': barril(),
+        'tabuas': tabuas(),
+        'vaso0': vaso(),
+        'vaso1': vaso(quebrado=True),
+        **{f'pedras{i}': pedras('#6d6a66', '#9a9690', i) for i in range(2)},
+        **{f'neve{i}': pedras('#b9d3e2', '#eaf6fc', i) for i in range(2)},
+        **{f'estalactites{i}': pontas('#5b544c', '#8b8276', i) for i in range(2)},
+        **{f'pingentes{i}': pontas('#9cc9e2', '#e6f6ff', i) for i in range(2)},
+        'cogumelos': cogumelos(),
+        'velas': velas(),
+        'conchas': conchas(),
+        'musgo0': clarear(abrir('UNUSED/other/mold_large1', ANTIGO), 0.75, 0.6),
+        'musgo1': clarear(abrir('UNUSED/other/mold_large3', ANTIGO), 0.75, 0.6),
+        'coluna0': coluna(4),
+        'coluna1': coluna(6),
+        'arbusto': encolher(abrir('mon/fungi_plants/bush2'), 24),
+        'raizes': encolher(abrir('mon/fungi_plants/plant_crypt'), 24),
+        'cristal0': encolher(abrir('mon/statues/block_of_ice'), 22),
+        'cristal1': encolher(abrir('mon/statues/block_of_ice2'), 22),
+        'estandarte': estandarte(),
+        'correntes': correntes(),
+    }
+
+
 def alagar(im):
     """Água rasa por cima do piso."""
     agua = clarear(abrir('dngn/water/shallow_water'), 1.2)
@@ -286,6 +539,6 @@ if __name__ == '__main__':
     for classe, aparencias in HEROIS.items():
         for i, camadas in enumerate(aparencias):
             salvar(heroi(camadas, i), f'herois/{classe}{i}')
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('cenario', cenario())):
+    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')
