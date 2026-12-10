@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { cobrarPrazo, tirarPeca, vestirPeca } from '../engine/cidade';
 import { tamanhoEsperado } from '../engine/dados/balanceamento';
+import { biomaDoAndar } from '../engine/dados/biomas';
 import { entrarNaTorre, equipar, pularEspera } from '../engine/jogo';
 import type { EstadoJogo } from '../engine/types';
 import { Casa } from './Casa';
+import { avisoDoBioma } from './descricoes';
 import { Forja } from './Forja';
 import { Grupo } from './Grupo';
 import { Loja } from './Loja';
@@ -80,6 +82,7 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
     },
     aoAbrir: setAberto,
   };
+  const bioma = biomaDoAndar(andar);
   const indicado = tamanhoEsperado(andar);
   const esperando = jogo.taverna.esperando.length;
 
@@ -104,6 +107,11 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
       </div>
 
       <footer>
+        {aba === 'Grupo' && (
+          <p className="bioma" role="status">
+            <strong>{bioma.nome}.</strong> {avisoDoBioma(bioma)}
+          </p>
+        )}
         {falta > 0 ? (
           <>
             <p>

@@ -1,0 +1,59 @@
+import type { Bioma } from '../types';
+
+export const ANDARES_POR_BIOMA = 10;
+
+/** Na ordem da torre. Os biomas 5 a 10 (Fase 3c) entram no fim da lista. */
+export const BIOMAS: Bioma[] = [
+  {
+    id: 'goblins',
+    nome: 'Covil dos Goblins',
+    grandeChefe: ['soberano_goblin', 'goblin', 'goblin_xama'],
+    forca: 1,
+    xp: 1,
+  },
+  {
+    id: 'catacumbas',
+    nome: 'Catacumbas',
+    fraqueza: 'luz',
+    resistencia: 'veneno',
+    grandeChefe: ['lich', 'zumbi', 'cultista'],
+    forca: 1.15,
+    xp: 1.15,
+  },
+  {
+    id: 'gelo',
+    nome: 'Cavernas de Gelo',
+    fraqueza: 'fogo',
+    resistencia: 'gelo',
+    grandeChefe: ['rainha_do_gelo', 'elemental_de_gelo', 'lobo_branco'],
+    forca: 1.09,
+    xp: 1.5,
+  },
+  {
+    id: 'ruinas',
+    nome: 'Ruínas Alagadas',
+    fraqueza: 'raio',
+    resistencia: 'fogo',
+    grandeChefe: ['hidra', 'homem_peixe', 'sereia'],
+    forca: 1.27,
+    xp: 1.7,
+  },
+];
+
+const bioma = (indice: number): Bioma => {
+  const achado = BIOMAS[indice];
+  if (!achado) throw new Error(`Bioma inexistente: ${indice}`);
+  return achado;
+};
+
+const dezena = (andar: number): number => Math.floor((andar - 1) / ANDARES_POR_BIOMA);
+
+/** Depois do último bioma pronto, a torre recomeça do primeiro. */
+export const biomaDoAndar = (andar: number): Bioma => bioma(dezena(andar) % BIOMAS.length);
+
+/** O XP não recomeça: acima do último bioma pronto vale o dele. A força acompanha os inimigos do bioma. */
+export const fatorDeXp = (andar: number): number =>
+  bioma(Math.min(dezena(andar), BIOMAS.length - 1)).xp;
+
+export const ehAndarDeGrandeChefe = (andar: number): boolean => andar % ANDARES_POR_BIOMA === 0;
+

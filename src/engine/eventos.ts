@@ -1,6 +1,7 @@
 import { sortearAventureiro } from './aventureiros';
 import { BAU, EXPLORACAO as X } from './dados/balanceamento';
-import { ANDARES_POR_BIOMA, ENCONTROS, GRANDE_CHEFE } from './dados/encontros';
+import { biomaDoAndar, ehAndarDeGrandeChefe } from './dados/biomas';
+import { ENCONTROS } from './dados/encontros';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { inimigo, xpDoInimigo } from './dados/inimigos';
 import { sortearPeca } from './equipamento';
@@ -49,13 +50,14 @@ export function percebe(e: EstadoIncursao, evento: EventoMapa): boolean {
 }
 
 const ehGrandeChefe = (e: EstadoIncursao, evento: EventoMapa): boolean =>
-  evento.tipo === 'boss' && e.andar % ANDARES_POR_BIOMA === 0;
+  evento.tipo === 'boss' && ehAndarDeGrandeChefe(e.andar);
 
 /** Chaves dos inimigos do evento. */
 export function inimigosDoEvento(e: EstadoIncursao, evento: EventoMapa): string[] {
-  if (ehGrandeChefe(e, evento)) return GRANDE_CHEFE;
+  const bioma = biomaDoAndar(e.andar);
+  if (ehGrandeChefe(e, evento)) return bioma.grandeChefe;
   if (evento.tipo !== 'luta' && evento.tipo !== 'emboscada' && evento.tipo !== 'boss') return [];
-  const opcoes = ENCONTROS[evento.tipo].filter((o) => e.andar >= o.de && e.andar <= o.ate);
+  const opcoes = ENCONTROS[bioma.id][evento.tipo].filter((o) => e.andar >= o.de && e.andar <= o.ate);
   const escolhido = rngDoEvento(e, evento, 'encontro').embaralhar(opcoes)[0];
   if (!escolhido) throw new Error(`Sem encontro de ${evento.tipo} para o andar ${e.andar}`);
   return escolhido.inimigos;

@@ -12,6 +12,9 @@ export const BALANCEAMENTO = {
   criticoMaximo: 0.5,
   multiplicadorCritico: 1.5,
 
+  multiplicadorFraqueza: 1.5,
+  multiplicadorResistencia: 0.5,
+
   esquivaBase: 0.05,
   esquivaPorAgi: 0.01,
   esquivaMaxima: 0.4,
@@ -44,7 +47,7 @@ export const PROGRESSAO = {
 
 /**
  * Inimigos por andar: `valor do 1º andar × (1 + taxa × (andar − 1) ^ expoente)`.
- * Acima de 1 porque o grupo também ganha habilidades, não só atributos. Calibrado até o andar 20.
+ * Acima de 1 porque o grupo também ganha habilidades, não só atributos. Do andar 11 em diante, `BIOMAS` ajusta a força de cada bioma.
  */
 export const EXPOENTE_INIMIGO = 1.1;
 

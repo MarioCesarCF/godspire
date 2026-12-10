@@ -191,3 +191,52 @@ describe('estado de entrada', () => {
     expect(atores.slice(0, 3)).toEqual(['a', 'b', 'heroi']);
   });
 });
+
+describe('elementos', () => {
+  /** Dano do primeiro golpe e do primeiro veneno num alvo com essas reações. */
+  const golpe = (habilidade: string, reacoes: Pick<FichaCombatente, 'fraqueza' | 'resistencia'> = {}) => {
+    const { log } = executarCombate({
+      aliados: [ficha('heroi', { atq: 200, atm: 200, pm: 100, agi: 100 }, [habilidade])],
+      inimigos: [{ ...ficha('alvo', { pv: 100_000, agi: 5 }), ...reacoes }],
+      semente: 3,
+    });
+    const dano = log.find((e) => e.tipo === 'dano');
+    const veneno = log.find((e) => e.tipo === 'veneno');
+    const turno = log.find((e) => e.tipo === 'dano_veneno');
+    return { dano, veneno, turno };
+  };
+
+  it.each([
+    ['bola_de_fogo', 'fogo'],
+    ['nevasca', 'gelo'],
+    ['raio', 'raio'],
+    ['luz_sagrada', 'luz'],
+    ['martelo_sagrado', 'luz'],
+  ] as const)('%s bate mais no fraco a %s e menos no resistente', (habilidade, elemento) => {
+    const neutro = golpe(habilidade).dano?.valor ?? 0;
+    const fraco = golpe(habilidade, { fraqueza: elemento }).dano;
+    const resistente = golpe(habilidade, { resistencia: elemento }).dano;
+    expect((fraco?.valor ?? 0) / neutro).toBeCloseTo(1.5, 1);
+    expect((resistente?.valor ?? 0) / neutro).toBeCloseTo(0.5, 1);
+    expect([fraco?.reacao, resistente?.reacao]).toEqual(['fraco', 'resistiu']);
+  });
+
+  it('o veneno muda uma vez só, e o golpe que o leva segue neutro', () => {
+    const neutro = golpe('lamina_envenenada');
+    const fraco = golpe('lamina_envenenada', { fraqueza: 'veneno' });
+    const resistente = golpe('lamina_envenenada', { resistencia: 'veneno' });
+    expect(fraco.dano).toEqual(neutro.dano);
+    expect([neutro.veneno?.dano, fraco.veneno?.dano, resistente.veneno?.dano]).toEqual([70, 105, 35]);
+    expect(fraco.turno?.valor).toBe(105);
+    expect(fraco.veneno?.reacao).toBe('fraco');
+  });
+
+  it('golpe comum e magia sem elemento não mudam', () => {
+    for (const habilidade of ['ataque', 'golpe_pesado', 'seta_magica']) {
+      for (const elemento of ['fogo', 'gelo', 'raio', 'luz', 'veneno'] as const) {
+        expect(golpe(habilidade, { fraqueza: elemento }).dano).toEqual(golpe(habilidade).dano);
+        expect(golpe(habilidade, { resistencia: elemento }).dano).toEqual(golpe(habilidade).dano);
+      }
+    }
+  });
+});

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ATAQUE_BASICO } from './balanceamento';
 import { CLASSES } from './classes';
-import { ENCONTROS, GRANDE_CHEFE } from './encontros';
-import { HABILIDADES, habilidade } from './habilidades';
+import type { Bioma } from '../types';
+import { ANDARES_POR_BIOMA, BIOMAS, biomaDoAndar, fatorDeXp } from './biomas';
+import { ENCONTROS } from './encontros';
+import { HABILIDADES, IDS_DE_INIMIGOS, habilidade } from './habilidades';
 import { INIMIGOS, inimigo, xpDoInimigo } from './inimigos';
 
 const tipos = (ids: string[]) => ids.map((id) => HABILIDADES[id]?.tipo);
@@ -20,7 +22,9 @@ describe('catálogo', () => {
       ...c.habilidadesIniciais,
       ...c.habilidadesSorteaveis,
     ]);
-    const catalogo = Object.keys(HABILIDADES).filter((id) => id !== ATAQUE_BASICO);
+    const catalogo = Object.keys(HABILIDADES).filter(
+      (id) => id !== ATAQUE_BASICO && !IDS_DE_INIMIGOS.includes(id),
+    );
     expect(catalogo).toHaveLength(50);
     expect([...usadas].sort()).toEqual([...catalogo].sort());
   });
@@ -44,15 +48,44 @@ describe('escala dos inimigos', () => {
   });
 });
 
-describe('encontros', () => {
-  it('só citam inimigos que existem', () => {
-    const citados = Object.values(ENCONTROS).flatMap((lista) => lista.flatMap((e) => e.inimigos));
-    for (const chave of [...citados, ...GRANDE_CHEFE]) expect(INIMIGOS).toHaveProperty(chave);
+describe('biomas', () => {
+  const inimigosDe = (b: Bioma) => [
+    ...new Set([...Object.values(ENCONTROS[b.id]).flatMap((l) => l.flatMap((e) => e.inimigos)), ...b.grandeChefe]),
+  ];
+
+  it.each(BIOMAS.map((b) => [b.nome, b] as const))('%s só cita inimigos que existem', (_nome, b) => {
+    for (const chave of inimigosDe(b)) expect(INIMIGOS).toHaveProperty(chave);
   });
 
-  it.each(Object.entries(ENCONTROS))('há %s para todos os andares', (_tipo, lista) => {
-    for (let andar = 1; andar <= 100; andar++) {
-      expect(lista.some((e) => andar >= e.de && andar <= e.ate)).toBe(true);
+  it('todo inimigo aparece em um só bioma', () => {
+    const citados = BIOMAS.flatMap(inimigosDe);
+    expect(citados.sort()).toEqual(Object.keys(INIMIGOS).sort());
+  });
+
+  // A cidade avisa a do bioma: o aviso tem de valer para a maioria.
+  it.each(BIOMAS.map((b) => [b.nome, b] as const))('%s: a fraqueza e a resistência são as da maioria', (_nome, b) => {
+    const chaves = inimigosDe(b);
+    for (const campo of ['fraqueza', 'resistencia'] as const) {
+      const iguais = chaves.filter((c) => INIMIGOS[c]?.[campo] === b[campo]).length;
+      expect(iguais).toBeGreaterThan(chaves.length / 2);
     }
+  });
+
+  it('há luta, emboscada e boss em todos os andares', () => {
+    for (let andar = 1; andar <= 100; andar++) {
+      for (const lista of Object.values(ENCONTROS[biomaDoAndar(andar).id])) {
+        expect(lista.some((e) => andar >= e.de && andar <= e.ate)).toBe(true);
+      }
+    }
+  });
+
+  it('acima do último bioma pronto, a lista recomeça e o XP não cai', () => {
+    const acima = BIOMAS.length * ANDARES_POR_BIOMA + 1;
+    expect(biomaDoAndar(acima)).toBe(BIOMAS[0]);
+    expect(fatorDeXp(acima)).toBe(BIOMAS.at(-1)?.xp);
+  });
+
+  it('o 1º bioma segue só a curva dos andares', () => {
+    expect(BIOMAS[0]).toMatchObject({ forca: 1, xp: 1 });
   });
 });

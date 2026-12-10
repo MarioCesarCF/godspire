@@ -11,6 +11,12 @@ export type Raridade = 'comum' | 'raro' | 'epico' | 'lendario';
 
 export type Natureza = 'fisico' | 'magico';
 
+/** O golpe físico comum não tem elemento. */
+export type Elemento = 'fogo' | 'gelo' | 'raio' | 'luz' | 'veneno';
+
+/** Como o alvo recebeu o elemento do golpe. */
+export type Reacao = 'fraco' | 'resistiu';
+
 export type Lado = 'aliado' | 'inimigo';
 
 export type RegraAlvo =
@@ -21,7 +27,7 @@ export type RegraAlvo =
   | 'todos_aliados';
 
 export type Efeito =
-  | { tipo: 'dano'; natureza: Natureza; poder: number }
+  | { tipo: 'dano'; natureza: Natureza; poder: number; elemento?: Elemento }
   | { tipo: 'cura'; poder: number }
   | { tipo: 'modificador'; atributo: AtributoModificavel; valor: number; duracao: number }
   /** Dano por turno da vítima: fixado ao aplicar (ATQ ou ATM × poder), ignora defesa. */
@@ -116,6 +122,9 @@ export interface FichaCombatente {
   sequencia: string[];
   /** Ids das passivas equipadas. */
   passivas?: string[];
+  /** Só os inimigos têm. */
+  fraqueza?: Elemento;
+  resistencia?: Elemento;
   /** PV e PM com que entra na luta; ausentes = cheios. */
   pvAtual?: number;
   pmAtual?: number;
@@ -149,15 +158,17 @@ export interface Combatente {
   modificadores: Modificador[];
   venenos: Veneno[];
   passivas: HabilidadePassiva[];
+  fraqueza?: Elemento;
+  resistencia?: Elemento;
 }
 
 export type EventoCombate =
   | { tipo: 'acao'; tempo: number; ator: string; habilidade: string; semPm: boolean }
-  | { tipo: 'dano'; alvo: string; valor: number; critico: boolean; pvRestante: number }
+  | { tipo: 'dano'; alvo: string; valor: number; critico: boolean; pvRestante: number; reacao?: Reacao }
   | { tipo: 'esquiva'; alvo: string }
   | { tipo: 'cura'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'modificador'; alvo: string; atributo: AtributoModificavel; valor: number; duracao: number }
-  | { tipo: 'veneno'; alvo: string; dano: number; duracao: number }
+  | { tipo: 'veneno'; alvo: string; dano: number; duracao: number; reacao?: Reacao }
   | { tipo: 'dano_veneno'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'queda'; alvo: string }
   | { tipo: 'fim'; vencedor: Lado | 'empate' };
@@ -170,6 +181,22 @@ export interface ResultadoCombate {
   log: EventoCombate[];
   /** Estado final de cada combatente (PV/PM), na ordem de entrada. */
   combatentes: Combatente[];
+}
+
+export type BiomaId = 'goblins' | 'catacumbas' | 'gelo' | 'ruinas';
+
+export interface Bioma {
+  id: BiomaId;
+  nome: string;
+  /** As da maioria dos inimigos, para avisar na cidade; cada inimigo tem as suas. */
+  fraqueza?: Elemento;
+  resistencia?: Elemento;
+  /** Inimigos do último andar. */
+  grandeChefe: string[];
+  /** Multiplica vida e ataques sobre a curva dos andares. */
+  forca: number;
+  /** Multiplica o XP sobre a curva dos andares. */
+  xp: number;
 }
 
 export interface Ponto {

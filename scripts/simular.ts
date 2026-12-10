@@ -8,9 +8,10 @@
  */
 import { formatarLog } from '../src/engine/log';
 import { iniciarIncursao } from '../src/engine/incursao';
-import { criarPersonagem, prepararPadrao } from '../src/engine/personagem';
+import { criarPersonagem, prepararPadrao, repertorio } from '../src/engine/personagem';
 import type {
   ClasseId,
+  Elemento,
   EstadoIncursao,
   Peca,
   Personagem,
@@ -19,12 +20,16 @@ import type {
   TipoPeca,
 } from '../src/engine/types';
 import { xpParaProximoNivel } from '../src/engine/xp';
-import { CASA, LOJA, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
+import { CASA, ESPACOS, LOJA, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
+import { biomaDoAndar } from '../src/engine/dados/biomas';
 import { CLASSES } from '../src/engine/dados/classes';
 import { EQUIPAMENTO } from '../src/engine/dados/equipamento';
+import { HABILIDADES } from '../src/engine/dados/habilidades';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
+/** Biomas 2 a 4: início, meio e grande chefe de cada um. */
+const ANDARES_ALTOS = [11, 15, 20, 21, 25, 30, 31, 35, 40];
 /** Ordem de entrada conforme o grupo cresce; o primeiro é o principal. */
 const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 'arqueiro'];
 
@@ -40,6 +45,28 @@ interface Cenario {
   raridade?: (indice: number) => Raridade;
   /** Arma e armadura do nível do andar para todos; ausente = sem peças. */
   pecas?: Pick<Peca, 'raridade' | 'melhoria'>;
+  /** Põe na frente as habilidades do elemento a que o bioma é fraco e tira as do que ele resiste. */
+  preparaElemento?: boolean;
+}
+
+function preparar(c: Cenario, p: Personagem): Personagem {
+  const padrao = prepararPadrao(p);
+  if (!c.preparaElemento) return padrao;
+  const { fraqueza, resistencia } = biomaDoAndar(c.andar);
+  const tem = (id: string, elemento?: Elemento): boolean => {
+    const h = HABILIDADES[id];
+    return h?.tipo === 'ativa' && !!elemento && h.efeitos.some((e) =>
+      e.tipo === 'veneno' ? elemento === 'veneno' : e.tipo === 'dano' && e.elemento === elemento);
+  };
+  const ativas = repertorio(p).filter((id) => HABILIDADES[id]?.tipo === 'ativa' && !tem(id, resistencia));
+  // Quem cura continua curando primeiro.
+  const peso = (id: string): number => {
+    const h = HABILIDADES[id];
+    if (h?.tipo === 'ativa' && h.efeitos.some((e) => e.tipo === 'cura')) return 0;
+    return tem(id, fraqueza) ? 1 : 2;
+  };
+  const ordem = [...ativas].sort((a, b) => peso(a) - peso(b));
+  return { ...padrao, sequencia: ordem.slice(0, ESPACOS.ativas) };
 }
 
 function montarGrupo(c: Cenario, semente: number): Personagem[] {
@@ -48,7 +75,8 @@ function montarGrupo(c: Cenario, semente: number): Personagem[] {
   const peca = (tipo: TipoPeca): Peca | null =>
     c.pecas ? { ...c.pecas, id: tipo, nome: tipo, tipo, nivel: c.andar } : null;
   return classes.map((classe, i) => ({
-    ...prepararPadrao(
+    ...preparar(
+      c,
       criarPersonagem({
         id: `${classe}${i}`,
         nome: CLASSES[classe].nome,
@@ -113,11 +141,11 @@ function simular(c: Cenario) {
 const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
 const linha = (nome: string, valores: string[]): void =>
   console.log(nome.padEnd(30) + valores.map((v) => v.padStart(11)).join(''));
-const tabelaPorAndar = (titulo: string, linhas: Record<string, (andar: number) => Cenario>): void => {
+const tabelaPorAndar = (titulo: string, linhas: Record<string, (andar: number) => Cenario>, andares = ANDARES): void => {
   console.log(`\n${titulo}`);
-  linha('', ANDARES.map((a) => `andar ${a}`));
+  linha('', andares.map((a) => `andar ${a}`));
   for (const [nome, cenario] of Object.entries(linhas)) {
-    linha(nome, ANDARES.map((a) => pct(simular(cenario(a)).completo)));
+    linha(nome, andares.map((a) => pct(simular(cenario(a)).completo)));
   }
 };
 
@@ -190,6 +218,18 @@ tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
   arqueiro: (andar) => ({ andar, classes: ['guerreiro', 'arqueiro', 'clerigo'] }),
   'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino'] }),
 });
+
+/** Acima do andar 10 o alvo de 60–70% vale para o grupo com peças Comuns do andar. */
+const COMUNS = { raridade: 'comum', melhoria: 0 } as const;
+tabelaPorAndar('Biomas 2 a 4: andar completo com peças Comuns do andar', {
+  'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
+  'preparado para o elemento': (andar) => ({ andar, pecas: COMUNS, preparaElemento: true }),
+  'sem mago (2 ladinos)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'ladino', 'clerigo', 'ladino', 'arqueiro'] }),
+  'sem mago (2 arqueiros)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'arqueiro', 'clerigo', 'ladino', 'arqueiro'] }),
+  'grupo esperado sem peças': (andar) => ({ andar }),
+}, ANDARES_ALTOS);
+linha('andares por nível', ANDARES_ALTOS.map((andar) =>
+  (xpParaProximoNivel(andar) / simular({ andar, pecas: COMUNS }).xp).toFixed(1)));
 
 /** Sem repetir andares nem gastar antes: quanto já se juntou ao chegar a cada andar, e o que cabe no bolso. */
 console.log('\nEconomia: ouro juntado ao chegar ao andar, contra o preço de cada coisa');

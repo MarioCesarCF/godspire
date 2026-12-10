@@ -1,9 +1,11 @@
 import { useMemo, useRef, type ReactNode } from 'react';
+import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
 import { casasIluminadas, ehLuta, eventosVisiveis, transitavel } from '../engine/exploracao';
 import { indiceDe, pontoDe } from '../engine/mapa';
 import type { EstadoIncursao, Personagem, Ponto, TipoEventoMapa } from '../engine/types';
-import { Retrato, RetratoInimigo } from './Retrato';
+import { Retrato } from './Retrato';
+import { RetratoInimigo } from './RetratosInimigos';
 
 /** Lado de cada casa, em px. */
 const CASA = 40;
@@ -83,7 +85,7 @@ export function Mapa({ cena, principal, aoTocar }: Props) {
 
   return (
     <div
-      className="mapa"
+      className={`mapa bioma-${biomaDoAndar(cena.andar).id}`}
       role="application"
       aria-label="Mapa do andar. Toque numa casa já revelada ou use as setas do teclado."
       tabIndex={0}
@@ -111,9 +113,9 @@ export function Mapa({ cena, principal, aoTocar }: Props) {
       >
         <defs>
           <radialGradient id="tocha">
-            <stop offset="0" stopColor="#ffc46b" stopOpacity=".6" />
-            <stop offset=".5" stopColor="#f0a03c" stopOpacity=".22" />
-            <stop offset="1" stopColor="#f0a03c" stopOpacity="0" />
+            <stop className="luz-centro" offset="0" stopOpacity=".6" />
+            <stop className="luz-borda" offset=".5" stopOpacity=".22" />
+            <stop className="luz-borda" offset="1" stopOpacity="0" />
           </radialGradient>
           <clipPath id="alcance">
             <path d={casas.chaoAceso + casas.paredeAcesa} />

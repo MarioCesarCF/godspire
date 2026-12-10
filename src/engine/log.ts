@@ -1,5 +1,5 @@
 import { HABILIDADES } from './dados/habilidades';
-import type { AtributoModificavel, EventoCombate, ResultadoCombate } from './types';
+import type { AtributoModificavel, EventoCombate, Reacao, ResultadoCombate } from './types';
 
 const NOME_ATRIBUTO: Record<AtributoModificavel, string> = {
   atq: 'ATQ',
@@ -10,6 +10,9 @@ const NOME_ATRIBUTO: Record<AtributoModificavel, string> = {
   per: 'PER',
   sor: 'SOR',
 };
+
+const reacao = (e: { reacao?: Reacao }): string =>
+  e.reacao ? (e.reacao === 'fraco' ? ', ponto fraco' : ', resistiu') : '';
 
 /** Converte o log estruturado em linhas de texto para leitura. */
 export function formatarLog(resultado: ResultadoCombate): string[] {
@@ -26,7 +29,7 @@ export function formatarEvento(e: EventoCombate, nome: (id: string) => string): 
       return `${nome(e.ator)} usa ${habilidade}${e.semPm ? ' (sem PM)' : ''}`;
     }
     case 'dano':
-      return `  ${nome(e.alvo)} sofre ${e.valor}${e.critico ? ' CRÍTICO' : ''} (PV ${e.pvRestante})`;
+      return `  ${nome(e.alvo)} sofre ${e.valor}${e.critico ? ' CRÍTICO' : ''}${reacao(e)} (PV ${e.pvRestante})`;
     case 'esquiva':
       return `  ${nome(e.alvo)} esquiva`;
     case 'cura':
@@ -36,7 +39,7 @@ export function formatarEvento(e: EventoCombate, nome: (id: string) => string): 
       return `  ${nome(e.alvo)}: ${NOME_ATRIBUTO[e.atributo]} ${sinal}${Math.round(e.valor * 100)}% por ${e.duracao} turnos`;
     }
     case 'veneno':
-      return `  ${nome(e.alvo)} envenenado: ${e.dano} por turno, ${e.duracao} turnos`;
+      return `  ${nome(e.alvo)} envenenado: ${e.dano} por turno, ${e.duracao} turnos${reacao(e)}`;
     case 'dano_veneno':
       return `${nome(e.alvo)} sofre ${e.valor} de veneno (PV ${e.pvRestante})`;
     case 'queda':

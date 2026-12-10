@@ -1,7 +1,7 @@
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { inimigosDoEvento } from '../engine/eventos';
 import type { Acontecimento, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
-import { NOME_ITEM, NOME_QUALIDADE, nomeDaPeca } from './descricoes';
+import { NOME_ITEM, NOME_QUALIDADE, nomeDaPeca, nomeDoAndar } from './descricoes';
 
 const ACHADO: Record<TipoEventoMapa, string> = {
   luta: 'Inimigos à vista.',
@@ -81,6 +81,6 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
     case 'chave':
       return 'A chave do próximo andar é sua. A escada fica onde o guardião estava.';
     case 'subiu_andar':
-      return `Andar ${a.andar}.`;
+      return nomeDoAndar(a.andar);
   }
 }

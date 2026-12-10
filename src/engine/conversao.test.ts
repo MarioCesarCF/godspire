@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { converter } from './conversao';
 import { NOMES } from './dados/aventureiros';
 import { ROSTOS } from './dados/classes';
+import { ENCONTROS } from './dados/encontros';
 import { VERSAO_JOGO, agirNaTorre, novoJogo, voltarACidade } from './jogo';
 import { fichaDeCombate } from './personagem';
 import type { EstadoJogo } from './types';
@@ -122,6 +123,42 @@ describe('converter', () => {
     expect(converter({ versao: VERSAO_JOGO + 1 }, 1)).toEqual({ problema: 'versao_nova' });
     for (const ruim of [{ versao: 1 }, {}, 'x', 7, null]) {
       expect(converter(ruim, 1)).toEqual({ problema: 'ilegivel' });
+    }
+  });
+});
+
+describe('salvo de antes dos biomas', () => {
+  // Nada do bioma fica gravado: o andar em curso passa a ter os inimigos novos.
+  it('no meio de um andar acima do 10, segue e luta no bioma novo', () => {
+    const j = convertido(SALVOS_V2.noMeioDoAndar);
+    const incursao = j.incursao;
+    if (!incursao) throw new Error('salvo sem incursão');
+    // O boss deste salvo já foi vencido.
+    const luta = incursao.mapa.eventos.find((ev) => ev.id === 'luta-4');
+    if (!luta) throw new Error('mapa sem luta');
+    let acima: EstadoJogo = {
+      ...j,
+      recorde: 15,
+      incursao: {
+        ...incursao,
+        andar: 15,
+        recorde: 15,
+        reveladas: incursao.reveladas.map(() => true),
+        conhecidos: incursao.mapa.eventos.map((ev) => ev.id),
+      },
+    };
+    const lutas = [];
+    // As armadilhas do caminho interrompem a caminhada.
+    for (let i = 0; i < 5 && lutas.length === 0; i++) {
+      const passo = agirNaTorre(acima, { tipo: 'mover', destino: luta.posicao }, AGORA);
+      acima = passo.jogo;
+      lutas.push(...passo.acontecimentos.filter((a) => a.tipo === 'luta'));
+    }
+    const daCatacumba = new Set(Object.values(ENCONTROS.catacumbas).flatMap((l) => l.flatMap((e) => e.inimigos)));
+    expect(lutas.length).toBeGreaterThan(0);
+    for (const { resultado } of lutas) {
+      const inimigos = resultado.combatentes.filter((c) => c.lado === 'inimigo');
+      for (const c of inimigos) expect(daCatacumba).toContain(c.id.replace(/\d+$/, ''));
     }
   });
 });

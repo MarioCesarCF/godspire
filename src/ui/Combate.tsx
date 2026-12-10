@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Combatente, Personagem, ResultadoCombate } from '../engine/types';
+import type { Combatente, Personagem, Reacao, ResultadoCombate } from '../engine/types';
 import { Barra, Moldura } from './Carta';
 import { reproduzir } from './reproducao';
-import { Retrato, RetratoInimigo } from './Retrato';
+import { Retrato } from './Retrato';
+import { RetratoInimigo } from './RetratosInimigos';
 
 /** Pausa antes do próximo momento, em ms, na velocidade 1×. */
 const PAUSA_ACAO = 900;
@@ -14,6 +15,8 @@ const DESFECHO: Record<ResultadoCombate['vencedor'], string> = {
   inimigo: 'Derrota',
   empate: 'Empate',
 };
+
+const NOME_REACAO: Record<Reacao, string> = { fraco: 'Ponto fraco', resistiu: 'Resistiu' };
 
 interface Props {
   resultado: ResultadoCombate;
@@ -58,6 +61,11 @@ export function Combate({ resultado, surpresa, grupo, velocidade, aoMudarVelocid
           <Moldura raridade={p?.raridade}>
             {p ? <Retrato p={p} /> : <RetratoInimigo chave={c.id.replace(/\d+$/, '')} />}
           </Moldura>
+          {atingido && momento?.reacao && (
+            <span className={`reacao reacao-${momento.reacao}`} aria-hidden="true">
+              {NOME_REACAO[momento.reacao]}
+            </span>
+          )}
         </span>
         <span className="nome">{c.nome}</span>
         <Barra tipo="pv" nome={`Vida de ${c.nome}`} valor={pv} maximo={c.base.pv} />

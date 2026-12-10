@@ -1,4 +1,5 @@
-import type { Atributo, ClasseId, Efeito, Habilidade, Item, Peca, Raridade, RegraAlvo } from '../engine/types';
+import { biomaDoAndar } from '../engine/dados/biomas';
+import type { Atributo, Bioma, ClasseId, Efeito, Habilidade, Item, Peca, Raridade, RegraAlvo } from '../engine/types';
 
 export const NOME_ATRIBUTO: Record<Atributo, string> = {
   pv: 'Vida',
@@ -49,6 +50,15 @@ export const RESUMO_CLASSE: Record<ClasseId, string> = {
   clerigo: 'Cura, protege e fortalece os companheiros.',
 };
 
+/** "Andar 21, Cavernas de Gelo." */
+export const nomeDoAndar = (andar: number): string => `Andar ${andar}, ${biomaDoAndar(andar).nome}.`;
+
+/** Para preparar o grupo antes de entrar. */
+export function avisoDoBioma({ fraqueza, resistencia }: Bioma): string {
+  if (!fraqueza || !resistencia) return 'Os inimigos não têm ponto fraco.';
+  return `A maioria é fraca a ${fraqueza} e resiste a ${resistencia}.`;
+}
+
 const ALVO: Record<RegraAlvo, string> = {
   primeiro_inimigo: 'no inimigo da frente',
   todos_inimigos: 'em todos os inimigos',
@@ -70,7 +80,7 @@ const turnos = (n: number): string => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
 function descreverEfeito(efeito: Efeito): string {
   switch (efeito.tipo) {
     case 'dano':
-      return `${pct(efeito.poder)} de dano ${efeito.natureza === 'fisico' ? 'físico' : 'mágico'}`;
+      return `${pct(efeito.poder)} de dano ${efeito.natureza === 'fisico' ? 'físico' : 'mágico'}${efeito.elemento ? ` de ${efeito.elemento}` : ''}`;
     case 'cura':
       return `cura de ${pct(efeito.poder)} da Magia`;
     case 'modificador':

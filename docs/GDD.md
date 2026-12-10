@@ -97,8 +97,11 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido — baús:** ouro, poção de vida, poção de reviver, pergaminho de retorno e equipamento
   (§10).
 - **Decidido — chave:** cada andar termina num boss; derrotá-lo dá a chave do próximo.
-- **Proposto — temas:** 10 biomas de 10 andares (inimigos, fraquezas e resistências próprios);
-  o 10º de cada bioma tem um grande chefe. Geração aleatória por semente, dentro do tema.
+- **Decidido — biomas:** 10 biomas de 10 andares, com inimigos, cores, fraquezas e resistências
+  próprios; o 10º andar de cada um tem um grande chefe. O formato do mapa é o mesmo em todos.
+  - 1–10 Covil dos Goblins (sem fraquezas); 11–20 Catacumbas (fraco a luz, resiste a veneno); 21–30
+    Cavernas de Gelo (fogo; gelo); 31–40 Ruínas Alagadas (raio; fogo). Nem todo inimigo segue a regra.
+  - Os biomas 5 a 10 estão a definir. Até existirem, os prontos se repetem acima do andar 40.
 
 ## 6. Atributos
 
@@ -174,11 +177,16 @@ a detalhar em tarefa própria, depois da Fase 2.
 - **Proposto:** ordem de turno por AGI (quem é mais rápido age mais vezes).
 - **Decidido — linha:** o grupo tem ordem. O primeiro de pé é o alvo dos golpes no "inimigo da frente";
   o jogador muda a ordem na cidade.
-- **Decidido — veneno:** dano por turno, no início do turno da vítima. Elementos (fogo, gelo) entram
-  com os demais biomas, na Fase 3b.
+- **Decidido — veneno:** dano por turno, no início do turno da vítima.
+- **Decidido — elementos** (Fase 3b, `planos/fase-3b-biomas.md`): fogo, gelo, raio, luz e veneno.
+  Fraqueza dá +50% de dano e resistência tira 50%, sem imunidade, e só os inimigos têm. O golpe físico
+  comum não tem elemento e ninguém resiste a ele: elemento é vantagem, não exigência. A cidade mostra a
+  fraqueza e a resistência do bioma ao escolher o andar.
 - **Decidido — dificuldade alvo:** com nível igual ao andar, 60–70% de chance de completar o andar
   inteiro, boss incluído. Grupo esperado: principal Épico + Comuns, com 3 personagens até o andar 4,
-  4 do 5 ao 9 e 5 a partir do 10. A torre não escala com o tamanho do grupo.
+  4 do 5 ao 9 e 5 a partir do 10. A torre não escala com o tamanho do grupo. Do andar 11 em diante, o
+  alvo vale para o grupo com peças Comuns do andar.
+- **Decidido — ritmo:** do andar 11 ao 40, cerca de 3 andares jogados por nível (medido: 2,5 a 3,2).
 - **Futuro:** condições estilo gambit ("se aliado com PV < 30% → Curar").
 
 ## 10. Cidade
@@ -266,6 +274,10 @@ A cidade funciona mesmo durante a espera da derrota.
   fraca ou se é efeito da preparação padrão do simulador.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.
+- Preparar o elemento pesa muito: com peças Comuns, escolher as habilidades para a fraqueza do bioma leva
+  de 62–74% para 91–100% nos andares 21 a 40, e de 66–79% para 73–90% nas Catacumbas. Conferir jogando se
+  ficou fácil demais; o ajuste é o multiplicador de fraqueza (+50%).
+- Do andar 41 ao 50 voltam os goblins, mais fáceis que o andar 40 (91–93%), até a Fase 3c.
 
 ## 15. Fases
 
@@ -274,7 +286,8 @@ A cidade funciona mesmo durante a espera da derrota.
 | 1 | Motor de combate | Feita |
 | 2 | Nível, raridade, classes e habilidades | Feita |
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
-| 3b | Elementos e os outros 9 biomas | – |
+| 3b | Elementos e os biomas 2 a 4 (andares 11 a 40) | No ar; falta o teste no celular |
+| 3c | Biomas 5 a 10 | – |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
 | 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |
 | 5a | Cidade: taverna, casa e loja de itens | No ar; falta o teste no celular |

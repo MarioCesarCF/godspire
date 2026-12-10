@@ -1,7 +1,7 @@
-import type { TipoEventoMapa } from '../types';
+import type { BiomaId, TipoEventoMapa } from '../types';
 
 interface Encontro {
-  /** Faixa de andares, inclusive. */
+  /** Faixa de andares da torre, inclusive. */
   de: number;
   ate: number;
   /** Chaves de `INIMIGOS`. O primeiro é o primeiro alvo do grupo. */
@@ -10,43 +10,83 @@ interface Encontro {
 
 type TipoLuta = Extract<TipoEventoMapa, 'luta' | 'emboscada' | 'boss'>;
 
+/** Do andar 10 em diante o grupo esperado é sempre de 5: o encontro serve em qualquer andar do bioma. */
+const sempre = (...inimigos: string[]): Encontro => ({ de: 10, ate: Infinity, inimigos });
+
 /**
- * 1º bioma. O número de inimigos acompanha o grupo esperado: 3 personagens até o andar 4, 4 do 5 ao
- * 9 e 5 a partir do 10. Até existirem outros biomas (Fase 3b), os andares acima do 10 repetem este.
+ * O número de inimigos acompanha o grupo esperado: 3 personagens até o andar 4, 4 do 5 ao 9 e 5 a
+ * partir do 10. Os grandes chefes estão em `BIOMAS`.
  */
-export const ENCONTROS: Record<TipoLuta, Encontro[]> = {
-  luta: [
-    { de: 1, ate: 4, inimigos: ['slime', 'slime', 'slime'] },
-    { de: 1, ate: 4, inimigos: ['goblin', 'slime'] },
-    { de: 1, ate: 4, inimigos: ['goblin', 'goblin'] },
-    { de: 2, ate: 4, inimigos: ['lobo', 'lobo'] },
-    { de: 3, ate: 4, inimigos: ['esqueleto', 'slime'] },
+export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
+  goblins: {
+    luta: [
+      { de: 1, ate: 4, inimigos: ['slime', 'slime', 'slime'] },
+      { de: 1, ate: 4, inimigos: ['goblin', 'slime'] },
+      { de: 1, ate: 4, inimigos: ['goblin', 'goblin'] },
+      { de: 2, ate: 4, inimigos: ['lobo', 'lobo'] },
+      { de: 3, ate: 4, inimigos: ['esqueleto', 'slime'] },
 
-    { de: 5, ate: 9, inimigos: ['goblin', 'goblin', 'goblin_xama'] },
-    { de: 5, ate: 9, inimigos: ['esqueleto', 'esqueleto'] },
-    { de: 5, ate: 9, inimigos: ['lobo', 'lobo', 'lobo'] },
-    { de: 5, ate: 9, inimigos: ['esqueleto', 'goblin', 'slime'] },
+      { de: 5, ate: 9, inimigos: ['goblin', 'goblin', 'goblin_xama'] },
+      { de: 5, ate: 9, inimigos: ['esqueleto', 'esqueleto'] },
+      { de: 5, ate: 9, inimigos: ['lobo', 'lobo', 'lobo'] },
+      { de: 5, ate: 9, inimigos: ['esqueleto', 'goblin', 'slime'] },
 
-    { de: 10, ate: Infinity, inimigos: ['esqueleto', 'esqueleto', 'goblin_xama'] },
-    { de: 10, ate: Infinity, inimigos: ['goblin', 'goblin', 'goblin_xama', 'slime'] },
-    { de: 10, ate: Infinity, inimigos: ['lobo', 'lobo', 'lobo', 'lobo'] },
-    { de: 10, ate: Infinity, inimigos: ['esqueleto', 'goblin', 'lobo', 'slime'] },
-  ],
-  emboscada: [
-    { de: 1, ate: 4, inimigos: ['lobo', 'lobo'] },
-    { de: 1, ate: 4, inimigos: ['goblin', 'slime'] },
-    { de: 5, ate: 9, inimigos: ['lobo', 'lobo', 'lobo'] },
-    { de: 5, ate: 9, inimigos: ['goblin', 'goblin', 'slime'] },
-    { de: 10, ate: Infinity, inimigos: ['lobo', 'lobo', 'lobo', 'lobo'] },
-    { de: 10, ate: Infinity, inimigos: ['goblin', 'goblin', 'lobo', 'lobo'] },
-  ],
-  boss: [
-    { de: 1, ate: 4, inimigos: ['rei_goblin', 'goblin'] },
-    { de: 5, ate: 9, inimigos: ['rei_goblin', 'goblin', 'goblin_xama'] },
-    { de: 10, ate: Infinity, inimigos: ['rei_goblin', 'esqueleto', 'goblin', 'goblin_xama'] },
-  ],
+      { de: 10, ate: Infinity, inimigos: ['esqueleto', 'esqueleto', 'goblin_xama'] },
+      { de: 10, ate: Infinity, inimigos: ['goblin', 'goblin', 'goblin_xama', 'slime'] },
+      { de: 10, ate: Infinity, inimigos: ['lobo', 'lobo', 'lobo', 'lobo'] },
+      { de: 10, ate: Infinity, inimigos: ['esqueleto', 'goblin', 'lobo', 'slime'] },
+    ],
+    emboscada: [
+      { de: 1, ate: 4, inimigos: ['lobo', 'lobo'] },
+      { de: 1, ate: 4, inimigos: ['goblin', 'slime'] },
+      { de: 5, ate: 9, inimigos: ['lobo', 'lobo', 'lobo'] },
+      { de: 5, ate: 9, inimigos: ['goblin', 'goblin', 'slime'] },
+      { de: 10, ate: Infinity, inimigos: ['lobo', 'lobo', 'lobo', 'lobo'] },
+      { de: 10, ate: Infinity, inimigos: ['goblin', 'goblin', 'lobo', 'lobo'] },
+    ],
+    boss: [
+      { de: 1, ate: 4, inimigos: ['rei_goblin', 'goblin'] },
+      { de: 5, ate: 9, inimigos: ['rei_goblin', 'goblin', 'goblin_xama'] },
+      { de: 10, ate: Infinity, inimigos: ['rei_goblin', 'esqueleto', 'goblin', 'goblin_xama'] },
+    ],
+  },
+  catacumbas: {
+    luta: [
+      sempre('zumbi', 'zumbi', 'cultista'),
+      sempre('zumbi', 'fantasma', 'fantasma'),
+      sempre('rato_gigante', 'rato_gigante', 'rato_gigante', 'rato_gigante'),
+      sempre('zumbi', 'rato_gigante', 'rato_gigante', 'cultista'),
+    ],
+    emboscada: [
+      sempre('rato_gigante', 'rato_gigante', 'fantasma', 'fantasma'),
+      sempre('zumbi', 'zumbi', 'rato_gigante'),
+    ],
+    boss: [sempre('cavaleiro_morto', 'zumbi', 'cultista'), sempre('cavaleiro_morto', 'fantasma', 'fantasma')],
+  },
+  gelo: {
+    luta: [
+      sempre('troll_da_neve', 'elemental_de_gelo'),
+      sempre('lobo_branco', 'lobo_branco', 'lobo_branco', 'lobo_branco'),
+      sempre('elemental_de_gelo', 'lobo_branco', 'lobo_branco'),
+      sempre('troll_da_neve', 'morcego', 'morcego'),
+    ],
+    emboscada: [
+      sempre('morcego', 'morcego', 'morcego', 'morcego'),
+      sempre('lobo_branco', 'lobo_branco', 'morcego', 'morcego'),
+    ],
+    boss: [sempre('yeti', 'lobo_branco', 'lobo_branco'), sempre('yeti', 'elemental_de_gelo', 'morcego')],
+  },
+  ruinas: {
+    luta: [
+      sempre('homem_peixe', 'homem_peixe', 'sereia'),
+      sempre('caranguejo', 'agua_viva', 'agua_viva'),
+      sempre('caranguejo', 'homem_peixe', 'sereia'),
+      sempre('homem_peixe', 'homem_peixe', 'agua_viva'),
+    ],
+    emboscada: [
+      sempre('homem_peixe', 'homem_peixe', 'homem_peixe'),
+      sempre('agua_viva', 'agua_viva', 'agua_viva', 'agua_viva'),
+    ],
+    boss: [sempre('tritao', 'homem_peixe', 'sereia'), sempre('tritao', 'caranguejo', 'agua_viva')],
+  },
 };
-
-/** Grande chefe, no último andar de cada bioma. */
-export const ANDARES_POR_BIOMA = 10;
-export const GRANDE_CHEFE = ['soberano_goblin', 'goblin', 'goblin_xama'];

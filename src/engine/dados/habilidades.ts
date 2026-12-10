@@ -2,12 +2,18 @@ import type {
   AtributoModificavel,
   Efeito,
   EfeitoPassivo,
+  Elemento,
   Habilidade,
   Natureza,
   RegraAlvo,
 } from '../types';
 
-const dano = (natureza: Natureza, poder: number): Efeito => ({ tipo: 'dano', natureza, poder });
+const dano = (natureza: Natureza, poder: number, elemento?: Elemento): Efeito => ({
+  tipo: 'dano',
+  natureza,
+  poder,
+  ...(elemento && { elemento }),
+});
 const cura = (poder: number): Efeito => ({ tipo: 'cura', poder });
 
 type EfeitoPersistente = Extract<Efeito, { tipo: 'modificador' | 'veneno' }>;
@@ -85,10 +91,10 @@ const LISTA: Habilidade[] = [
 
   // Mago
   ativa('seta_magica', 'Seta Mágica', 3, 'primeiro_inimigo', dano('magico', 1.3)),
-  ativa('bola_de_fogo', 'Bola de Fogo', 8, 'todos_inimigos', dano('magico', 0.9)),
+  ativa('bola_de_fogo', 'Bola de Fogo', 8, 'todos_inimigos', dano('magico', 0.9, 'fogo')),
   ativa('maldicao_fraqueza', 'Maldição da Fraqueza', 5, 'primeiro_inimigo', mod('def', -0.3, 3)),
-  ativa('nevasca', 'Nevasca', 11, 'todos_inimigos', dano('magico', 0.75), mod('agi', -0.15, 2)),
-  ativa('raio', 'Raio', 10, 'primeiro_inimigo', dano('magico', 2.1)),
+  ativa('nevasca', 'Nevasca', 11, 'todos_inimigos', dano('magico', 0.75, 'gelo'), mod('agi', -0.15, 2)),
+  ativa('raio', 'Raio', 10, 'primeiro_inimigo', dano('magico', 2.1, 'raio')),
   ativa('escudo_arcano', 'Escudo Arcano', 7, 'todos_aliados', mod('def', 0.25, 3)),
   ativa('ruptura_magica', 'Ruptura Mágica', 6, 'primeiro_inimigo', dano('magico', 1), mod('defm', -0.25, 3)),
   passiva('mente_brilhante', 'Mente Brilhante', { tipo: 'atributo', atributo: 'atm', valor: 0.12 }),
@@ -97,19 +103,34 @@ const LISTA: Habilidade[] = [
 
   // Clérigo
   ativa('curar', 'Curar', 6, 'aliado_menor_pv', cura(1.2)),
-  ativa('luz_sagrada', 'Luz Sagrada', 4, 'primeiro_inimigo', dano('magico', 1.1)),
+  ativa('luz_sagrada', 'Luz Sagrada', 4, 'primeiro_inimigo', dano('magico', 1.1, 'luz')),
   ativa('cura_em_grupo', 'Cura em Grupo', 10, 'todos_aliados', cura(0.7)),
   ativa('bencao', 'Bênção', 7, 'todos_aliados', mod('atq', 0.15, 3), mod('atm', 0.15, 3)),
   ativa('protecao_divina', 'Proteção Divina', 7, 'todos_aliados', mod('def', 0.2, 3), mod('defm', 0.2, 3)),
-  ativa('martelo_sagrado', 'Martelo Sagrado', 7, 'primeiro_inimigo', dano('magico', 1.4), mod('atq', -0.15, 2)),
+  ativa('martelo_sagrado', 'Martelo Sagrado', 7, 'primeiro_inimigo', dano('magico', 1.4, 'luz'), mod('atq', -0.15, 2)),
   ativa('oracao_restauradora', 'Oração Restauradora', 11, 'aliado_menor_pv', cura(2.1)),
   passiva('fe_inabalavel', 'Fé Inabalável', { tipo: 'atributo', atributo: 'defm', valor: 0.2 }),
   passiva('toque_debilitante', 'Toque Debilitante', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('atq', -0.15, 2) }),
   utilitaria('cozinhar', 'Cozinhar', 'O grupo recupera mais vida e mana depois de cada vitória.'),
 ];
 
+/** Só de inimigos; ninguém do grupo aprende. Sem elemento: o grupo não tem fraquezas. */
+const DE_INIMIGOS: Habilidade[] = [
+  ativa('mordida_pestilenta', 'Mordida Pestilenta', 4, 'primeiro_inimigo', dano('fisico', 0.8), veneno(0.3, 3)),
+  ativa('toque_espectral', 'Toque Espectral', 4, 'primeiro_inimigo', dano('magico', 1.1), mod('atq', -0.15, 2)),
+  ativa('seta_sombria', 'Seta Sombria', 5, 'primeiro_inimigo', dano('magico', 1.6)),
+  ativa('onda_necrotica', 'Onda Necrótica', 8, 'todos_inimigos', dano('magico', 0.8)),
+  ativa('lanca_de_gelo', 'Lança de Gelo', 5, 'primeiro_inimigo', dano('magico', 1.5)),
+  ativa('sopro_gelado', 'Sopro Gelado', 8, 'todos_inimigos', dano('magico', 0.7), mod('agi', -0.15, 2)),
+  ativa('descarga', 'Descarga', 4, 'primeiro_inimigo', dano('magico', 1.2)),
+  ativa('canto_da_sereia', 'Canto da Sereia', 6, 'todos_inimigos', mod('atq', -0.15, 2), mod('atm', -0.15, 2)),
+  ativa('onda_gigante', 'Onda Gigante', 8, 'todos_inimigos', dano('magico', 0.8)),
+  ativa('muitas_cabecas', 'Muitas Cabeças', 8, 'primeiro_inimigo', dano('fisico', 0.7), dano('fisico', 0.7), dano('fisico', 0.7)),
+];
+export const IDS_DE_INIMIGOS = DE_INIMIGOS.map((h) => h.id);
+
 export const HABILIDADES: Record<string, Habilidade> = Object.fromEntries(
-  LISTA.map((h) => [h.id, h]),
+  [...LISTA, ...DE_INIMIGOS].map((h) => [h.id, h]),
 );
 
 /** Busca no catálogo exigindo o tipo; falha se o id não existir ou for de outro tipo. */

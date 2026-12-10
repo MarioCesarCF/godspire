@@ -24,7 +24,7 @@ import type {
 } from '../engine/types';
 import { Barra, Moldura } from './Carta';
 import { Combate } from './Combate';
-import { nomeDaPeca } from './descricoes';
+import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila } from './FolhasDaTorre';
 import { Mapa } from './Mapa';
@@ -69,7 +69,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   // O jogo já está salvo no estado final; a cena o alcança conforme a animação anda.
   const [cena, setCena] = useState(atual);
   const [emCurso, setEmCurso] = useState<EmCurso | null>(null);
-  const [linhas, setLinhas] = useState<string[]>([`Andar ${atual.andar}.`, DICA]);
+  const [linhas, setLinhas] = useState<string[]>([nomeDoAndar(atual.andar), DICA]);
   const [perdas, setPerdas] = useState<string[]>([]);
   const [velocidade, setVelocidade] = useState(1);
   const [mochila, setMochila] = useState(false);

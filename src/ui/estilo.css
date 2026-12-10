@@ -689,21 +689,77 @@ button.abrir:active {
   outline-offset: -2px;
 }
 
+/* Cada bioma troca a pedra e o tom da tocha; a forma do mapa é a mesma. */
+.mapa {
+  --parede: #10141d;
+  --parede-junta: #1b2130;
+  --chao: #283043;
+  --chao-junta: #1d2433;
+  --parede-acesa: #33241a;
+  --parede-acesa-junta: #4a3322;
+  --chao-aceso: #76522f;
+  --chao-aceso-junta: #5d3f24;
+  --luz-centro: #ffc46b;
+  --luz-borda: #f0a03c;
+}
+.bioma-catacumbas {
+  --parede: #12121a;
+  --parede-junta: #1f1e2b;
+  --chao: #2c2a3a;
+  --chao-junta: #211f2d;
+  --parede-acesa: #29242f;
+  --parede-acesa-junta: #3d3645;
+  --chao-aceso: #54494e;
+  --chao-aceso-junta: #40373c;
+  --luz-centro: #e9d9a0;
+  --luz-borda: #a8a15a;
+}
+.bioma-gelo {
+  --parede: #0d1a26;
+  --parede-junta: #16293a;
+  --chao: #23435a;
+  --chao-junta: #1a3346;
+  --parede-acesa: #1c3a50;
+  --parede-acesa-junta: #2a5470;
+  --chao-aceso: #3a647a;
+  --chao-aceso-junta: #2c5064;
+  --luz-centro: #ffe3b0;
+  --luz-borda: #9fd4e8;
+}
+.bioma-ruinas {
+  --parede: #0b1a19;
+  --parede-junta: #142b29;
+  --chao: #1d4240;
+  --chao-junta: #153331;
+  --parede-acesa: #23352a;
+  --parede-acesa-junta: #354d3c;
+  --chao-aceso: #375c48;
+  --chao-aceso-junta: #294838;
+  --luz-centro: #ffd98a;
+  --luz-borda: #7fc6a4;
+}
+
 .parede {
-  fill: #10141d;
-  stroke: #1b2130;
+  fill: var(--parede);
+  stroke: var(--parede-junta);
 }
 .chao {
-  fill: #283043;
-  stroke: #1d2433;
+  fill: var(--chao);
+  stroke: var(--chao-junta);
 }
 .parede.acesa {
-  fill: #33241a;
-  stroke: #4a3322;
+  fill: var(--parede-acesa);
+  stroke: var(--parede-acesa-junta);
 }
 .chao.aceso {
-  fill: #76522f;
-  stroke: #5d3f24;
+  fill: var(--chao-aceso);
+  stroke: var(--chao-aceso-junta);
+}
+.luz-centro {
+  stop-color: var(--luz-centro);
+}
+.luz-borda {
+  stop-color: var(--luz-borda);
 }
 
 .luz {
@@ -770,6 +826,13 @@ button.abrir:active {
   white-space: nowrap;
 }
 
+/* Inimigos têm nome comprido e número: cortar esconderia qual deles apanhou. */
+.combate > .fileira:first-of-type .nome {
+  min-height: 2.2em;
+  line-height: 1.1;
+  white-space: normal;
+}
+
 .lutador .valor {
   font-size: 0.94rem;
   font-variant-numeric: tabular-nums;
@@ -794,6 +857,28 @@ button.abrir:active {
 }
 .golpe-cura {
   animation: curar 0.45s;
+}
+
+.golpe-dano {
+  position: relative;
+}
+/* O texto diz a reação; a cor só reforça. */
+.reacao {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  z-index: 1;
+  padding: 1px 6px;
+  translate: -50%;
+  background: var(--noite);
+  color: var(--nevoa);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.reacao-fraco {
+  background: var(--tocha);
+  color: var(--carvao);
 }
 
 @keyframes apanhar {

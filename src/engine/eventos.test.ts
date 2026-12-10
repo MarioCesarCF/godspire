@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe } from './cenario-teste';
 import { NOMES } from './dados/aventureiros';
 import { ROSTOS } from './dados/classes';
-import { GRANDE_CHEFE } from './dados/encontros';
+import { BIOMAS } from './dados/biomas';
 import { aventureiroDoEvento, chancePercepcao, conteudoDoBau, inimigosDoEvento } from './eventos';
 import { fichaDeCombate } from './personagem';
 import type { EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
@@ -61,7 +61,27 @@ describe('baú', () => {
 describe('inimigosDoEvento', () => {
   it('no andar 10 o boss é o grande chefe do bioma', () => {
     expect(inimigosDoEvento(com(heroi(), 9), ev('boss'))).toContain('rei_goblin');
-    expect(inimigosDoEvento(com(heroi(), 10), ev('boss'))).toEqual(GRANDE_CHEFE);
+    expect(inimigosDoEvento(com(heroi(), 10), ev('boss'))).toEqual(BIOMAS[0]?.grandeChefe);
+  });
+
+  it.each([
+    [10, 'soberano_goblin'],
+    [20, 'lich'],
+    [30, 'rainha_do_gelo'],
+    [40, 'hidra'],
+    [50, 'soberano_goblin'],
+  ])('o grande chefe do andar %i é %s', (andar, chefe) => {
+    expect(inimigosDoEvento(com(heroi(), andar), ev('boss'))[0]).toBe(chefe);
+  });
+
+  it.each([
+    [10, 'rei_goblin', 'cavaleiro_morto'],
+    [20, 'cavaleiro_morto', 'yeti'],
+    [30, 'yeti', 'tritao'],
+    [40, 'tritao', 'rei_goblin'],
+  ])('depois do andar %i o bioma muda', (ultimo, antes, depois) => {
+    expect(inimigosDoEvento(com(heroi(), ultimo - 1), ev('boss'))[0]).toBe(antes);
+    expect(inimigosDoEvento(com(heroi(), ultimo + 1), ev('boss'))[0]).toBe(depois);
   });
 });
 

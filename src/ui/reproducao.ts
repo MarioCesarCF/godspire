@@ -1,6 +1,6 @@
 import { HABILIDADES } from '../engine/dados/habilidades';
 import { formatarEvento } from '../engine/log';
-import type { EventoCombate, ResultadoCombate } from '../engine/types';
+import type { EventoCombate, Reacao, ResultadoCombate } from '../engine/types';
 
 type Recursos = { pv: number; pm: number };
 
@@ -14,6 +14,7 @@ export interface Momento {
   ator: string | null;
   alvo: string | null;
   efeito: 'dano' | 'cura' | 'queda' | null;
+  reacao: Reacao | null;
 }
 
 /** Reconstrói a luta evento a evento a partir do estado inicial e do log. */
@@ -51,6 +52,7 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
       ator,
       alvo: 'alvo' in e ? e.alvo : null,
       efeito: efeitoDe(e),
+      reacao: ('reacao' in e && e.reacao) || null,
     };
   });
 }

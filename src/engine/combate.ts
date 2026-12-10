@@ -6,12 +6,14 @@ import type {
   Atributos,
   Combatente,
   Efeito,
+  Elemento,
   EventoCombate,
   FichaCombatente,
   HabilidadeAtiva,
   HabilidadePassiva,
   Lado,
   Natureza,
+  Reacao,
   ResultadoCombate,
 } from './types';
 
@@ -66,6 +68,8 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
     modificadores: [],
     venenos: [],
     passivas,
+    ...(ficha.fraqueza && { fraqueza: ficha.fraqueza }),
+    ...(ficha.resistencia && { resistencia: ficha.resistencia }),
   };
 }
 
@@ -207,10 +211,11 @@ function aplicarEfeito(
     }
     case 'veneno': {
       const ataque = atributoEfetivo(ator, atributoDeAtaque(efeito.natureza));
-      const dano = Math.max(B.danoMinimo, Math.round(ataque * efeito.poder));
+      const reacao = reacaoAo(alvo, 'veneno');
+      const dano = Math.max(B.danoMinimo, Math.round(ataque * efeito.poder * multiplicadorDe(reacao)));
       alvo.venenos = alvo.venenos.filter((v) => v.origem !== origem);
       alvo.venenos.push({ dano, turnosRestantes: efeito.duracao, origem });
-      log.push({ tipo: 'veneno', alvo: alvo.id, dano, duracao: efeito.duracao });
+      log.push({ tipo: 'veneno', alvo: alvo.id, dano, duracao: efeito.duracao, ...(reacao && { reacao }) });
       return true;
     }
     case 'modificador': {
@@ -256,14 +261,16 @@ function aplicarDano(
   const ataque = atributoEfetivo(ator, atributoDeAtaque(efeito.natureza));
   const defesa = atributoEfetivo(alvo, fisico ? 'def' : 'defm');
   const critico = rng.chance(chanceCritico(ator));
+  const reacao = reacaoAo(alvo, efeito.elemento);
   const bruto =
     calcularDanoBase(ataque, efeito.poder, defesa) *
     variacao(rng) *
-    (critico ? B.multiplicadorCritico : 1);
+    (critico ? B.multiplicadorCritico : 1) *
+    multiplicadorDe(reacao);
   const valor = Math.max(B.danoMinimo, Math.round(bruto));
 
   alvo.pv = Math.max(0, alvo.pv - valor);
-  log.push({ tipo: 'dano', alvo: alvo.id, valor, critico, pvRestante: alvo.pv });
+  log.push({ tipo: 'dano', alvo: alvo.id, valor, critico, pvRestante: alvo.pv, ...(reacao && { reacao }) });
   if (!vivo(alvo)) cair(alvo, log);
   else aplicarPassivasAoAcertar(ator, alvo, rng, log);
   return true;
@@ -280,6 +287,17 @@ function aplicarPassivasAoAcertar(
       aplicarEfeito(ator, alvo, efeito.efeito, id, rng, log);
     }
   }
+}
+
+function reacaoAo(alvo: Combatente, elemento: Elemento | undefined): Reacao | undefined {
+  if (!elemento) return undefined;
+  if (alvo.fraqueza === elemento) return 'fraco';
+  return alvo.resistencia === elemento ? 'resistiu' : undefined;
+}
+
+function multiplicadorDe(reacao: Reacao | undefined): number {
+  if (!reacao) return 1;
+  return reacao === 'fraco' ? B.multiplicadorFraqueza : B.multiplicadorResistencia;
 }
 
 function naturezaDoDano(ator: Combatente, original: Natureza): Natureza {
