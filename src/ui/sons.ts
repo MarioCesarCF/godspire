@@ -1,0 +1,103 @@
+import { HABILIDADES } from '../engine/dados/habilidades';
+import { ehPerigo } from '../engine/exploracao';
+import type { Acontecimento, EventoCombate } from '../engine/types';
+
+/** Cada efeito com seus arquivos em `som/efeitos`; com mais de um, eles se revezam. */
+export const EFEITOS = {
+  toque: ['toque'],
+  moedas: ['moedas'],
+  equipar: ['equipar'],
+  porta: ['porta'],
+  alerta: ['alerta'],
+  porta_secreta: ['porta_secreta'],
+  bau: ['bau'],
+  peca: ['peca'],
+  armadilha: ['armadilha'],
+  desarme: ['desarme'],
+  pocao: ['pocao'],
+  descanso: ['descanso'],
+  pergaminho: ['pergaminho'],
+  chave: ['chave'],
+  nivel: ['nivel'],
+  ataque: ['ataque0', 'ataque1'],
+  golpe: ['golpe0', 'golpe1', 'golpe2'],
+  critico: ['critico'],
+  esquiva: ['esquiva'],
+  magia: ['magia'],
+  impacto: ['impacto'],
+  fogo: ['fogo'],
+  cura: ['cura'],
+  veneno: ['veneno'],
+  queda: ['queda'],
+  vitoria: ['vitoria'],
+  derrota: ['derrota'],
+} as const;
+export type NomeEfeito = keyof typeof EFEITOS;
+
+/** Arquivos em `som/musicas`. */
+export const MUSICAS = ['cidade', 'torre', 'luta', 'chefe'] as const;
+export type NomeMusica = (typeof MUSICAS)[number];
+
+function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
+  switch (a.tipo) {
+    case 'revelou':
+      if (a.evento.tipo === 'porta_secreta') return 'porta_secreta';
+      return ehPerigo(a.evento) ? 'alerta' : null;
+    case 'subiu_nivel':
+      return 'nivel';
+    case 'recuperou':
+      return a.fracao === 1 ? 'descanso' : null;
+    case 'armadilha':
+      return 'armadilha';
+    case 'armadilha_desarmada':
+      return 'desarme';
+    case 'bau':
+      return 'bau';
+    case 'achou_peca':
+      return 'peca';
+    case 'usou_pocao':
+      return 'pocao';
+    case 'chave':
+      return 'chave';
+    case 'subiu_andar':
+      return 'porta';
+    // A derrota já tocou no fim da luta.
+    case 'fim':
+      return a.situacao === 'saiu' ? 'pergaminho' : null;
+    default:
+      return null;
+  }
+}
+
+/** Na ordem em que aconteceram, sem repetir: três que sobem de nível tocam uma vez. */
+export function sonsDosAcontecimentos(as: Acontecimento[]): NomeEfeito[] {
+  const sons = new Set(as.flatMap((a) => somDoAcontecimento(a) ?? []));
+  // Só se desarma o que se acabou de achar: o alerta sobra.
+  if (sons.has('desarme')) sons.delete('alerta');
+  return [...sons];
+}
+
+/** `habilidade` é a da última ação: diz com o que o alvo foi atingido. */
+export function somDoCombate(e: EventoCombate, habilidade: string | null): NomeEfeito | null {
+  const h = habilidade ? HABILIDADES[habilidade] : undefined;
+  const golpe = h?.tipo === 'ativa' ? h.efeitos.find((x) => x.tipo === 'dano') : undefined;
+  switch (e.tipo) {
+    case 'acao':
+      return golpe?.natureza === 'fisico' ? 'ataque' : 'magia';
+    case 'dano':
+      if (e.critico) return 'critico';
+      if (golpe?.natureza !== 'magico') return 'golpe';
+      return golpe.elemento === 'fogo' ? 'fogo' : 'impacto';
+    case 'esquiva':
+    case 'cura':
+    case 'veneno':
+    case 'queda':
+      return e.tipo;
+    case 'dano_veneno':
+      return 'veneno';
+    case 'modificador':
+      return null;
+    case 'fim':
+      return { aliado: 'vitoria', inimigo: 'derrota', empate: null }[e.vencedor] as NomeEfeito | null;
+  }
+}

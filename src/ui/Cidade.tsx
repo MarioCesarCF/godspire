@@ -4,6 +4,8 @@ import { tamanhoEsperado } from '../engine/dados/balanceamento';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { entrarNaTorre, equipar, pularEspera } from '../engine/jogo';
 import type { EstadoJogo } from '../engine/types';
+import { tocar, useMusica } from './audio';
+import { BotaoSom } from './BotaoSom';
 import { Casa } from './Casa';
 import { avisoDoBioma } from './descricoes';
 import { Forja } from './Forja';
@@ -50,6 +52,7 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
   const [andar, setAndar] = useState(jogo.recorde);
   const [recado, setRecado] = useState('');
   const agora = useAgora();
+  useMusica('cidade');
   const falta = Math.max(0, (jogo.esperaAte ?? 0) - agora);
 
   useEffect(() => {
@@ -66,7 +69,10 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
       <Preparacao
         p={escolhido}
         guardadas={jogo.pecas}
-        aoVestir={(idPeca) => aoMudar(vestirPeca(jogo, escolhido.id, idPeca))}
+        aoVestir={(idPeca) => {
+          tocar('equipar');
+          aoMudar(vestirPeca(jogo, escolhido.id, idPeca));
+        }}
         aoTirar={(espaco) => aoMudar(tirarPeca(jogo, escolhido.id, espaco))}
         aoEquipar={(preparo) => aoMudar(equipar(jogo, escolhido.id, preparo))}
         aoFechar={() => setAberto(null)}
@@ -78,6 +84,7 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
     jogo,
     aoMudar: (novo, texto = '') => {
       setRecado(texto);
+      if (novo.inventario.ouro !== jogo.inventario.ouro) tocar('moedas');
       aoMudar(novo);
     },
     aoAbrir: setAberto,
@@ -91,6 +98,7 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
       <header>
         <h1>{aba}</h1>
         <p className="ouro">{jogo.inventario.ouro} de ouro</p>
+        <BotaoSom />
       </header>
       <p className="recado" role="status">
         {recado}
@@ -130,7 +138,10 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
             )}
             <button
               className="principal"
-              onClick={() => aoMudar(entrarNaTorre(jogo, andar, sortearSemente(), Date.now()).jogo)}
+              onClick={() => {
+                tocar('porta');
+                aoMudar(entrarNaTorre(jogo, andar, sortearSemente(), Date.now()).jogo);
+              }}
             >
               Entrar no andar {andar}
             </button>

@@ -1,0 +1,136 @@
+"""Monta os sons e as músicas do jogo em src/ui/som a partir de arquivos CC0 do OpenGameArt.
+
+Só precisa rodar quando uma receita daqui muda. Exige Python com numpy e imageio-ffmpeg, e uma pasta
+com os arquivos abaixo, todos de https://opengameart.org/content/<página>, os .zip sem subpastas:
+    80-cc0-rpg-sfx (rubberduck)            -> rpg80/
+    rpg-sound-pack (artisticdude)          -> pack/
+    medieval-the-old-tower-inn, medieval-battle, medieval-victory-theme (RandomMind),
+    battle-theme-a (cynicmusic), dungeon-ambience (yd)  -> musica/
+    python scripts/montar-som.py <pasta>
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+import imageio_ffmpeg
+import numpy as np
+
+PACOTE = Path(sys.argv[1])
+SAIDA = Path(__file__).resolve().parent.parent / 'src' / 'ui' / 'som'
+FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
+TAXA = 44100
+
+
+def abrir(nome):
+    r = subprocess.run([FFMPEG, '-v', 'error', '-i', str(PACOTE / nome), '-ac', '1', '-ar', str(TAXA), '-f', 'f32le', '-'], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.float32).copy()
+
+
+def aparar(x, limite=0.02):
+    """Tira o silêncio do começo e do fim: o som responde na hora."""
+    alto = np.where(np.abs(x) > np.abs(x).max() * limite)[0]
+    return x[alto[0] : alto[-1] + 1]
+
+
+def sumir(x, segundos):
+    n = min(len(x), int(segundos * TAXA))
+    x = x.copy()
+    x[-n:] *= np.linspace(1, 0, n)
+    return x
+
+
+def nivelar(x, forca, teto=0.8):
+    """Volume médio (RMS) do trecho audível em `forca`, sem passar do teto de pico."""
+    audivel = x[np.abs(x) > np.abs(x).max() * 0.05]
+    ganho = forca / np.sqrt((audivel**2).mean())
+    return x * min(ganho, teto / np.abs(x).max())
+
+
+def misturar(*camadas):
+    """Cada camada é (som, atraso em s, volume)."""
+    prontas = [(nivelar(aparar(s), 0.2), int(a * TAXA), v) for s, a, v in camadas]
+    saida = np.zeros(max(len(s) + a for s, a, _ in prontas))
+    for s, a, v in prontas:
+        saida[a : a + len(s)] += s * v
+    return saida
+
+
+def nota(freq, duracao, queda):
+    t = np.arange(int(duracao * TAXA)) / TAXA
+    som = sum(np.sin(2 * np.pi * freq * h * t) * v * np.exp(-t * queda * h**0.5) for h, v in ((1, 1), (2, 0.4), (3, 0.2), (4.02, 0.1)))
+    return som * np.minimum(1, t / 0.005)
+
+
+def melodia(notas, intervalo, duracao, queda):
+    saida = np.zeros(int((intervalo * len(notas) + duracao) * TAXA))
+    for i, f in enumerate(notas):
+        n, a = nota(f, duracao, queda), int(i * intervalo * TAXA)
+        saida[a : a + len(n)] += n
+    return saida
+
+
+def emendar(x, segundos):
+    """O fim se mistura com o começo: a repetição não tem corte."""
+    n = int(segundos * TAXA)
+    sobe = np.sqrt(np.linspace(0, 1, n))
+    corpo = x[:-n].copy()
+    corpo[:n] = corpo[:n] * sobe + x[-n:] * sobe[::-1]
+    return corpo
+
+
+def salvar(x, nome, taxa_kbps):
+    destino = SAIDA / f'{nome}.mp3'
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([FFMPEG, '-v', 'error', '-y', '-f', 'f32le', '-ar', str(TAXA), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{taxa_kbps}k', '-map_metadata', '-1', str(destino)], input=x.astype(np.float32).tobytes(), check=True)
+
+
+def efeitos():
+    """Nome, som e volume médio. Os mais repetidos ficam mais baixos."""
+    r, p = (lambda n: abrir(f'rpg80/{n}.ogg')), (lambda n: abrir(f'pack/{n}.wav'))
+    return [
+        ('toque', p('wood-small'), 0.05),
+        ('moedas', r('item_coins_02'), 0.16),
+        ('equipar', p('chainmail1'), 0.14),
+        ('porta', p('door'), 0.14),
+        ('alerta', r('creature_monster_03'), 0.13),
+        ('porta_secreta', misturar((r('stones_03'), 0, 1), (r('item_stone_01'), 0.35, 0.8)), 0.16),
+        ('bau', misturar((r('lock_01'), 0, 1), (p('door')[: int(0.5 * TAXA)], 0.08, 0.35), (r('item_coins_03'), 0.45, 1)), 0.17),
+        ('peca', misturar((p('metal-ringing'), 0, 0.8), (r('item_gem_04'), 0.15, 0.8)), 0.14),
+        ('armadilha', misturar((r('metal_01'), 0, 1), (r('blade_01'), 0.28, 1), (r('creature_hurt_01'), 0.38, 0.7)), 0.2),
+        ('desarme', misturar((r('lock_03'), 0, 1), (p('metal-small1'), 0.2, 0.7)), 0.14),
+        ('pocao', misturar((p('bottle'), 0, 1), (p('bubble'), 0.3, 0.8)), 0.14),
+        ('descanso', melodia([392, 493.9, 587.3], 0.22, 1.6, 2.5), 0.1),
+        ('pergaminho', sumir(p('spell')[: int(2 * TAXA)], 1), 0.12),
+        ('chave', misturar((r('item_misc_01'), 0, 0.8), (melodia([784, 1174.7], 0.12, 0.9, 5), 0.2, 0.6)), 0.14),
+        ('nivel', melodia([523.3, 659.3, 784, 1046.5], 0.11, 1.1, 4), 0.12),
+        *((f'golpe{i}', misturar((r(f'blade_0{i + 1}'), 0, 1), (r('wood_05'), 0.01, 0.7)), 0.14) for i in range(3)),
+        ('critico', misturar((r('metal_02'), 0, 0.9), (r('blade_01'), 0.03, 1), (r('wood_05'), 0.03, 1)), 0.19),
+        *((f'ataque{i}', p(n), 0.08) for i, n in enumerate(('swing', 'swing2'))),
+        ('esquiva', p('swing3'), 0.1),
+        ('magia', r('spell_02'), 0.1),
+        ('impacto', r('spell_01'), 0.13),
+        ('fogo', r('spell_fire_06'), 0.15),
+        ('cura', p('magic1'), 0.1),
+        ('veneno', p('bubble2'), 0.11),
+        ('queda', r('creature_die_01'), 0.14),
+        ('vitoria', sumir(abrir('musica/victory_0.mp3')[: int(5.5 * TAXA)], 2), 0.12),
+        ('derrota', melodia([220, 174.6, 146.8, 110], 0.45, 2.4, 1.6), 0.13),
+    ]
+
+
+def musicas():
+    """Baixas, para ficar atrás dos efeitos."""
+    masmorra = abrir('musica/dungeon002_0.ogg')
+    return [
+        ('cidade', abrir('musica/Loop_The_Old_Tower_Inn.wav'), 0.055),
+        ('torre', emendar(masmorra[10 * TAXA : 120 * TAXA], 5), 0.045),
+        ('luta', aparar(abrir('musica/battle_1.wav')), 0.06),
+        ('chefe', aparar(abrir('musica/battleThemeA.mp3')), 0.06),
+    ]
+
+
+if __name__ == '__main__':
+    for nome, som, forca in efeitos():
+        salvar(nivelar(aparar(som), forca), f'efeitos/{nome}', 64)
+    for nome, som, forca in musicas():
+        salvar(nivelar(som, forca, 0.5), f'musicas/{nome}', 56)

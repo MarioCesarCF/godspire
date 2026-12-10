@@ -274,6 +274,15 @@ A cidade funciona mesmo durante a espera da derrota.
 - **Decidido:** aparências e nomes são marcados como masculinos ou femininos e sorteados juntos; barba só
   nos masculinos.
 
+### Som
+
+- **Decidido:** uma música para a cidade, uma para a torre, uma para a luta e uma para o guardião da escada.
+  Efeitos nos acontecimentos do mapa, em cada golpe da luta, nas compras e nos botões (`src/ui/sons.ts`).
+  Andar não faz som: seriam 6 por segundo.
+- **Decidido:** música e sons se desligam em separado, no botão do cabeçalho. A escolha é do aparelho, não do
+  jogo salvo.
+- **Decidido:** só arquivos CC0, montados por `scripts/montar-som.py`. Em segundo plano, o jogo se cala.
+
 ## 14. Pendências gerais
 
 - Tempo até zerar: medir com os primeiros andares jogáveis. Com a curva atual, completar o andar

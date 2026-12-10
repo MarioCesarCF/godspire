@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Combatente, Personagem, Reacao, ResultadoCombate } from '../engine/types';
 import { desenho } from './arte';
+import { tocar, useMusica } from './audio';
 import { Barra, Moldura } from './Carta';
 import { reproduzir } from './reproducao';
 import { Retrato, RetratoInimigo } from './Retrato';
@@ -21,6 +22,8 @@ const NOME_REACAO: Record<Reacao, string> = { fraco: 'Ponto fraco', resistiu: 'R
 interface Props {
   resultado: ResultadoCombate;
   surpresa: boolean;
+  /** O guardião da escada tem música própria. */
+  chefe: boolean;
   grupo: Personagem[];
   /** Dá o cenário da luta. */
   bioma: string;
@@ -29,7 +32,7 @@ interface Props {
   aoTerminar: () => void;
 }
 
-export function Combate({ resultado, surpresa, grupo, bioma, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
+export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
   const momentos = useMemo(() => reproduzir(resultado), [resultado]);
   /** -1 = antes da primeira ação. */
   const [atual, setAtual] = useState(-1);
@@ -43,6 +46,12 @@ export function Combate({ resultado, surpresa, grupo, bioma, velocidade, aoMudar
     const relogio = setTimeout(() => setAtual(atual + 1), pausa / velocidade);
     return () => clearTimeout(relogio);
   }, [atual, acabou, momentos, velocidade]);
+
+  useMusica(acabou ? null : chefe ? 'chefe' : 'luta');
+  useEffect(() => {
+    const som = momentos[atual]?.som;
+    if (som) tocar(som);
+  }, [atual, momentos]);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });

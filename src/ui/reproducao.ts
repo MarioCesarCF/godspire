@@ -1,6 +1,7 @@
 import { HABILIDADES } from '../engine/dados/habilidades';
 import { formatarEvento } from '../engine/log';
 import type { EventoCombate, Reacao, ResultadoCombate } from '../engine/types';
+import { somDoCombate, type NomeEfeito } from './sons';
 
 type Recursos = { pv: number; pm: number };
 
@@ -15,6 +16,7 @@ export interface Momento {
   alvo: string | null;
   efeito: 'dano' | 'cura' | 'queda' | null;
   reacao: Reacao | null;
+  som: NomeEfeito | null;
 }
 
 /** Reconstrói a luta evento a evento a partir do estado inicial e do log. */
@@ -23,6 +25,7 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
   const nome = (id: string): string => r.combatentes[indice.get(id) ?? -1]?.nome ?? id;
   let estado: Recursos[] = r.inicio;
   let ator: string | null = null;
+  let habilidade: string | null = null;
 
   const mudar = (id: string, muda: (c: Recursos) => Partial<Recursos>): void => {
     const i = indice.get(id);
@@ -33,6 +36,7 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
       const h = HABILIDADES[e.habilidade];
       mudar(e.ator, (c) => ({ pm: c.pm - (h?.tipo === 'ativa' ? h.custoPm : 0) }));
       ator = e.ator;
+      habilidade = e.habilidade;
     } else if (e.tipo === 'dano' || e.tipo === 'dano_veneno' || e.tipo === 'cura') {
       mudar(e.alvo, () => ({ pv: e.pvRestante }));
       if (e.tipo === 'dano_veneno') ator = null;
@@ -53,6 +57,7 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
       alvo: 'alvo' in e ? e.alvo : null,
       efeito: efeitoDe(e),
       reacao: ('reacao' in e && e.reacao) || null,
+      som: somDoCombate(e, habilidade),
     };
   });
 }

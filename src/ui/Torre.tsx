@@ -24,6 +24,8 @@ import type {
   MembroIncursao,
   Ponto,
 } from '../engine/types';
+import { tocar as tocarSom, useMusica } from './audio';
+import { BotaoSom } from './BotaoSom';
 import { Barra, Moldura } from './Carta';
 import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
@@ -34,6 +36,7 @@ import { Mapa } from './Mapa';
 import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
+import { sonsDosAcontecimentos, type NomeEfeito } from './sons';
 
 const LINHAS_GUARDADAS = 30;
 const DICA = 'Deslize o dedo no mapa para andar, ou toque no chão já revelado.';
@@ -47,6 +50,7 @@ interface EmCurso {
   depois: EstadoIncursao;
   linhas: string[];
   perdas: string[];
+  sons: NomeEfeito[];
 }
 
 /** O que não para quem desliza. Perigo à vista também não: pisar nele já pede confirmação. */
@@ -113,6 +117,7 @@ export function Torre({ jogo, aoMudar }: Props) {
       depois,
       linhas: contar(passo.acontecimentos),
       perdas: contar(passo.acontecimentos.filter((a) => a.tipo === 'perdeu_xp')),
+      sons: sonsDosAcontecimentos(passo.acontecimentos),
     });
   };
 
@@ -133,6 +138,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     setCena(emCurso.depois);
     setLinhas((antes) => [...antes, ...emCurso.linhas].slice(-LINHAS_GUARDADAS));
     setPerdas(emCurso.perdas);
+    tocarSom(...emCurso.sons);
     setEmCurso(null);
   }, [emCurso]);
 
@@ -167,12 +173,14 @@ export function Torre({ jogo, aoMudar }: Props) {
   }, [passos, emCurso, cena, perigo, mochila]);
 
   const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
+  useMusica(luta ? undefined : 'torre');
   if (emCurso && luta) {
     return (
       <Combate
         key={luta.evento.id}
         resultado={luta.resultado}
         surpresa={luta.surpresa}
+        chefe={luta.evento.tipo === 'boss'}
         grupo={cena.grupo.map((m) => m.personagem)}
         bioma={biomaDoAndar(cena.andar).id}
         velocidade={velocidade}
@@ -195,6 +203,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         <h1>Andar {cena.andar}</h1>
         {cena.temChave && <p className="novidade">Com a chave</p>}
         <p className="ouro">{cena.inventario.ouro} de ouro</p>
+        <BotaoSom />
       </header>
 
       <Mapa cena={cena} principal={principal} aoTocar={tocar} aoDeslizar={deslizar} />

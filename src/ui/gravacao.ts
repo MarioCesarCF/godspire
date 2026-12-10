@@ -6,6 +6,20 @@ import { sortearSemente } from './semente';
 /** Banco próprio: no GitHub Pages, outros jogos dividem a mesma origem. */
 const BANCO = createStore('godspire', 'salvo');
 const CHAVE = 'jogo';
+const CHAVE_PREFERENCIAS = 'preferencias';
+
+/** Do aparelho, não do jogo: recomeçar não muda. */
+export interface Preferencias {
+  musica: boolean;
+  efeitos: boolean;
+}
+export const PREFERENCIAS_PADRAO: Preferencias = { musica: true, efeitos: true };
+
+export const lerPreferencias = async (): Promise<Preferencias> => ({
+  ...PREFERENCIAS_PADRAO,
+  ...(await get<Partial<Preferencias>>(CHAVE_PREFERENCIAS, BANCO)),
+});
+export const gravarPreferencias = (p: Preferencias): Promise<void> => set(CHAVE_PREFERENCIAS, p, BANCO);
 
 /** `null` = ainda não há jogo. Um salvo com problema continua gravado, como está. */
 export async function carregar(): Promise<Conversao | null> {

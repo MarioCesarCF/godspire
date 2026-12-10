@@ -188,6 +188,39 @@ button.texto {
   gap: 12px;
 }
 
+.tela > header:has(.botao-som) {
+  align-items: center;
+}
+
+.tela > header:has(.botao-som) .ouro {
+  margin-left: auto;
+}
+
+.botao-som {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--nevoa);
+}
+
+.opcao-som {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 1.1rem;
+}
+
+.opcao-som input {
+  width: 26px;
+  height: 26px;
+  accent-color: var(--tocha);
+}
+
 .tela section {
   display: flex;
   flex-direction: column;

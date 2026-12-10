@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import type { Acontecimento, EventoMapa } from '../engine/types';
+import { EFEITOS, MUSICAS, somDoCombate, sonsDosAcontecimentos } from './sons';
+
+const ARQUIVOS = Object.keys(import.meta.glob('./som/**/*.mp3'));
+const naPasta = (pasta: string): string[] =>
+  ARQUIVOS.filter((f) => f.includes(`/${pasta}/`)).map((f) => f.replace(/^.*\/|\.mp3$/g, '')).sort();
+
+const armadilha: EventoMapa = { id: 'armadilha-1', tipo: 'armadilha', posicao: { x: 1, y: 1 } };
+
+describe('sons', () => {
+  it('todo som tem arquivo, e nenhum arquivo sobra', () => {
+    expect(naPasta('efeitos')).toEqual(Object.values(EFEITOS).flat().sort());
+    expect(naPasta('musicas')).toEqual([...MUSICAS].sort());
+  });
+
+  it('repetidos tocam uma vez só', () => {
+    const nivel = (id: string): Acontecimento => ({ tipo: 'subiu_nivel', id, nivel: 2 });
+    expect(sonsDosAcontecimentos([nivel('a'), nivel('b')])).toEqual(['nivel']);
+  });
+
+  it('armadilha desarmada na hora não dá alerta', () => {
+    expect(sonsDosAcontecimentos([{ tipo: 'revelou', evento: armadilha }])).toEqual(['alerta']);
+    expect(
+      sonsDosAcontecimentos([
+        { tipo: 'revelou', evento: armadilha },
+        { tipo: 'armadilha_desarmada', evento: armadilha },
+      ]),
+    ).toEqual(['desarme']);
+  });
+
+  it('o golpe soa conforme a habilidade', () => {
+    const dano = { tipo: 'dano', alvo: 'a', valor: 1, critico: false, pvRestante: 1 } as const;
+    expect(somDoCombate(dano, 'ataque')).toBe('golpe');
+    expect(somDoCombate(dano, 'raio')).toBe('impacto');
+    expect(somDoCombate(dano, 'bola_de_fogo')).toBe('fogo');
+    expect(somDoCombate({ ...dano, critico: true }, 'raio')).toBe('critico');
+  });
+});

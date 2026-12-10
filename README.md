@@ -28,6 +28,7 @@ npm run preview   # serve a versão final em /godspire/
 - `src/engine`: as regras do jogo em TypeScript puro. Com a mesma semente, o resultado é sempre o mesmo.
 - `src/ui`: a interface, em React.
 - `scripts/montar-arte.py`: monta os desenhos de `src/ui/arte`.
+- `scripts/montar-som.py`: monta as músicas e os efeitos de `src/ui/som`.
 - `docs/GDD.md`: as decisões de design.
 - `planos/`: o plano de cada fase.
 
@@ -35,3 +36,16 @@ npm run preview   # serve a versão final em /godspire/
 
 Feita a partir dos [tiles do Dungeon Crawl Stone Soup](https://github.com/crawl/tiles), em domínio
 público (CC0).
+
+## Som
+
+Músicas e efeitos em domínio público (CC0), do OpenGameArt, recortados por `scripts/montar-som.py`:
+
+- Efeitos: [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx), de rubberduck, e
+  [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack), de artisticdude. Os de nível, descanso,
+  derrota e parte do da chave são próprios.
+- Cidade, luta e vitória: [The Old Tower Inn](https://opengameart.org/content/medieval-the-old-tower-inn),
+  [Battle](https://opengameart.org/content/medieval-battle) e
+  [Victory Theme](https://opengameart.org/content/medieval-victory-theme), de RandomMind.
+- Torre: [Dungeon Ambience](https://opengameart.org/content/dungeon-ambience), de yd.
+- Guardião da escada: [Battle Theme A](https://opengameart.org/content/battle-theme-a), de cynicmusic.
