@@ -29,13 +29,12 @@ import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila } from './FolhasDaTorre';
+import { PASSO_MS } from './gesto';
 import { Mapa } from './Mapa';
 import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
 
-/** Tempo em cada casa. A transição da câmera, no CSS, dura mais, para um passo emendar no outro. */
-const PASSO_MS = 110;
 const LINHAS_GUARDADAS = 30;
 const DICA = 'Deslize o dedo no mapa para andar, ou toque no chão já revelado.';
 

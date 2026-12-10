@@ -267,6 +267,9 @@ A cidade funciona mesmo durante a espera da derrota.
 - **Futuro:** a arma equipada aparecer no personagem; ícones de poções e peças.
 - **Futuro:** detalhes soltos nas masmorras (rachaduras, teias, caixas, ossos, estalactites), só de enfeite:
   não bloqueiam nem atrapalham o movimento.
+- **Decidido — desempenho do mapa:** o andar é desenhado inteiro uma vez, ao entrar (`src/ui/cenario.ts`), e
+  uma camada de escuridão esconde o não revelado. Detalhe de cenário novo entra nesse desenho, para não
+  pesar ao andar.
 - **Decidido:** aparências e nomes são marcados como masculinos ou femininos e sorteados juntos; barba só
   nos masculinos.
 

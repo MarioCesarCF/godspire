@@ -1,11 +1,11 @@
-import { useMemo, useRef, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
-import { casasIluminadas, ehLuta, eventosVisiveis, transitavel } from '../engine/exploracao';
-import { indiceDe, pontoDe } from '../engine/mapa';
+import { casasIluminadas, ehLuta, eventosVisiveis } from '../engine/exploracao';
 import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
-import { desenho, variacoes } from './arte';
-import { passosDoGesto, seguirDedo } from './gesto';
+import { desenho } from './arte';
+import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
+import { PASSO_MS, passosDoGesto, seguirDedo } from './gesto';
 import { desenhoDoHeroi, desenhoDoInimigo } from './Retrato';
 
 /** Lado de cada casa, em px. */
@@ -17,11 +17,6 @@ const SETAS: Record<string, Ponto> = {
   ArrowLeft: { x: -1, y: 0 },
   ArrowRight: { x: 1, y: 0 },
 };
-
-const quadrado = ({ x, y }: Ponto): string => `M${x * CASA} ${y * CASA}h${CASA}v${CASA}h-${CASA}z`;
-
-/** Sempre a mesma variação na mesma casa, sem um padrão que salte aos olhos. */
-const variacaoDe = ({ x, y }: Ponto): number => ((x * 73856093) ^ (y * 19349663)) >>> 3;
 
 /** Desenho em pixel art ocupando uma casa do mapa. */
 function Marca({ em, href, className }: { em: Ponto; href: string; className?: string }) {
@@ -45,9 +40,9 @@ interface Props {
   aoDeslizar: (passos: Ponto[]) => void;
 }
 
-/** Só desenha o que já foi revelado; o resto nem chega ao HTML. */
 export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
-  const ref = useRef<SVGSVGElement>(null);
+  const andar = useRef<HTMLCanvasElement>(null);
+  const escuridao = useRef<HTMLCanvasElement>(null);
   const apoio = useRef<Ponto | null>(null);
   /** O clique que o navegador manda ao fim de um arraste não é um toque. */
   const deslizou = useRef(false);
@@ -70,44 +65,34 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
   const { lado } = cena.mapa;
   const tamanho = lado * CASA;
   const raio = raioDaTocha(cena);
+  const alcanceDaLuz = (raio + 1.5) * CASA;
+  const bioma = biomaDoAndar(cena.andar).id;
   // Só a câmera se move, e o navegador faz isso sem redesenhar. O herói e a luz ficam no centro.
-  const camada = {
-    className: 'camada',
+  const camera = {
     width: tamanho,
     height: tamanho,
-    viewBox: `0 0 ${tamanho} ${tamanho}`,
-    style: {
-      transform: `translate(${-(cena.posicao.x + 0.5) * CASA}px, ${-(cena.posicao.y + 0.5) * CASA}px)`,
-    },
+    transform: `translate(${-(cena.posicao.x + 0.5) * CASA}px, ${-(cena.posicao.y + 0.5) * CASA}px)`,
   };
-  const alcanceDaLuz = (raio + 1.5) * CASA;
 
-  const bioma = biomaDoAndar(cena.andar).id;
-  const pisos = variacoes(`cenario/${bioma}/chao`);
-  const muros = variacoes(`cenario/${bioma}/parede`);
-
-  const casas = useMemo(() => {
-    const acesas = new Set(casasIluminadas(cena, raio).map((p) => indiceDe(lado, p)));
-    const d = { chao: ['', '', '', ''], parede: ['', '', '', ''], penumbra: '', sombra: '' };
-    cena.reveladas.forEach((vista, i) => {
-      if (!vista) return;
-      const p = pontoDe(lado, i);
-      const piso = transitavel(cena, p);
-      d[piso ? 'chao' : 'parede'][variacaoDe(p) % 4] += quadrado(p);
-      if (!acesas.has(i)) d.penumbra += quadrado(p);
-      // A parede de cima projeta sombra no chão: dá altura a ela.
-      if (piso && !transitavel(cena, { x: p.x, y: p.y - 1 })) {
-        d.sombra += `M${p.x * CASA} ${p.y * CASA}h${CASA}v${CASA / 4}h-${CASA}z`;
-      }
-    });
-    return d;
-  }, [cena, lado, raio]);
+  // Porta secreta descoberta vira chão: é a única mudança no desenho de um andar.
+  const portas = cena.mapa.eventos
+    .filter((ev) => ev.tipo === 'porta_secreta' && cena.conhecidos.includes(ev.id))
+    .map((ev) => ev.id)
+    .join();
+  useLayoutEffect(
+    () => (andar.current ? pintarAndar(andar.current, cena, bioma) : undefined),
+    [cena.mapa, portas, bioma],
+  );
+  useLayoutEffect(() => {
+    if (escuridao.current) pintarEscuridao(escuridao.current, cena, casasIluminadas(cena, raio));
+  }, [cena, raio]);
 
   const escada = cena.temChave ? cena.mapa.eventos.find((ev) => ev.tipo === 'boss') : undefined;
 
   return (
     <div
       className={`mapa bioma-${bioma}`}
+      style={{ '--passo': `${PASSO_MS}ms` } as CSSProperties}
       role="application"
       aria-label="Mapa do andar. Deslize o dedo para andar, toque numa casa já revelada ou use as setas do teclado."
       tabIndex={0}
@@ -129,7 +114,7 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
       onPointerUp={aoSoltar}
       onPointerCancel={aoSoltar}
       onClick={(ev) => {
-        const r = ref.current?.getBoundingClientRect();
+        const r = andar.current?.getBoundingClientRect();
         if (!r || deslizou.current) return;
         aoTocar({
           x: Math.floor((ev.clientX - r.left) / CASA),
@@ -137,50 +122,39 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
         });
       }}
     >
-      <svg ref={ref} {...camada}>
-        <defs>
-          {[...pisos, ...muros].map((href, i) => (
-            <pattern key={href} id={`textura-${i}`} patternUnits="userSpaceOnUse" width={CASA} height={CASA}>
-              <image className="pixel" href={href} width={CASA} height={CASA} />
-            </pattern>
-          ))}
-        </defs>
-        {casas.parede.map((d, i) => (
-          <path key={i} className="parede" d={d} fill={`url(#textura-${pisos.length + i})`} />
-        ))}
-        {casas.chao.map((d, i) => (
-          <path key={i} className="chao" d={d} fill={`url(#textura-${i})`} />
-        ))}
-        <path className="sombra" d={casas.sombra} />
-      </svg>
+      <div className="camada" style={camera}>
+        <canvas ref={andar} className="pixel" width={lado * PONTOS} height={lado * PONTOS} />
+      </div>
       <div className="luz" style={{ width: 2 * alcanceDaLuz, height: 2 * alcanceDaLuz }} />
-      <svg {...camada}>
-        <path className="penumbra" d={casas.penumbra} />
-        {/* Tudo menos o revelado: a luz não vaza para o que o grupo ainda não viu. */}
-        <path
-          className="trevas"
-          fillRule="evenodd"
-          d={`M${-alcanceDaLuz} ${-alcanceDaLuz}h${tamanho + 2 * alcanceDaLuz}v${tamanho + 2 * alcanceDaLuz}h${-tamanho - 2 * alcanceDaLuz}z${casas.chao.join('')}${casas.parede.join('')}`}
+      <div className="camada" style={camera}>
+        <canvas
+          ref={escuridao}
+          className="pixel"
+          width={lado + 2 * BORDA}
+          height={lado + 2 * BORDA}
+          style={{ inset: -BORDA * CASA, width: tamanho + 2 * BORDA * CASA, height: tamanho + 2 * BORDA * CASA }}
         />
-        {escada && <Marca em={escada.posicao} href={desenho('objetos/escada')} />}
-        {eventosVisiveis(cena).map((ev) => {
-          if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
-          const chave = inimigosDoEvento(cena, ev)[0] ?? '';
-          const { x, y } = ev.posicao;
-          return (
-            <g key={ev.id}>
-              <ellipse
-                className={ev.tipo === 'boss' ? 'inimigo boss' : 'inimigo'}
-                cx={(x + 0.5) * CASA}
-                cy={(y + 0.84) * CASA}
-                rx={CASA * 0.46}
-                ry={CASA * 0.2}
-              />
-              <Marca em={ev.posicao} href={desenhoDoInimigo(chave)} className="vivo" />
-            </g>
-          );
-        })}
-      </svg>
+        <svg width={tamanho} height={tamanho} viewBox={`0 0 ${tamanho} ${tamanho}`}>
+          {escada && <Marca em={escada.posicao} href={desenho('objetos/escada')} />}
+          {eventosVisiveis(cena).map((ev) => {
+            if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
+            const chave = inimigosDoEvento(cena, ev)[0] ?? '';
+            const { x, y } = ev.posicao;
+            return (
+              <g key={ev.id}>
+                <ellipse
+                  className={ev.tipo === 'boss' ? 'inimigo boss' : 'inimigo'}
+                  cx={(x + 0.5) * CASA}
+                  cy={(y + 0.84) * CASA}
+                  rx={CASA * 0.46}
+                  ry={CASA * 0.2}
+                />
+                <Marca em={ev.posicao} href={desenhoDoInimigo(chave)} className="vivo" />
+              </g>
+            );
+          })}
+        </svg>
+      </div>
       <svg className="token" width={CASA} height={CASA} viewBox={`${-CASA / 2} ${-CASA / 2} ${CASA} ${CASA}`}>
         <ellipse cy={CASA * 0.34} rx={CASA * 0.42} ry={CASA * 0.18} />
         {/* A chave muda a cada casa para o passo recomeçar. */}

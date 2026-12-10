@@ -704,11 +704,20 @@ button.abrir:active {
   left: 50%;
 }
 
-/* Um pouco mais longa que o tempo de cada passo (PASSO_MS): o seguinte começa antes de esta parar. */
+/* Um pouco mais longa que o passo: o seguinte começa antes de esta parar. */
 .camada {
-  overflow: visible;
-  transition: transform 0.15s linear;
+  transition: transform calc(var(--passo) * 1.35) linear;
   will-change: transform;
+}
+
+.camada > * {
+  position: absolute;
+  inset: 0;
+}
+
+.camada > canvas {
+  width: 100%;
+  height: 100%;
 }
 
 .luz,
@@ -738,17 +747,6 @@ button.abrir:active {
 .bioma-ruinas {
   --luz-centro: #ffd98a;
   --luz-borda: #7fc6a4;
-}
-
-.sombra {
-  fill: rgb(5 7 11 / 0.45);
-}
-/* Já visto, mas fora do alcance da tocha. */
-.penumbra {
-  fill: rgb(8 11 20 / 0.66);
-}
-.trevas {
-  fill: var(--trevas);
 }
 
 .luz {
@@ -784,7 +782,7 @@ button.abrir:active {
 }
 
 .passo {
-  animation: passo 0.11s;
+  animation: passo var(--passo);
 }
 
 @keyframes passo {

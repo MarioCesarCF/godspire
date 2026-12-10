@@ -1,5 +1,7 @@
 import type { Ponto } from '../engine/types';
 
+/** Tempo em cada casa. */
+export const PASSO_MS = 170;
 /** Quanto o dedo anda, em px, até deixar de ser um toque. */
 export const FOLGA = 12;
 /** Distância máxima entre o dedo e o ponto de apoio: inverter a direção responde logo. */
