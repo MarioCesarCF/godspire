@@ -9,7 +9,7 @@ sozinhos na ordem de ataque que você preparou.
 Feito para o celular em pé. Dá para instalar como aplicativo e jogar sem internet. O jogo salvo fica
 só no seu aparelho.
 
-Em desenvolvimento: há inimigos de um só bioma, e os números ainda vão mudar.
+Em desenvolvimento: há 4 dos 10 biomas, e os números ainda vão mudar.
 
 ## Rodar no computador
 
@@ -27,5 +27,11 @@ npm run preview   # serve a versão final em /godspire/
 
 - `src/engine`: as regras do jogo em TypeScript puro. Com a mesma semente, o resultado é sempre o mesmo.
 - `src/ui`: a interface, em React.
+- `scripts/montar-arte.py`: monta os desenhos de `src/ui/arte`.
 - `docs/GDD.md`: as decisões de design.
 - `planos/`: o plano de cada fase.
+
+## Arte
+
+Feita a partir dos [tiles do Dungeon Crawl Stone Soup](https://github.com/crawl/tiles), em domínio
+público (CC0).

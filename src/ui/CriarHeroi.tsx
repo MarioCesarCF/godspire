@@ -53,14 +53,14 @@ export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi) => void })
         </fieldset>
 
         <fieldset>
-          <legend>Rosto</legend>
+          <legend>Aparência</legend>
           <div className="opcoes rostos">
             {Array.from({ length: RETRATOS_POR_CLASSE }, (_, i) => (
               <label key={i} className="opcao">
                 <input
                   type="radio"
                   name="retrato"
-                  aria-label={`Rosto ${i + 1}`}
+                  aria-label={`Aparência ${i + 1}`}
                   checked={retrato === i}
                   onChange={() => setRetrato(i)}
                 />

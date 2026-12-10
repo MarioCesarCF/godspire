@@ -205,16 +205,26 @@ button.texto {
   background: var(--pedra);
 }
 
-/* Retrato em arco de capela; a cor da moldura é a raridade */
+/* Os desenhos têm 32×32 pontos: ampliar sem borrar */
+
+.pixel {
+  image-rendering: pixelated;
+}
+
+/* Retrato em placa de cantos cortados; a cor da moldura é a raridade */
 
 .moldura {
   --cor: var(--aresta);
   display: block;
-  aspect-ratio: 5 / 6;
+  aspect-ratio: 1;
   overflow: hidden;
   border: 2px solid var(--cor);
-  border-radius: 50% 50% 3px 3px / 42% 42% 3px 3px;
-  background: radial-gradient(circle at 50% 30%, #4a3524, var(--pedra) 75%);
+  background: radial-gradient(circle at 50% 40%, #5b432e, #241b18 80%);
+  clip-path: polygon(
+    0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%,
+    4px calc(100% - 4px), 0 calc(100% - 4px)
+  );
 }
 
 .raridade-comum {
@@ -243,6 +253,7 @@ button.texto {
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 
 .barra {
@@ -272,7 +283,7 @@ button.texto {
 
 .carta {
   display: grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: 68px 1fr;
   align-items: center;
   gap: 12px;
   text-align: left;
@@ -310,7 +321,7 @@ button.texto {
 }
 
 .criar-retrato {
-  width: 128px;
+  width: 132px;
   margin-inline: auto;
   filter: drop-shadow(0 0 28px rgb(240 160 60 / 0.35));
 }
@@ -359,11 +370,16 @@ button.texto {
 
 .opcoes.rostos {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .rostos .opcao {
-  padding: 4px;
+  padding: 6px;
+}
+
+.rostos .retrato {
+  width: 64px;
+  height: 64px;
 }
 
 .campo {
@@ -675,7 +691,7 @@ button.abrir:active {
   margin-inline: calc(-1 * var(--margem));
   overflow: hidden;
   background: #05070b;
-  touch-action: manipulation;
+  touch-action: none;
 }
 
 .mapa > svg {
@@ -689,71 +705,30 @@ button.abrir:active {
   outline-offset: -2px;
 }
 
-/* Cada bioma troca a pedra e o tom da tocha; a forma do mapa é a mesma. */
+/* Cada bioma troca o tom da tocha; a pedra vem do desenho. */
 .mapa {
-  --parede: #10141d;
-  --parede-junta: #1b2130;
-  --chao: #283043;
-  --chao-junta: #1d2433;
-  --parede-acesa: #33241a;
-  --parede-acesa-junta: #4a3322;
-  --chao-aceso: #76522f;
-  --chao-aceso-junta: #5d3f24;
   --luz-centro: #ffc46b;
   --luz-borda: #f0a03c;
 }
 .bioma-catacumbas {
-  --parede: #12121a;
-  --parede-junta: #1f1e2b;
-  --chao: #2c2a3a;
-  --chao-junta: #211f2d;
-  --parede-acesa: #29242f;
-  --parede-acesa-junta: #3d3645;
-  --chao-aceso: #54494e;
-  --chao-aceso-junta: #40373c;
   --luz-centro: #e9d9a0;
   --luz-borda: #a8a15a;
 }
 .bioma-gelo {
-  --parede: #0d1a26;
-  --parede-junta: #16293a;
-  --chao: #23435a;
-  --chao-junta: #1a3346;
-  --parede-acesa: #1c3a50;
-  --parede-acesa-junta: #2a5470;
-  --chao-aceso: #3a647a;
-  --chao-aceso-junta: #2c5064;
   --luz-centro: #ffe3b0;
   --luz-borda: #9fd4e8;
 }
 .bioma-ruinas {
-  --parede: #0b1a19;
-  --parede-junta: #142b29;
-  --chao: #1d4240;
-  --chao-junta: #153331;
-  --parede-acesa: #23352a;
-  --parede-acesa-junta: #354d3c;
-  --chao-aceso: #375c48;
-  --chao-aceso-junta: #294838;
   --luz-centro: #ffd98a;
   --luz-borda: #7fc6a4;
 }
 
-.parede {
-  fill: var(--parede);
-  stroke: var(--parede-junta);
+.sombra {
+  fill: rgb(5 7 11 / 0.45);
 }
-.chao {
-  fill: var(--chao);
-  stroke: var(--chao-junta);
-}
-.parede.acesa {
-  fill: var(--parede-acesa);
-  stroke: var(--parede-acesa-junta);
-}
-.chao.aceso {
-  fill: var(--chao-aceso);
-  stroke: var(--chao-aceso-junta);
+/* Já visto, mas fora do alcance da tocha. */
+.penumbra {
+  fill: rgb(8 11 20 / 0.66);
 }
 .luz-centro {
   stop-color: var(--luz-centro);
@@ -766,6 +741,11 @@ button.abrir:active {
   animation: tremular 2.6s ease-in-out infinite;
 }
 
+.luz,
+.token {
+  transition: transform 0.11s linear;
+}
+
 @keyframes tremular {
   50% {
     opacity: 0.82;
@@ -773,19 +753,41 @@ button.abrir:active {
 }
 
 .inimigo {
-  fill: #3a1512;
+  fill: rgb(208 71 58 / 0.4);
   stroke: var(--sangue);
   stroke-width: 2;
 }
 .inimigo.boss {
+  fill: rgb(240 207 122 / 0.4);
   stroke: var(--ouro);
-  stroke-width: 3;
 }
 
-.token circle {
-  fill: #3b2a1d;
+.token ellipse {
+  fill: rgb(5 7 11 / 0.45);
   stroke: var(--ouro);
-  stroke-width: 2.5;
+  stroke-width: 1.5;
+}
+
+.passo {
+  animation: passo 0.11s;
+}
+
+@keyframes passo {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* Dois quadros, como nos jogos antigos. */
+.vivo,
+.arena .lutador:not(.caido) .pixel {
+  animation: respirar 1.1s steps(2, jump-none) infinite alternate;
+}
+
+@keyframes respirar {
+  to {
+    transform: translateY(-2px);
+  }
 }
 
 .narracao {
@@ -827,7 +829,7 @@ button.abrir:active {
 }
 
 /* Inimigos têm nome comprido e número: cortar esconderia qual deles apanhou. */
-.combate > .fileira:first-of-type .nome {
+.inimigos .nome {
   min-height: 2.2em;
   line-height: 1.1;
   white-space: normal;
@@ -845,10 +847,49 @@ button.abrir:active {
 
 /* Combate */
 
+.arena {
+  display: grid;
+  flex: none;
+  gap: 20px;
+  margin: calc(-1 * var(--margem)) calc(-1 * var(--margem)) 0;
+  padding: 28px var(--margem) 12px;
+  border-bottom: 2px solid var(--aresta);
+  background:
+    radial-gradient(ellipse at 50% 45%, rgb(255 180 90 / 0.16), rgb(5 7 11 / 0.6) 90%),
+    linear-gradient(transparent 48px, rgb(5 7 11 / 0.55) 48px, transparent 64px),
+    var(--muro) 0 0 / 192px 48px repeat-x,
+    var(--piso) 0 0 / 192px 48px;
+  image-rendering: pixelated;
+}
+
+.arena .lutador {
+  flex-basis: 96px;
+}
+
+.arena .nome,
+.arena .valor {
+  position: relative;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+}
+
+/* Em pixel art, o lutador pisa no chão da cena; a raridade é a luz embaixo dele. */
+.arena .moldura {
+  overflow: visible;
+  border: 0;
+  background: radial-gradient(ellipse 46% 13% at 50% 88%, var(--cor), transparent);
+  clip-path: none;
+}
+
+.lutador .moldura {
+  transition: transform 0.15s;
+}
+/* Quem age dá um passo na direção do outro lado. */
 .lutador.agindo .moldura {
-  box-shadow:
-    0 0 0 2px var(--tocha),
-    0 0 18px rgb(240 160 60 / 0.6);
+  transform: translateY(-8px);
+  filter: drop-shadow(0 0 6px var(--tocha));
+}
+.inimigos .lutador.agindo .moldura {
+  transform: translateY(6px);
 }
 
 .golpe-dano,
@@ -900,9 +941,7 @@ button.abrir:active {
 .log {
   flex: 1;
   min-height: 0;
-  padding-block: 8px;
   overflow-y: auto;
-  border-block: 1px solid var(--pedra-clara);
 }
 
 .log .consequencia {

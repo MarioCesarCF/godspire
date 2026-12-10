@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { BIOMAS } from '../engine/dados/biomas';
+import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
+import { INIMIGOS } from '../engine/dados/inimigos';
+import { desenho, variacoes } from './arte';
+
+describe('desenhos', () => {
+  it('toda classe tem todas as aparências', () => {
+    for (const classe of Object.keys(CLASSES)) {
+      for (let i = 0; i < RETRATOS_POR_CLASSE; i++) expect(desenho(`herois/${classe}${i}`)).toBeTruthy();
+    }
+  });
+
+  it('todo inimigo tem desenho', () => {
+    for (const chave of Object.keys(INIMIGOS)) expect(desenho(`inimigos/${chave}`)).toBeTruthy();
+  });
+
+  it('todo bioma tem cenário no mapa e na luta', () => {
+    for (const { id } of BIOMAS) {
+      for (const tipo of ['chao', 'parede']) {
+        expect(variacoes(`cenario/${id}/${tipo}`)).toHaveLength(4);
+        expect(desenho(`cenario/${id}/faixa_${tipo}`)).toBeTruthy();
+      }
+    }
+  });
+});

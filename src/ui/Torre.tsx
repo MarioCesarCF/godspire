@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EXPLORACAO } from '../engine/dados/balanceamento';
+import { biomaDoAndar } from '../engine/dados/biomas';
 import { raioDaTocha } from '../engine/eventos';
 import {
   alcanca,
@@ -9,6 +10,7 @@ import {
   eventosVisiveis,
   perigosoPara,
   revelada,
+  transitavel,
 } from '../engine/exploracao';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
 import { indiceDe, mesmoPonto } from '../engine/mapa';
@@ -34,7 +36,7 @@ import { sortearSemente } from './semente';
 
 const PASSO_MS = 110;
 const LINHAS_GUARDADAS = 30;
-const DICA = 'Toque no chão já revelado para andar até lá.';
+const DICA = 'Deslize o dedo no mapa para andar, ou toque no chão já revelado.';
 
 type Luta = Extract<Acontecimento, { tipo: 'luta' }>;
 
@@ -46,6 +48,13 @@ interface EmCurso {
   linhas: string[];
   perdas: string[];
 }
+
+/** Revelar algo inofensivo não para quem desliza; o resto pede um gesto novo. */
+const interrompe = (a: Acontecimento): boolean =>
+  a.tipo === 'revelou' ? ehPerigo(a.evento) : a.tipo !== 'andou';
+
+const mesmosPassos = (a: Ponto[], b: Ponto[]): boolean =>
+  a.length === b.length && a.every((p, i) => p.x === b[i]?.x && p.y === b[i].y);
 
 const semMovimento = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -74,7 +83,20 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [velocidade, setVelocidade] = useState(1);
   const [mochila, setMochila] = useState(false);
   const [perigo, setPerigo] = useState<{ evento: EventoMapa; destino: Ponto } | null>(null);
+  const [passos, setPassos] = useState<Ponto[]>([]);
+  /** O grupo parou no meio do gesto: só volta a andar depois que o dedo sair da tela. */
+  const esperandoSoltar = useRef(false);
   const narracao = useRef<HTMLOListElement>(null);
+
+  const deslizar = (novos: Ponto[]): void => {
+    if (novos.length === 0) esperandoSoltar.current = false;
+    else if (esperandoSoltar.current) return;
+    setPassos((antes) => (mesmosPassos(antes, novos) ? antes : novos));
+  };
+  const pararDeDeslizar = (): void => {
+    esperandoSoltar.current = true;
+    setPassos([]);
+  };
 
   const agir = (acao: AcaoIncursao): void => {
     setMochila(false);
@@ -82,6 +104,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     const passo = agirNaTorre(jogo, acao, Date.now());
     const depois = passo.jogo.incursao;
     if (!depois) return;
+    if (passo.acontecimentos.some(interrompe)) pararDeDeslizar();
     aoMudar(passo.jogo);
     const contar = (as: Acontecimento[]): string[] => as.flatMap((a) => narrar(a, depois) ?? []);
     setEmCurso({
@@ -117,21 +140,6 @@ export function Torre({ jogo, aoMudar }: Props) {
     narracao.current?.scrollTo({ top: narracao.current.scrollHeight });
   }, [linhas]);
 
-  const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
-  if (emCurso && luta) {
-    return (
-      <Combate
-        key={luta.evento.id}
-        resultado={luta.resultado}
-        surpresa={luta.surpresa}
-        grupo={cena.grupo.map((m) => m.personagem)}
-        velocidade={velocidade}
-        aoMudarVelocidade={setVelocidade}
-        aoTerminar={() => setEmCurso({ ...emCurso, lutas: outrasLutas })}
-      />
-    );
-  }
-
   const tocar = (destino: Ponto): void => {
     if (emCurso || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
     const rota = revelada(cena, destino) ? caminho(cena, destino) : null;
@@ -143,9 +151,36 @@ export function Torre({ jogo, aoMudar }: Props) {
     const evento =
       casaRuim &&
       eventosVisiveis(cena).find((ev) => ehPerigo(ev) && alcanca(ev, casaRuim));
-    if (evento) setPerigo({ evento, destino });
-    else agir({ tipo: 'mover', destino });
+    if (evento) {
+      pararDeDeslizar();
+      setPerigo({ evento, destino });
+    } else agir({ tipo: 'mover', destino });
   };
+
+  // Com o dedo na tela, o grupo dá um passo de cada vez: dá para mudar de direção no meio.
+  useEffect(() => {
+    if (emCurso || perigo || mochila || cena.convite) return;
+    const destino = passos
+      .map((p) => ({ x: cena.posicao.x + p.x, y: cena.posicao.y + p.y }))
+      .find((p) => revelada(cena, p) && transitavel(cena, p));
+    if (destino) tocar(destino);
+  }, [passos, emCurso, cena, perigo, mochila]);
+
+  const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
+  if (emCurso && luta) {
+    return (
+      <Combate
+        key={luta.evento.id}
+        resultado={luta.resultado}
+        surpresa={luta.surpresa}
+        grupo={cena.grupo.map((m) => m.personagem)}
+        bioma={biomaDoAndar(cena.andar).id}
+        velocidade={velocidade}
+        aoMudarVelocidade={setVelocidade}
+        aoTerminar={() => setEmCurso({ ...emCurso, lutas: outrasLutas })}
+      />
+    );
+  }
 
   const principal = cena.grupo.find((m) => m.personagem.id === cena.idPrincipal)?.personagem;
   if (!principal) throw new Error('Grupo sem o principal');
@@ -162,7 +197,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         <p className="ouro">{cena.inventario.ouro} de ouro</p>
       </header>
 
-      <Mapa cena={cena} principal={principal} aoTocar={tocar} />
+      <Mapa cena={cena} principal={principal} aoTocar={tocar} aoDeslizar={deslizar} />
 
       <ol className="narracao" role="log" aria-label="Acontecimentos" ref={narracao}>
         {linhas.map((l, i) => (

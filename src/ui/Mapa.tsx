@@ -1,15 +1,15 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useMemo, useRef, type PointerEvent } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
 import { casasIluminadas, ehLuta, eventosVisiveis, transitavel } from '../engine/exploracao';
 import { indiceDe, pontoDe } from '../engine/mapa';
-import type { EstadoIncursao, Personagem, Ponto, TipoEventoMapa } from '../engine/types';
-import { Retrato } from './Retrato';
-import { RetratoInimigo } from './RetratosInimigos';
+import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
+import { desenho, variacoes } from './arte';
+import { passosDoGesto, seguirDedo } from './gesto';
+import { desenhoDoHeroi, desenhoDoInimigo } from './Retrato';
 
 /** Lado de cada casa, em px. */
-const CASA = 40;
-const TRACO = '#120d0a';
+const CASA = 48;
 
 const SETAS: Record<string, Ponto> = {
   ArrowUp: { x: 0, y: -1 },
@@ -18,39 +18,22 @@ const SETAS: Record<string, Ponto> = {
   ArrowRight: { x: 1, y: 0 },
 };
 
-/** Lutas não entram aqui: mostram o rosto do inimigo. */
-const DESENHO: Partial<Record<TipoEventoMapa, ReactNode>> = {
-  armadilha: <path d="M5 33l5-18 5 18 5-18 5 18 5-18 5 18z" fill="#b9c2cf" stroke={TRACO} />,
-  bau: (
-    <>
-      <path d="M6 18c0-8 5-10 14-10s14 2 14 10v15H6z" fill="#8a5a1f" stroke={TRACO} />
-      <path d="M6 18h28M17 16h6v7h-6z" fill="#f0cf7a" stroke="#f0cf7a" />
-    </>
-  ),
-  descanso: (
-    <>
-      <path d="M8 33l24-6M8 27l24 6" stroke="#8a5a1f" strokeWidth="4" strokeLinecap="round" />
-      <path d="M20 5c8 8 10 13 8 18-2 5-14 5-16 0-1-4 2-6 4-10 1 3 2 4 3 4 2-3 2-7 1-12z" fill="#f0a03c" />
-    </>
-  ),
-  aventureiro: (
-    <>
-      <circle cx="20" cy="13" r="7" fill="#ead9b5" stroke={TRACO} />
-      <path d="M7 35c0-9 5-14 13-14s13 5 13 14z" fill="#39507a" stroke={TRACO} />
-    </>
-  ),
-  porta_secreta: <path d="M9 36V18a11 11 0 0 1 22 0v18z" fill="#2c2118" stroke="#f0cf7a" strokeWidth="2" />,
-};
-const ESCADA = <path d="M4 35h32V5h-8v7h-8v8h-8v8H4z" fill="#f0cf7a" stroke={TRACO} strokeWidth="1.5" />;
-
 const quadrado = ({ x, y }: Ponto): string => `M${x * CASA} ${y * CASA}h${CASA}v${CASA}h-${CASA}z`;
 
-/** Desenho ocupando uma casa do mapa. */
-function Marca({ em, viewBox = '0 0 40 40', children }: { em: Ponto; viewBox?: string; children: ReactNode }) {
+/** Sempre a mesma variação na mesma casa, sem um padrão que salte aos olhos. */
+const variacaoDe = ({ x, y }: Ponto): number => ((x * 73856093) ^ (y * 19349663)) >>> 3;
+
+/** Desenho em pixel art ocupando uma casa do mapa. */
+function Marca({ em, href, className }: { em: Ponto; href: string; className?: string }) {
   return (
-    <svg x={em.x * CASA} y={em.y * CASA} width={CASA} height={CASA} viewBox={viewBox}>
-      {children}
-    </svg>
+    <image
+      className={`pixel ${className ?? ''}`}
+      href={href}
+      x={em.x * CASA}
+      y={em.y * CASA}
+      width={CASA}
+      height={CASA}
+    />
   );
 }
 
@@ -58,25 +41,56 @@ interface Props {
   cena: EstadoIncursao;
   principal: Personagem;
   aoTocar: (p: Ponto) => void;
+  /** Passos que o dedo pede, o preferido primeiro; vazio quando o gesto começa ou termina. */
+  aoDeslizar: (passos: Ponto[]) => void;
 }
 
 /** Só desenha o que já foi revelado; o resto nem chega ao HTML. */
-export function Mapa({ cena, principal, aoTocar }: Props) {
+export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
   const ref = useRef<SVGSVGElement>(null);
+  const apoio = useRef<Ponto | null>(null);
+  /** O clique que o navegador manda ao fim de um arraste não é um toque. */
+  const deslizou = useRef(false);
+
+  const aoMoverDedo = (ev: PointerEvent): void => {
+    if (!apoio.current || !ev.isPrimary) return;
+    const dedo = { x: ev.clientX, y: ev.clientY };
+    const passos = passosDoGesto(apoio.current, dedo);
+    if (passos.length === 0) return;
+    deslizou.current = true;
+    apoio.current = seguirDedo(apoio.current, dedo);
+    aoDeslizar(passos);
+  };
+  const aoSoltar = (ev: PointerEvent): void => {
+    if (!ev.isPrimary) return;
+    apoio.current = null;
+    aoDeslizar([]);
+  };
+
   const { lado } = cena.mapa;
   const tamanho = lado * CASA;
   const centro = { x: (cena.posicao.x + 0.5) * CASA, y: (cena.posicao.y + 0.5) * CASA };
   const raio = raioDaTocha(cena);
+  /** Anda junto com a câmera, na mesma transição: na tela, o grupo não sai do centro. */
+  const noGrupo = { transform: `translate(${centro.x}px, ${centro.y}px)` };
+
+  const bioma = biomaDoAndar(cena.andar).id;
+  const pisos = variacoes(`cenario/${bioma}/chao`);
+  const muros = variacoes(`cenario/${bioma}/parede`);
 
   const casas = useMemo(() => {
     const acesas = new Set(casasIluminadas(cena, raio).map((p) => indiceDe(lado, p)));
-    const d = { chao: '', parede: '', chaoAceso: '', paredeAcesa: '' };
+    const d = { chao: ['', '', '', ''], parede: ['', '', '', ''], acesas: '', penumbra: '', sombra: '' };
     cena.reveladas.forEach((vista, i) => {
       if (!vista) return;
       const p = pontoDe(lado, i);
-      const acesa = acesas.has(i);
-      if (transitavel(cena, p)) d[acesa ? 'chaoAceso' : 'chao'] += quadrado(p);
-      else d[acesa ? 'paredeAcesa' : 'parede'] += quadrado(p);
+      const piso = transitavel(cena, p);
+      d[piso ? 'chao' : 'parede'][variacaoDe(p) % 4] += quadrado(p);
+      d[acesas.has(i) ? 'acesas' : 'penumbra'] += quadrado(p);
+      // A parede de cima projeta sombra no chão: dá altura a ela.
+      if (piso && !transitavel(cena, { x: p.x, y: p.y - 1 })) {
+        d.sombra += `M${p.x * CASA} ${p.y * CASA}h${CASA}v${CASA / 4}h-${CASA}z`;
+      }
     });
     return d;
   }, [cena, lado, raio]);
@@ -85,15 +99,34 @@ export function Mapa({ cena, principal, aoTocar }: Props) {
 
   return (
     <div
-      className={`mapa bioma-${biomaDoAndar(cena.andar).id}`}
+      className={`mapa bioma-${bioma}`}
       role="application"
-      aria-label="Mapa do andar. Toque numa casa já revelada ou use as setas do teclado."
+      aria-label="Mapa do andar. Deslize o dedo para andar, toque numa casa já revelada ou use as setas do teclado."
       tabIndex={0}
       onKeyDown={(ev) => {
         const passo = SETAS[ev.key];
         if (!passo) return;
         ev.preventDefault();
         aoTocar({ x: cena.posicao.x + passo.x, y: cena.posicao.y + passo.y });
+      }}
+      onPointerDown={(ev) => {
+        if (!ev.isPrimary || ev.button !== 0) return;
+        // O gesto continua valendo se o dedo sair do mapa.
+        ev.currentTarget.setPointerCapture(ev.pointerId);
+        apoio.current = { x: ev.clientX, y: ev.clientY };
+        deslizou.current = false;
+        aoDeslizar([]);
+      }}
+      onPointerMove={aoMoverDedo}
+      onPointerUp={aoSoltar}
+      onPointerCancel={aoSoltar}
+      onClick={(ev) => {
+        const r = ref.current?.getBoundingClientRect();
+        if (!r || deslizou.current) return;
+        aoTocar({
+          x: Math.floor((ev.clientX - r.left) / CASA),
+          y: Math.floor((ev.clientY - r.top) / CASA),
+        });
       }}
     >
       <svg
@@ -102,14 +135,6 @@ export function Mapa({ cena, principal, aoTocar }: Props) {
         height={tamanho}
         viewBox={`0 0 ${tamanho} ${tamanho}`}
         style={{ transform: `translate(${-centro.x}px, ${-centro.y}px)` }}
-        onClick={(ev) => {
-          const r = ref.current?.getBoundingClientRect();
-          if (!r) return;
-          aoTocar({
-            x: Math.floor((ev.clientX - r.left) / CASA),
-            y: Math.floor((ev.clientY - r.top) / CASA),
-          });
-        }}
       >
         <defs>
           <radialGradient id="tocha">
@@ -118,43 +143,55 @@ export function Mapa({ cena, principal, aoTocar }: Props) {
             <stop className="luz-borda" offset="1" stopOpacity="0" />
           </radialGradient>
           <clipPath id="alcance">
-            <path d={casas.chaoAceso + casas.paredeAcesa} />
+            <path d={casas.acesas} />
           </clipPath>
+          {[...pisos, ...muros].map((href, i) => (
+            <pattern key={href} id={`textura-${i}`} patternUnits="userSpaceOnUse" width={CASA} height={CASA}>
+              <image className="pixel" href={href} width={CASA} height={CASA} />
+            </pattern>
+          ))}
         </defs>
-        <path className="parede" d={casas.parede} />
-        <path className="chao" d={casas.chao} />
-        <path className="parede acesa" d={casas.paredeAcesa} />
-        <path className="chao aceso" d={casas.chaoAceso} />
+        {casas.parede.map((d, i) => (
+          <path key={i} className="parede" d={d} fill={`url(#textura-${pisos.length + i})`} />
+        ))}
+        {casas.chao.map((d, i) => (
+          <path key={i} className="chao" d={d} fill={`url(#textura-${i})`} />
+        ))}
+        <path className="sombra" d={casas.sombra} />
+        <path className="penumbra" d={casas.penumbra} />
         <g clipPath="url(#alcance)">
-          <circle className="luz" cx={centro.x} cy={centro.y} r={(raio + 1.5) * CASA} fill="url(#tocha)" />
+          <circle className="luz" r={(raio + 1.5) * CASA} fill="url(#tocha)" style={noGrupo} />
         </g>
-        {escada && <Marca em={escada.posicao}>{ESCADA}</Marca>}
-        {eventosVisiveis(cena).map((ev) =>
-          ehLuta(ev) ? (
+        {escada && <Marca em={escada.posicao} href={desenho('objetos/escada')} />}
+        {eventosVisiveis(cena).map((ev) => {
+          if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
+          const chave = inimigosDoEvento(cena, ev)[0] ?? '';
+          const { x, y } = ev.posicao;
+          return (
             <g key={ev.id}>
-              <rect
+              <ellipse
                 className={ev.tipo === 'boss' ? 'inimigo boss' : 'inimigo'}
-                x={ev.posicao.x * CASA + 2}
-                y={ev.posicao.y * CASA + 2}
-                width={CASA - 4}
-                height={CASA - 4}
-                rx="4"
+                cx={(x + 0.5) * CASA}
+                cy={(y + 0.84) * CASA}
+                rx={CASA * 0.46}
+                ry={CASA * 0.2}
               />
-              <Marca em={ev.posicao} viewBox="-5 -5 50 50">
-                <RetratoInimigo chave={inimigosDoEvento(cena, ev)[0] ?? ''} />
-              </Marca>
+              <Marca em={ev.posicao} href={desenhoDoInimigo(chave)} className="vivo" />
             </g>
-          ) : (
-            <Marca key={ev.id} em={ev.posicao}>
-              {DESENHO[ev.tipo]}
-            </Marca>
-          ),
-        )}
-        <g className="token" transform={`translate(${centro.x} ${centro.y})`}>
-          <circle r="18" />
-          <svg x="-14" y="-17" width="28" height="33.6">
-            <Retrato p={principal} />
-          </svg>
+          );
+        })}
+        <g className="token" style={noGrupo}>
+          <ellipse cy={CASA * 0.34} rx={CASA * 0.42} ry={CASA * 0.18} />
+          {/* A chave muda a cada casa para o passo recomeçar. */}
+          <image
+            key={`${cena.posicao.x},${cena.posicao.y}`}
+            className="pixel passo"
+            href={desenhoDoHeroi(principal)}
+            x={-CASA / 2}
+            y={-CASA / 2}
+            width={CASA}
+            height={CASA}
+          />
         </g>
       </svg>
     </div>

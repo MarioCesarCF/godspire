@@ -88,8 +88,10 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido — mapa:** grade de 32×32 com 8 a 12 salas e corredores. O grupo anda até uma casa já
   revelada, parando ao revelar algo. Se o jogador já escolheu passar por um perigo, só outro perigo
   novo interrompe.
-- **Decidido — controle:** tocar no destino, com a câmera seguindo o grupo. Arrastar o token como
-  joystick só entra se o toque incomodar no teste.
+- **Decidido — controle:** deslizar o dedo em qualquer ponto do mapa faz o grupo andar naquela direção
+  enquanto o dedo estiver na tela (o toque sozinho incomodou no teste no celular). Tocar num destino
+  já revelado continua valendo, para ir longe. A câmera segue o grupo. Luta, armadilha, baú, convite ou
+  perigo novo interrompem o gesto: para seguir, é preciso soltar e deslizar de novo.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
@@ -253,11 +255,16 @@ A cidade funciona mesmo durante a espera da derrota.
 
 ## 13. Visual
 
-- **Decidido:** texto + retratos. Personagens exibidos como cartas (retrato, raridade, classe).
-  No mapa, só o token com o rosto do principal.
+- **Decidido:** texto + desenhos. Personagens exibidos como cartas (desenho, raridade, classe).
+  No mapa, só o principal, de corpo inteiro.
 - **Decidido:** medieval escuro à luz de tocha (quase preto, dourado e pergaminho), só com o celular
-  em pé. Retratos em SVG por classe até existir arte definitiva.
-- **Decidido:** rostos e nomes são marcados como masculinos ou femininos e sorteados juntos; barba só
+  em pé.
+- **Decidido — pixel art:** desenhos de 32×32 do Dungeon Crawl Stone Soup (domínio público, CC0),
+  montados por `scripts/montar-arte.py`, que recusa os que o pacote lista como sem licença conhecida.
+  A luta é uma cena só, com os dois lados no cenário do bioma. Inimigo, bioma ou classe novos precisam de
+  desenho: `src/ui/arte.test.ts` cobra.
+- **Futuro:** a arma equipada aparecer no personagem; ícones de poções e peças.
+- **Decidido:** aparências e nomes são marcados como masculinos ou femininos e sorteados juntos; barba só
   nos masculinos.
 
 ## 14. Pendências gerais

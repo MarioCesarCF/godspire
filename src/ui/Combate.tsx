@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Combatente, Personagem, Reacao, ResultadoCombate } from '../engine/types';
+import { desenho } from './arte';
 import { Barra, Moldura } from './Carta';
 import { reproduzir } from './reproducao';
-import { Retrato } from './Retrato';
-import { RetratoInimigo } from './RetratosInimigos';
+import { Retrato, RetratoInimigo } from './Retrato';
 
 /** Pausa antes do próximo momento, em ms, na velocidade 1×. */
 const PAUSA_ACAO = 900;
@@ -22,12 +22,14 @@ interface Props {
   resultado: ResultadoCombate;
   surpresa: boolean;
   grupo: Personagem[];
+  /** Dá o cenário da luta. */
+  bioma: string;
   velocidade: number;
   aoMudarVelocidade: (v: number) => void;
   aoTerminar: () => void;
 }
 
-export function Combate({ resultado, surpresa, grupo, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
+export function Combate({ resultado, surpresa, grupo, bioma, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
   const momentos = useMemo(() => reproduzir(resultado), [resultado]);
   /** -1 = antes da primeira ação. */
   const [atual, setAtual] = useState(-1);
@@ -77,10 +79,18 @@ export function Combate({ resultado, surpresa, grupo, velocidade, aoMudarVelocid
   const doLado = (lado: Combatente['lado']) =>
     resultado.combatentes.flatMap((c, i) => (c.lado === lado ? [lutador(c, i)] : []));
 
+  const cenario = {
+    '--muro': `url("${desenho(`cenario/${bioma}/faixa_parede`)}")`,
+    '--piso': `url("${desenho(`cenario/${bioma}/faixa_chao`)}")`,
+  } as CSSProperties;
+
   return (
     <main className="tela combate">
       <h1 className="so-leitor">Combate</h1>
-      <ul className="fileira">{doLado('inimigo')}</ul>
+      <div className="arena" style={cenario}>
+        <ul className="fileira inimigos">{doLado('inimigo')}</ul>
+        <ul className="fileira">{doLado('aliado')}</ul>
+      </div>
       <ol className="log" ref={logRef} tabIndex={0} aria-label="O que aconteceu na luta">
         {surpresa && <li>Emboscada! Os inimigos atacam primeiro.</li>}
         {momentos.slice(0, atual + 1).map((m, i) => (
@@ -89,7 +99,6 @@ export function Combate({ resultado, surpresa, grupo, velocidade, aoMudarVelocid
           </li>
         ))}
       </ol>
-      <ul className="fileira">{doLado('aliado')}</ul>
       <footer>
         {acabou ? (
           <>
