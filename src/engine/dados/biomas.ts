@@ -2,7 +2,7 @@ import type { Bioma } from '../types';
 
 export const ANDARES_POR_BIOMA = 10;
 
-/** Na ordem da torre. Os biomas 5 a 10 (Fase 3c) entram no fim da lista. */
+/** Na ordem da torre. Os biomas 7 a 10 (Fase 3c) entram no fim da lista. */
 export const BIOMAS: Bioma[] = [
   {
     id: 'goblins',
@@ -37,6 +37,24 @@ export const BIOMAS: Bioma[] = [
     grandeChefe: ['hidra', 'homem_peixe', 'sereia'],
     forca: 1.27,
     xp: 1.7,
+  },
+  {
+    id: 'bosque',
+    nome: 'Bosque Sombrio',
+    fraqueza: 'fogo',
+    resistencia: 'raio',
+    grandeChefe: ['ent_anciao', 'aranha', 'driade'],
+    forca: 1.125,
+    xp: 2.7,
+  },
+  {
+    id: 'vulcao',
+    nome: 'Coração do Vulcão',
+    fraqueza: 'gelo',
+    resistencia: 'fogo',
+    grandeChefe: ['dragao', 'salamandra', 'cao_infernal'],
+    forca: 0.99,
+    xp: 2.9,
   },
 ];
 

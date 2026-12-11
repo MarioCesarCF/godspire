@@ -89,4 +89,30 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
     boss: [sempre('tritao', 'homem_peixe', 'sereia'), sempre('tritao', 'caranguejo', 'agua_viva')],
   },
+  bosque: {
+    luta: [
+      sempre('urso', 'aranha', 'driade'),
+      sempre('aranha', 'aranha', 'aranha'),
+      sempre('urso', 'vespa', 'vespa'),
+      sempre('urso', 'urso'),
+    ],
+    emboscada: [
+      sempre('vespa', 'vespa', 'vespa', 'vespa'),
+      sempre('aranha', 'aranha', 'vespa', 'vespa'),
+    ],
+    boss: [sempre('espinheiro', 'aranha', 'driade'), sempre('espinheiro', 'urso', 'vespa')],
+  },
+  vulcao: {
+    luta: [
+      sempre('salamandra', 'salamandra', 'morcego_de_fogo'),
+      sempre('cao_infernal', 'cao_infernal', 'cao_infernal', 'cao_infernal'),
+      sempre('salamandra', 'elemental_de_fogo', 'morcego_de_fogo'),
+      sempre('elemental_de_fogo', 'cao_infernal', 'cao_infernal'),
+    ],
+    emboscada: [
+      sempre('morcego_de_fogo', 'morcego_de_fogo', 'morcego_de_fogo', 'morcego_de_fogo'),
+      sempre('cao_infernal', 'cao_infernal', 'cao_infernal'),
+    ],
+    boss: [sempre('gigante_de_fogo', 'cao_infernal', 'cao_infernal'), sempre('gigante_de_fogo', 'salamandra', 'morcego_de_fogo')],
+  },
 };

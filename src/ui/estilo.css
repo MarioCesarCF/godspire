@@ -781,6 +781,14 @@ button.abrir:active {
   --luz-centro: #ffd98a;
   --luz-borda: #7fc6a4;
 }
+.bioma-bosque {
+  --luz-centro: #f2dc8c;
+  --luz-borda: #93b46a;
+}
+.bioma-vulcao {
+  --luz-centro: #ffc07a;
+  --luz-borda: #f0702c;
+}
 
 .luz {
   background: radial-gradient(

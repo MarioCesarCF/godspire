@@ -129,7 +129,11 @@ describe('converter', () => {
 
 describe('salvo de antes dos biomas', () => {
   // Nada do bioma fica gravado: o andar em curso passa a ter os inimigos novos.
-  it('no meio de um andar acima do 10, segue e luta no bioma novo', () => {
+  it.each([
+    [15, 'catacumbas'],
+    [45, 'bosque'],
+    [55, 'vulcao'],
+  ] as const)('no meio do andar %i, segue e luta no bioma novo', (andar, bioma) => {
     const j = convertido(SALVOS_V2.noMeioDoAndar);
     const incursao = j.incursao;
     if (!incursao) throw new Error('salvo sem incursão');
@@ -138,11 +142,11 @@ describe('salvo de antes dos biomas', () => {
     if (!luta) throw new Error('mapa sem luta');
     let acima: EstadoJogo = {
       ...j,
-      recorde: 15,
+      recorde: andar,
       incursao: {
         ...incursao,
-        andar: 15,
-        recorde: 15,
+        andar,
+        recorde: andar,
         reveladas: incursao.reveladas.map(() => true),
         conhecidos: incursao.mapa.eventos.map((ev) => ev.id),
       },
@@ -154,11 +158,11 @@ describe('salvo de antes dos biomas', () => {
       acima = passo.jogo;
       lutas.push(...passo.acontecimentos.filter((a) => a.tipo === 'luta'));
     }
-    const daCatacumba = new Set(Object.values(ENCONTROS.catacumbas).flatMap((l) => l.flatMap((e) => e.inimigos)));
+    const doBioma = new Set(Object.values(ENCONTROS[bioma]).flatMap((l) => l.flatMap((e) => e.inimigos)));
     expect(lutas.length).toBeGreaterThan(0);
     for (const { resultado } of lutas) {
       const inimigos = resultado.combatentes.filter((c) => c.lado === 'inimigo');
-      for (const c of inimigos) expect(daCatacumba).toContain(c.id.replace(/\d+$/, ''));
+      for (const c of inimigos) expect(doBioma).toContain(c.id.replace(/\d+$/, ''));
     }
   });
 });

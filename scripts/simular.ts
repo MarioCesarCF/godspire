@@ -28,8 +28,8 @@ import { HABILIDADES } from '../src/engine/dados/habilidades';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
-/** Biomas 2 a 4: início, meio e grande chefe de cada um. */
-const ANDARES_ALTOS = [11, 15, 20, 21, 25, 30, 31, 35, 40];
+/** Biomas 2 a 6: início, meio e grande chefe de cada um. */
+const ANDARES_ALTOS = [11, 15, 20, 21, 25, 30, 31, 35, 40, 41, 45, 50, 51, 55, 60];
 /** Ordem de entrada conforme o grupo cresce; o primeiro é o principal. */
 const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 'arqueiro'];
 
@@ -221,7 +221,7 @@ tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
 
 /** Acima do andar 10 o alvo de 60–70% vale para o grupo com peças Comuns do andar. */
 const COMUNS = { raridade: 'comum', melhoria: 0 } as const;
-tabelaPorAndar('Biomas 2 a 4: andar completo com peças Comuns do andar', {
+tabelaPorAndar('Biomas 2 a 6: andar completo com peças Comuns do andar', {
   'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
   'preparado para o elemento': (andar) => ({ andar, pecas: COMUNS, preparaElemento: true }),
   'sem mago (2 ladinos)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'ladino', 'clerigo', 'ladino', 'arqueiro'] }),

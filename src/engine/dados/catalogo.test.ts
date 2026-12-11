@@ -85,7 +85,13 @@ describe('biomas', () => {
     expect(fatorDeXp(acima)).toBe(BIOMAS.at(-1)?.xp);
   });
 
-  it('o 1º bioma segue só a curva dos andares', () => {
-    expect(BIOMAS[0]).toMatchObject({ forca: 1, xp: 1 });
+  // Quem já passou por eles não pode encontrar outra torre; o 1º segue só a curva dos andares.
+  it('os biomas prontos não mudam quando entra outro', () => {
+    expect(BIOMAS.slice(0, 4).map(({ id, forca, xp }) => [id, forca, xp])).toEqual([
+      ['goblins', 1, 1],
+      ['catacumbas', 1.15, 1.15],
+      ['gelo', 1.09, 1.5],
+      ['ruinas', 1.27, 1.7],
+    ]);
   });
 });

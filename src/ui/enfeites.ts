@@ -43,6 +43,21 @@ export const ENFEITES: Record<string, Record<Lugar, Record<string, number>>> = {
     canto: { teia: 1 },
     parede: { fenda0: 2, fenda1: 2, correntes: 1 },
   },
+  bosque: {
+    chao: { folhas: 5, cogumelos: 3, musgo0: 2, musgo1: 2, pedras0: 1, pedras1: 1, ossos2: 1, tabuas: 1 },
+    encosto: { toco: 4, samambaia: 4, arbusto: 3, raizes: 2 },
+    teto: { cipos0: 1, cipos1: 1 },
+    canto: { teia: 3, cipos0: 1 },
+    parede: { fenda0: 1, fenda1: 1 },
+  },
+  // Nada aceso: brasa no chão pareceria armadilha ou fogueira.
+  vulcao: {
+    chao: { rachadura0: 3, rachadura1: 3, basalto0: 3, basalto1: 3, cinzas: 4, ossos0: 1, ossos1: 1 },
+    encosto: { basalto0: 2, basalto1: 2, coluna0: 1, coluna1: 1, vaso1: 1 },
+    teto: { pontas_basalto0: 1, pontas_basalto1: 1 },
+    canto: { pontas_basalto0: 1, pontas_basalto1: 1 },
+    parede: { fenda0: 2, fenda1: 2, correntes: 2 },
+  },
 };
 
 export interface Enfeite {

@@ -187,6 +187,20 @@ def inimigos():
         'sereia': abrir('mon/siren_water'),
         'tritao': coroar(trocar_cor(abrir('mon/merfolk_impaler_water'), lambda h, s, v: (h < 25 or h > 330) and s > 0.5, lambda h, s, v: (205, s, v))),
         'hidra': abrir('mon/dragons/hydra5'),
+        # Bosque Sombrio
+        'aranha': abrir('mon/animals/wolf_spider'),
+        'vespa': abrir('mon/animals/yellow_wasp'),
+        'urso': trocar_cor(abrir('mon/animals/black_bear'), lambda h, s, v: True, lambda h, s, v: (26, 0.45, v * 1.35)),
+        'driade': clarear(abrir('mon/dryad'), 1.35, 1.2),
+        'espinheiro': abrir('mon/fungi_plants/thorn_hunter'),
+        'ent_anciao': clarear(abrir('mon/fungi_plants/treant'), 1.3),
+        # Coração do Vulcão
+        'cao_infernal': clarear(abrir('mon/animals/hell_hound'), 1.4),
+        'elemental_de_fogo': abrir('mon/nonliving/fire_elemental'),
+        'morcego_de_fogo': abrir('mon/animals/fire_bat'),
+        'salamandra': abrir('mon/salamander_firebrand'),
+        'gigante_de_fogo': clarear(abrir('mon/fire_giant'), 1.2),
+        'dragao': abrir('mon/unique/xtahua'),
     }
 
 
@@ -443,6 +457,46 @@ def correntes():
     return im
 
 
+def folhas():
+    im, d = tela()
+    for x, y, cor in ((6, 10, '#8a6a2c'), (13, 20, '#a5502c'), (21, 8, '#6f7a34'), (24, 21, '#8a6a2c'), (9, 26, '#6f7a34'), (17, 13, '#a5502c')):
+        d.polygon(((x - 2, y), (x, y - 2), (x + 3, y - 1), (x + 1, y + 2)), fill=cor)
+        d.line((x - 2, y + 1, x + 2, y - 1), fill='#3a2c16')
+    return im
+
+
+def toco():
+    im, d = tela()
+    d.ellipse((6, 19, 26, 28), fill=(0, 0, 0, 90))
+    d.polygon(((9, 12), (23, 12), (23, 20), (27, 25), (20, 24), (15, 27), (11, 24), (5, 25), (9, 20)), fill='#5d4226', outline=CONTORNO)
+    for x in (12, 16, 20):
+        d.line((x, 14, x, 22), fill='#402b17')
+    d.ellipse((8, 7, 24, 15), fill='#a98552', outline=CONTORNO)
+    d.ellipse((12, 9, 20, 13), outline='#7a5c35')
+    d.point((16, 11), fill='#5d4226')
+    return im
+
+
+def cipos(variacao):
+    """Descem da parede de cima, como as estalactites."""
+    im, d = tela()
+    for x, fim in (((4, 13), (9, 7), (17, 16), (25, 10)), ((6, 8), (14, 14), (20, 6), (27, 12)))[variacao]:
+        d.line((x, 0, x, fim), fill='#182410', width=2)
+        for y in range(3, fim, 4):
+            lado = 1 if y % 8 < 4 else -1
+            d.line((x, y, x + 3 * lado, y + 1), fill='#a3c255')
+    return im
+
+
+def cinzas():
+    im, d = tela()
+    d.ellipse((7, 14, 25, 25), fill=(20, 17, 18, 120))
+    for x, y in ((9, 18), (13, 15), (16, 21), (20, 17), (22, 21), (12, 22)):
+        d.rectangle((x, y, x + 2, y + 1), fill='#4d4645')
+        d.point((x, y), fill='#7d7472')
+    return im
+
+
 def encolher(im, lado):
     """Assenta na parte de baixo do centro, menor."""
     peca = im.resize((lado, lado), Image.Resampling.NEAREST)
@@ -481,6 +535,13 @@ def enfeites():
         'raizes': encolher(abrir('mon/fungi_plants/plant_crypt'), 24),
         'cristal0': encolher(abrir('mon/statues/block_of_ice'), 22),
         'cristal1': encolher(abrir('mon/statues/block_of_ice2'), 22),
+        'folhas': folhas(),
+        'toco': toco(),
+        **{f'cipos{i}': cipos(i) for i in range(2)},
+        'samambaia': encolher(abrir('mon/fungi_plants/briar_patch'), 22),
+        **{f'basalto{i}': pedras('#3b3335', '#6b5c5a', i) for i in range(2)},
+        **{f'pontas_basalto{i}': pontas('#2f282b', '#6a3a2e', i) for i in range(2)},
+        'cinzas': cinzas(),
         'estandarte': estandarte(),
         'correntes': correntes(),
     }
@@ -517,6 +578,14 @@ def cenario():
         'ruinas': (
             tiles('floor/floor_vines', range(3, 7), alagar),
             tiles('wall/wall_vines', range(2, 6), lambda im: clarear(im, 0.75)),
+        ),
+        'bosque': (
+            tiles('floor/lair', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (52, s * 0.42, v * 2.2))),
+            tiles('wall/lair', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (125, s * 0.55, v * 0.42))),
+        ),
+        'vulcao': (
+            tiles('floor/volcanic_floor', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (14, 0.28, v * 1.9 + 0.08))),
+            tiles('wall/volcanic_wall', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (12, 0.75, v * 0.62))),
         ),
     }
     # Na luta, o fundo é uma faixa com as quatro variações lado a lado.

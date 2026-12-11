@@ -126,6 +126,13 @@ const DE_INIMIGOS: Habilidade[] = [
   ativa('canto_da_sereia', 'Canto da Sereia', 6, 'todos_inimigos', mod('atq', -0.15, 2), mod('atm', -0.15, 2)),
   ativa('onda_gigante', 'Onda Gigante', 8, 'todos_inimigos', dano('magico', 0.8)),
   ativa('muitas_cabecas', 'Muitas Cabeças', 8, 'primeiro_inimigo', dano('fisico', 0.7), dano('fisico', 0.7), dano('fisico', 0.7)),
+  ativa('raizes', 'Raízes Prendentes', 6, 'todos_inimigos', dano('magico', 0.4), mod('agi', -0.15, 2)),
+  ativa('chicote_de_espinhos', 'Chicote de Espinhos', 8, 'todos_inimigos', dano('fisico', 0.6), veneno(0.2, 2)),
+  ativa('pisao', 'Pisão', 8, 'todos_inimigos', dano('fisico', 0.85)),
+  ativa('mordida_em_brasa', 'Mordida em Brasa', 4, 'primeiro_inimigo', dano('fisico', 1.4)),
+  ativa('cuspe_de_fogo', 'Cuspe de Fogo', 4, 'primeiro_inimigo', dano('magico', 1.2)),
+  ativa('labareda', 'Labareda', 7, 'todos_inimigos', dano('magico', 0.7)),
+  ativa('sopro_de_fogo', 'Sopro de Fogo', 9, 'todos_inimigos', dano('magico', 0.95)),
 ];
 export const IDS_DE_INIMIGOS = DE_INIMIGOS.map((h) => h.id);
 

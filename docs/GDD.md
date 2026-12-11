@@ -103,8 +103,13 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido — biomas:** 10 biomas de 10 andares, com inimigos, cores, fraquezas e resistências
   próprios; o 10º andar de cada um tem um grande chefe. O formato do mapa é o mesmo em todos.
   - 1–10 Covil dos Goblins (sem fraquezas); 11–20 Catacumbas (fraco a luz, resiste a veneno); 21–30
-    Cavernas de Gelo (fogo; gelo); 31–40 Ruínas Alagadas (raio; fogo). Nem todo inimigo segue a regra.
-  - Os biomas 5 a 10 estão a definir. Até existirem, os prontos se repetem acima do andar 40.
+    Cavernas de Gelo (fogo; gelo); 31–40 Ruínas Alagadas (raio; fogo); 41–50 Bosque Sombrio (fogo; raio);
+    51–60 Coração do Vulcão (gelo; fogo). Nem todo inimigo segue a regra.
+  - A fazer: 61–70 Cidadela de Ferro (raio; gelo); 71–80 Corte dos Elfos Sombrios (veneno; raio); 81–90
+    Abismo (luz; fogo); 91–100 Salão dos Deuses (fraqueza própria de cada inimigo; luz). Inimigos e chefes em
+    `planos/fase-3c-biomas.md`. Até existirem, os prontos se repetem acima do andar 60.
+- **Decidido — fim da torre** (com os andares 81 a 100): vencer o 100 mostra uma tela de vitória, com a
+  história e os números da jornada; depois o jogador segue livre para repetir andares, e não há andar 101.
 
 ## 6. Atributos
 
@@ -163,7 +168,7 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 ## 8. Classes
 
 **Decidido:** 5 classes base e troca para avançada no nível 20. **Proposto:** as 15 avançadas abaixo,
-a detalhar em tarefa própria, depois da Fase 2.
+a detalhar em tarefa própria, entre os andares 41–60 e 61–80 (Fase 3c). Vai exigir recalibrar os andares 20 a 60.
 
 | Base | Avançadas |
 |---|---|
@@ -188,8 +193,9 @@ a detalhar em tarefa própria, depois da Fase 2.
 - **Decidido — dificuldade alvo:** com nível igual ao andar, 60–70% de chance de completar o andar
   inteiro, boss incluído. Grupo esperado: principal Épico + Comuns, com 3 personagens até o andar 4,
   4 do 5 ao 9 e 5 a partir do 10. A torre não escala com o tamanho do grupo. Do andar 11 em diante, o
-  alvo vale para o grupo com peças Comuns do andar.
-- **Decidido — ritmo:** do andar 11 ao 40, cerca de 3 andares jogados por nível (medido: 2,5 a 3,2).
+  alvo vale para o grupo com peças Comuns do andar. Do 91 ao 100, ele baixa para 50–60%.
+- **Decidido — ritmo:** do andar 11 ao 40, cerca de 3 andares jogados por nível (medido: 2,5 a 3,2). Do 41 em
+  diante, cerca de 2 (medido: 1,9 a 2,2), porque as habilidades da classe base já acabaram.
 - **Futuro:** condições estilo gambit ("se aliado com PV < 30% → Curar").
 
 ## 10. Cidade
@@ -306,7 +312,10 @@ A cidade funciona mesmo durante a espera da derrota.
 - Preparar o elemento pesa muito: com peças Comuns, escolher as habilidades para a fraqueza do bioma leva
   de 62–74% para 91–100% nos andares 21 a 40, e de 66–79% para 73–90% nas Catacumbas. Conferir jogando se
   ficou fácil demais; o ajuste é o multiplicador de fraqueza (+50%).
-- Do andar 41 ao 50 voltam os goblins, mais fáceis que o andar 40 (91–93%), até a Fase 3c.
+- As habilidades acabam no nível 40 para um Comum e no 24 para um Épico; daí em diante a curva dos inimigos
+  cresce mais que o grupo. Por isso a força dos biomas cai do 41 em diante (1,125 e 0,99).
+- Nos andares 41 a 60, preparar o elemento leva de 61–72% para 92–100%: mesma pergunta dos andares 21 a 40.
+- Do andar 61 em diante voltam os goblins, mais fáceis que o andar 60, até a próxima parte da Fase 3c.
 
 ## 15. Fases
 
@@ -316,11 +325,11 @@ A cidade funciona mesmo durante a espera da derrota.
 | 2 | Nível, raridade, classes e habilidades | Feita |
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
 | 3b | Elementos e os biomas 2 a 4 (andares 11 a 40) | No ar; falta o teste no celular |
-| 3c | Biomas 5 a 10 | – |
+| 3c | Biomas 5 a 10, em três partes: 41–60, 61–80, 81–100 com o fim da torre | 41–60 no ar; falta o teste no celular |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
 | 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |
 | 5a | Cidade: taverna, casa e loja de itens | No ar; falta o teste no celular |
 | 5b | Equipamento, Forja e venda de peças | No ar; falta o teste no celular |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
 
-Classes avançadas: tarefa própria, ainda sem fase.
+Classes avançadas: tarefa própria, entre a primeira e a segunda parte da Fase 3c.
