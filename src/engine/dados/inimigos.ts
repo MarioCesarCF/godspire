@@ -239,7 +239,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   },
   ent_anciao: {
     nome: 'Ent Ancião',
-    atributos: { pv: 275, pm: 80, atq: 17, def: 13, atm: 9, defm: 10, agi: 8, per: 10, sor: 8 },
+    atributos: { pv: 470, pm: 80, atq: 28, def: 13, atm: 14, defm: 10, agi: 8, per: 10, sor: 8 },
     sequencia: ['pisao', 'golpe_pesado', 'raizes', 'golpe_pesado'],
     fraqueza: 'fogo',
     resistencia: 'raio',

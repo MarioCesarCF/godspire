@@ -4,6 +4,7 @@ import { criarRng, type Rng } from './rng';
 import type {
   Atributo,
   Atributos,
+  Bonus,
   Combatente,
   Efeito,
   Elemento,
@@ -132,7 +133,7 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
   for (const alvo of escolherAlvos(ator, habilidade, cs)) {
     let acertou = true;
     for (const efeito of habilidade.efeitos) {
-      if (!vivo(alvo)) break;
+      if (!vivo(alvo) && efeito.tipo !== 'reviver') break;
       // Golpe esquivado não aplica o efeito que vem junto; golpes múltiplos testam um a um.
       if (!acertou && efeito.tipo !== 'dano') continue;
       acertou = aplicarEfeito(ator, alvo, efeito, habilidade.id, rng, log);
@@ -174,20 +175,47 @@ function escolherAlvos(ator: Combatente, h: HabilidadeAtiva, cs: Combatente[]): 
   switch (h.alvo) {
     case 'primeiro_inimigo':
       return inimigos.slice(0, 1);
+    case 'inimigo_menor_pv': {
+      let alvo = inimigos[0];
+      for (const c of inimigos) if (alvo && c.pv < alvo.pv) alvo = c;
+      return alvo ? [alvo] : [];
+    }
     case 'todos_inimigos':
       return inimigos;
     case 'proprio':
       return [ator];
     case 'todos_aliados':
       return aliados;
-    case 'aliado_menor_pv': {
-      let alvo: Combatente | undefined;
-      for (const c of aliados) {
-        if (!alvo || c.pv / c.base.pv < alvo.pv / alvo.base.pv) alvo = c;
-      }
-      return alvo ? [alvo] : [];
+    case 'aliado_menor_pv':
+      return maisFerido(aliados);
+    case 'aliado_caido': {
+      const caido = cs.find((c) => c.lado === ator.lado && !vivo(c));
+      return caido ? [caido] : maisFerido(aliados);
     }
   }
+}
+
+function maisFerido(aliados: Combatente[]): Combatente[] {
+  let alvo = aliados[0];
+  for (const c of aliados) {
+    if (alvo && c.pv / c.base.pv < alvo.pv / alvo.base.pv) alvo = c;
+  }
+  return alvo ? [alvo] : [];
+}
+
+/** Soma das passivas que mexem nessa conta. */
+function bonusDe(c: Combatente, em: Bonus): number {
+  let soma = 0;
+  for (const { efeito } of c.passivas) {
+    if (efeito.tipo === 'bonus' && efeito.em === em) soma += efeito.valor;
+  }
+  return soma;
+}
+
+function recuperarPv(c: Combatente, bruto: number, log: EventoCombate[]): void {
+  const valor = Math.min(Math.round(bruto), c.base.pv - c.pv);
+  c.pv += valor;
+  log.push({ tipo: 'cura', alvo: c.id, valor, pvRestante: c.pv });
 }
 
 /** Devolve `false` só quando o alvo esquivou. */
@@ -204,15 +232,20 @@ function aplicarEfeito(
       return aplicarDano(ator, alvo, efeito, rng, log);
     case 'cura': {
       const bruto = atributoEfetivo(ator, 'atm') * efeito.poder * variacao(rng);
-      const valor = Math.min(Math.round(bruto), alvo.base.pv - alvo.pv);
-      alvo.pv += valor;
-      log.push({ tipo: 'cura', alvo: alvo.id, valor, pvRestante: alvo.pv });
+      recuperarPv(alvo, bruto * (1 + bonusDe(ator, 'cura')), log);
       return true;
     }
+    case 'reviver':
+      if (vivo(alvo)) return true;
+      alvo.pv = Math.max(1, Math.round(alvo.base.pv * efeito.fracao));
+      // A vez dele ficou no passado enquanto estava caído: sem isto, agiria várias vezes seguidas.
+      alvo.proximaAcao = ator.proximaAcao + intervaloAcao(alvo.base.agi);
+      log.push({ tipo: 'reviveu', alvo: alvo.id, pvRestante: alvo.pv });
+      return true;
     case 'veneno': {
       const ataque = atributoEfetivo(ator, atributoDeAtaque(efeito.natureza));
       const reacao = reacaoAo(alvo, 'veneno');
-      const dano = Math.max(B.danoMinimo, Math.round(ataque * efeito.poder * multiplicadorDe(reacao)));
+      const dano = Math.max(B.danoMinimo, Math.round(ataque * efeito.poder * multiplicadorDe(reacao, ator)));
       alvo.venenos = alvo.venenos.filter((v) => v.origem !== origem);
       alvo.venenos.push({ dano, turnosRestantes: efeito.duracao, origem });
       log.push({ tipo: 'veneno', alvo: alvo.id, dano, duracao: efeito.duracao, ...(reacao && { reacao }) });
@@ -259,20 +292,24 @@ function aplicarDano(
   }
 
   const ataque = atributoEfetivo(ator, atributoDeAtaque(efeito.natureza));
-  const defesa = atributoEfetivo(alvo, fisico ? 'def' : 'defm');
-  const critico = rng.chance(chanceCritico(ator));
+  const defesa = atributoEfetivo(alvo, fisico ? 'def' : 'defm') * (1 - (efeito.ignoraDefesa ?? 0));
+  const critico = rng.chance(chanceCritico(ator, efeito.critico));
   const reacao = reacaoAo(alvo, efeito.elemento);
   const bruto =
     calcularDanoBase(ataque, efeito.poder, defesa) *
     variacao(rng) *
-    (critico ? B.multiplicadorCritico : 1) *
-    multiplicadorDe(reacao);
+    (critico ? B.multiplicadorCritico + bonusDe(ator, 'dano_critico') : 1) *
+    multiplicadorDe(reacao, ator) *
+    (1 + bonusDe(alvo, 'dano_recebido'));
   const valor = Math.max(B.danoMinimo, Math.round(bruto));
 
-  alvo.pv = Math.max(0, alvo.pv - valor);
+  const tirado = Math.min(valor, alvo.pv);
+  alvo.pv -= tirado;
   log.push({ tipo: 'dano', alvo: alvo.id, valor, critico, pvRestante: alvo.pv, ...(reacao && { reacao }) });
   if (!vivo(alvo)) cair(alvo, log);
   else aplicarPassivasAoAcertar(ator, alvo, rng, log);
+  const absorve = (efeito.absorve ?? 0) + bonusDe(ator, 'absorcao');
+  if (absorve > 0 && ator.pv < ator.base.pv) recuperarPv(ator, tirado * absorve, log);
   return true;
 }
 
@@ -295,9 +332,11 @@ function reacaoAo(alvo: Combatente, elemento: Elemento | undefined): Reacao | un
   return alvo.resistencia === elemento ? 'resistiu' : undefined;
 }
 
-function multiplicadorDe(reacao: Reacao | undefined): number {
+function multiplicadorDe(reacao: Reacao | undefined, ator: Combatente): number {
   if (!reacao) return 1;
-  return reacao === 'fraco' ? B.multiplicadorFraqueza : B.multiplicadorResistencia;
+  return reacao === 'fraco'
+    ? B.multiplicadorFraqueza + bonusDe(ator, 'dano_na_fraqueza')
+    : B.multiplicadorResistencia;
 }
 
 function naturezaDoDano(ator: Combatente, original: Natureza): Natureza {
@@ -315,8 +354,9 @@ export function calcularDanoBase(ataque: number, poder: number, defesa: number):
   return (ataque * poder * B.constanteDefesa) / (B.constanteDefesa + defesa);
 }
 
-export function chanceCritico(ator: Combatente): number {
-  return Math.min(B.criticoMaximo, B.criticoBase + atributoEfetivo(ator, 'sor') * B.criticoPorSorte);
+export function chanceCritico(ator: Combatente, extra = 0): number {
+  const chance = B.criticoBase + atributoEfetivo(ator, 'sor') * B.criticoPorSorte + extra;
+  return Math.min(B.criticoMaximo, chance);
 }
 
 export function chanceEsquiva(ator: Combatente, alvo: Combatente): number {

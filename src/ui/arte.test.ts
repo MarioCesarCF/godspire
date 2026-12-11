@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { AVANCADAS } from '../engine/dados/avancadas';
 import { BIOMAS } from '../engine/dados/biomas';
 import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
 import { INIMIGOS } from '../engine/dados/inimigos';
@@ -7,7 +8,7 @@ import { ENFEITES } from './enfeites';
 
 describe('desenhos', () => {
   it('toda classe tem todas as aparências', () => {
-    for (const classe of Object.keys(CLASSES)) {
+    for (const classe of [...Object.keys(CLASSES), ...Object.keys(AVANCADAS)]) {
       for (let i = 0; i < RETRATOS_POR_CLASSE; i++) expect(desenho(`herois/${classe}${i}`)).toBeTruthy();
     }
   });

@@ -1,9 +1,10 @@
 import { ATAQUE_BASICO, ESPACOS } from '../engine/dados/balanceamento';
 import { HABILIDADES } from '../engine/dados/habilidades';
 import { atributosFinais, repertorio } from '../engine/personagem';
-import type { Atributo, Espaco, Habilidade, Peca, Personagem } from '../engine/types';
+import type { Atributo, AvancadaId, Espaco, Habilidade, Peca, Personagem } from '../engine/types';
 import { xpParaProximoNivel } from '../engine/xp';
 import { Barra, Carta } from './Carta';
+import { ClasseAvancada } from './ClasseAvancada';
 import { NOME_ATRIBUTO, descrever, numero } from './descricoes';
 import { Equipamento } from './Pecas';
 
@@ -11,6 +12,9 @@ interface Props {
   p: Personagem;
   /** Peças guardadas na cidade. */
   guardadas: Peca[];
+  ouro: number;
+  recorde: number;
+  aoTrocarClasse: (avancada: AvancadaId) => void;
   aoVestir: (idPeca: string) => void;
   aoTirar: (espaco: Espaco) => void;
   aoEquipar: (preparo: Pick<Personagem, 'sequencia' | 'passivas'>) => void;
@@ -23,7 +27,7 @@ const porTipo = (ids: string[], tipo: Habilidade['tipo']): Habilidade[] =>
     return h?.tipo === tipo ? [h] : [];
   });
 
-export function Preparacao({ p, guardadas, aoVestir, aoTirar, aoEquipar, aoFechar }: Props) {
+export function Preparacao({ p, guardadas, ouro, recorde, aoTrocarClasse, aoVestir, aoTirar, aoEquipar, aoFechar }: Props) {
   const conhecidas = [...repertorio(p), ATAQUE_BASICO];
   const atributos = atributosFinais(p);
   const { sequencia, passivas } = p;
@@ -50,6 +54,8 @@ export function Preparacao({ p, guardadas, aoVestir, aoTirar, aoEquipar, aoFecha
           </div>
         ))}
       </dl>
+
+      <ClasseAvancada p={p} ouro={ouro} recorde={recorde} aoTrocar={aoTrocarClasse} />
 
       <Equipamento p={p} guardadas={guardadas} aoVestir={aoVestir} aoTirar={aoTirar} />
 

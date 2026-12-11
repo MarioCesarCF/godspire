@@ -1,6 +1,7 @@
 /**
  * Joga N andares por cenário com sementes 1..N e resume o resultado.
- * Uso: npm run simular -- [andares=100] [--mapa] [--log]
+ * Uso: npm run simular -- [andares=100] [--avancadas] [--mapa] [--log]
+ *   --avancadas mede só os andares 21 a 60, com cada opção de cada classe base.
  *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
  *
  * O grupo chega da cidade com PV e PM cheios, sem itens nem peças (salvo onde diz), com a preparação padrão (as primeiras
@@ -10,6 +11,7 @@ import { formatarLog } from '../src/engine/log';
 import { iniciarIncursao } from '../src/engine/incursao';
 import { criarPersonagem, prepararPadrao, repertorio } from '../src/engine/personagem';
 import type {
+  AvancadaId,
   ClasseId,
   Elemento,
   EstadoIncursao,
@@ -20,11 +22,13 @@ import type {
   TipoPeca,
 } from '../src/engine/types';
 import { xpParaProximoNivel } from '../src/engine/xp';
-import { CASA, ESPACOS, LOJA, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
+import { AVANCADAS, avancadasDe } from '../src/engine/dados/avancadas';
+import { AVANCADA, CASA, ESPACOS, LOJA, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
 import { biomaDoAndar } from '../src/engine/dados/biomas';
 import { CLASSES } from '../src/engine/dados/classes';
 import { EQUIPAMENTO } from '../src/engine/dados/equipamento';
 import { HABILIDADES } from '../src/engine/dados/habilidades';
+import { armaDe } from '../src/engine/equipamento';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
@@ -32,6 +36,15 @@ const ANDARES = [1, 3, 5, 7, 9, 10];
 const ANDARES_ALTOS = [11, 15, 20, 21, 25, 30, 31, 35, 40, 41, 45, 50, 51, 55, 60];
 /** Ordem de entrada conforme o grupo cresce; o primeiro é o principal. */
 const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 'arqueiro'];
+
+/** Com que classe avançada o grupo promovido é medido. */
+const PROMOCAO: Record<ClasseId, AvancadaId> = {
+  guerreiro: 'cavaleiro',
+  mago: 'feiticeiro',
+  clerigo: 'sacerdote',
+  ladino: 'assassino',
+  arqueiro: 'atirador',
+};
 
 const args = process.argv.slice(2);
 const quantidade = Number(args.find((a) => /^\d+$/.test(a)) ?? 100);
@@ -45,12 +58,29 @@ interface Cenario {
   raridade?: (indice: number) => Raridade;
   /** Arma e armadura do nível do andar para todos; ausente = sem peças. */
   pecas?: Pick<Peca, 'raridade' | 'melhoria'>;
+  /** Troca a opção de uma ou mais classes; `null` deixa o grupo todo na classe base. */
+  promocao?: Partial<Record<ClasseId, AvancadaId>> | null;
   /** Põe na frente as habilidades do elemento a que o bioma é fraco e tira as do que ele resiste. */
   preparaElemento?: boolean;
 }
 
+/** Quem foi promovido usa primeiro o que aprendeu na classe nova, da mais recente para a mais antiga. */
+function comNovidades(p: Personagem): Personagem {
+  if (!p.avancada) return p;
+  const conhecidas = repertorio(p);
+  const novas = (tipo: string): string[] =>
+    AVANCADAS[p.avancada ?? 'cavaleiro'].habilidades
+      .filter((id) => conhecidas.includes(id) && HABILIDADES[id]?.tipo === tipo)
+      .reverse();
+  return {
+    ...p,
+    sequencia: [...novas('ativa'), ...p.sequencia].slice(0, ESPACOS.ativas),
+    passivas: [...new Set([...novas('passiva'), ...p.passivas])].slice(0, ESPACOS.passivas),
+  };
+}
+
 function preparar(c: Cenario, p: Personagem): Personagem {
-  const padrao = prepararPadrao(p);
+  const padrao = comNovidades(prepararPadrao(p));
   if (!c.preparaElemento) return padrao;
   const { fraqueza, resistencia } = biomaDoAndar(c.andar);
   const tem = (id: string, elemento?: Elemento): boolean => {
@@ -58,7 +88,10 @@ function preparar(c: Cenario, p: Personagem): Personagem {
     return h?.tipo === 'ativa' && !!elemento && h.efeitos.some((e) =>
       e.tipo === 'veneno' ? elemento === 'veneno' : e.tipo === 'dano' && e.elemento === elemento);
   };
-  const ativas = repertorio(p).filter((id) => HABILIDADES[id]?.tipo === 'ativa' && !tem(id, resistencia));
+  // As que já estavam na frente continuam antes das outras do mesmo peso.
+  const ativas = [...new Set([...padrao.sequencia, ...repertorio(p)])].filter(
+    (id) => HABILIDADES[id]?.tipo === 'ativa' && !tem(id, resistencia),
+  );
   // Quem cura continua curando primeiro.
   const peso = (id: string): number => {
     const h = HABILIDADES[id];
@@ -74,19 +107,22 @@ function montarGrupo(c: Cenario, semente: number): Personagem[] {
   const raridade = c.raridade ?? ((i) => (i === 0 ? 'epico' : 'comum'));
   const peca = (tipo: TipoPeca): Peca | null =>
     c.pecas ? { ...c.pecas, id: tipo, nome: tipo, tipo, nivel: c.andar } : null;
+  const nivel = c.andar + (c.bonusNivel ?? 0);
+  const avancada = (classe: ClasseId): AvancadaId | null =>
+    c.promocao !== null && c.andar > AVANCADA.nivel ? (c.promocao?.[classe] ?? PROMOCAO[classe]) : null;
   return classes.map((classe, i) => ({
-    ...preparar(
-      c,
-      criarPersonagem({
+    ...preparar(c, {
+      ...criarPersonagem({
         id: `${classe}${i}`,
         nome: CLASSES[classe].nome,
         classe,
         raridade: raridade(i),
-        nivel: c.andar + (c.bonusNivel ?? 0),
+        nivel,
         semente: semente * 10 + i,
       }),
-    ),
-    arma: peca(CLASSES[classe].arma),
+      avancada: avancada(classe),
+    }),
+    arma: peca(armaDe({ classe, avancada: avancada(classe) })),
     armadura: peca('armadura'),
   }));
 }
@@ -163,6 +199,26 @@ function desenhar(e: EstadoIncursao): string {
   return grade.map((g) => g.join('')).join('\n');
 }
 
+/** Acima do andar 10 o alvo de 60–70% vale para o grupo com peças Comuns do andar. */
+const COMUNS = { raridade: 'comum', melhoria: 0 } as const;
+
+if (args.includes('--avancadas')) {
+  const opcoes = (Object.keys(PROMOCAO) as ClasseId[]).flatMap((classe) =>
+    avancadasDe(classe).filter((id) => id !== PROMOCAO[classe]).map((id) => [classe, id] as const),
+  );
+  tabelaPorAndar('Andares 21 a 60: andar completo com peças Comuns do andar', {
+    [Object.values(PROMOCAO).map((id) => AVANCADAS[id].nome.slice(0, 5)).join(' ')]: (andar) => ({ andar, pecas: COMUNS }),
+    ...Object.fromEntries(opcoes.map(([classe, id]) => [
+      `${AVANCADAS[id].nome} no lugar`,
+      (andar: number): Cenario => ({ andar, pecas: COMUNS, promocao: { [classe]: id } }),
+    ])),
+    'todas as outras opções': (andar) => ({ andar, pecas: COMUNS, promocao: Object.fromEntries(opcoes) }),
+    'preparado para o elemento': (andar) => ({ andar, pecas: COMUNS, preparaElemento: true }),
+    'sem promover': (andar) => ({ andar, pecas: COMUNS, promocao: null }),
+  }, ANDARES_ALTOS.filter((a) => a > AVANCADA.nivel));
+  process.exit();
+}
+
 console.log(`${quantidade} andares por cenário\n\nGrupo esperado (1 Épico + Comuns), nível = andar`);
 linha('', ['completo', 'viu boss', 'venceu', 'quedas', 'lutas', 'passos', 'XP', 'p/ subir', 'ouro']);
 for (const andar of ANDARES) {
@@ -219,8 +275,6 @@ tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
   'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino'] }),
 });
 
-/** Acima do andar 10 o alvo de 60–70% vale para o grupo com peças Comuns do andar. */
-const COMUNS = { raridade: 'comum', melhoria: 0 } as const;
 tabelaPorAndar('Biomas 2 a 6: andar completo com peças Comuns do andar', {
   'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
   'preparado para o elemento': (andar) => ({ andar, pecas: COMUNS, preparaElemento: true }),

@@ -9,19 +9,22 @@ import {
   contratar,
   desfazerReserva,
   melhorarPeca,
+  precoDaTroca,
   precoDoItem,
   proximaObra,
   renovarTaverna,
   reservar,
   tirarDoGrupo,
   tirarPeca,
+  trocarClasse,
   venderPeca,
   vestirPeca,
 } from './cidade';
-import { CASA, GRUPO, TAVERNA, ouroDoAndar } from './dados/balanceamento';
+import { AVANCADA, CASA, GRUPO, TAVERNA, ouroDoAndar } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { precoDaMelhoria, precoDeVenda } from './equipamento';
 import { entrarNaTorre, novoJogo } from './jogo';
+import { fichaDeCombate } from './personagem';
 import type { EstadoJogo } from './types';
 
 const AGORA = 1_000_000;
@@ -216,5 +219,58 @@ describe('equipamento', () => {
     expect(() => vestirPeca(dentro, 'principal', 'espada')).toThrow('na torre');
     expect(() => venderPeca(dentro, 'espada')).toThrow('na torre');
     expect(() => melhorarPeca(dentro, 'espada')).toThrow('na torre');
+  });
+});
+
+describe('classe avançada', () => {
+  const clerigo = heroi({ id: 'c', classe: 'clerigo', nivel: 20 });
+  const com = (p = clerigo, ouro = 0): EstadoJogo => jogo({ grupo: [p], idPrincipal: 'c', recorde: 20 }, ouro);
+  const dele = (j: EstadoJogo) => [...j.grupo, ...j.reserva].find((p) => p.id === 'c');
+
+  it('a primeira troca é grátis; a seguinte custa andares de ouro', () => {
+    const preco = Math.round(AVANCADA.preco * ouroDoAndar(20));
+    const sacerdote = trocarClasse(com(clerigo, preco), 'c', 'sacerdote');
+    expect(sacerdote.inventario.ouro).toBe(preco);
+    expect(precoDaTroca(sacerdote.grupo[0] ?? clerigo, 20)).toBe(preco);
+    const monge = trocarClasse(sacerdote, 'c', 'monge');
+    expect(monge.inventario.ouro).toBe(0);
+    expect(dele(monge)?.avancada).toBe('monge');
+    expect(() => trocarClasse(monge, 'c', 'sacerdote')).toThrow('Falta ouro');
+  });
+
+  it('vale para quem está na casa', () => {
+    const j = trocarClasse({ ...com(), grupo: [], reserva: [clerigo] }, 'c', 'monge');
+    expect(dele(j)?.avancada).toBe('monge');
+  });
+
+  it('recusa nível baixo, outra base, a mesma classe e o grupo na torre', () => {
+    expect(() => trocarClasse(com({ ...clerigo, nivel: 19 }), 'c', 'monge')).toThrow('nível 20');
+    expect(() => trocarClasse(com(), 'c', 'bruxo')).toThrow('não pode ser Bruxo');
+    expect(() => trocarClasse(trocarClasse(com(clerigo, 9999), 'c', 'monge'), 'c', 'monge')).toThrow('já é Monge');
+    expect(() => trocarClasse(entrarNaTorre(com(), 20, 1, AGORA).jogo, 'c', 'monge')).toThrow('na torre');
+  });
+
+  it('a arma que deixa de servir volta para a cidade; a armadura fica', () => {
+    const armado = {
+      ...clerigo,
+      arma: peca({ id: 'orbe', tipo: 'arma_magica' }),
+      armadura: peca({ id: 'manto', tipo: 'armadura' }),
+    };
+    const monge = trocarClasse(com(armado), 'c', 'monge');
+    expect(monge.pecas.map((p) => p.id)).toEqual(['orbe']);
+    expect(dele(monge)).toMatchObject({ arma: null, armadura: { id: 'manto' } });
+    expect(trocarClasse(com(armado), 'c', 'sacerdote').pecas).toEqual([]);
+    expect(() => vestirPeca(monge, 'c', 'orbe')).toThrow('não serve');
+  });
+
+  it('trocar de novo tira da preparação só o que deixou de conhecer', () => {
+    const sacerdote = trocarClasse(com({ ...clerigo, nivel: 35 }, 9999), 'c', 'sacerdote');
+    const preparado = {
+      ...sacerdote,
+      grupo: sacerdote.grupo.map((p) => ({ ...p, sequencia: ['cura_maior', 'curar', 'ataque'], passivas: ['graca'] })),
+    };
+    const monge = dele(trocarClasse(preparado, 'c', 'monge'));
+    expect(monge).toMatchObject({ sequencia: ['curar', 'ataque'], passivas: [] });
+    expect(() => fichaDeCombate(monge ?? clerigo)).not.toThrow();
   });
 });

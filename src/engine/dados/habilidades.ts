@@ -1,8 +1,10 @@
 import type {
   AtributoModificavel,
+  Bonus,
   Efeito,
   EfeitoPassivo,
   Elemento,
+  ExtrasDoDano,
   Habilidade,
   Natureza,
   RegraAlvo,
@@ -14,6 +16,13 @@ const dano = (natureza: Natureza, poder: number, elemento?: Elemento): Efeito =>
   poder,
   ...(elemento && { elemento }),
 });
+/** Golpe com crítico extra, absorção ou defesa ignorada. */
+const golpe = (natureza: Natureza, poder: number, extras: ExtrasDoDano): Efeito => ({
+  tipo: 'dano',
+  natureza,
+  poder,
+  ...extras,
+});
 const cura = (poder: number): Efeito => ({ tipo: 'cura', poder });
 
 type EfeitoPersistente = Extract<Efeito, { tipo: 'modificador' | 'veneno' }>;
@@ -23,9 +32,9 @@ const mod = (atributo: AtributoModificavel, valor: number, duracao: number): Efe
   valor,
   duracao,
 });
-const veneno = (poder: number, duracao: number): EfeitoPersistente => ({
+const veneno = (poder: number, duracao: number, natureza: Natureza = 'fisico'): EfeitoPersistente => ({
   tipo: 'veneno',
-  natureza: 'fisico',
+  natureza,
   poder,
   duracao,
 });
@@ -43,6 +52,7 @@ const passiva = (id: string, nome: string, efeito: EfeitoPassivo): Habilidade =>
   nome,
   efeito,
 });
+const bonus = (em: Bonus, valor: number): EfeitoPassivo => ({ tipo: 'bonus', em, valor });
 const utilitaria = (id: string, nome: string, descricao: string): Habilidade => ({
   tipo: 'utilitaria',
   id,
@@ -114,6 +124,79 @@ const LISTA: Habilidade[] = [
   utilitaria('cozinhar', 'Cozinhar', 'O grupo recupera mais vida e mana depois de cada vitória.'),
 ];
 
+/** Das classes avançadas, na ordem em que chegam (`AVANCADA.niveis`). */
+const DE_AVANCADAS: Habilidade[] = [
+  // Cavaleiro
+  ativa('muralha', 'Muralha', 7, 'todos_aliados', mod('def', 0.25, 3)),
+  passiva('couraca', 'Couraça', bonus('dano_recebido', -0.08)),
+  ativa('golpe_de_escudo', 'Golpe de Escudo', 7, 'primeiro_inimigo', dano('fisico', 1.3), mod('atq', -0.2, 3)),
+  ativa('juramento', 'Juramento', 8, 'proprio', mod('def', 0.6, 3), mod('defm', 0.6, 3)),
+  ativa('bastiao', 'Bastião', 14, 'todos_aliados', mod('def', 0.4, 3), mod('defm', 0.4, 3)),
+
+  // Berserker
+  ativa('golpe_sedento', 'Golpe Sedento', 7, 'primeiro_inimigo', golpe('fisico', 1.5, { absorve: 0.25 })),
+  passiva('furia', 'Fúria', { tipo: 'atributo', atributo: 'atq', valor: 0.15 }),
+  ativa('redemoinho', 'Redemoinho', 11, 'todos_inimigos', dano('fisico', 1.25)),
+  passiva('sede_de_sangue', 'Sede de Sangue', bonus('absorcao', 0.1)),
+  ativa('massacre', 'Massacre', 18, 'primeiro_inimigo', dano('fisico', 1.2), dano('fisico', 1.2), dano('fisico', 1.2)),
+
+  // Assassino
+  ativa('execucao', 'Execução', 7, 'inimigo_menor_pv', golpe('fisico', 1.8, { critico: 0.25 })),
+  passiva('ponto_vital', 'Ponto Vital', bonus('dano_critico', 0.3)),
+  ativa('laminas_gemeas', 'Lâminas Gêmeas', 11, 'primeiro_inimigo', golpe('fisico', 1.1, { critico: 0.15 }), golpe('fisico', 1.1, { critico: 0.15 })),
+  ativa('passo_sombrio', 'Passo Sombrio', 6, 'proprio', mod('agi', 0.35, 3), mod('sor', 0.5, 3)),
+  ativa('golpe_fatal', 'Golpe Fatal', 17, 'inimigo_menor_pv', golpe('fisico', 3.2, { critico: 0.3 })),
+
+  // Explorador
+  utilitaria('faro_de_tesouro', 'Faro de Tesouro', 'Os baús têm mais ouro e mais itens.'),
+  ativa('golpe_oportuno', 'Golpe Oportuno', 7, 'primeiro_inimigo', dano('fisico', 1.4), mod('def', -0.25, 3)),
+  utilitaria('olhos_de_lince', 'Olhos de Lince', 'A tocha ilumina bem mais longe, e nenhuma armadilha ou porta secreta escapa.'),
+  ativa('armadilha_montada', 'Armadilha Montada', 11, 'todos_inimigos', dano('fisico', 0.9), mod('agi', -0.25, 2)),
+  ativa('truque_final', 'Truque Final', 16, 'todos_inimigos', dano('fisico', 1.5)),
+
+  // Atirador
+  ativa('tiro_na_cabeca', 'Tiro na Cabeça', 8, 'primeiro_inimigo', golpe('fisico', 1.8, { critico: 0.2 })),
+  passiva('concentracao', 'Concentração', { tipo: 'atributo', atributo: 'atq', valor: 0.1 }),
+  ativa('flecha_atravessa_aco', 'Flecha Atravessa-Aço', 10, 'primeiro_inimigo', golpe('fisico', 1.8, { ignoraDefesa: 0.5 })),
+  ativa('alvo_marcado', 'Alvo Marcado', 7, 'primeiro_inimigo', dano('fisico', 1), mod('def', -0.35, 3)),
+  ativa('disparo_perfeito', 'Disparo Perfeito', 19, 'primeiro_inimigo', dano('fisico', 3.6)),
+
+  // Arqueiro Arcano
+  ativa('flecha_de_fogo', 'Flecha de Fogo', 6, 'primeiro_inimigo', dano('fisico', 1.5, 'fogo')),
+  ativa('flecha_de_gelo', 'Flecha de Gelo', 7, 'primeiro_inimigo', dano('fisico', 1.3, 'gelo'), mod('agi', -0.2, 2)),
+  ativa('flecha_de_raio', 'Flecha de Raio', 8, 'primeiro_inimigo', dano('fisico', 1.7, 'raio')),
+  passiva('sintonia_elemental', 'Sintonia Elemental', bonus('dano_na_fraqueza', 0.25)),
+  ativa('chuva_elemental', 'Chuva Elemental', 18, 'todos_inimigos', dano('fisico', 0.6, 'fogo'), dano('fisico', 0.6, 'gelo'), dano('fisico', 0.6, 'raio')),
+
+  // Feiticeiro
+  ativa('explosao_flamejante', 'Explosão Flamejante', 11, 'todos_inimigos', dano('magico', 1, 'fogo')),
+  passiva('dominio_elemental', 'Domínio Elemental', bonus('dano_na_fraqueza', 0.15)),
+  ativa('tempestade_de_gelo', 'Tempestade de Gelo', 13, 'todos_inimigos', dano('magico', 0.85, 'gelo'), mod('agi', -0.15, 2)),
+  ativa('corrente_de_raios', 'Corrente de Raios', 15, 'todos_inimigos', dano('magico', 1.2, 'raio')),
+  ativa('cataclismo', 'Cataclismo', 26, 'todos_inimigos', dano('magico', 1.6)),
+
+  // Bruxo
+  ativa('praga', 'Praga', 10, 'todos_inimigos', veneno(0.4, 3, 'magico')),
+  ativa('maldicao_profunda', 'Maldição Profunda', 12, 'todos_inimigos', dano('magico', 0.8), mod('def', -0.3, 3), mod('defm', -0.3, 3)),
+  ativa('drenar_vida', 'Drenar Vida', 12, 'primeiro_inimigo', golpe('magico', 3.2, { absorve: 0.5 })),
+  passiva('miasma', 'Miasma', { tipo: 'ao_acertar', chance: 0.35, efeito: veneno(0.35, 3, 'magico') }),
+  ativa('ruina', 'Ruína', 20, 'todos_inimigos', dano('magico', 1.1), mod('atq', -0.25, 3), mod('atm', -0.25, 3)),
+
+  // Sacerdote
+  ativa('cura_maior', 'Cura Maior', 13, 'todos_aliados', cura(0.85)),
+  passiva('graca', 'Graça', bonus('cura', 0.1)),
+  ativa('ressurreicao', 'Ressurreição', 20, 'aliado_caido', { tipo: 'reviver', fracao: 0.2 }, cura(1.2)),
+  ativa('escudo_sagrado', 'Escudo Sagrado', 12, 'todos_aliados', mod('def', 0.3, 3), mod('defm', 0.3, 3)),
+  ativa('milagre', 'Milagre', 26, 'todos_aliados', cura(1.7)),
+
+  // Monge
+  ativa('punho_sagrado', 'Punho Sagrado', 5, 'primeiro_inimigo', dano('fisico', 1.8, 'luz')),
+  passiva('corpo_de_ferro', 'Corpo de Ferro', { tipo: 'atributo', atributo: 'pv', valor: 0.2 }),
+  ativa('mantra', 'Mantra', 10, 'todos_aliados', cura(0.6), mod('atq', 0.2, 3), mod('atm', 0.2, 3), mod('agi', 0.15, 3)),
+  ativa('palma_vital', 'Palma Vital', 9, 'primeiro_inimigo', golpe('fisico', 1.5, { absorve: 0.4 })),
+  ativa('cem_punhos', 'Cem Punhos', 17, 'primeiro_inimigo', ...Array.from({ length: 5 }, () => dano('fisico', 0.75))),
+];
+
 /** Só de inimigos; ninguém do grupo aprende. Sem elemento: o grupo não tem fraquezas. */
 const DE_INIMIGOS: Habilidade[] = [
   ativa('mordida_pestilenta', 'Mordida Pestilenta', 4, 'primeiro_inimigo', dano('fisico', 0.8), veneno(0.3, 3)),
@@ -137,7 +220,7 @@ const DE_INIMIGOS: Habilidade[] = [
 export const IDS_DE_INIMIGOS = DE_INIMIGOS.map((h) => h.id);
 
 export const HABILIDADES: Record<string, Habilidade> = Object.fromEntries(
-  [...LISTA, ...DE_INIMIGOS].map((h) => [h.id, h]),
+  [...LISTA, ...DE_AVANCADAS, ...DE_INIMIGOS].map((h) => [h.id, h]),
 );
 
 /** Busca no catálogo exigindo o tipo; falha se o id não existir ou for de outro tipo. */

@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe } from './cenario-teste';
 import { NOMES } from './dados/aventureiros';
 import { ROSTOS } from './dados/classes';
+import { EXPLORACAO as X } from './dados/balanceamento';
 import { BIOMAS } from './dados/biomas';
-import { aventureiroDoEvento, chancePercepcao, conteudoDoBau, inimigosDoEvento } from './eventos';
+import { aventureiroDoEvento, chancePercepcao, conteudoDoBau, inimigosDoEvento, raioDaTocha } from './eventos';
 import { fichaDeCombate } from './personagem';
 import type { EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
 
@@ -39,9 +40,28 @@ describe('percepção', () => {
     );
     expect(chancePercepcao(comLuz, ev('armadilha'))).toBe(chancePercepcao(e, ev('armadilha')));
   });
+
+  it('com Olhos de Lince nada escapa, e a tocha vai mais longe', () => {
+    const explorador = (nivel: number) =>
+      com({ ...heroi({ classe: 'ladino', nivel }), ordemHabilidades: [], avancada: 'explorador' });
+    expect(chancePercepcao(explorador(49), ev('armadilha'))).toBeLessThan(1);
+    expect(raioDaTocha(explorador(49))).toBe(X.raioTocha);
+    for (const tipo of ['armadilha', 'porta_secreta'] as const) {
+      expect(chancePercepcao(explorador(50), ev(tipo))).toBe(1);
+    }
+    expect(raioDaTocha(explorador(50))).toBe(X.raioTocha + X.raioOlhosDeLince);
+  });
 });
 
 describe('baú', () => {
+  it('Faro de Tesouro rende 50% mais ouro', () => {
+    const ladino = heroi({ classe: 'ladino', nivel: 20 });
+    const comum = somaDosBaus(ladino);
+    const comFaro = somaDosBaus({ ...ladino, avancada: 'explorador' });
+    expect(comFaro.ouro / comum.ouro).toBeCloseTo(1.5, 1);
+    expect(comFaro.itens).toBeGreaterThan(comum.itens);
+  });
+
   it('é sempre o mesmo na mesma incursão', () => {
     const e = com(heroi());
     expect(conteudoDoBau(e, ev('bau'))).toEqual(conteudoDoBau(e, ev('bau')));

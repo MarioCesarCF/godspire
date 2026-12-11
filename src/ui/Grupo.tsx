@@ -5,6 +5,7 @@ import { avancarNaLinha } from '../engine/jogo';
 import { xpParaProximoNivel } from '../engine/xp';
 import { Barra, Carta } from './Carta';
 import type { PropsAba } from './Cidade';
+import { podeEscolherClasse } from './ClasseAvancada';
 import { horas } from './descricoes';
 import { Instalar } from './Instalar';
 import { temPecaParaUsar } from './Pecas';
@@ -52,6 +53,7 @@ export function Grupo({ jogo, aoMudar, aoAbrir, andar, aoEscolherAndar, aoRecome
                 <button className="abrir" onClick={() => aoAbrir(p.id)} aria-label={`Preparar ${p.nome}`}>
                   <Carta p={p}>
                     <Barra tipo="xp" nome="Experiência" valor={p.xp} maximo={xpParaProximoNivel(p.nivel)} />
+                    {podeEscolherClasse(p) && <span className="novidade">Pode escolher a classe avançada</span>}
                     {temHabilidadeSemUso(p) && <span className="novidade">Habilidade sem uso</span>}
                     {temPecaParaUsar(p, jogo.pecas) && <span className="novidade">Há peça para usar</span>}
                   </Carta>

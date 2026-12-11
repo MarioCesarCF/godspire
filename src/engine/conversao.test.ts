@@ -1,22 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { trocarClasse } from './cidade';
 import { converter } from './conversao';
 import { NOMES } from './dados/aventureiros';
+import { avancadasDe } from './dados/avancadas';
 import { ROSTOS } from './dados/classes';
 import { ENCONTROS } from './dados/encontros';
-import { VERSAO_JOGO, agirNaTorre, novoJogo, voltarACidade } from './jogo';
+import { VERSAO_JOGO, agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { fichaDeCombate } from './personagem';
 import type { EstadoJogo } from './types';
 
 const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
-// Gravados pelo motor de cada versão (68c4f6a, a publicada, e 8882ad9). Não editar à mão.
+// Gravados pelo motor de cada versão (68c4f6a, 8882ad9 e 47d9baa). Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
   EstadoJogo
 >;
 const SALVOS_V2 = ler(2) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V3 = ler(3) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 
 function convertido(salvo: unknown): EstadoJogo {
@@ -33,7 +36,7 @@ describe('converter da versão 1', () => {
     expect(j).toMatchObject({ versao: VERSAO_JOGO, recorde: salvo.recorde, esperaAte: salvo.esperaAte });
     expect(j.taverna.lista).toHaveLength(4);
     const semNovidades = (ps: EstadoJogo['grupo']) =>
-      ps.map((p) => ({ ...p, retrato: 0, arma: null, armadura: null }));
+      ps.map((p) => ({ ...p, retrato: 0, avancada: null, arma: null, armadura: null }));
     expect(semNovidades(j.grupo)).toEqual(semNovidades(salvo.grupo));
     expect(j.grupo.every((p) => p.arma === null && p.armadura === null)).toBe(true);
     for (const p of [...j.grupo, ...j.reserva]) expect(() => fichaDeCombate(p)).not.toThrow();
@@ -83,20 +86,20 @@ describe('converter da versão 1', () => {
 });
 
 describe('converter da versão 2', () => {
-  it.each(Object.entries(SALVOS_V2))('%s: só acrescenta o equipamento', (_nome, salvo) => {
+  it.each(Object.entries(SALVOS_V2))('%s: só acrescenta o equipamento e a classe avançada', (_nome, salvo) => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
     // Tirando os campos novos, sobra o salvo original.
     const semNovidades: unknown = JSON.parse(
       JSON.stringify(j, (chave, valor: unknown) =>
-        ['arma', 'armadura', 'pecas'].includes(chave) ? undefined : valor,
+        ['arma', 'armadura', 'pecas', 'avancada'].includes(chave) ? undefined : valor,
       ),
     );
     expect(semNovidades).toEqual({ ...salvo, versao: VERSAO_JOGO });
     expect(j.pecas).toEqual([]);
     for (const p of [...j.grupo, ...j.reserva]) {
-      expect(p).toMatchObject({ arma: null, armadura: null });
+      expect(p).toMatchObject({ arma: null, armadura: null, avancada: null });
       expect(() => fichaDeCombate(p)).not.toThrow();
     }
   });
@@ -110,6 +113,42 @@ describe('converter da versão 2', () => {
     expect(volta.inventario.ouro).toBe(fica.ouro + (vem?.ouro ?? 0));
     expect(volta.inventario.pocao_vida).toBe(fica.pocao_vida + (vem?.pocao_vida ?? 0));
     expect(volta.taverna.reservada?.personagem.id).toBe(salvo.taverna.reservada?.personagem.id);
+  });
+});
+
+describe('converter da versão 3', () => {
+  const semAvancada = (j: EstadoJogo): unknown =>
+    JSON.parse(JSON.stringify(j, (chave, valor: unknown) => (chave === 'avancada' ? undefined : valor)));
+
+  it.each(Object.entries(SALVOS_V3))('%s: só acrescenta a classe avançada, vazia em todos', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(semAvancada(j)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    const { lista, reservada, esperando } = j.taverna;
+    const todos = [
+      ...j.grupo,
+      ...j.reserva,
+      ...[...lista, ...esperando, ...(reservada ? [reservada] : [])].map((x) => x.personagem),
+      ...(j.incursao?.grupo ?? []).map((m) => m.personagem),
+    ];
+    for (const p of todos) {
+      expect(p.avancada).toBeNull();
+      expect(() => fichaDeCombate(p)).not.toThrow();
+    }
+  });
+
+  it('quem já passou do nível 20 troca de graça e luta', () => {
+    let j = convertido(SALVOS_V3.cidade);
+    const ouro = j.inventario.ouro;
+    for (const p of j.grupo) {
+      const [opcao] = avancadasDe(p.classe);
+      if (opcao) j = trocarClasse(j, p.id, opcao);
+    }
+    expect(j.inventario.ouro).toBe(ouro);
+    expect(j.grupo.every((p) => p.avancada)).toBe(true);
+    expect(entrarNaTorre(j, 36, 1, AGORA).jogo.incursao?.grupo).toHaveLength(5);
+    for (const p of j.grupo) expect(() => fichaDeCombate(p)).not.toThrow();
   });
 });
 

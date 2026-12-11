@@ -13,7 +13,7 @@ export type Conversao =
   /** `versao_nova`: salvo por um app mais novo que este. */
   | { problema: 'versao_nova' | 'ilegivel' };
 
-// Os personagens das versões 1 e 2 ainda não têm `arma` nem `armadura`: só `daVersao2` os completa.
+// Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
 type IncursaoV2 = Omit<EstadoIncursao, 'pecas'>;
 type JogoV2 = Omit<EstadoJogo, 'pecas' | 'incursao'> & { incursao: IncursaoV2 | null };
 type IncursaoV1 = Omit<IncursaoV2, 'lutasVencidas'>;
@@ -26,8 +26,9 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
+    if (versao === 3) return { jogo: daVersao3(salvo as EstadoJogo) };
     const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
-    return { jogo: daVersao2(v2) };
+    return { jogo: daVersao3(daVersao2(v2)) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -69,29 +70,38 @@ function daVersao1(antigo: JogoV1, semente: number): JogoV2 {
 
 /** A versão 3 trouxe o equipamento. */
 function daVersao2(antigo: JogoV2): EstadoJogo {
-  const semPecas = (p: Personagem): Personagem => ({ ...p, arma: null, armadura: null });
+  const { incursao } = antigo;
+  return mudarTodos(
+    { ...antigo, versao: 3, pecas: [], incursao: incursao && { ...incursao, pecas: [] } },
+    (p) => ({ ...p, arma: null, armadura: null }),
+  );
+}
+
+/** A versão 4 trouxe as classes avançadas. */
+const daVersao3 = (antigo: EstadoJogo): EstadoJogo =>
+  mudarTodos({ ...antigo, versao: 4 }, (p) => ({ ...p, avancada: null }));
+
+/** Aplica a mudança em quem está no grupo, na casa, na taverna e na torre. */
+function mudarTodos(jogo: EstadoJogo, mudar: (p: Personagem) => Personagem): EstadoJogo {
   const comPersonagem = <T extends { personagem: Personagem }>(x: T): T => ({
     ...x,
-    personagem: semPecas(x.personagem),
+    personagem: mudar(x.personagem),
   });
-  const { incursao, taverna } = antigo;
+  const { incursao, taverna } = jogo;
   return {
-    ...antigo,
-    versao: 3,
-    grupo: antigo.grupo.map(semPecas),
-    reserva: antigo.reserva.map(semPecas),
+    ...jogo,
+    grupo: jogo.grupo.map(mudar),
+    reserva: jogo.reserva.map(mudar),
     taverna: {
       lista: taverna.lista.map(comPersonagem),
       reservada: taverna.reservada && comPersonagem(taverna.reservada),
       esperando: taverna.esperando.map(comPersonagem),
     },
-    pecas: [],
     incursao: incursao && {
       ...incursao,
-      pecas: [],
       grupo: incursao.grupo.map(comPersonagem),
       naCidade: incursao.naCidade.map(comPersonagem),
-      convite: incursao.convite && semPecas(incursao.convite),
+      convite: incursao.convite && mudar(incursao.convite),
     },
   };
 }

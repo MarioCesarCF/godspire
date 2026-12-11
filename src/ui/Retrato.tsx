@@ -1,10 +1,10 @@
 import type { Personagem } from '../engine/types';
 import { desenho } from './arte';
 
-type Aparencia = Pick<Personagem, 'classe' | 'retrato'>;
+type Aparencia = Pick<Personagem, 'classe' | 'retrato'> & Partial<Pick<Personagem, 'avancada'>>;
 
 export const desenhoDoHeroi = (p: Aparencia): string =>
-  desenho(`herois/${p.classe}${p.retrato}`);
+  desenho(`herois/${p.avancada ?? p.classe}${p.retrato}`);
 
 export const desenhoDoInimigo = (chave: string): string => desenho(`inimigos/${chave}`);
 

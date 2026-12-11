@@ -107,6 +107,8 @@ export function somDoCombate(e: EventoCombate, habilidade: string | null): NomeE
     case 'veneno':
     case 'queda':
       return e.tipo;
+    case 'reviveu':
+      return 'pocao';
     case 'dano_veneno':
       return 'veneno';
     case 'modificador':

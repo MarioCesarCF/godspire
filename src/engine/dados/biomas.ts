@@ -26,7 +26,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'fogo',
     resistencia: 'gelo',
     grandeChefe: ['rainha_do_gelo', 'elemental_de_gelo', 'lobo_branco'],
-    forca: 1.09,
+    forca: 1.265,
     xp: 1.5,
   },
   {
@@ -35,7 +35,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'raio',
     resistencia: 'fogo',
     grandeChefe: ['hidra', 'homem_peixe', 'sereia'],
-    forca: 1.27,
+    forca: 1.36,
     xp: 1.7,
   },
   {
@@ -44,7 +44,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'fogo',
     resistencia: 'raio',
     grandeChefe: ['ent_anciao', 'aranha', 'driade'],
-    forca: 1.125,
+    forca: 1.4,
     xp: 2.7,
   },
   {
@@ -53,7 +53,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'gelo',
     resistencia: 'fogo',
     grandeChefe: ['dragao', 'salamandra', 'cao_infernal'],
-    forca: 0.99,
+    forca: 1.43,
     xp: 2.9,
   },
 ];

@@ -114,6 +114,22 @@ HEROIS = {
 }
 
 
+# Classes avançadas: uma roupa por classe; rosto, cabelo e a cor da capa ('CAPA') vêm da aparência.
+CAPAS = ['red', 'blue', 'brown', 'yellow', 'magenta', 'gray']
+AVANCADAS = {
+    'cavaleiro': ['CAPA', 'CORPO', 'boots/middle_gold', 'legs/leg_armour01', 'body/plate_and_cloth2', 'gloves/glove_gold', 'CABELO', 'hand1/long_sword_slant2', 'hand2/lshield_quartered'],
+    'berserker': ['CORPO', 'boots/middle_brown3', 'legs/pants_short_darkbrown', 'body/animal_skin', 'CABELO', 'head/horns3', 'hand1/axe_executioner2'],
+    'assassino': ['cloak/black', 'CORPO', 'boots/short_brown2', 'legs/pants_black', 'body/karate2', 'CABELO', 'head/band_red', 'hand1/katana_slant', 'hand2/misc/dagger'],
+    'explorador': ['CAPA', 'CORPO', 'boots/middle_brown3', 'legs/pants_brown', 'body/sam', 'CABELO', 'head/straw', 'hand1/whip2', 'hand2/misc/lantern'],
+    'atirador': ['CAPA', 'CORPO', 'boots/middle_brown', 'legs/pants_darkgreen', 'body/dragonarm_brown', 'CABELO', 'head/feather_yellow', 'hand1/artefact/krishna'],
+    'arqueiro_arcano': ['CAPA', 'CORPO', 'boots/mesh_blue', 'legs/pants_blue', 'body/robe_clouds', 'CABELO', 'head/band_blue', 'hand1/storm_bow', 'hand2/misc/light_blue'],
+    'feiticeiro': ['CAPA', 'CORPO', 'body/robe_red_gold', 'CABELO', 'head/crown_gold1', 'hand1/staff_ruby', 'hand2/misc/light_yellow'],
+    'bruxo': ['CORPO', 'body/robe_black_red', 'CABELO', 'head/horns2', 'hand1/staff_skull', 'hand2/misc/fire_green'],
+    'sacerdote': ['halo/halo_player', 'CAPA', 'CORPO', 'body/saruman', 'CABELO', 'hand1/artefact/mace_of_brilliance', 'hand2/misc/book_yellow'],
+    'monge': ['CORPO', 'boots/short_brown2', 'legs/pants_orange', 'body/karate', 'gloves/glove_grayfist', 'CABELO', 'head/band_yellow', 'hand1/quarterstaff_three'],
+}
+
+
 def heroi(camadas, i):
     corpo = abrir(f'player/base/human_{"f" if i in FEMININAS else "m"}')
     corpo = trocar_cor(corpo, lambda h, s, v: s > 0.1, lambda h, s, v: (h, s * (1.6 - 0.6 * PELES[i]), v * PELES[i]))
@@ -124,6 +140,8 @@ def heroi(camadas, i):
             imagens.append(corpo)
         elif c == 'CABELO':
             imagens += cabelo
+        elif c == 'CAPA':
+            imagens.append(abrir(f'player/cloak/{CAPAS[i]}'))
         else:
             imagens.append(abrir(f'player/{c}'))
     return empilhar(*imagens)
@@ -607,6 +625,9 @@ def cenario():
 if __name__ == '__main__':
     for classe, aparencias in HEROIS.items():
         for i, camadas in enumerate(aparencias):
+            salvar(heroi(camadas, i), f'herois/{classe}{i}')
+    for classe, camadas in AVANCADAS.items():
+        for i in range(len(PELES)):
             salvar(heroi(camadas, i), f'herois/{classe}{i}')
     for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario())):
         for nome, im in desenhos.items():

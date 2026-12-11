@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { peca } from './cenario-teste';
 import { executarCombate } from './combate';
+import { AVANCADAS } from './dados/avancadas';
 import { CLASSES } from './dados/classes';
 import { atributosFinais, atributosNoNivel, criarPersonagem, fichaDeCombate, repertorio } from './personagem';
-import type { Personagem, Raridade } from './types';
+import type { AvancadaId, Personagem, Raridade } from './types';
 
 const RARIDADES: Raridade[] = ['comum', 'raro', 'epico', 'lendario'];
 
@@ -91,5 +92,38 @@ describe('peças', () => {
   it('arma do tipo errado não entra na luta', () => {
     const errada = { ...armado, arma: peca({ tipo: 'arma_magica', nome: 'Orbe' }) };
     expect(() => fichaDeCombate(errada)).toThrow('Orbe não serve');
+  });
+});
+
+describe('classe avançada', () => {
+  const promovido = (nivel: number, avancada: AvancadaId, base: Partial<Personagem> = {}): Personagem => ({
+    ...novo('comum', nivel),
+    ...base,
+    avancada,
+  });
+
+  it('até o nível da troca não muda nada; depois cresce no ritmo dela', () => {
+    expect(atributosNoNivel('guerreiro', 'comum', 20, 'berserker')).toEqual(atributosNoNivel('guerreiro', 'comum', 20));
+    // Guerreiro no 20: 120 + 12 × 19. Berserker dali em diante: 13 por nível.
+    expect(atributosNoNivel('guerreiro', 'comum', 30, 'berserker').pv).toBe(348 + 130);
+    expect(atributosNoNivel('guerreiro', 'epico', 30, 'berserker').pv).toBe(Math.round(120 + (228 + 130) * 1.1));
+  });
+
+  it('o Monge bate com a Magia que o Clérigo tinha, sem perdê-la', () => {
+    const clerigo = atributosNoNivel('clerigo', 'comum', 20);
+    const monge = atributosNoNivel('clerigo', 'comum', 20, 'monge');
+    expect(monge).toEqual({ ...clerigo, atq: clerigo.atm });
+  });
+
+  it('as habilidades chegam no nível certo, para toda raridade, depois das da base', () => {
+    for (const raridade of RARIDADES) {
+      const novas = (nivel: number): string[] =>
+        repertorio({ ...promovido(nivel, 'cavaleiro'), raridade }).filter((id) =>
+          AVANCADAS.cavaleiro.habilidades.includes(id),
+        );
+      expect(novas(34)).toEqual(['muralha']);
+      expect(novas(35)).toEqual(['muralha', 'couraca']);
+      expect(novas(80)).toEqual(AVANCADAS.cavaleiro.habilidades);
+    }
   });
 });

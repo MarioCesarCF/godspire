@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { calcularDanoBase, executarCombate } from './combate';
+import { calcularDanoBase, chanceCritico, executarCombate } from './combate';
+import { habilidade } from './dados/habilidades';
 import { inimigo } from './dados/inimigos';
 import { criarRng } from './rng';
-import type { Atributos, FichaCombatente } from './types';
+import type { Atributos, EventoCombate, FichaCombatente, ResultadoCombate } from './types';
 
 const BASE: Atributos = { pv: 100, pm: 20, atq: 10, def: 10, atm: 10, defm: 10, agi: 10, per: 5, sor: 5 };
 
@@ -238,5 +239,122 @@ describe('elementos', () => {
         expect(golpe(habilidade, { resistencia: elemento }).dano).toEqual(golpe(habilidade).dano);
       }
     }
+  });
+});
+
+describe('mecânicas das classes avançadas', () => {
+  /** O alvo não esquiva e aguenta tudo. */
+  const ATOR = { atq: 100, atm: 100, agi: 20, sor: -10, pm: 999, pv: 1000 };
+  const SACO = { pv: 100_000, atq: 0, def: 100, defm: 100, agi: 1, sor: -10 };
+  type Extra = Partial<FichaCombatente>;
+  const lutar = (
+    sequencia: string[],
+    { ator = {}, alvos = [ficha('saco', SACO)], aliados = [] }: { ator?: Extra; alvos?: FichaCombatente[]; aliados?: FichaCombatente[] } = {},
+  ) =>
+    executarCombate({
+      aliados: [{ ...ficha('heroi', ATOR, sequencia), ...ator }, ...aliados],
+      inimigos: alvos,
+      semente: 3,
+    });
+  const primeiro = <T extends EventoCombate['tipo']>(r: ResultadoCombate, tipo: T, alvo?: string) =>
+    r.log.find(
+      (e): e is Extract<EventoCombate, { tipo: T }> => e.tipo === tipo && (!alvo || ('alvo' in e && e.alvo === alvo)),
+    );
+
+  const { efeitos } = habilidade('golpe_sedento', 'ativa');
+  const absorve = (efeitos[0]?.tipo === 'dano' && efeitos[0].absorve) || 0;
+  const bonusDe = (id: string): number => {
+    const { efeito } = habilidade(id, 'passiva');
+    return efeito.tipo === 'bonus' ? efeito.valor : 0;
+  };
+
+  it('absorção devolve parte do dano, sem passar do máximo', () => {
+    const ferido = lutar(['golpe_sedento'], { ator: { pvAtual: 100 } });
+    const dano = primeiro(ferido, 'dano', 'saco')?.valor ?? 0;
+    expect(primeiro(ferido, 'cura', 'heroi')).toMatchObject({
+      valor: Math.round(dano * absorve),
+      pvRestante: 100 + Math.round(dano * absorve),
+    });
+    // De vida cheia, nada a recuperar no primeiro golpe.
+    expect(lutar(['golpe_sedento']).log.slice(0, 3).map((e) => e.tipo)).toEqual(['acao', 'dano', 'acao']);
+    expect(primeiro(lutar(['golpe_sedento'], { ator: { pvAtual: 999 } }), 'cura')?.valor).toBe(1);
+  });
+
+  it('do alvo que cai, só conta a vida que ele ainda tinha', () => {
+    const r = lutar(['golpe_sedento'], { ator: { pvAtual: 100 }, alvos: [ficha('fraco', { ...SACO, pv: 20 })] });
+    expect(primeiro(r, 'cura', 'heroi')?.valor).toBe(Math.round(20 * absorve));
+  });
+
+  it('a passiva de absorção vale para qualquer golpe', () => {
+    const r = lutar(['ataque'], { ator: { pvAtual: 100, passivas: ['sede_de_sangue'] } });
+    expect(primeiro(r, 'cura', 'heroi')?.valor).toBe(Math.round((primeiro(r, 'dano')?.valor ?? 0) * 0.1));
+  });
+
+  it('Execução mira em quem tem menos vida', () => {
+    const alvos = [ficha('a', SACO), ficha('b', { ...SACO, pv: 5000 }), ficha('c', { ...SACO, pv: 9000 })];
+    expect(primeiro(lutar(['execucao'], { alvos }), 'dano')?.alvo).toBe('b');
+  });
+
+  it('o crítico extra soma à sorte e respeita o teto', () => {
+    const ator = (sor: number) =>
+      executarCombate({ aliados: [ficha('x', { sor })], inimigos: [ficha('y', {})], semente: 1 }).combatentes[0];
+    const normal = ator(0);
+    const sortudo = ator(1000);
+    if (!normal || !sortudo) throw new Error('sem combatente');
+    expect(chanceCritico(normal, 0.25)).toBeCloseTo(chanceCritico(normal) + 0.25);
+    expect(chanceCritico(sortudo, 0.25)).toBe(0.5);
+  });
+
+  it('defesa ignorada pela metade aumenta o dano na medida certa', () => {
+    const golpe = primeiro(lutar(['flecha_atravessa_aco']), 'dano');
+    const dano = (golpe?.valor ?? 0) / (golpe?.critico ? 1.5 : 1);
+    // 100 × 1,8 contra DEF 50 em vez de 100, com a variação de ±10%.
+    expect(dano).toBeGreaterThanOrEqual(108);
+    expect(dano).toBeLessThanOrEqual(132);
+  });
+
+  it('passivas mudam o dano recebido, a fraqueza e a cura', () => {
+    const medir = (sequencia: string[], passivas: string[], alvo: Extra = {}) =>
+      primeiro(lutar(sequencia, { ator: { passivas }, alvos: [{ ...ficha('saco', SACO), ...alvo }] }), 'dano')?.valor ?? 0;
+    expect(medir(['ataque'], [], { passivas: ['couraca'] }) / medir(['ataque'], [])).toBeCloseTo(1 + bonusDe('couraca'), 1);
+    const fraco = { fraqueza: 'fogo' } as const;
+    expect(medir(['bola_de_fogo'], ['dominio_elemental'], fraco) / medir(['bola_de_fogo'], [], fraco)).toBeCloseTo(1 + bonusDe('dominio_elemental') / 1.5, 1);
+    const curar = (passivas: string[]) => primeiro(lutar(['curar'], { ator: { pvAtual: 1, passivas } }), 'cura')?.valor ?? 0;
+    expect(curar(['graca']) / curar([])).toBeCloseTo(1 + bonusDe('graca'), 1);
+  });
+
+  describe('Ressurreição', () => {
+    // O inimigo derruba o da frente antes de o clérigo agir, e depois só arranha.
+    const cena = () =>
+      executarCombate({
+        aliados: [ficha('frente', { pv: 50, agi: 60 }, ['ataque']), ficha('heroi', { ...ATOR, agi: 30 }, ['ressurreicao'])],
+        inimigos: [ficha('algoz', { pv: 3000, atq: 60, agi: 100, sor: -10 })],
+        semente: 2,
+      });
+
+    it('levanta quem caiu, com vida, e a cura da habilidade também vale', () => {
+      const { log } = cena();
+      const i = log.findIndex((e) => e.tipo === 'reviveu');
+      expect(log[i]).toMatchObject({ alvo: 'frente', pvRestante: 10 });
+      expect(log[i + 1]).toMatchObject({ tipo: 'cura', alvo: 'frente' });
+      expect(log.slice(0, i).some((e) => e.tipo === 'queda' && e.alvo === 'frente')).toBe(true);
+    });
+
+    it('quem se levanta espera a vez dele em vez de agir várias vezes seguidas', () => {
+      const { log } = cena();
+      const i = log.findIndex((e) => e.tipo === 'reviveu');
+      const acoes = log.filter((e) => e.tipo === 'acao');
+      expect(acoes.length).toBeGreaterThan(3);
+      for (let n = 1; n < acoes.length; n++) {
+        expect(acoes[n]?.tempo ?? 0).toBeGreaterThanOrEqual(acoes[n - 1]?.tempo ?? 0);
+      }
+      expect(log.slice(i).find((e) => e.tipo === 'acao')).not.toMatchObject({ ator: 'frente' });
+    });
+
+    it('sem ninguém caído, cura o mais ferido', () => {
+      const r = lutar(['ressurreicao'], { aliados: [{ ...ficha('ferido', { pv: 500, agi: 1 }), pvAtual: 50 }] });
+      expect(primeiro(r, 'reviveu')).toBeUndefined();
+      expect(primeiro(r, 'cura')).toMatchObject({ alvo: 'ferido' });
+    });
   });
 });

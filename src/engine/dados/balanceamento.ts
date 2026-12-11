@@ -35,6 +35,15 @@ export const RARIDADES: Record<Raridade, { multiplicador: number; niveisPorHabil
 
 export const ESPACOS = { ativas: 4, passivas: 2 } as const;
 
+export const AVANCADA = {
+  /** Nível que libera a troca; o crescimento novo conta daí em diante. */
+  nivel: 20,
+  /** Quando cada habilidade chega, igual para toda raridade. */
+  niveis: [20, 35, 50, 65, 80],
+  /** Trocar de novo, em andares de ouro. A primeira troca é grátis. */
+  preco: 6,
+} as const;
+
 export const PROGRESSAO = {
   /** XP para sair do nível N: `xpBase × N ^ xpExpoente`. */
   xpBase: 100,
@@ -142,6 +151,7 @@ export const MAPA = {
 export const EXPLORACAO = {
   raioTocha: 5,
   raioBatedor: 2,
+  raioOlhosDeLince: 3,
   /** Distância em que inimigos percebem o grupo. */
   alcanceInimigo: 1,
 
@@ -169,6 +179,8 @@ export const BAU = {
   chanceMaxima: 0.95,
   /** Multiplica ouro e chances no baú da sala secreta. */
   multiplicadorSecreto: 2,
+  /** Multiplica ouro e chances com Faro de Tesouro. */
+  multiplicadorFaro: 1.5,
 } as const;
 
 export const ATAQUE_BASICO = 'ataque';

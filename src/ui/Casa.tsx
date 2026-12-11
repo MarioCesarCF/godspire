@@ -2,6 +2,7 @@ import { ampliarCasa, chamarDaCasa, proximaObra } from '../engine/cidade';
 import { GRUPO } from '../engine/dados/balanceamento';
 import { Carta } from './Carta';
 import type { PropsAba } from './Cidade';
+import { podeEscolherClasse } from './ClasseAvancada';
 
 export function Casa({ jogo, aoMudar, aoAbrir }: PropsAba) {
   const { reserva, lugaresCasa } = jogo;
@@ -35,7 +36,9 @@ export function Casa({ jogo, aoMudar, aoAbrir }: PropsAba) {
             {reserva.map((p) => (
               <li key={p.id}>
                 <button className="abrir" onClick={() => aoAbrir(p.id)} aria-label={`Preparar ${p.nome}`}>
-                  <Carta p={p} />
+                  <Carta p={p}>
+                    {podeEscolherClasse(p) && <span className="novidade">Pode escolher a classe avançada</span>}
+                  </Carta>
                 </button>
                 <span className="acoes">
                   <button

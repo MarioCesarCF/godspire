@@ -3,12 +3,30 @@ import { heroi } from '../engine/cenario-teste';
 import { executarCombate } from '../engine/combate';
 import { inimigo } from '../engine/dados/inimigos';
 import { fichaDeCombate } from '../engine/personagem';
-import type { ClasseId } from '../engine/types';
+import type { AvancadaId, ClasseId } from '../engine/types';
 import { reproduzir } from './reproducao';
 
 const CLASSES: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'mago', 'clerigo'];
 
 describe('reproduzir', () => {
+  it('acompanha absorção e quem se levanta no meio da luta', () => {
+    let levantadas = 0;
+    for (let semente = 1; semente <= 60; semente++) {
+      const de = (classe: ClasseId, avancada: AvancadaId, sequencia: string[]) => ({
+        ...fichaDeCombate({ ...heroi({ id: avancada, nome: avancada, classe, nivel: 50, semente }), avancada, sequencia }),
+        pvAtual: 80,
+      });
+      const r = executarCombate({
+        aliados: [de('guerreiro', 'berserker', ['golpe_sedento']), de('clerigo', 'sacerdote', ['ressurreicao'])],
+        inimigos: [inimigo('dragao', '', 50)],
+        semente,
+      });
+      expect(reproduzir(r).at(-1)?.estado).toEqual(r.combatentes.map(({ pv, pm }) => ({ pv, pm })));
+      levantadas += r.log.filter((e) => e.tipo === 'reviveu').length;
+    }
+    expect(levantadas).toBeGreaterThan(0);
+  });
+
   it('termina com o mesmo PV e PM que o motor calculou', () => {
     for (let semente = 1; semente <= 100; semente++) {
       const aliados = CLASSES.slice(semente % 3).map((classe) => ({

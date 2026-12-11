@@ -33,7 +33,7 @@ const ESPACOS: { espaco: Espaco; nome: string }[] = [
 
 /** Há um espaço vazio e uma peça guardada que serve nele? */
 export const temPecaParaUsar = (p: Personagem, guardadas: Peca[]): boolean =>
-  guardadas.some((peca) => p[espacoDe(peca)] === null && serveEm(peca, p.classe));
+  guardadas.some((peca) => p[espacoDe(peca)] === null && serveEm(peca, p));
 
 interface Props {
   p: Personagem;
@@ -45,7 +45,7 @@ interface Props {
 export function Equipamento({ p, guardadas, aoVestir, aoTirar }: Props) {
   const [escolhendo, setEscolhendo] = useState<Espaco | null>(null);
   const opcoesDe = (espaco: Espaco): Peca[] =>
-    ordenarPecas(guardadas.filter((x) => espacoDe(x) === espaco && serveEm(x, p.classe)));
+    ordenarPecas(guardadas.filter((x) => espacoDe(x) === espaco && serveEm(x, p)));
 
   return (
     <section>

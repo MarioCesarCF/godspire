@@ -1,9 +1,10 @@
 import { RARIDADES, ouroDoAndar } from './dados/balanceamento';
 import { CLASSES } from './dados/classes';
+import { AVANCADAS } from './dados/avancadas';
 import { ATRIBUTOS_PECA, EQUIPAMENTO as Q, NOMES_PECA, PESO_TIPO_PECA } from './dados/equipamento';
 import { sortearRaridade } from './raridade';
 import { criarRng, sortear, sortearPorPeso } from './rng';
-import type { Atributo, ClasseId, Espaco, Peca, Raridade } from './types';
+import type { Atributo, Espaco, Peca, Personagem, Raridade, TipoArma } from './types';
 
 export function sortearPeca(semente: number, nivel: number, minimo?: Raridade): Peca {
   const rng = criarRng(semente);
@@ -20,8 +21,13 @@ export function sortearPeca(semente: number, nivel: number, minimo?: Raridade): 
 
 export const espacoDe = (peca: Peca): Espaco => (peca.tipo === 'armadura' ? 'armadura' : 'arma');
 
-export const serveEm = (peca: Peca, classe: ClasseId): boolean =>
-  peca.tipo === 'armadura' || peca.tipo === CLASSES[classe].arma;
+type Classes = Pick<Personagem, 'classe' | 'avancada'>;
+
+export const armaDe = ({ classe, avancada }: Classes): TipoArma =>
+  (avancada && AVANCADAS[avancada].arma) ?? CLASSES[classe].arma;
+
+export const serveEm = (peca: Peca, p: Classes): boolean =>
+  peca.tipo === 'armadura' || peca.tipo === armaDe(p);
 
 /** O que a peça soma aos atributos, com uma casa decimal. PV é sempre inteiro. */
 export function atributosDaPeca(peca: Peca): Partial<Record<Atributo, number>> {

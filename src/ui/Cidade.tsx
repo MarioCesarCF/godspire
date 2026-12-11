@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cobrarPrazo, tirarPeca, vestirPeca } from '../engine/cidade';
+import { cobrarPrazo, tirarPeca, trocarClasse, vestirPeca } from '../engine/cidade';
 import { tamanhoEsperado } from '../engine/dados/balanceamento';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { entrarNaTorre, equipar, pularEspera } from '../engine/jogo';
@@ -69,6 +69,12 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
       <Preparacao
         p={escolhido}
         guardadas={jogo.pecas}
+        ouro={jogo.inventario.ouro}
+        recorde={jogo.recorde}
+        aoTrocarClasse={(avancada) => {
+          tocar('nivel');
+          aoMudar(trocarClasse(jogo, escolhido.id, avancada));
+        }}
         aoVestir={(idPeca) => {
           tocar('equipar');
           aoMudar(vestirPeca(jogo, escolhido.id, idPeca));

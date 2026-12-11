@@ -167,16 +167,28 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 
 ## 8. Classes
 
-**Decidido:** 5 classes base e troca para avançada no nível 20. **Proposto:** as 15 avançadas abaixo,
-a detalhar em tarefa própria, entre os andares 41–60 e 61–80 (Fase 3c). Vai exigir recalibrar os andares 20 a 60.
+- **Decidido:** 5 classes base e, do nível 20 em diante, uma classe avançada por personagem, o principal
+  incluído. A troca é feita na cidade, com quem está no grupo ou na casa.
+- **Decidido — em duas levas:** dez classes prontas, duas por base (`planos/classes-avancadas.md`); as outras
+  cinco depois, porque três delas pedem invocação, que o combate ainda não tem.
 
-| Base | Avançadas |
-|---|---|
-| Guerreiro | Cavaleiro (tanque), Berserker (dano), Paladino (tanque + cura) |
-| Ladino | Assassino (crítico), Explorador (armadilhas, portas secretas, baús), Bardo (buffs) |
-| Arqueiro | Atirador (alvo único), Domador (invoca fera), Arqueiro Arcano (elemental) |
-| Mago | Feiticeiro (área elemental), Bruxo (maldições), Necromante (invoca mortos) |
-| Clérigo | Sacerdote (cura), Druida (cura + invocação), Monge (corpo a corpo + buffs) |
+| Base | Prontas | Segunda leva (proposto) |
+|---|---|---|
+| Guerreiro | Cavaleiro (protege o grupo), Berserker (dano que recupera vida) | Paladino (tanque + cura) |
+| Ladino | Assassino (crítico, mira no mais fraco), Explorador (baús, tocha e segredos) | Bardo (buffs) |
+| Arqueiro | Atirador (alvo único), Arqueiro Arcano (fogo, gelo e raio) | Domador (invoca fera) |
+| Mago | Feiticeiro (elementos em área), Bruxo (maldições, veneno e absorção) | Necromante (invoca mortos) |
+| Clérigo | Sacerdote (cura, levanta caídos), Monge (corpo a corpo + buffs) | Druida (cura + invocação) |
+
+- **Decidido — o que dá:** crescimento próprio do nível 20 em diante e cinco habilidades fixas, nos níveis 20,
+  35, 50, 65 e 80, iguais para toda raridade. Somam-se às da classe base; os espaços continuam 4 e 2.
+  Promover tarde não deixa ninguém para trás: no mesmo nível, o personagem é o mesmo.
+- **Decidido — troca:** a primeira é grátis; mudar entre as opções da mesma base custa 6 andares de ouro.
+  O que ele deixa de conhecer sai da preparação, e a arma que deixa de servir volta para a cidade.
+- **Decidido — Monge:** usa arma física. O Ataque dele parte da Magia que o Clérigo tinha, e a Magia fica,
+  crescendo menos: continua curando um pouco.
+- **Decidido:** o Explorador luta menos que o Assassino; rende mais ouro, itens e segredos.
+- **Decidido:** aventureiros chegam sempre na classe base.
 
 ## 9. Combate
 
@@ -194,8 +206,12 @@ a detalhar em tarefa própria, entre os andares 41–60 e 61–80 (Fase 3c). Vai
   inteiro, boss incluído. Grupo esperado: principal Épico + Comuns, com 3 personagens até o andar 4,
   4 do 5 ao 9 e 5 a partir do 10. A torre não escala com o tamanho do grupo. Do andar 11 em diante, o
   alvo vale para o grupo com peças Comuns do andar. Do 91 ao 100, ele baixa para 50–60%.
+  Do 21 em diante, conta com o grupo já promovido.
+- **Decidido — mecânicas das classes avançadas:** absorção (parte do dano volta como vida), crítico extra
+  (dentro do teto de 50%), defesa ignorada, golpe no inimigo com menos vida e reviver, que só levanta quem
+  caiu naquela luta.
 - **Decidido — ritmo:** do andar 11 ao 40, cerca de 3 andares jogados por nível (medido: 2,5 a 3,2). Do 41 em
-  diante, cerca de 2 (medido: 1,9 a 2,2), porque as habilidades da classe base já acabaram.
+  diante, cerca de 2 (medido: 1,7 a 2,4).
 - **Futuro:** condições estilo gambit ("se aliado com PV < 30% → Curar").
 
 ## 10. Cidade
@@ -312,9 +328,15 @@ A cidade funciona mesmo durante a espera da derrota.
 - Preparar o elemento pesa muito: com peças Comuns, escolher as habilidades para a fraqueza do bioma leva
   de 62–74% para 91–100% nos andares 21 a 40, e de 66–79% para 73–90% nas Catacumbas. Conferir jogando se
   ficou fácil demais; o ajuste é o multiplicador de fraqueza (+50%).
-- As habilidades acabam no nível 40 para um Comum e no 24 para um Épico; daí em diante a curva dos inimigos
-  cresce mais que o grupo. Por isso a força dos biomas cai do 41 em diante (1,125 e 0,99).
-- Nos andares 41 a 60, preparar o elemento leva de 61–72% para 92–100%: mesma pergunta dos andares 21 a 40.
+- Classes avançadas, andares 21 a 60 com peças Comuns: o grupo promovido completa 62–67% em média por bioma, mas
+  varia por andar (45% no 31, 94% no 50), porque todos aprendem juntos nos níveis 35 e 50. O 21 e o 31 ficaram
+  mais difíceis que antes, e o grande chefe do 50, mais fácil.
+- Sem promover, o grupo cai para ~15% nos andares 21 a 30, ~35% do 31 ao 40 e perto de zero do 41 em diante. A
+  troca é grátis e a cidade avisa; conferir se alguém fica preso por não ver.
+- Trocar uma só classe do grupo muda o resultado em até 15 pontos na média do bioma, com exceções: no
+  Bioma 4, o Bruxo rende 25 a mais, porque o fogo do Feiticeiro é resistido; nos biomas 4 e 5, um Arqueiro
+  Arcano fica 15 abaixo e 14 acima, conforme o elemento.
+- Preparar o elemento, com o grupo promovido, leva a 75–94% em média por bioma. Antes eram 91–100%.
 - Do andar 61 em diante voltam os goblins, mais fáceis que o andar 60, até a próxima parte da Fase 3c.
 
 ## 15. Fases
@@ -326,10 +348,11 @@ A cidade funciona mesmo durante a espera da derrota.
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
 | 3b | Elementos e os biomas 2 a 4 (andares 11 a 40) | No ar; falta o teste no celular |
 | 3c | Biomas 5 a 10, em três partes: 41–60, 61–80, 81–100 com o fim da torre | 41–60 no ar; falta o teste no celular |
+| – | Classes avançadas, primeira leva (dez) | No ar; falta o teste no celular |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
 | 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |
 | 5a | Cidade: taverna, casa e loja de itens | No ar; falta o teste no celular |
 | 5b | Equipamento, Forja e venda de peças | No ar; falta o teste no celular |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
 
-Classes avançadas: tarefa própria, entre a primeira e a segunda parte da Fase 3c.
+A segunda leva de classes avançadas (cinco, com invocação) é tarefa própria, ainda sem data.

@@ -1,9 +1,11 @@
-/** O que se faz na cidade: taverna, casa, loja e equipamento. Nada aqui vale com o grupo na torre. */
+/** O que se faz na cidade: taverna, casa, loja, equipamento e troca de classe. Nada aqui vale com o grupo na torre. */
 import { sortearAventureiro } from './aventureiros';
-import { CASA, GRUPO, LOJA, TAVERNA, ouroDoAndar } from './dados/balanceamento';
+import { AVANCADAS } from './dados/avancadas';
+import { ATAQUE_BASICO, AVANCADA, CASA, GRUPO, LOJA, TAVERNA, ouroDoAndar } from './dados/balanceamento';
 import { espacoDe, precoDaMelhoria, precoDeVenda, serveEm } from './equipamento';
+import { repertorio } from './personagem';
 import { derivarSemente } from './rng';
-import type { EstadoJogo, Espaco, Item, Oferta, Peca, Personagem, Taverna } from './types';
+import type { AvancadaId, EstadoJogo, Espaco, Item, Oferta, Peca, Personagem, Taverna } from './types';
 
 export function exigirCidade(jogo: EstadoJogo): void {
   if (jogo.incursao) throw new Error('O grupo está na torre');
@@ -197,12 +199,36 @@ export function vestirPeca(jogo: EstadoJogo, id: string, idPeca: string): Estado
   exigirCidade(jogo);
   const peca = jogo.pecas.find((x) => x.id === idPeca);
   if (!peca) throw new Error(`${idPeca} não está guardada`);
-  const { classe, nome } = acharPersonagem(jogo, id);
-  if (!serveEm(peca, classe)) throw new Error(`${peca.nome} não serve em ${nome}`);
+  const dono = acharPersonagem(jogo, id);
+  if (!serveEm(peca, dono)) throw new Error(`${peca.nome} não serve em ${dono.nome}`);
   const livre = tirarPeca(jogo, id, espacoDe(peca));
   return mudarPersonagem({ ...livre, pecas: livre.pecas.filter((x) => x !== peca) }, id, (p) => ({
     ...p,
     [espacoDe(peca)]: peca,
+  }));
+}
+
+/** A primeira troca é grátis. */
+export const precoDaTroca = (p: Personagem, recorde: number): number =>
+  p.avancada ? emOuro(AVANCADA.preco, recorde) : 0;
+
+/** Tira da preparação o que ele deixa de conhecer; a arma que deixa de servir volta para a cidade. */
+export function trocarClasse(jogo: EstadoJogo, id: string, avancada: AvancadaId): EstadoJogo {
+  exigirCidade(jogo);
+  const p = acharPersonagem(jogo, id);
+  const { base, nome } = AVANCADAS[avancada];
+  if (base !== p.classe) throw new Error(`${p.nome} não pode ser ${nome}`);
+  if (p.nivel < AVANCADA.nivel) throw new Error(`${p.nome} ainda não chegou ao nível ${AVANCADA.nivel}`);
+  if (p.avancada === avancada) throw new Error(`${p.nome} já é ${nome}`);
+  const pago = pagar(jogo, precoDaTroca(p, jogo.recorde));
+  const novo: Personagem = { ...p, avancada };
+  const livre = p.arma && !serveEm(p.arma, novo) ? tirarPeca(pago, id, 'arma') : pago;
+  const conhecidas = new Set([ATAQUE_BASICO, ...repertorio(novo)]);
+  return mudarPersonagem(livre, id, (atual) => ({
+    ...atual,
+    avancada,
+    sequencia: atual.sequencia.filter((h) => conhecidas.has(h)),
+    passivas: atual.passivas.filter((h) => conhecidas.has(h)),
   }));
 }
 

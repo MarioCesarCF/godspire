@@ -1,5 +1,5 @@
 import { biomaDoAndar } from '../engine/dados/biomas';
-import type { Atributo, Bioma, ClasseId, Efeito, Habilidade, Item, Peca, Raridade, RegraAlvo } from '../engine/types';
+import type { Atributo, AvancadaId, Bioma, Bonus, ClasseId, Efeito, Habilidade, Item, Peca, Raridade, RegraAlvo } from '../engine/types';
 
 export const NOME_ATRIBUTO: Record<Atributo, string> = {
   pv: 'Vida',
@@ -50,6 +50,19 @@ export const RESUMO_CLASSE: Record<ClasseId, string> = {
   clerigo: 'Cura, protege e fortalece os companheiros.',
 };
 
+export const RESUMO_AVANCADA: Record<AvancadaId, string> = {
+  cavaleiro: 'Aguenta mais do que ninguém e protege o grupo inteiro.',
+  berserker: 'Bate muito forte e recupera vida com o dano que causa.',
+  assassino: 'Acerta críticos e acaba primeiro com o inimigo mais fraco.',
+  explorador: 'Acha mais ouro, itens e segredos. Na luta, rende menos que o Assassino.',
+  atirador: 'O maior dano contra um inimigo só.',
+  arqueiro_arcano: 'Flechas de fogo, gelo e raio: sempre há uma para o ponto fraco.',
+  feiticeiro: 'Fogo, gelo e raio em todos os inimigos de uma vez.',
+  bruxo: 'Envenena, enfraquece e suga a vida dos inimigos.',
+  sacerdote: 'As curas mais fortes, e levanta quem caiu no meio da luta.',
+  monge: 'Põe a magia nos punhos: bate de perto, ainda cura um pouco e fortalece o grupo. Usa arma física.',
+};
+
 /** "Andar 21, Cavernas de Gelo." */
 export const nomeDoAndar = (andar: number): string => `Andar ${andar}, ${biomaDoAndar(andar).nome}.`;
 
@@ -62,7 +75,9 @@ export function avisoDoBioma({ fraqueza, resistencia }: Bioma): string {
 const ALVO: Record<RegraAlvo, string> = {
   primeiro_inimigo: 'no inimigo da frente',
   todos_inimigos: 'em todos os inimigos',
+  inimigo_menor_pv: 'no inimigo com menos vida',
   aliado_menor_pv: 'no aliado mais ferido',
+  aliado_caido: 'em quem caiu na luta ou, sem ninguém caído, no aliado mais ferido',
   proprio: 'em si',
   todos_aliados: 'no grupo inteiro',
 };
@@ -75,20 +90,39 @@ export function horas(ms: number): string {
 }
 
 const pct = (x: number): string => `${Math.round(Math.abs(x) * 100)}%`;
+const LISTA = new Intl.ListFormat('pt-BR');
 const turnos = (n: number): string => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
 
 function descreverEfeito(efeito: Efeito): string {
   switch (efeito.tipo) {
-    case 'dano':
-      return `${pct(efeito.poder)} de dano ${efeito.natureza === 'fisico' ? 'físico' : 'mágico'}${efeito.elemento ? ` de ${efeito.elemento}` : ''}`;
+    case 'dano': {
+      const { critico, absorve, ignoraDefesa } = efeito;
+      const extras = [
+        critico && `+${pct(critico)} de chance de crítico`,
+        absorve && `${pct(absorve)} do dano volta como vida`,
+        ignoraDefesa && `ignora ${pct(ignoraDefesa)} da Defesa`,
+      ].filter(Boolean);
+      const golpe = `${pct(efeito.poder)} de dano ${efeito.natureza === 'fisico' ? 'físico' : 'mágico'}${efeito.elemento ? ` de ${efeito.elemento}` : ''}`;
+      return extras.length > 0 ? `${golpe} (${extras.join(', ')})` : golpe;
+    }
+    case 'reviver':
+      return `levanta com ${pct(efeito.fracao)} da vida`;
     case 'cura':
       return `cura de ${pct(efeito.poder)} da Magia`;
     case 'modificador':
       return `${efeito.valor >= 0 ? '+' : '−'}${pct(efeito.valor)} de ${NOME_ATRIBUTO[efeito.atributo]} por ${turnos(efeito.duracao)}`;
     case 'veneno':
-      return `veneno de ${pct(efeito.poder)} do Ataque por ${turnos(efeito.duracao)}`;
+      return `veneno de ${pct(efeito.poder)} ${efeito.natureza === 'fisico' ? 'do Ataque' : 'da Magia'} por ${turnos(efeito.duracao)}`;
   }
 }
+
+const BONUS: Record<Bonus, (valor: string) => string> = {
+  dano_recebido: (v) => `Recebe ${v} menos dano.`,
+  absorcao: (v) => `${v} de todo dano que causa volta como vida.`,
+  dano_critico: (v) => `Acertos críticos causam mais ${v} de dano.`,
+  dano_na_fraqueza: (v) => `Acertar o ponto fraco causa mais ${v} de dano.`,
+  cura: (v) => `Suas curas são ${v} mais fortes.`,
+};
 
 /** Texto do efeito, gerado dos dados: mudar o balanceamento muda a descrição. */
 export function descrever(h: Habilidade): string {
@@ -99,12 +133,14 @@ export function descrever(h: Habilidade): string {
       const vezes = textos.filter((x) => x === t).length;
       return vezes > 1 ? `${vezes} golpes de ${t}` : t;
     });
-    const frase = `${unicos.join(' e ')} ${ALVO[h.alvo]}.`;
+    const frase = `${LISTA.format(unicos)} ${ALVO[h.alvo]}.`;
     return frase.charAt(0).toUpperCase() + frase.slice(1);
   }
   switch (h.efeito.tipo) {
     case 'atributo':
       return `+${pct(h.efeito.valor)} de ${NOME_ATRIBUTO[h.efeito.atributo]}.`;
+    case 'bonus':
+      return BONUS[h.efeito.em](pct(h.efeito.valor));
     case 'converte_dano':
       return h.efeito.para === 'magico'
         ? 'Seus golpes viram mágicos: não são esquivados e enfrentam a Defesa mágica.'

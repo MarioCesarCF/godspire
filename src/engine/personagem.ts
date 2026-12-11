@@ -1,10 +1,19 @@
 import { aplicarPassivasDeAtributo } from './combate';
-import { ATAQUE_BASICO, ESPACOS, RARIDADES } from './dados/balanceamento';
+import { AVANCADAS } from './dados/avancadas';
+import { ATAQUE_BASICO, AVANCADA, ESPACOS, RARIDADES } from './dados/balanceamento';
 import { CLASSES, RETRATOS_POR_CLASSE } from './dados/classes';
 import { HABILIDADES, habilidade } from './dados/habilidades';
 import { atributosDaPeca, serveEm, umaCasa } from './equipamento';
 import { criarRng } from './rng';
-import type { Atributo, Atributos, ClasseId, FichaCombatente, Personagem, Raridade } from './types';
+import type {
+  Atributo,
+  Atributos,
+  AvancadaId,
+  ClasseId,
+  FichaCombatente,
+  Personagem,
+  Raridade,
+} from './types';
 
 export interface NovoPersonagem {
   id: string;
@@ -24,6 +33,7 @@ export function criarPersonagem(novo: NovoPersonagem): Personagem {
     id: novo.id,
     nome: novo.nome,
     classe: novo.classe,
+    avancada: null,
     raridade: novo.raridade,
     retrato: novo.retrato ?? novo.semente % RETRATOS_POR_CLASSE,
     nivel: novo.nivel ?? 1,
@@ -37,19 +47,29 @@ export function criarPersonagem(novo: NovoPersonagem): Personagem {
 }
 
 /** Atributos por classe, raridade e nível, sem peças nem passivas. Arredonda só no fim. */
-export function atributosNoNivel(classeId: ClasseId, raridade: Raridade, nivel: number): Atributos {
+export function atributosNoNivel(
+  classeId: ClasseId,
+  raridade: Raridade,
+  nivel: number,
+  avancadaId: AvancadaId | null = null,
+): Atributos {
   const { iniciais, crescimento } = CLASSES[classeId];
   const { multiplicador } = RARIDADES[raridade];
+  const avancada = avancadaId && AVANCADAS[avancadaId];
+  // Conta sempre do nível da troca: promover mais tarde não deixa ninguém para trás.
+  const niveisDaBase = (avancada ? Math.min(nivel, AVANCADA.nivel) : nivel) - 1;
   const atributos = { ...iniciais };
   for (const a of Object.keys(atributos) as Atributo[]) {
-    atributos[a] = Math.round(iniciais[a] + crescimento[a] * multiplicador * (nivel - 1));
+    const daBase = avancada?.bateComMagia && a === 'atq' ? 'atm' : a;
+    const extra = avancada ? avancada.crescimento[a] * multiplicador * (nivel - 1 - niveisDaBase) : 0;
+    atributos[a] = Math.round(iniciais[daBase] + crescimento[daBase] * multiplicador * niveisDaBase + extra);
   }
   return atributos;
 }
 
 /** Atributos com a arma e a armadura, sem passivas. A luta e o mapa partem daqui. */
 function atributosComPecas(p: Personagem): Atributos {
-  const atributos = atributosNoNivel(p.classe, p.raridade, p.nivel);
+  const atributos = atributosNoNivel(p.classe, p.raridade, p.nivel, p.avancada);
   for (const peca of [p.arma, p.armadura]) {
     if (!peca) continue;
     const soma = atributosDaPeca(peca);
@@ -82,7 +102,14 @@ export function prepararPadrao(p: Personagem): Personagem {
 /** Ids de todas as habilidades que o personagem já conhece. */
 export function repertorio(p: Personagem): string[] {
   const aprendidas = Math.floor(p.nivel / RARIDADES[p.raridade].niveisPorHabilidade);
-  return [...CLASSES[p.classe].habilidadesIniciais, ...p.ordemHabilidades.slice(0, aprendidas)];
+  const daAvancada = p.avancada
+    ? AVANCADAS[p.avancada].habilidades.filter((_, i) => p.nivel >= (AVANCADA.niveis[i] ?? Infinity))
+    : [];
+  return [
+    ...CLASSES[p.classe].habilidadesIniciais,
+    ...p.ordemHabilidades.slice(0, aprendidas),
+    ...daAvancada,
+  ];
 }
 
 /** Ficha para o combate. Falha se a preparação não respeitar os espaços ou o repertório. */
@@ -112,7 +139,7 @@ function validarPreparacao(p: Personagem): void {
     if (!conhecidas.has(id)) throw new Error(`${p.nome} não conhece a habilidade ${id}`);
   }
   for (const peca of [p.arma, p.armadura]) {
-    if (peca && !serveEm(peca, p.classe)) throw new Error(`${peca.nome} não serve em ${p.nome}`);
+    if (peca && !serveEm(peca, p)) throw new Error(`${peca.nome} não serve em ${p.nome}`);
   }
   for (const id of p.sequencia) habilidade(id, 'ativa');
   for (const id of p.passivas) habilidade(id, 'passiva');

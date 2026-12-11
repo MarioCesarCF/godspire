@@ -35,10 +35,15 @@ const rngDoEvento = (e: EstadoIncursao, evento: EventoMapa, uso: string): Rng =>
   criarRng(derivarSemente(e.semente, e.andar, evento.id, uso));
 
 export function raioDaTocha(e: EstadoIncursao): number {
-  return X.raioTocha + (temUtilitaria(e, 'batedor') ? X.raioBatedor : 0);
+  return (
+    X.raioTocha +
+    (temUtilitaria(e, 'batedor') ? X.raioBatedor : 0) +
+    (temUtilitaria(e, 'olhos_de_lince') ? X.raioOlhosDeLince : 0)
+  );
 }
 
 export function chancePercepcao(e: EstadoIncursao, evento: EventoMapa): number {
+  if (temUtilitaria(e, 'olhos_de_lince')) return 1;
   const bonus =
     evento.tipo === 'porta_secreta' && temUtilitaria(e, 'luz_arcana') ? X.bonusLuzArcana : 0;
   const chance = X.percepcaoBase + melhorDoGrupo(e, 'per') * X.percepcaoPorPonto + bonus;
@@ -82,7 +87,9 @@ const ehBauSecreto = (evento: EventoMapa): boolean => evento.id.startsWith('bau_
 export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario {
   const rng = rngDoEvento(e, evento, 'bau');
   const fator =
-    (1 + melhorDoGrupo(e, 'sor') * BAU.bonusPorSorte) * (ehBauSecreto(evento) ? BAU.multiplicadorSecreto : 1);
+    (1 + melhorDoGrupo(e, 'sor') * BAU.bonusPorSorte) *
+    (ehBauSecreto(evento) ? BAU.multiplicadorSecreto : 1) *
+    (temUtilitaria(e, 'faro_de_tesouro') ? BAU.multiplicadorFaro : 1);
   const item = (chance: number): number =>
     rng.chance(Math.min(BAU.chanceMaxima, chance * fator)) ? 1 : 0;
   const ouro = BAU.ouroBase + BAU.ouroPorAndar * (e.andar - 1);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ATAQUE_BASICO } from './balanceamento';
+import { AVANCADAS, avancadasDe } from './avancadas';
+import { ATAQUE_BASICO, AVANCADA } from './balanceamento';
 import { CLASSES } from './classes';
-import type { Bioma } from '../types';
+import type { Bioma, ClasseId } from '../types';
 import { ANDARES_POR_BIOMA, BIOMAS, biomaDoAndar, fatorDeXp } from './biomas';
 import { ENCONTROS } from './encontros';
 import { HABILIDADES, IDS_DE_INIMIGOS, habilidade } from './habilidades';
@@ -17,15 +18,22 @@ describe('catálogo', () => {
     expect([contar('ativa'), contar('passiva'), contar('utilitaria')]).toEqual([5, 2, 1]);
   });
 
-  it('tem 50 habilidades de classe, cada uma em uma só classe', () => {
-    const usadas = Object.values(CLASSES).flatMap((c) => [
-      ...c.habilidadesIniciais,
-      ...c.habilidadesSorteaveis,
-    ]);
+  it('cada classe base tem duas avançadas, com uma habilidade para cada nível', () => {
+    for (const id of Object.keys(CLASSES) as ClasseId[]) expect(avancadasDe(id)).toHaveLength(2);
+    for (const { habilidades } of Object.values(AVANCADAS)) {
+      expect(habilidades).toHaveLength(AVANCADA.niveis.length);
+    }
+  });
+
+  it('cada uma das 100 habilidades de classe está em uma só classe', () => {
+    const usadas = [
+      ...Object.values(CLASSES).flatMap((c) => [...c.habilidadesIniciais, ...c.habilidadesSorteaveis]),
+      ...Object.values(AVANCADAS).flatMap((c) => c.habilidades),
+    ];
     const catalogo = Object.keys(HABILIDADES).filter(
       (id) => id !== ATAQUE_BASICO && !IDS_DE_INIMIGOS.includes(id),
     );
-    expect(catalogo).toHaveLength(50);
+    expect(catalogo).toHaveLength(100);
     expect([...usadas].sort()).toEqual([...catalogo].sort());
   });
 
@@ -85,13 +93,14 @@ describe('biomas', () => {
     expect(fatorDeXp(acima)).toBe(BIOMAS.at(-1)?.xp);
   });
 
-  // Quem já passou por eles não pode encontrar outra torre; o 1º segue só a curva dos andares.
+  // Quem já passou por eles não pode encontrar outra torre; o 1º segue só a curva dos andares. Do 3º em diante, a
+  // força conta com o grupo já promovido.
   it('os biomas prontos não mudam quando entra outro', () => {
     expect(BIOMAS.slice(0, 4).map(({ id, forca, xp }) => [id, forca, xp])).toEqual([
       ['goblins', 1, 1],
       ['catacumbas', 1.15, 1.15],
-      ['gelo', 1.09, 1.5],
-      ['ruinas', 1.27, 1.7],
+      ['gelo', 1.265, 1.5],
+      ['ruinas', 1.36, 1.7],
     ]);
   });
 });

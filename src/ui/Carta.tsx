@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AVANCADAS } from '../engine/dados/avancadas';
 import { CLASSES } from '../engine/dados/classes';
 import type { Personagem } from '../engine/types';
 import { NOME_RARIDADE } from './descricoes';
@@ -41,7 +42,8 @@ export function Carta({ p, children }: { p: Personagem; children?: ReactNode }) 
       <span className="carta-texto">
         <strong className="nome">{p.nome}</strong>
         <span className="suave">
-          {CLASSES[p.classe].nome} <span className={`texto-${p.raridade}`}>{NOME_RARIDADE[p.raridade]}</span>, nível{' '}
+          {(p.avancada ? AVANCADAS[p.avancada] : CLASSES[p.classe]).nome}{' '}
+          <span className={`texto-${p.raridade}`}>{NOME_RARIDADE[p.raridade]}</span>, nível{' '}
           {p.nivel}
         </span>
         {children}

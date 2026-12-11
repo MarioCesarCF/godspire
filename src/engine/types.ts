@@ -7,6 +7,18 @@ export type AtributoModificavel = Exclude<Atributo, 'pv' | 'pm'>;
 
 export type ClasseId = 'guerreiro' | 'ladino' | 'arqueiro' | 'mago' | 'clerigo';
 
+export type AvancadaId =
+  | 'cavaleiro'
+  | 'berserker'
+  | 'assassino'
+  | 'explorador'
+  | 'atirador'
+  | 'arqueiro_arcano'
+  | 'feiticeiro'
+  | 'bruxo'
+  | 'sacerdote'
+  | 'monge';
+
 export type Raridade = 'comum' | 'raro' | 'epico' | 'lendario';
 
 export type Natureza = 'fisico' | 'magico';
@@ -21,23 +33,41 @@ export type Lado = 'aliado' | 'inimigo';
 
 export type RegraAlvo =
   | 'primeiro_inimigo'
+  | 'inimigo_menor_pv'
   | 'todos_inimigos'
   | 'aliado_menor_pv'
+  /** Sem ninguém caído, vale o mais ferido. */
+  | 'aliado_caido'
   | 'proprio'
   | 'todos_aliados';
 
+export interface ExtrasDoDano {
+  /** Somado à chance de crítico. */
+  critico?: number;
+  /** Fração do dano que volta como PV. */
+  absorve?: number;
+  /** Fração da defesa do alvo que não conta. */
+  ignoraDefesa?: number;
+}
+
 export type Efeito =
-  | { tipo: 'dano'; natureza: Natureza; poder: number; elemento?: Elemento }
+  | ({ tipo: 'dano'; natureza: Natureza; poder: number; elemento?: Elemento } & ExtrasDoDano)
   | { tipo: 'cura'; poder: number }
+  /** Levanta quem caiu nesta luta, com essa fração do PV máximo. Em quem está de pé, não faz nada. */
+  | { tipo: 'reviver'; fracao: number }
   | { tipo: 'modificador'; atributo: AtributoModificavel; valor: number; duracao: number }
   /** Dano por turno da vítima: fixado ao aplicar (ATQ ou ATM × poder), ignora defesa. */
   | { tipo: 'veneno'; natureza: Natureza; poder: number; duracao: number };
+
+export type Bonus = 'dano_recebido' | 'absorcao' | 'dano_critico' | 'dano_na_fraqueza' | 'cura';
 
 export type EfeitoPassivo =
   /** Aumento percentual de um atributo, inclusive PV e PM máximos. */
   | { tipo: 'atributo'; atributo: Atributo; valor: number }
   /** Muda a defesa usada e a esquiva; o atributo de ataque continua o da habilidade. */
   | { tipo: 'converte_dano'; para: Natureza }
+  /** Soma à conta indicada; negativo em `dano_recebido` protege. */
+  | { tipo: 'bonus'; em: Bonus; valor: number }
   | { tipo: 'ao_acertar'; chance: number; efeito: Extract<Efeito, { tipo: 'modificador' | 'veneno' }> };
 
 interface HabilidadeBase {
@@ -77,6 +107,20 @@ export interface Classe {
   arma: TipoArma;
 }
 
+/** Vale do nível da troca em diante, por cima do que a classe base deu até ali. */
+export interface ClasseAvancada {
+  nome: string;
+  base: ClasseId;
+  /** Ganho por nível, antes do multiplicador da raridade. */
+  crescimento: Atributos;
+  /** Uma para cada nível de `AVANCADA.niveis`. */
+  habilidades: string[];
+  /** Ausente: a da classe base. */
+  arma?: TipoArma;
+  /** O ATQ que vem da classe base passa a ser igual ao ATM dela. */
+  bateComMagia?: true;
+}
+
 /** A arma física serve a quem bate com Ataque; a mágica, a quem usa Magia. */
 export type TipoArma = 'arma_fisica' | 'arma_magica';
 export type TipoPeca = TipoArma | 'armadura';
@@ -97,6 +141,8 @@ export interface Personagem {
   id: string;
   nome: string;
   classe: ClasseId;
+  /** `null` até a primeira troca, na cidade. */
+  avancada: AvancadaId | null;
   raridade: Raridade;
   /** Variação do desenho da classe, de 0 a `RETRATOS_POR_CLASSE` − 1. */
   retrato: number;
@@ -171,6 +217,7 @@ export type EventoCombate =
   | { tipo: 'veneno'; alvo: string; dano: number; duracao: number; reacao?: Reacao }
   | { tipo: 'dano_veneno'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'queda'; alvo: string }
+  | { tipo: 'reviveu'; alvo: string; pvRestante: number }
   | { tipo: 'fim'; vencedor: Lado | 'empate' };
 
 export interface ResultadoCombate {
