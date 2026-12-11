@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Acontecimento, EventoMapa } from '../engine/types';
-import { EFEITOS, MUSICAS, somDoCombate, sonsDosAcontecimentos } from './sons';
+import { EFEITOS, FAIXA_MS, MUSICAS, faixaDaVez, somDoCombate, sonsDosAcontecimentos } from './sons';
 
 const ARQUIVOS = Object.keys(import.meta.glob('./som/**/*.mp3'));
 const naPasta = (pasta: string): string[] =>
@@ -11,7 +11,14 @@ const armadilha: EventoMapa = { id: 'armadilha-1', tipo: 'armadilha', posicao: {
 describe('sons', () => {
   it('todo som tem arquivo, e nenhum arquivo sobra', () => {
     expect(naPasta('efeitos')).toEqual(Object.values(EFEITOS).flat().sort());
-    expect(naPasta('musicas')).toEqual([...MUSICAS].sort());
+    expect(naPasta('musicas')).toEqual(Object.values(MUSICAS).flat().sort());
+  });
+
+  it('as músicas da cidade se revezam e as outras ficam', () => {
+    const vezes = MUSICAS.cidade.map((_, i) => faixaDaVez('cidade', i * FAIXA_MS));
+    expect(vezes).toEqual(MUSICAS.cidade);
+    expect(faixaDaVez('cidade', vezes.length * FAIXA_MS)).toBe('cidade0');
+    expect(faixaDaVez('torre', 3 * FAIXA_MS)).toBe('torre');
   });
 
   it('repetidos tocam uma vez só', () => {

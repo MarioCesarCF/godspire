@@ -139,7 +139,7 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
             <button
               className="principal"
               onClick={() => {
-                tocar('porta');
+                tocar('passos');
                 aoMudar(entrarNaTorre(jogo, andar, sortearSemente(), Date.now()).jogo);
               }}
             >

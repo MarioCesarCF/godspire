@@ -1,15 +1,16 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { PREFERENCIAS_PADRAO, gravarPreferencias, lerPreferencias, type Preferencias } from './gravacao';
-import { EFEITOS, type NomeEfeito, type NomeMusica } from './sons';
+import { EFEITOS, FAIXA_MS, MUSICAS, faixaDaVez, type NomeEfeito, type NomeMusica } from './sons';
 
 /** Sons e músicas montados por scripts/montar-som.py. */
 const ARQUIVOS = import.meta.glob<string>('./som/**/*.mp3', { eager: true, query: '?url', import: 'default' });
 
 const TRANSICAO_S = 0.6;
+const SUMICO_S = 0.3;
 /** Espera entre sons que chegam juntos, para dar para ouvir cada um. */
 const INTERVALO_S = 0.35;
-/** Músicas abertas ocupam memória: guarda só a da torre e a da luta, que se alternam. */
-const MUSICAS_GUARDADAS = 2;
+/** Faixas abertas ocupam memória: guarda só a da torre e a da luta, que se alternam. */
+const FAIXAS_GUARDADAS = 2;
 /** Voltam de onde pararam; as de luta recomeçam. */
 const CONTINUAM: NomeMusica[] = ['cidade', 'torre'];
 
@@ -28,18 +29,23 @@ let contexto: AudioContext | null = null;
 const efeitos = new Map<string, AudioBuffer>();
 let carregouEfeitos = false;
 const vez = new Map<NomeEfeito, number>();
+/** O último de cada efeito, para poder calar. */
+const soando = new Map<NomeEfeito, { fonte: AudioBufferSourceNode; volume: GainNode }>();
 
 interface Tocando {
   nome: NomeMusica;
+  faixa: string;
   fonte: AudioBufferSourceNode;
   volume: GainNode;
   /** Hora do contexto em que o começo da música teria tocado. */
   inicio: number;
+  /** Passa à próxima faixa, se houver. */
+  troca: ReturnType<typeof setTimeout> | undefined;
 }
 let pedida: NomeMusica | null = null;
 let tocando: Tocando | null = null;
-const abertas = new Map<NomeMusica, AudioBuffer>();
-const posicoes = new Map<NomeMusica, number>();
+const abertas = new Map<string, AudioBuffer>();
+const posicoes = new Map<string, number>();
 
 async function abrir(ctx: AudioContext, nome: string): Promise<AudioBuffer> {
   const resposta = await fetch(som(nome));
@@ -59,42 +65,45 @@ function carregarEfeitos(ctx: AudioContext): void {
   }
 }
 
-async function abrirMusica(ctx: AudioContext, nome: NomeMusica): Promise<AudioBuffer> {
-  const musica = abertas.get(nome) ?? (await abrir(ctx, `musicas/${nome}`));
-  abertas.delete(nome);
-  abertas.set(nome, musica);
-  for (const antiga of [...abertas.keys()].slice(0, -MUSICAS_GUARDADAS)) abertas.delete(antiga);
+async function abrirFaixa(ctx: AudioContext, faixa: string): Promise<AudioBuffer> {
+  const musica = abertas.get(faixa) ?? (await abrir(ctx, `musicas/${faixa}`));
+  abertas.delete(faixa);
+  abertas.set(faixa, musica);
+  for (const antiga of [...abertas.keys()].slice(0, -FAIXAS_GUARDADAS)) abertas.delete(antiga);
   return musica;
 }
 
 function pararMusica(ctx: AudioContext): void {
   if (!tocando) return;
-  const { nome, fonte, volume, inicio } = tocando;
+  const { nome, faixa, fonte, volume, inicio, troca } = tocando;
   tocando = null;
-  if (CONTINUAM.includes(nome)) posicoes.set(nome, (ctx.currentTime - inicio) % (fonte.buffer?.duration ?? 1));
+  clearTimeout(troca);
+  if (CONTINUAM.includes(nome)) posicoes.set(faixa, (ctx.currentTime - inicio) % (fonte.buffer?.duration ?? 1));
   volume.gain.setTargetAtTime(0, ctx.currentTime, TRANSICAO_S / 4);
   fonte.stop(ctx.currentTime + TRANSICAO_S);
 }
 
-/** Deixa tocando o que foi pedido, conforme as preferências. */
-async function acertarMusica(): Promise<void> {
+/** Deixa tocando o que foi pedido, conforme as preferências. `trocar` passa à próxima faixa. */
+async function acertarMusica(trocar = false): Promise<void> {
   const ctx = contexto;
   if (!ctx) return;
   const quer = (): NomeMusica | null => (preferencias.musica ? pedida : null);
   const nome = quer();
-  if (tocando?.nome === nome) return;
+  if (!trocar && tocando?.nome === nome) return;
   pararMusica(ctx);
   if (!nome) return;
-  const buffer = await abrirMusica(ctx, nome).catch(() => null);
+  const faixa = faixaDaVez(nome, Date.now());
+  const buffer = await abrirFaixa(ctx, faixa).catch(() => null);
   // Enquanto abria, o jogador pode ter mudado de tela.
   if (!buffer || quer() !== nome || tocando) return;
   const fonte = new AudioBufferSourceNode(ctx, { buffer, loop: true });
   const volume = new GainNode(ctx, { gain: 0 });
-  const posicao = posicoes.get(nome) ?? 0;
+  const posicao = posicoes.get(faixa) ?? 0;
   fonte.connect(volume).connect(ctx.destination);
   volume.gain.setTargetAtTime(1, ctx.currentTime, TRANSICAO_S / 2);
   fonte.start(0, posicao);
-  tocando = { nome, fonte, volume, inicio: ctx.currentTime - posicao };
+  const troca = MUSICAS[nome].length > 1 ? setTimeout(() => void acertarMusica(true), FAIXA_MS) : undefined;
+  tocando = { nome, faixa, fonte, volume, inicio: ctx.currentTime - posicao, troca };
 }
 
 /** Só liga o áudio se houver o que tocar. */
@@ -134,9 +143,22 @@ export function tocar(...nomes: NomeEfeito[]): void {
     const buffer = efeitos.get(arquivos[n % arquivos.length] ?? '');
     if (!buffer) return;
     const fonte = new AudioBufferSourceNode(ctx, { buffer });
-    fonte.connect(ctx.destination);
+    const volume = new GainNode(ctx);
+    fonte.connect(volume).connect(ctx.destination);
     fonte.start(ctx.currentTime + i * INTERVALO_S);
+    soando.set(nome, { fonte, volume });
   });
+}
+
+/** Some com o efeito que ainda estiver tocando. */
+export function calar(...nomes: NomeEfeito[]): void {
+  for (const nome of nomes) {
+    const efeito = soando.get(nome);
+    if (!contexto || !efeito) continue;
+    soando.delete(nome);
+    efeito.volume.gain.setTargetAtTime(0, contexto.currentTime, SUMICO_S / 4);
+    efeito.fonte.stop(contexto.currentTime + SUMICO_S);
+  }
 }
 
 /** Música da tela; `null` é silêncio e `undefined` deixa a decisão para outro componente. */

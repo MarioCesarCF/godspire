@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { Combatente, Personagem, Reacao, ResultadoCombate } from '../engine/types';
 import { desenho } from './arte';
-import { tocar, useMusica } from './audio';
+import { calar, tocar, useMusica } from './audio';
 import { Barra, Moldura } from './Carta';
 import { reproduzir } from './reproducao';
 import { Retrato, RetratoInimigo } from './Retrato';
@@ -52,6 +52,8 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
     const som = momentos[atual]?.som;
     if (som) tocar(som);
   }, [atual, momentos]);
+  // Continuar fecha a luta: a fanfarra não segue pelo mapa.
+  useEffect(() => () => calar('vitoria', 'derrota'), []);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });

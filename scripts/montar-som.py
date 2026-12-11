@@ -4,8 +4,10 @@ Só precisa rodar quando uma receita daqui muda. Exige Python com numpy e imagei
 com os arquivos abaixo, todos de https://opengameart.org/content/<página>, os .zip sem subpastas:
     80-cc0-rpg-sfx (rubberduck)            -> rpg80/
     rpg-sound-pack (artisticdude)          -> pack/
-    medieval-the-old-tower-inn, medieval-battle, medieval-victory-theme (RandomMind),
+    medieval-the-old-tower-inn, medieval-the-bards-tale, medieval-minstrel-dance, medieval-kings-feast,
+    medieval-market-day, medieval-battle, medieval-victory-theme (RandomMind),
     battle-theme-a (cynicmusic), dungeon-ambience (yd)  -> musica/
+    fantozzis-footsteps-grasssand-stone (Fantozzi), só os .ogg -> passos/
     python scripts/montar-som.py <pasta>
 """
 import subprocess
@@ -21,8 +23,10 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 TAXA = 44100
 
 
-def abrir(nome):
-    r = subprocess.run([FFMPEG, '-v', 'error', '-i', str(PACOTE / nome), '-ac', '1', '-ar', str(TAXA), '-f', 'f32le', '-'], capture_output=True, check=True)
+def abrir(nome, andamento=1):
+    """`andamento` acelera sem afinar mais agudo."""
+    filtro = ['-af', f'atempo={andamento}'] if andamento != 1 else []
+    r = subprocess.run([FFMPEG, '-v', 'error', '-i', str(PACOTE / nome), *filtro, '-ac', '1', '-ar', str(TAXA), '-f', 'f32le', '-'], capture_output=True, check=True)
     return np.frombuffer(r.stdout, np.float32).copy()
 
 
@@ -91,7 +95,7 @@ def efeitos():
         ('toque', p('wood-small'), 0.05),
         ('moedas', r('item_coins_02'), 0.16),
         ('equipar', p('chainmail1'), 0.14),
-        ('porta', p('door'), 0.14),
+        ('passos', misturar(*((abrir(f'passos/Fantozzi-Stone{n}.ogg'), i * 0.3, 1 - i * 0.15) for i, n in enumerate(('L1', 'R1', 'L2', 'R2', 'L3')))), 0.13),
         ('alerta', r('creature_monster_03'), 0.13),
         ('porta_secreta', misturar((r('stones_03'), 0, 1), (r('item_stone_01'), 0.35, 0.8)), 0.16),
         ('bau', misturar((r('lock_01'), 0, 1), (p('door')[: int(0.5 * TAXA)], 0.08, 0.35), (r('item_coins_03'), 0.45, 1)), 0.17),
@@ -113,7 +117,7 @@ def efeitos():
         ('cura', p('magic1'), 0.1),
         ('veneno', p('bubble2'), 0.11),
         ('queda', r('creature_die_01'), 0.14),
-        ('vitoria', sumir(abrir('musica/victory_0.mp3')[: int(5.5 * TAXA)], 2), 0.12),
+        ('vitoria', sumir(abrir('musica/victory_0.mp3', 1.5)[: int(4.5 * TAXA)], 0.6), 0.06),
         ('derrota', melodia([220, 174.6, 146.8, 110], 0.45, 2.4, 1.6), 0.13),
     ]
 
@@ -122,7 +126,10 @@ def musicas():
     """Baixas, para ficar atrás dos efeitos."""
     masmorra = abrir('musica/dungeon002_0.ogg')
     return [
-        ('cidade', abrir('musica/Loop_The_Old_Tower_Inn.wav'), 0.055),
+        *(
+            (f'cidade{i}', abrir(f'musica/Loop_{n}.wav'), 0.055)
+            for i, n in enumerate(('The_Old_Tower_Inn', 'The_Bards_Tale', 'Minstrel_Dance_0', 'Kings_Feast_0', 'Market_Day'))
+        ),
         ('torre', emendar(masmorra[10 * TAXA : 120 * TAXA], 5), 0.045),
         ('luta', aparar(abrir('musica/battle_1.wav')), 0.06),
         ('chefe', aparar(abrir('musica/battleThemeA.mp3')), 0.06),

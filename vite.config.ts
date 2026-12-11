@@ -9,7 +9,7 @@ export default defineConfig(({ command, isPreview }) => ({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icone.svg', 'icone-180.png'],
+      includeAssets: ['icone-48.png', 'icone-180.png'],
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3}'] },
       manifest: {
         name: 'Godspire: Desafio dos Deuses',

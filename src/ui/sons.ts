@@ -7,7 +7,7 @@ export const EFEITOS = {
   toque: ['toque'],
   moedas: ['moedas'],
   equipar: ['equipar'],
-  porta: ['porta'],
+  passos: ['passos'],
   alerta: ['alerta'],
   porta_secreta: ['porta_secreta'],
   bau: ['bau'],
@@ -34,9 +34,23 @@ export const EFEITOS = {
 } as const;
 export type NomeEfeito = keyof typeof EFEITOS;
 
-/** Arquivos em `som/musicas`. */
-export const MUSICAS = ['cidade', 'torre', 'luta', 'chefe'] as const;
-export type NomeMusica = (typeof MUSICAS)[number];
+/** Cada música com suas faixas em `som/musicas`; com mais de uma, elas se revezam. */
+export const MUSICAS = {
+  cidade: ['cidade0', 'cidade1', 'cidade2', 'cidade3', 'cidade4'],
+  torre: ['torre'],
+  luta: ['luta'],
+  chefe: ['chefe'],
+} as const;
+export type NomeMusica = keyof typeof MUSICAS;
+
+/** Quanto toca cada faixa antes de passar à próxima. */
+export const FAIXA_MS = 5 * 60_000;
+
+/** Pelo relógio: quem abre o jogo por pouco tempo também ouve faixas diferentes. */
+export function faixaDaVez(nome: NomeMusica, agora: number): string {
+  const faixas = MUSICAS[nome];
+  return faixas[Math.floor(agora / FAIXA_MS) % faixas.length] ?? faixas[0];
+}
 
 function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
   switch (a.tipo) {
@@ -60,7 +74,7 @@ function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
     case 'chave':
       return 'chave';
     case 'subiu_andar':
-      return 'porta';
+      return 'passos';
     // A derrota já tocou no fim da luta.
     case 'fim':
       return a.situacao === 'saiu' ? 'pergaminho' : null;

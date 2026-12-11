@@ -274,11 +274,17 @@ A cidade funciona mesmo durante a espera da derrota.
 - **Decidido:** aparências e nomes são marcados como masculinos ou femininos e sorteados juntos; barba só
   nos masculinos.
 
+### Ícone
+
+- **Decidido:** um guerreiro do próprio jogo na porta acesa da torre, em pixel art (`scripts/montar-icone.py`).
+  Os deuses ficam de fora: só aparecem no começo e no fim da história.
+
 ### Som
 
-- **Decidido:** uma música para a cidade, uma para a torre, uma para a luta e uma para o guardião da escada.
+- **Decidido:** a cidade tem cinco músicas, que se revezam a cada 5 minutos; a torre, a luta e o guardião da
+  escada têm uma cada. A fanfarra do fim da luta para quando o jogador continua.
   Efeitos nos acontecimentos do mapa, em cada golpe da luta, nas compras e nos botões (`src/ui/sons.ts`).
-  Andar não faz som: seriam 6 por segundo.
+  Entrar na torre e subir de andar soam como passos na escada. Andar pelo mapa não faz som: seriam 6 por segundo.
 - **Decidido:** música e sons se desligam em separado, no botão do cabeçalho. A escolha é do aparelho, não do
   jogo salvo.
 - **Decidido:** só arquivos CC0, montados por `scripts/montar-som.py`. Em segundo plano, o jogo se cala.
