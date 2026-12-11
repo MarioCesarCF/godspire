@@ -24,7 +24,7 @@ export function som(nome: string): string {
 let preferencias: Preferencias = PREFERENCIAS_PADRAO;
 const ouvintes = new Set<() => void>();
 
-/** Só existe depois do primeiro toque na tela: antes disso o navegador não deixa tocar nada. */
+/** Fica suspenso até o navegador deixar tocar: no jogo instalado, pode ser logo ao abrir; senão, no 1º toque. */
 let contexto: AudioContext | null = null;
 const efeitos = new Map<string, AudioBuffer>();
 let carregouEfeitos = false;
@@ -44,7 +44,7 @@ interface Tocando {
 }
 let pedida: NomeMusica | null = null;
 let tocando: Tocando | null = null;
-const abertas = new Map<string, AudioBuffer>();
+const abertas = new Map<string, Promise<AudioBuffer>>();
 const posicoes = new Map<string, number>();
 
 async function abrir(ctx: AudioContext, nome: string): Promise<AudioBuffer> {
@@ -65,11 +65,14 @@ function carregarEfeitos(ctx: AudioContext): void {
   }
 }
 
-async function abrirFaixa(ctx: AudioContext, faixa: string): Promise<AudioBuffer> {
-  const musica = abertas.get(faixa) ?? (await abrir(ctx, `musicas/${faixa}`));
+/** Guarda a promessa: pedir de novo enquanto abre não baixa duas vezes. */
+function abrirFaixa(ctx: AudioContext, faixa: string): Promise<AudioBuffer> {
+  const musica = abertas.get(faixa) ?? abrir(ctx, `musicas/${faixa}`);
   abertas.delete(faixa);
   abertas.set(faixa, musica);
   for (const antiga of [...abertas.keys()].slice(0, -FAIXAS_GUARDADAS)) abertas.delete(antiga);
+  // Se falhou, o próximo toque tenta outra vez.
+  musica.catch(() => abertas.delete(faixa));
   return musica;
 }
 
@@ -118,11 +121,15 @@ function ligar(): void {
 
 /** Chamar uma vez, antes de montar o app. */
 export function prepararAudio(): void {
-  lerPreferencias().then(
-    (salvas) => trocarPreferencias(salvas),
-    () => undefined,
-  );
-  for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, ligar);
+  // Liga já ao abrir: o som carrega antes do primeiro toque e começa junto com ele.
+  lerPreferencias()
+    .catch(() => PREFERENCIAS_PADRAO)
+    .then((salvas) => {
+      trocarPreferencias(salvas);
+      ligar();
+    });
+  // Cada navegador aceita um gesto diferente para liberar o som.
+  for (const gesto of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(gesto, ligar);
   addEventListener('click', (ev) => {
     if (ev.target instanceof Element && ev.target.closest('button')) tocar('toque');
   });
