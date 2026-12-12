@@ -56,6 +56,24 @@ export const BIOMAS: Bioma[] = [
     forca: 1.475,
     xp: 2.9,
   },
+  {
+    id: 'cidadela',
+    nome: 'Cidadela de Ferro',
+    fraqueza: 'raio',
+    resistencia: 'gelo',
+    grandeChefe: ['colosso', 'golem_de_ferro', 'guardiao_de_cristal'],
+    forca: 1.63,
+    xp: 3.1,
+  },
+  {
+    id: 'elfos',
+    nome: 'Corte dos Elfos Sombrios',
+    fraqueza: 'veneno',
+    resistencia: 'raio',
+    grandeChefe: ['alta_sacerdotisa', 'guerreiro_elfo', 'maga_elfa'],
+    forca: 1.52,
+    xp: 3.3,
+  },
 ];
 
 const bioma = (indice: number): Bioma => {

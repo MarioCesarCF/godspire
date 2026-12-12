@@ -114,10 +114,10 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   próprios; o 10º andar de cada um tem um grande chefe. O formato do mapa é o mesmo em todos.
   - 1–10 Covil dos Goblins (sem fraquezas); 11–20 Catacumbas (fraco a luz, resiste a veneno); 21–30
     Cavernas de Gelo (fogo; gelo); 31–40 Ruínas Alagadas (raio; fogo); 41–50 Bosque Sombrio (fogo; raio);
-    51–60 Coração do Vulcão (gelo; fogo). Nem todo inimigo segue a regra.
-  - A fazer: 61–70 Cidadela de Ferro (raio; gelo); 71–80 Corte dos Elfos Sombrios (veneno; raio); 81–90
-    Abismo (luz; fogo); 91–100 Salão dos Deuses (fraqueza própria de cada inimigo; luz). Inimigos e chefes em
-    `planos/fase-3c-biomas.md`. Até existirem, os prontos se repetem acima do andar 60.
+    51–60 Coração do Vulcão (gelo; fogo); 61–70 Cidadela de Ferro (raio; gelo); 71–80 Corte dos Elfos
+    Sombrios (veneno; raio). Nem todo inimigo segue a regra (o Diabrete de Ferro é fraco a luz).
+  - A fazer: 81–90 Abismo (luz; fogo); 91–100 Salão dos Deuses (fraqueza própria de cada inimigo; luz).
+    Inimigos e chefes em `planos/fase-3c-biomas.md`. Até existirem, os prontos se repetem acima do andar 80.
 - **Decidido — fim da torre** (com os andares 81 a 100): vencer o 100 mostra uma tela de vitória, com a
   história e os números da jornada; depois o jogador segue livre para repetir andares, e não há andar 101.
 
@@ -223,7 +223,8 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   4 do 5 ao 9 e 5 a partir do 10. A torre não escala com o tamanho do grupo. Do andar 11 em diante, o
   alvo vale para o grupo com peças Comuns do andar. Do 91 ao 100, ele baixa para 50–60%.
   Do 21 em diante, conta com o grupo já promovido. O alvo é medido sem elixires e vale para a média de cada
-  bioma; andares soltos variam (o grande chefe do 50 sai bem mais fácil, o 31 e o 41 mais difíceis).
+  bioma; andares soltos variam (o grande chefe do 50 e o 65 saem bem mais fáceis; o 31, o 41 e o 61, mais
+  difíceis).
 - **Decidido — mecânicas das classes avançadas:** absorção (parte do dano volta como vida), crítico extra
   (dentro do teto de 50%), defesa ignorada, golpe no inimigo com menos vida e reviver, que só levanta quem
   caiu naquela luta.
@@ -359,7 +360,11 @@ A cidade funciona mesmo durante a espera da derrota.
   Bioma 4, o Bruxo rende 25 a mais, porque o fogo do Feiticeiro é resistido; nos biomas 4 e 5, um Arqueiro
   Arcano fica 15 abaixo e 14 acima, conforme o elemento.
 - Preparar o elemento, com o grupo promovido, leva a 75–94% em média por bioma. Antes eram 91–100%.
-- Do andar 61 em diante voltam os goblins, mais fáceis que o andar 60, até a próxima parte da Fase 3c.
+- Biomas 7 e 8 (força 1,63 e 1,52; XP 3,1 e 3,3), grupo promovido com peças Comuns: 48/93/55% nos andares
+  61/65/70 e 60/64/79% nos 71/75/80, médias de 65% e 68%; 1,7 a 2,4 andares por nível. Sem Clérigo, o grupo
+  quase não passa (0–29%). Com elixires antes do boss, o grande chefe do 70 vai de 55% a 77%.
+- O grande chefe do 80 é sensível: entre 610 e 680 de vida, a chance vai de 98% a 49%. Ficou em 650 (79%).
+- Do andar 81 em diante voltam os goblins, mais fáceis que o andar 80, até a parte 3 da Fase 3c.
 
 ## 15. Fases
 
@@ -369,7 +374,7 @@ A cidade funciona mesmo durante a espera da derrota.
 | 2 | Nível, raridade, classes e habilidades | Feita |
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
 | 3b | Elementos e os biomas 2 a 4 (andares 11 a 40) | No ar; falta o teste no celular |
-| 3c | Biomas 5 a 10, em três partes: 41–60, 61–80, 81–100 com o fim da torre | 41–60 no ar; falta o teste no celular |
+| 3c | Biomas 5 a 10, em três partes: 41–60, 61–80, 81–100 com o fim da torre | 41–60 no ar; 61–80 pronto na branch `fase-3c-biomas-2`; falta o teste no celular |
 | – | Classes avançadas, primeira leva (dez) | No ar; falta o teste no celular |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
 | 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |

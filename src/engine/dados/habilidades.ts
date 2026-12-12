@@ -238,6 +238,14 @@ const DE_INIMIGOS: Habilidade[] = [
   ativa('cuspe_de_fogo', 'Cuspe de Fogo', 4, 'primeiro_inimigo', dano('magico', 1.2)),
   ativa('labareda', 'Labareda', 7, 'todos_inimigos', dano('magico', 0.7)),
   ativa('sopro_de_fogo', 'Sopro de Fogo', 9, 'todos_inimigos', dano('magico', 0.95)),
+  ativa('prisma', 'Prisma', 7, 'todos_inimigos', dano('magico', 0.7)),
+  ativa('barreira_de_cristal', 'Barreira de Cristal', 8, 'todos_aliados', mod('def', 0.2, 3), mod('defm', 0.2, 3)),
+  ativa('descarga_em_cadeia', 'Descarga em Cadeia', 9, 'todos_inimigos', dano('magico', 0.85)),
+  ativa('terremoto', 'Terremoto', 10, 'todos_inimigos', dano('fisico', 0.9), mod('agi', -0.15, 2)),
+  ativa('chamas_negras', 'Chamas Negras', 8, 'todos_inimigos', dano('magico', 0.8)),
+  ativa('maldicao_sombria', 'Maldição Sombria', 7, 'todos_inimigos', mod('atq', -0.15, 2), mod('def', -0.15, 2)),
+  ativa('danca_das_laminas', 'Dança das Lâminas', 9, 'todos_inimigos', dano('fisico', 0.9)),
+  ativa('cura_sombria', 'Cura Sombria', 12, 'todos_aliados', cura(0.6)),
 ];
 export const IDS_DE_INIMIGOS = DE_INIMIGOS.map((h) => h.id);
 

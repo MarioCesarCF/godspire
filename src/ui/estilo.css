@@ -790,6 +790,14 @@ button.abrir:active {
   --luz-centro: #ffc07a;
   --luz-borda: #f0702c;
 }
+.bioma-cidadela {
+  --luz-centro: #f4e6c4;
+  --luz-borda: #8fa6c0;
+}
+.bioma-elfos {
+  --luz-centro: #f0d6f2;
+  --luz-borda: #9a6ac8;
+}
 
 .luz {
   background: radial-gradient(

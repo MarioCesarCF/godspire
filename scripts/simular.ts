@@ -1,7 +1,7 @@
 /**
  * Joga N andares por cenário com sementes 1..N e resume o resultado.
  * Uso: npm run simular -- [andares=100] [--avancadas] [--calibrar] [--mapa] [--log]
- *   --calibrar mede só o grupo esperado, com e sem Clérigo, e sai.
+ *   --calibrar mede só o grupo esperado, com e sem Clérigo, e sai; com --de=N, só os andares altos a partir de N.
  *   --avancadas mede só os andares 21 a 60, com cada opção de cada classe base.
  *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
  *
@@ -33,8 +33,8 @@ import { armaDe } from '../src/engine/equipamento';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
-/** Biomas 2 a 6: início, meio e grande chefe de cada um. */
-const ANDARES_ALTOS = [11, 15, 20, 21, 25, 30, 31, 35, 40, 41, 45, 50, 51, 55, 60];
+/** Biomas 2 a 8: início, meio e grande chefe de cada um. */
+const ANDARES_ALTOS = [11, 15, 20, 21, 25, 30, 31, 35, 40, 41, 45, 50, 51, 55, 60, 61, 65, 70, 71, 75, 80];
 /** Ordem de entrada conforme o grupo cresce; o primeiro é o principal. */
 const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 'arqueiro'];
 
@@ -228,16 +228,21 @@ const SEM_CLERIGO = {
 } satisfies Record<string, ClasseId[]>;
 
 if (args.includes('--calibrar')) {
-  tabelaPorAndar('Grupo esperado, nível = andar', {
-    'grupo esperado': (andar) => ({ andar }),
-    'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino', 'arqueiro', 'ladino'].slice(0, tamanhoEsperado(andar)) as ClasseId[] }),
-  });
+  // --de=N mede só os andares altos a partir de N, para calibrar um bioma novo depressa.
+  const de = Number(args.find((a) => a.startsWith('--de='))?.slice(5) ?? 0);
+  const altos = ANDARES_ALTOS.filter((a) => a >= de);
+  if (!de) {
+    tabelaPorAndar('Grupo esperado, nível = andar', {
+      'grupo esperado': (andar) => ({ andar }),
+      'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino', 'arqueiro', 'ladino'].slice(0, tamanhoEsperado(andar)) as ClasseId[] }),
+    });
+  }
   tabelaPorAndar('Andares altos, com peças Comuns do andar', {
     'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
     ...Object.fromEntries(Object.entries(SEM_CLERIGO).map(([nome, classes]) => [nome, (andar: number): Cenario => ({ andar, pecas: COMUNS, classes })])),
     'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: true }),
-  }, ANDARES_ALTOS);
-  linha('andares por nível', ANDARES_ALTOS.map((andar) =>
+  }, altos);
+  linha('andares por nível', altos.map((andar) =>
     (xpParaProximoNivel(andar) / simular({ andar, pecas: COMUNS }).xp).toFixed(1)));
   process.exit();
 }
@@ -298,7 +303,7 @@ tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
   'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino'] }),
 });
 
-tabelaPorAndar('Biomas 2 a 6: andar completo com peças Comuns do andar', {
+tabelaPorAndar('Biomas 2 a 8: andar completo com peças Comuns do andar', {
   'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
   'preparado para o elemento': (andar) => ({ andar, pecas: COMUNS, preparaElemento: true }),
   'sem mago (2 ladinos)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'ladino', 'clerigo', 'ladino', 'arqueiro'] }),

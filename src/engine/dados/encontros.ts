@@ -115,4 +115,30 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
     boss: [sempre('gigante_de_fogo', 'cao_infernal', 'cao_infernal'), sempre('gigante_de_fogo', 'salamandra', 'morcego_de_fogo')],
   },
+  cidadela: {
+    luta: [
+      sempre('golem_de_ferro', 'armadura_viva', 'guardiao_de_cristal'),
+      sempre('armadura_viva', 'armadura_viva', 'diabrete_de_ferro'),
+      sempre('golem_de_ferro', 'diabrete_de_ferro', 'diabrete_de_ferro'),
+      sempre('armadura_viva', 'guardiao_de_cristal', 'diabrete_de_ferro', 'diabrete_de_ferro'),
+    ],
+    emboscada: [
+      sempre('diabrete_de_ferro', 'diabrete_de_ferro', 'diabrete_de_ferro', 'diabrete_de_ferro'),
+      sempre('armadura_viva', 'armadura_viva', 'diabrete_de_ferro'),
+    ],
+    boss: [sempre('golem_eletrico', 'armadura_viva', 'guardiao_de_cristal'), sempre('golem_eletrico', 'diabrete_de_ferro', 'diabrete_de_ferro')],
+  },
+  elfos: {
+    luta: [
+      sempre('guerreiro_elfo', 'guerreiro_elfo', 'sacerdotisa_elfa'),
+      sempre('guerreiro_elfo', 'arqueiro_elfo', 'maga_elfa'),
+      sempre('arqueiro_elfo', 'arqueiro_elfo', 'arqueiro_elfo'),
+      sempre('guerreiro_elfo', 'maga_elfa', 'sacerdotisa_elfa'),
+    ],
+    emboscada: [
+      sempre('arqueiro_elfo', 'arqueiro_elfo', 'arqueiro_elfo', 'arqueiro_elfo'),
+      sempre('guerreiro_elfo', 'guerreiro_elfo', 'arqueiro_elfo'),
+    ],
+    boss: [sempre('mestre_das_laminas', 'guerreiro_elfo', 'sacerdotisa_elfa'), sempre('mestre_das_laminas', 'arqueiro_elfo', 'maga_elfa')],
+  },
 };

@@ -232,7 +232,15 @@ export interface ResultadoCombate {
   combatentes: Combatente[];
 }
 
-export type BiomaId = 'goblins' | 'catacumbas' | 'gelo' | 'ruinas' | 'bosque' | 'vulcao';
+export type BiomaId =
+  | 'goblins'
+  | 'catacumbas'
+  | 'gelo'
+  | 'ruinas'
+  | 'bosque'
+  | 'vulcao'
+  | 'cidadela'
+  | 'elfos';
 
 export interface Bioma {
   id: BiomaId;

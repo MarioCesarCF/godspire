@@ -219,6 +219,20 @@ def inimigos():
         'salamandra': abrir('mon/salamander_firebrand'),
         'gigante_de_fogo': clarear(abrir('mon/fire_giant'), 1.2),
         'dragao': abrir('mon/unique/xtahua'),
+        # Cidadela de Ferro
+        'golem_de_ferro': abrir('mon/nonliving/iron_golem'),
+        'armadura_viva': trocar_cor(abrir('mon/nonliving/guardian_golem'), lambda h, s, v: True, lambda h, s, v: (215, 0.12, v * 0.72)),
+        'diabrete_de_ferro': clarear(abrir('mon/demons/iron_imp'), 1.3),
+        'guardiao_de_cristal': abrir('mon/nonliving/crystal_guardian'),
+        'golem_eletrico': abrir('mon/nonliving/electric_golem'),
+        'colosso': abrir('mon/unique/iron_giant'),
+        # Corte dos Elfos Sombrios
+        'guerreiro_elfo': abrir('mon/deep_elf_knight'),
+        'arqueiro_elfo': abrir('mon/deep_elf_master_archer'),
+        'maga_elfa': abrir('mon/deep_elf_mage'),
+        'sacerdotisa_elfa': abrir('mon/deep_elf_priest'),
+        'mestre_das_laminas': abrir('mon/deep_elf_blademaster'),
+        'alta_sacerdotisa': abrir('mon/deep_elf_high_priest'),
     }
 
 
@@ -452,12 +466,12 @@ def conchas():
     return im
 
 
-def estandarte():
+def estandarte(pano='#7a2620', dobra='#a03a2e'):
     im, d = tela()
     d.line((7, 4, 24, 4), fill=CONTORNO, width=3)
     d.line((7, 4, 24, 4), fill='#83592f')
-    d.polygon(((9, 6), (22, 6), (22, 22), (19, 19), (17, 26), (14, 21), (11, 24), (9, 18)), fill='#7a2620', outline=CONTORNO)
-    d.line((10, 7, 10, 17), fill='#a03a2e')
+    d.polygon(((9, 6), (22, 6), (22, 22), (19, 19), (17, 26), (14, 21), (11, 24), (9, 18)), fill=pano, outline=CONTORNO)
+    d.line((10, 7, 10, 17), fill=dobra)
     # Olho tosco no pano
     d.ellipse((12, 10, 19, 15), fill='#c9a14a')
     d.rectangle((15, 11, 16, 14), fill=CONTORNO)
@@ -503,6 +517,18 @@ def cipos(variacao):
         for y in range(3, fim, 4):
             lado = 1 if y % 8 < 4 else -1
             d.line((x, y, x + 3 * lado, y + 1), fill='#a3c255')
+    return im
+
+
+def engrenagem():
+    """Roda dentada caída no chão."""
+    im, d = tela()
+    d.ellipse((9, 15, 25, 26), fill=(0, 0, 0, 90))
+    for x, y in ((15, 11), (22, 14), (22, 21), (15, 24), (8, 21), (8, 14)):
+        d.rectangle((x, y, x + 3, y + 3), fill='#6f747b', outline=CONTORNO)
+    d.ellipse((9, 13, 24, 25), fill='#80868e', outline=CONTORNO)
+    d.ellipse((14, 17, 19, 21), fill='#3a3d42', outline=CONTORNO)
+    d.arc((10, 14, 23, 24), 200, 290, fill='#b6bcc4')
     return im
 
 
@@ -560,6 +586,13 @@ def enfeites():
         **{f'basalto{i}': pedras('#3b3335', '#6b5c5a', i) for i in range(2)},
         **{f'pontas_basalto{i}': pontas('#2f282b', '#6a3a2e', i) for i in range(2)},
         'cinzas': cinzas(),
+        # Cidadela de Ferro
+        **{f'sucata{i}': pedras('#4c5258', '#9aa2aa', i) for i in range(2)},
+        'engrenagem': engrenagem(),
+        # Corte dos Elfos Sombrios
+        **{f'cristal_sombrio{i}': trocar_cor(encolher(abrir(f'mon/statues/block_of_ice{"" if i == 0 else "2"}'), 22), lambda h, s, v: True, lambda h, s, v: (278, s + 0.35, v * 0.8)) for i in range(2)},
+        **{f'pedras_sombrias{i}': pedras('#352d40', '#6c5a80', i) for i in range(2)},
+        'estandarte_elfo': estandarte('#3e2357', '#5d3a80'),
         'estandarte': estandarte(),
         'correntes': correntes(),
     }
@@ -604,6 +637,14 @@ def cenario():
         'vulcao': (
             tiles('floor/volcanic_floor', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (14, 0.28, v * 1.9 + 0.08))),
             tiles('wall/volcanic_wall', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (12, 0.75, v * 0.62))),
+        ),
+        'cidadela': (
+            tiles('floor/mesh', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (210, 0.12, v * 2.3 + 0.06))),
+            tiles('wall/lab-metal', (0, 2, 3, 4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (212, 0.15, v * 0.8))),
+        ),
+        'elfos': (
+            tiles('floor/limestone', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (268, 0.22, v * 0.62))),
+            tiles('wall/cobalt_stone', ('01', '02', '03', '04'), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (282, s * 0.6, v * 0.55))),
         ),
     }
     # Na luta, o fundo é uma faixa com as quatro variações lado a lado.

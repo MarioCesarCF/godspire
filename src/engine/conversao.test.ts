@@ -217,6 +217,8 @@ describe('salvo de antes dos biomas', () => {
     [15, 'catacumbas'],
     [45, 'bosque'],
     [55, 'vulcao'],
+    [65, 'cidadela'],
+    [75, 'elfos'],
   ] as const)('no meio do andar %i, segue e luta no bioma novo', (andar, bioma) => {
     const j = convertido(SALVOS_V2.noMeioDoAndar);
     const incursao = j.incursao;
