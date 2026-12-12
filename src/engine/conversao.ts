@@ -2,6 +2,7 @@
 import { TAVERNA_VAZIA, renovarTaverna } from './cidade';
 import { NOMES } from './dados/aventureiros';
 import { CASA, INVENTARIO_VAZIO } from './dados/balanceamento';
+import { ANDAR_DO_TOPO } from './dados/biomas';
 import { ROSTOS, type Genero } from './dados/classes';
 import { ehLuta } from './exploracao';
 import { COMPANHEIROS, VERSAO_JOGO } from './jogo';
@@ -14,9 +15,10 @@ export type Conversao =
   | { problema: 'versao_nova' | 'ilegivel' };
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
+type JogoV5 = Omit<EstadoJogo, 'conquistou'>;
 type InventarioV4 = Record<ItemDaLoja, number> & { ouro: number };
 type IncursaoV4 = Omit<EstadoIncursao, 'inventario' | 'buffs'> & { inventario: InventarioV4 };
-type JogoV4 = Omit<EstadoJogo, 'inventario' | 'incursao'> & {
+type JogoV4 = Omit<JogoV5, 'inventario' | 'incursao'> & {
   inventario: InventarioV4;
   incursao: IncursaoV4 | null;
 };
@@ -32,10 +34,11 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 4) return { jogo: daVersao4(salvo as JogoV4) };
-    if (versao === 3) return { jogo: daVersao4(daVersao3(salvo as JogoV4)) };
+    if (versao === 5) return { jogo: daVersao5(salvo as JogoV5) };
+    if (versao === 4) return { jogo: daVersao5(daVersao4(salvo as JogoV4)) };
+    if (versao === 3) return { jogo: daVersao5(daVersao4(daVersao3(salvo as JogoV4))) };
     const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
-    return { jogo: daVersao4(daVersao3(daVersao2(v2))) };
+    return { jogo: daVersao5(daVersao4(daVersao3(daVersao2(v2)))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -89,7 +92,7 @@ const daVersao3 = (antigo: JogoV4): JogoV4 =>
   mudarTodos({ ...antigo, versao: 4 }, (p) => ({ ...p, avancada: null }));
 
 /** A versão 5 trouxe os elixires. */
-function daVersao4(antigo: JogoV4): EstadoJogo {
+function daVersao4(antigo: JogoV4): JogoV5 {
   const comElixires = (i: InventarioV4): Inventario => ({ ...INVENTARIO_VAZIO, ...i });
   const { incursao } = antigo;
   return {
@@ -99,6 +102,19 @@ function daVersao4(antigo: JogoV4): EstadoJogo {
     incursao: incursao && { ...incursao, inventario: comElixires(incursao.inventario), buffs: [] },
   };
 }
+
+/**
+ * A versão 6 trouxe o fim da torre. Antes dela, vencer o andar 100 abria o 101: quem passou do topo já
+ * conquistou a torre e volta ao 100.
+ */
+const daVersao5 = (antigo: JogoV5): EstadoJogo => ({
+  ...antigo,
+  versao: 6,
+  recorde: Math.min(antigo.recorde, ANDAR_DO_TOPO),
+  conquistou: antigo.recorde > ANDAR_DO_TOPO,
+  // Quem está acima do topo termina o andar; subir dali encerra a torre.
+  incursao: antigo.incursao && { ...antigo.incursao, recorde: Math.min(antigo.incursao.recorde, ANDAR_DO_TOPO) },
+});
 
 /** Aplica a mudança em quem está no grupo, na casa, na taverna e na torre. */
 function mudarTodos(jogo: JogoV4, mudar: (p: Personagem) => Personagem): JogoV4 {

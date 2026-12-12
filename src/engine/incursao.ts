@@ -25,10 +25,12 @@ import {
   perigosoPara,
   revelada,
 } from './exploracao';
+import { ANDAR_DO_TOPO } from './dados/biomas';
 import { gerarMapa, indiceDe, mesmoPonto } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { derivarSemente } from './rng';
 import type {
+  Desfecho,
   AcaoIncursao,
   Acontecimento,
   Elixir,
@@ -417,6 +419,10 @@ function subir(e: EstadoIncursao, saida: Acontecimento[]): void {
   const escada = e.mapa.eventos.find((ev) => ev.tipo === 'boss');
   if (!e.temChave) throw new Error('Falta a chave do boss');
   if (!escada || !mesmoPonto(escada.posicao, e.posicao)) throw new Error('A escada fica na sala do boss');
+  if (e.andar >= ANDAR_DO_TOPO) {
+    encerrar(e, 'venceu', saida);
+    return;
+  }
   for (let i = e.grupo.length - 1; i >= 0; i--) {
     const m = e.grupo[i];
     if (!m || m.pv > 0) continue;
@@ -436,7 +442,7 @@ function retornar(e: EstadoIncursao, saida: Acontecimento[]): void {
   encerrar(e, 'saiu', saida);
 }
 
-function encerrar(e: EstadoIncursao, situacao: 'saiu' | 'derrotado', saida: Acontecimento[]): void {
+function encerrar(e: EstadoIncursao, situacao: Desfecho, saida: Acontecimento[]): void {
   for (const m of e.grupo) cobrarQueda(e, m, saida);
   e.situacao = situacao;
   saida.push({ tipo: 'fim', situacao });

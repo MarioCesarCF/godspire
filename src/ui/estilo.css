@@ -196,6 +196,25 @@ button.texto {
   margin-left: auto;
 }
 
+.selo {
+  padding: 2px 8px;
+  border: 1px solid var(--ouro);
+  border-radius: 999px;
+  color: var(--ouro);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+/* Fim da torre: o texto pede leitura calma. */
+.historia {
+  display: grid;
+  gap: 12px;
+  color: var(--pergaminho);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  outline: none;
+}
+
 .botao-som {
   display: grid;
   flex: none;
@@ -797,6 +816,14 @@ button.abrir:active {
 .bioma-elfos {
   --luz-centro: #f0d6f2;
   --luz-borda: #9a6ac8;
+}
+.bioma-abismo {
+  --luz-centro: #ffb08a;
+  --luz-borda: #c8322a;
+}
+.bioma-deuses {
+  --luz-centro: #fff4d6;
+  --luz-borda: #f0d890;
 }
 
 .luz {

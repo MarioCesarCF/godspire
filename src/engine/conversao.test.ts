@@ -22,9 +22,10 @@ const SALVOS = ler(1) as Record<
 const SALVOS_V2 = ler(2) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V3 = ler(3) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V4 = ler(4) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V5 = ler(5) as Record<'cidade' | 'esperando' | 'noMeioDoAndar' | 'comElixir', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
-/** Campos que a versão 5 acrescenta: os elixires no inventário e os efeitos na torre. */
-const DA_VERSAO_5 = ['buffs', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
+/** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
+const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
 
 function convertido(salvo: unknown): EstadoJogo {
   const r = converter(salvo, 1);
@@ -194,6 +195,33 @@ describe('converter da versão 4', () => {
     const volta = voltarACidade(fim, 1, AGORA);
     expect(volta.inventario.pocao_vida).toBeGreaterThanOrEqual(salvo.inventario.pocao_vida);
     expect(volta.incursao).toBeNull();
+  });
+});
+
+describe('converter da versão 5', () => {
+  it.each(Object.entries(SALVOS_V5))('%s: só acrescenta a conquista, ainda não feita', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, conquistou: false });
+  });
+
+  it('o elixir bebido segue valendo até a volta', () => {
+    let j = convertido(SALVOS_V5.comElixir);
+    expect(j.incursao?.buffs).toEqual(['elixir_forca']);
+    j = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }, AGORA).jogo, 1, AGORA);
+    expect(j.inventario.elixir_forca).toBe(0);
+    expect(j.conquistou).toBe(false);
+  });
+
+  it('quem passou do topo volta ao 100, com a torre conquistada', () => {
+    const { noMeioDoAndar } = SALVOS_V5;
+    const incursao = noMeioDoAndar.incursao;
+    if (!incursao) throw new Error('salvo sem incursão');
+    const acima = { ...noMeioDoAndar, recorde: 103, incursao: { ...incursao, andar: 103, recorde: 103 } };
+    const j = convertido(acima);
+    expect(j).toMatchObject({ recorde: 100, conquistou: true, incursao: { andar: 103, recorde: 100 } });
+    expect(convertido({ ...noMeioDoAndar, recorde: 100 })).toMatchObject({ recorde: 100, conquistou: false });
   });
 });
 

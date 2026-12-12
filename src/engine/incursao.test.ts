@@ -191,6 +191,15 @@ describe('chave e escada', () => {
     expect(acima.posicao).toEqual(acima.mapa.entrada);
   });
 
+  it('no topo, subir encerra a torre: não há andar 101', () => {
+    const e = cenario([ev('boss', 1)]);
+    const noTopo = { ...e, andar: 100, recorde: 100, temChave: true, resolvidos: ['boss-1'] };
+    const { estado, acontecimentos } = agir(noTopo, { tipo: 'subir' });
+    expect(estado).toMatchObject({ situacao: 'venceu', andar: 100, recorde: 100 });
+    expect(acontecimentos).toContainEqual({ tipo: 'fim', situacao: 'venceu' });
+    expect(() => agir(estado, { tipo: 'subir' })).toThrow('já terminou');
+  });
+
   it('não sobe sem a chave', () => {
     expect(() => agir(cenario([ev('boss', 1)]), { tipo: 'subir' })).toThrow('chave');
   });

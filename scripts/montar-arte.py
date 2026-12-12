@@ -233,6 +233,20 @@ def inimigos():
         'sacerdotisa_elfa': abrir('mon/deep_elf_priest'),
         'mestre_das_laminas': abrir('mon/deep_elf_blademaster'),
         'alta_sacerdotisa': abrir('mon/deep_elf_high_priest'),
+        # Abismo
+        'diabrete_rubro': abrir('mon/demons/crimson_imp'),
+        'diabo_vermelho': abrir('mon/demons/red_devil'),
+        'carrasco': abrir('mon/demons/executioner'),
+        'cavaleiro_infernal': abrir('mon/hell_knight'),
+        'demonio_das_chamas': abrir('mon/demons/balrug'),
+        'senhor_do_abismo': abrir('mon/demons/brimstone_fiend'),
+        # Salão dos Deuses
+        'anjo': abrir('mon/holy/angel'),
+        'querubim': abrir('mon/holy/cherub'),
+        'sentinela': abrir('mon/vault_sentinel'),
+        'touro_sagrado': abrir('mon/holy/apis'),
+        'serafim': abrir('mon/holy/seraph'),
+        'avatar_dos_deuses': coroar(abrir('mon/holy/daeva')),
     }
 
 
@@ -593,6 +607,13 @@ def enfeites():
         **{f'cristal_sombrio{i}': trocar_cor(encolher(abrir(f'mon/statues/block_of_ice{"" if i == 0 else "2"}'), 22), lambda h, s, v: True, lambda h, s, v: (278, s + 0.35, v * 0.8)) for i in range(2)},
         **{f'pedras_sombrias{i}': pedras('#352d40', '#6c5a80', i) for i in range(2)},
         'estandarte_elfo': estandarte('#3e2357', '#5d3a80'),
+        # Abismo
+        **{f'pedras_rubras{i}': pedras('#4a2422', '#8a4436', i) for i in range(2)},
+        'estandarte_rubro': estandarte('#5a1414', '#8a2420'),
+        # Salão dos Deuses
+        **{f'pedras_douradas{i}': pedras('#b9a46e', '#efe0b0', i) for i in range(2)},
+        **{f'pontas_marmore{i}': pontas('#cfc6ae', '#fbf3dc', i) for i in range(2)},
+        'estandarte_celeste': estandarte('#d9d2bd', '#f4eedd'),
         'estandarte': estandarte(),
         'correntes': correntes(),
     }
@@ -641,6 +662,14 @@ def cenario():
         'cidadela': (
             tiles('floor/mesh', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (210, 0.12, v * 2.3 + 0.06))),
             tiles('wall/lab-metal', (0, 2, 3, 4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (212, 0.15, v * 0.8))),
+        ),
+        'abismo': (
+            tiles('floor/demonic_red', range(1, 5), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (8, 0.3, v * 1.5 + 0.06))),
+            tiles('wall/hell', ('01', '02', '03', '04'), lambda im: clarear(im, 0.6, 0.9)),
+        ),
+        'deuses': (
+            tiles('floor/white_marble', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (42, 0.1, v * 0.95))),
+            tiles('wall/church', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (40, 0.45, v * 0.55))),
         ),
         'elfos': (
             tiles('floor/limestone', range(4), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (268, 0.22, v * 0.62))),

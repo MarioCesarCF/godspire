@@ -78,7 +78,7 @@ function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
       return 'passos';
     // A derrota já tocou no fim da luta.
     case 'fim':
-      return a.situacao === 'saiu' ? 'pergaminho' : null;
+      return { saiu: 'pergaminho', venceu: 'vitoria', derrotado: null }[a.situacao] as NomeEfeito | null;
     default:
       return null;
   }

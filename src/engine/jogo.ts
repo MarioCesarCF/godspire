@@ -21,7 +21,7 @@ import type {
 } from './types';
 
 /** Aumentar quando o formato do jogo salvo mudar, com a conversão em `conversao.ts`. */
-export const VERSAO_JOGO = 5;
+export const VERSAO_JOGO = 6;
 
 /** Quem vem antes fica na frente e apanha primeiro. */
 const LINHA: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'clerigo', 'mago'];
@@ -73,6 +73,7 @@ export function novoJogo(heroi: NovoHeroi, semente: number): EstadoJogo {
     lugaresCasa: 0,
     taverna: TAVERNA_VAZIA,
     recorde: 1,
+    conquistou: false,
     inventario: INVENTARIO_VAZIO,
     pecas: [],
     esperaAte: null,
@@ -181,6 +182,7 @@ export function voltarACidade(jogo: EstadoJogo, semente: number, agora: number):
     inventario: somar(jogo.inventario, incursao.inventario),
     pecas: [...jogo.pecas, ...incursao.pecas],
     incursao: null,
+    conquistou: jogo.conquistou || incursao.situacao === 'venceu',
   };
   for (const { personagem, motivo } of incursao.naCidade) {
     volta =

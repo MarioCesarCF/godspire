@@ -115,11 +115,19 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   - 1–10 Covil dos Goblins (sem fraquezas); 11–20 Catacumbas (fraco a luz, resiste a veneno); 21–30
     Cavernas de Gelo (fogo; gelo); 31–40 Ruínas Alagadas (raio; fogo); 41–50 Bosque Sombrio (fogo; raio);
     51–60 Coração do Vulcão (gelo; fogo); 61–70 Cidadela de Ferro (raio; gelo); 71–80 Corte dos Elfos
-    Sombrios (veneno; raio). Nem todo inimigo segue a regra (o Diabrete de Ferro é fraco a luz).
-  - A fazer: 81–90 Abismo (luz; fogo); 91–100 Salão dos Deuses (fraqueza própria de cada inimigo; luz).
-    Inimigos e chefes em `planos/fase-3c-biomas.md`. Até existirem, os prontos se repetem acima do andar 80.
-- **Decidido — fim da torre** (com os andares 81 a 100): vencer o 100 mostra uma tela de vitória, com a
-  história e os números da jornada; depois o jogador segue livre para repetir andares, e não há andar 101.
+    Sombrios (veneno; raio); 81–90 Abismo (luz; fogo); 91–100 Salão dos Deuses (cada inimigo tem o seu
+    ponto fraco; todos resistem a luz). Nem todo inimigo segue a regra (o Diabrete de Ferro é fraco a luz, o
+    Diabrete Rubro a gelo). Inimigos e chefes em `planos/fase-3c-biomas.md`.
+- **Decidido — fim da torre** (`planos/fase-3c-biomas-3.md`): vencer o boss do 100 e subir encerra a
+  incursão como vitória; não há andar 101 e o recorde para em 100. Na primeira vez, a tela de vitória traz a
+  história final e o grupo que chegou ao topo (nome, classe, nível, raridade), com o ouro, as peças guardadas
+  e os moradores. Depois, a cidade mostra o selo "Torre conquistada" e vencer o 100 de novo só dá uma linha
+  curta. O jogo segue livre do 1 ao 100.
+- **Decidido — história final:** o Avatar dos Deuses cai, e o grupo chega aos deuses, que ergueram as torres
+  para saber se alguém chegaria até eles. Oferecem o tesouro: viver entre eles. O principal recusa, e o grupo
+  desce de volta à cidade ao pé da torre. Texto em `src/ui/Vitoria.tsx`.
+- **Futuro — números da jornada:** contar incursões, quedas e inimigos vencidos desde o começo do jogo; os
+  salvos de antes não têm esses números. Junto com o ranking (Fase 6).
 
 ## 6. Atributos
 
@@ -364,7 +372,10 @@ A cidade funciona mesmo durante a espera da derrota.
   61/65/70 e 60/64/79% nos 71/75/80, médias de 65% e 68%; 1,7 a 2,4 andares por nível. Sem Clérigo, o grupo
   quase não passa (0–29%). Com elixires antes do boss, o grande chefe do 70 vai de 55% a 77%.
 - O grande chefe do 80 é sensível: entre 610 e 680 de vida, a chance vai de 98% a 49%. Ficou em 650 (79%).
-- Do andar 81 em diante voltam os goblins, mais fáceis que o andar 80, até a parte 3 da Fase 3c.
+- Biomas 9 e 10 (força 1,68 e 1,93; XP 3,5 e 3,7): 60/76/68% nos andares 81/85/90 e 58/50/52% nos 91/95/100,
+  médias de 68% e 53%; 1,7 a 2,3 andares por nível. O Avatar dos Deuses ficou com menos vida que os outros
+  grandes chefes (450): o Salão já é forte pela força do bioma. Sem Clérigo, o grupo quase não passa (0–3%).
+- O Salão é o bioma mais sensível: força de 1,9 a 1,95 leva a média de 65% a 50%.
 
 ## 15. Fases
 
@@ -374,7 +385,7 @@ A cidade funciona mesmo durante a espera da derrota.
 | 2 | Nível, raridade, classes e habilidades | Feita |
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
 | 3b | Elementos e os biomas 2 a 4 (andares 11 a 40) | No ar; falta o teste no celular |
-| 3c | Biomas 5 a 10, em três partes: 41–60, 61–80, 81–100 com o fim da torre | 41–60 no ar; 61–80 pronto na branch `fase-3c-biomas-2`; falta o teste no celular |
+| 3c | Biomas 5 a 10, em três partes: 41–60, 61–80, 81–100 com o fim da torre | 41–80 no ar; 81–100 pronto na branch `fase-3c-biomas-3`; falta o teste no celular |
 | – | Classes avançadas, primeira leva (dez) | No ar; falta o teste no celular |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
 | 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |

@@ -93,7 +93,8 @@ describe('inimigosDoEvento', () => {
     [60, 'dragao'],
     [70, 'colosso'],
     [80, 'alta_sacerdotisa'],
-    [90, 'soberano_goblin'],
+    [90, 'senhor_do_abismo'],
+    [100, 'avatar_dos_deuses'],
   ])('o grande chefe do andar %i é %s', (andar, chefe) => {
     expect(inimigosDoEvento(com(heroi(), andar), ev('boss'))[0]).toBe(chefe);
   });
@@ -106,7 +107,8 @@ describe('inimigosDoEvento', () => {
     [50, 'espinheiro', 'gigante_de_fogo'],
     [60, 'gigante_de_fogo', 'golem_eletrico'],
     [70, 'golem_eletrico', 'mestre_das_laminas'],
-    [80, 'mestre_das_laminas', 'rei_goblin'],
+    [80, 'mestre_das_laminas', 'demonio_das_chamas'],
+    [90, 'demonio_das_chamas', 'serafim'],
   ])('depois do andar %i o bioma muda', (ultimo, antes, depois) => {
     expect(inimigosDoEvento(com(heroi(), ultimo - 1), ev('boss'))[0]).toBe(antes);
     expect(inimigosDoEvento(com(heroi(), ultimo + 1), ev('boss'))[0]).toBe(depois);

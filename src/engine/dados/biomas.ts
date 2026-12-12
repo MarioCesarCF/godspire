@@ -74,6 +74,24 @@ export const BIOMAS: Bioma[] = [
     forca: 1.52,
     xp: 3.3,
   },
+  {
+    id: 'abismo',
+    nome: 'Abismo',
+    fraqueza: 'luz',
+    resistencia: 'fogo',
+    grandeChefe: ['senhor_do_abismo', 'carrasco', 'diabo_vermelho'],
+    forca: 1.68,
+    xp: 3.5,
+  },
+  // Sem fraqueza de bioma: cada inimigo tem a sua.
+  {
+    id: 'deuses',
+    nome: 'Salão dos Deuses',
+    resistencia: 'luz',
+    grandeChefe: ['avatar_dos_deuses', 'anjo', 'sentinela'],
+    forca: 1.93,
+    xp: 3.7,
+  },
 ];
 
 const bioma = (indice: number): Bioma => {
@@ -81,6 +99,9 @@ const bioma = (indice: number): Bioma => {
   if (!achado) throw new Error(`Bioma inexistente: ${indice}`);
   return achado;
 };
+
+/** Vencer o boss deste andar e subir encerra a torre: não há andar acima. */
+export const ANDAR_DO_TOPO = BIOMAS.length * ANDARES_POR_BIOMA;
 
 const dezena = (andar: number): number => Math.floor((andar - 1) / ANDARES_POR_BIOMA);
 

@@ -103,6 +103,7 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
     <main className="tela cidade">
       <header>
         <h1>{aba}</h1>
+        {jogo.conquistou && <p className="selo">Torre conquistada</p>}
         <p className="ouro">{jogo.inventario.ouro} de ouro</p>
         <BotaoSom />
       </header>

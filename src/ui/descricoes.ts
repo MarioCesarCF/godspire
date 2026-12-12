@@ -93,7 +93,8 @@ export const nomeDoAndar = (andar: number): string => `Andar ${andar}, ${biomaDo
 
 /** Para preparar o grupo antes de entrar. */
 export function avisoDoBioma({ fraqueza, resistencia }: Bioma): string {
-  if (!fraqueza || !resistencia) return 'Os inimigos não têm ponto fraco.';
+  if (!resistencia) return 'Os inimigos não têm ponto fraco.';
+  if (!fraqueza) return `Cada um tem o próprio ponto fraco, e todos resistem a ${resistencia}.`;
   return `A maioria é fraca a ${fraqueza} e resiste a ${resistencia}.`;
 }
 

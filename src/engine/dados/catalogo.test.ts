@@ -93,6 +93,14 @@ describe('biomas', () => {
   it.each(BIOMAS.map((b) => [b.nome, b] as const))('%s: a fraqueza e a resistência são as da maioria', (_nome, b) => {
     const chaves = inimigosDe(b);
     for (const campo of ['fraqueza', 'resistencia'] as const) {
+      // Bioma que resiste sem fraqueza: a cidade avisa que cada inimigo tem a sua.
+      if (campo === 'fraqueza' && !b.fraqueza && b.resistencia) {
+        for (const c of chaves) {
+          const iguais = chaves.filter((o) => INIMIGOS[o]?.fraqueza === INIMIGOS[c]?.fraqueza).length;
+          expect(iguais).toBeLessThanOrEqual(chaves.length / 2);
+        }
+        continue;
+      }
       const iguais = chaves.filter((c) => INIMIGOS[c]?.[campo] === b[campo]).length;
       expect(iguais).toBeGreaterThan(chaves.length / 2);
     }

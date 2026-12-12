@@ -240,7 +240,9 @@ export type BiomaId =
   | 'bosque'
   | 'vulcao'
   | 'cidadela'
-  | 'elfos';
+  | 'elfos'
+  | 'abismo'
+  | 'deuses';
 
 export interface Bioma {
   id: BiomaId;
@@ -346,8 +348,11 @@ export interface EstadoIncursao {
   lutasVencidas: number;
   /** Quem deixou o grupo e espera na cidade. */
   naCidade: { personagem: Personagem; motivo: MotivoSaida }[];
-  situacao: 'explorando' | 'saiu' | 'derrotado';
+  situacao: 'explorando' | Desfecho;
 }
+
+/** Como a incursão terminou. `venceu`: derrotou o boss do topo e subiu. */
+export type Desfecho = 'saiu' | 'derrotado' | 'venceu';
 
 export type AcaoIncursao =
   | { tipo: 'mover'; destino: Ponto }
@@ -377,7 +382,7 @@ export type Acontecimento =
   | { tipo: 'saiu_do_grupo'; id: string; motivo: MotivoSaida }
   | { tipo: 'chave' }
   | { tipo: 'subiu_andar'; andar: number }
-  | { tipo: 'fim'; situacao: 'saiu' | 'derrotado' };
+  | { tipo: 'fim'; situacao: Desfecho };
 
 /** Alguém à venda na taverna. O preço não muda depois que a pessoa aparece. */
 export interface Oferta {
@@ -405,6 +410,8 @@ export interface EstadoJogo {
   taverna: Taverna;
   /** Andar mais alto já pisado. */
   recorde: number;
+  /** Já venceu o boss do topo e subiu. A tela de vitória só aparece na primeira vez. */
+  conquistou: boolean;
   /** Com o grupo na torre, é só o que ficou na cidade; os dois se somam na volta. */
   inventario: Inventario;
   /** Guardadas na cidade, sem dono. */

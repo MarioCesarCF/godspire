@@ -33,8 +33,8 @@ import { armaDe } from '../src/engine/equipamento';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
-/** Biomas 2 a 8: início, meio e grande chefe de cada um. */
-const ANDARES_ALTOS = [11, 15, 20, 21, 25, 30, 31, 35, 40, 41, 45, 50, 51, 55, 60, 61, 65, 70, 71, 75, 80];
+/** Biomas 2 a 10: início, meio e grande chefe de cada um. */
+const ANDARES_ALTOS = [11, 15, 20, 21, 25, 30, 31, 35, 40, 41, 45, 50, 51, 55, 60, 61, 65, 70, 71, 75, 80, 81, 85, 90, 91, 95, 100];
 /** Ordem de entrada conforme o grupo cresce; o primeiro é o principal. */
 const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 'arqueiro'];
 
@@ -303,7 +303,7 @@ tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
   'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino'] }),
 });
 
-tabelaPorAndar('Biomas 2 a 8: andar completo com peças Comuns do andar', {
+tabelaPorAndar('Biomas 2 a 10: andar completo com peças Comuns do andar', {
   'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
   'preparado para o elemento': (andar) => ({ andar, pecas: COMUNS, preparaElemento: true }),
   'sem mago (2 ladinos)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'ladino', 'clerigo', 'ladino', 'arqueiro'] }),

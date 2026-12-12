@@ -246,6 +246,15 @@ const DE_INIMIGOS: Habilidade[] = [
   ativa('maldicao_sombria', 'Maldição Sombria', 7, 'todos_inimigos', mod('atq', -0.15, 2), mod('def', -0.15, 2)),
   ativa('danca_das_laminas', 'Dança das Lâminas', 9, 'todos_inimigos', dano('fisico', 0.9)),
   ativa('cura_sombria', 'Cura Sombria', 12, 'todos_aliados', cura(0.6)),
+  ativa('decapitar', 'Decapitar', 6, 'primeiro_inimigo', dano('fisico', 1.8)),
+  ativa('lamina_infernal', 'Lâmina Infernal', 5, 'primeiro_inimigo', dano('magico', 1.3), mod('def', -0.15, 2)),
+  ativa('chicote_de_fogo', 'Chicote de Fogo', 8, 'todos_inimigos', dano('fisico', 0.8)),
+  ativa('chuva_infernal', 'Chuva Infernal', 10, 'todos_inimigos', dano('magico', 0.95)),
+  ativa('espada_de_luz', 'Espada de Luz', 5, 'primeiro_inimigo', dano('magico', 1.3)),
+  ativa('canto_celeste', 'Canto Celeste', 7, 'todos_aliados', mod('atq', 0.15, 3), mod('atm', 0.15, 3)),
+  ativa('fogo_sagrado', 'Fogo Sagrado', 9, 'todos_inimigos', dano('magico', 0.9)),
+  ativa('juizo_final', 'Juízo Final', 11, 'todos_inimigos', dano('magico', 1.0), mod('def', -0.1, 2)),
+  ativa('graca_divina', 'Graça Divina', 12, 'todos_aliados', cura(0.6)),
 ];
 export const IDS_DE_INIMIGOS = DE_INIMIGOS.map((h) => h.id);
 

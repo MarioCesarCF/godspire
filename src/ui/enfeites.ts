@@ -72,6 +72,20 @@ export const ENFEITES: Record<string, Record<Lugar, Record<string, number>>> = {
     canto: { teia: 3 },
     parede: { fenda0: 1, fenda1: 1, estandarte_elfo: 4 },
   },
+  abismo: {
+    chao: { rachadura0: 3, rachadura1: 3, pedras_rubras0: 3, pedras_rubras1: 3, ossos0: 2, ossos1: 2, ossos2: 2, cinzas: 2 },
+    encosto: { pedras_rubras0: 2, pedras_rubras1: 2, coluna0: 1, coluna1: 1, vaso1: 2 },
+    teto: { pontas_basalto0: 1, pontas_basalto1: 1 },
+    canto: { pontas_basalto0: 1, pontas_basalto1: 1 },
+    parede: { fenda0: 2, fenda1: 2, correntes: 3, estandarte_rubro: 2 },
+  },
+  deuses: {
+    chao: { rachadura0: 1, rachadura1: 1, pedras_douradas0: 3, pedras_douradas1: 3 },
+    encosto: { coluna0: 4, coluna1: 4, vaso0: 3, velas: 3 },
+    teto: { pontas_marmore0: 1, pontas_marmore1: 1 },
+    canto: { pontas_marmore0: 1, pontas_marmore1: 1 },
+    parede: { fenda0: 1, fenda1: 1, estandarte_celeste: 4 },
+  },
 };
 
 export interface Enfeite {

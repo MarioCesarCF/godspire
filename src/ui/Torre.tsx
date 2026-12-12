@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EXPLORACAO } from '../engine/dados/balanceamento';
-import { biomaDoAndar } from '../engine/dados/biomas';
+import { ANDAR_DO_TOPO, biomaDoAndar } from '../engine/dados/biomas';
 import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
 import {
   alcanca,
@@ -36,6 +36,7 @@ import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
 import { sonsDosAcontecimentos, type NomeEfeito } from './sons';
+import { Vitoria } from './Vitoria';
 
 const LINHAS_GUARDADAS = 30;
 const DICA = 'Deslize o dedo no mapa para andar, ou toque no chão já revelado.';
@@ -72,6 +73,13 @@ interface Props {
   jogo: EstadoJogo;
   aoMudar: (jogo: EstadoJogo) => void;
 }
+
+const TITULO_DO_FIM: Record<Exclude<EstadoIncursao['situacao'], 'explorando'> | 'conquista', string> = {
+  derrotado: 'O grupo caiu',
+  saiu: 'De volta à cidade',
+  venceu: 'O topo da torre',
+  conquista: 'A torre conquistada',
+};
 
 export function Torre({ jogo, aoMudar }: Props) {
   const atual = jogo.incursao;
@@ -230,7 +238,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         )}
         {podeSubir && (
           <button className="principal" disabled={!parado} onClick={() => agir({ tipo: 'subir' })}>
-            Subir ao andar {cena.andar + 1}
+            {cena.andar >= ANDAR_DO_TOPO ? 'Subir ao topo da torre' : `Subir ao andar ${cena.andar + 1}`}
           </button>
         )}
       </footer>
@@ -246,12 +254,18 @@ export function Torre({ jogo, aoMudar }: Props) {
       {mochila && <Mochila cena={cena} aoAgir={agir} aoFechar={() => setMochila(false)} />}
       {parado && cena.convite && <Convite cena={cena} aoAgir={agir} />}
       {parado && cena.situacao !== 'explorando' && (
-        <Folha titulo={cena.situacao === 'derrotado' ? 'O grupo caiu' : 'De volta à cidade'}>
-          <p>
-            {cena.situacao === 'derrotado'
-              ? 'A torre devolveu todos à cidade. O ouro e os itens ficam com você, mas o grupo precisa se recuperar antes de voltar.'
-              : `O pergaminho trouxe o grupo em segurança. Dá para voltar direto ao andar ${jogo.recorde}.`}
-          </p>
+        <Folha titulo={TITULO_DO_FIM[cena.situacao === 'venceu' && !jogo.conquistou ? 'conquista' : cena.situacao]}>
+          {cena.situacao === 'venceu' && !jogo.conquistou ? (
+            <Vitoria jogo={jogo} cena={cena} />
+          ) : (
+            <p>
+              {cena.situacao === 'derrotado'
+                ? 'A torre devolveu todos à cidade. O ouro e os itens ficam com você, mas o grupo precisa se recuperar antes de voltar.'
+                : cena.situacao === 'venceu'
+                  ? 'O topo, de novo. O grupo desce à cidade com tudo o que achou.'
+                  : `O pergaminho trouxe o grupo em segurança. Dá para voltar direto ao andar ${jogo.recorde}.`}
+            </p>
+          )}
           {cena.pecas.length > 0 && (
             <p>
               Peças achadas: {cena.pecas.map(nomeDaPeca).join(', ')}. Para usar, toque em alguém do

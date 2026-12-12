@@ -87,6 +87,15 @@ describe('torre', () => {
     expect(volta.inventario).toEqual({ ...inventario, pergaminho_retorno: 3 });
   });
 
+  it('voltar depois de vencer o topo marca a conquista, que não se perde', () => {
+    const venceu = naTorre(jogo(), () => ({ situacao: 'venceu' }));
+    const conquistado = voltarACidade(venceu, 99, AGORA);
+    expect(jogo().conquistou).toBe(false);
+    expect(conquistado.conquistou).toBe(true);
+    const saiu = naTorre(conquistado, () => ({ situacao: 'saiu' }));
+    expect(voltarACidade(saiu, 99, AGORA).conquistou).toBe(true);
+  });
+
   it('a taverna só renova se houve vitória', () => {
     const volta = (lutasVencidas: number) => {
       const j = naTorre(jogo(), () => ({ lutasVencidas }));

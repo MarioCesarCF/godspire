@@ -141,4 +141,30 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
     boss: [sempre('mestre_das_laminas', 'guerreiro_elfo', 'sacerdotisa_elfa'), sempre('mestre_das_laminas', 'arqueiro_elfo', 'maga_elfa')],
   },
+  abismo: {
+    luta: [
+      sempre('diabo_vermelho', 'diabo_vermelho', 'diabrete_rubro'),
+      sempre('carrasco', 'cavaleiro_infernal', 'diabrete_rubro'),
+      sempre('cavaleiro_infernal', 'diabo_vermelho', 'diabrete_rubro', 'diabrete_rubro'),
+      sempre('carrasco', 'diabo_vermelho', 'cavaleiro_infernal'),
+    ],
+    emboscada: [
+      sempre('diabrete_rubro', 'diabrete_rubro', 'diabrete_rubro', 'diabrete_rubro'),
+      sempre('carrasco', 'diabrete_rubro', 'diabrete_rubro'),
+    ],
+    boss: [sempre('demonio_das_chamas', 'diabo_vermelho', 'diabrete_rubro'), sempre('demonio_das_chamas', 'cavaleiro_infernal', 'carrasco')],
+  },
+  deuses: {
+    luta: [
+      sempre('sentinela', 'touro_sagrado', 'anjo'),
+      sempre('anjo', 'anjo', 'querubim'),
+      sempre('touro_sagrado', 'querubim', 'querubim'),
+      sempre('sentinela', 'sentinela', 'querubim', 'anjo'),
+    ],
+    emboscada: [
+      sempre('querubim', 'querubim', 'querubim', 'querubim'),
+      sempre('touro_sagrado', 'touro_sagrado', 'querubim'),
+    ],
+    boss: [sempre('serafim', 'sentinela', 'anjo'), sempre('serafim', 'touro_sagrado', 'querubim')],
+  },
 };
