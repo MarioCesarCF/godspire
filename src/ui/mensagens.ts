@@ -1,7 +1,7 @@
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { inimigosDoEvento } from '../engine/eventos';
 import type { Acontecimento, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
-import { NOME_ITEM, NOME_QUALIDADE, nomeDaPeca, nomeDoAndar } from './descricoes';
+import { NOME_ITEM, NOME_QUALIDADE, efeitoDoElixir, nomeDaPeca, nomeDoAndar } from './descricoes';
 
 const ACHADO: Record<TipoEventoMapa, string> = {
   luta: 'Inimigos à vista.',
@@ -72,6 +72,8 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       return a.item === 'pocao_reviver'
         ? `${nome(a.alvo)} está de pé outra vez.`
         : `${nome(a.alvo)} bebeu a poção e tem ${a.pv} de vida.`;
+    case 'usou_elixir':
+      return `O grupo bebeu o ${NOME_ITEM[a.item].toLowerCase()}: ${efeitoDoElixir(a.item)}`;
     case 'entrou_no_grupo':
       return `${nome(a.id)} entrou no grupo.`;
     case 'saiu_do_grupo':

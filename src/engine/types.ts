@@ -102,8 +102,10 @@ export interface Classe {
   /** Ganho por nível, antes do multiplicador da raridade. */
   crescimento: Atributos;
   habilidadesIniciais: string[];
-  /** Aprendidas em ordem sorteada pela semente do personagem. */
+  /** Cada personagem aprende `APRENDIZADO.sorteadas` delas, em ordem sorteada pela semente dele. */
   habilidadesSorteaveis: string[];
+  /** Também sorteáveis, mas saem menos (`APRENDIZADO.pesoRara`). */
+  habilidadesRaras: string[];
   arma: TipoArma;
 }
 
@@ -282,7 +284,13 @@ export interface Mapa {
   eventos: EventoMapa[];
 }
 
-export type Item = 'pocao_vida' | 'pocao_reviver' | 'pergaminho_retorno';
+/** O que a loja vende. */
+export type ItemDaLoja = 'pocao_vida' | 'pocao_reviver' | 'pergaminho_retorno';
+
+/** Só se acha nos baús da torre; o efeito vale para o grupo todo até ele sair dela. */
+export type Elixir = 'elixir_forca' | 'elixir_pedra' | 'elixir_arcano' | 'elixir_espirito' | 'elixir_vigor';
+
+export type Item = ItemDaLoja | Elixir;
 
 export type Inventario = Record<Item, number> & { ouro: number };
 
@@ -322,6 +330,8 @@ export interface EstadoIncursao {
   temChave: boolean;
   /** Bônus do Ferreiro: vale para a próxima luta. */
   descansado: boolean;
+  /** Elixires bebidos nesta incursão; acabam quando o grupo sai da torre. */
+  buffs: Elixir[];
   /** Aventureiro esperando resposta. */
   convite: Personagem | null;
   /** Na incursão inteira; a taverna só renova se houve alguma. */
@@ -334,6 +344,7 @@ export interface EstadoIncursao {
 export type AcaoIncursao =
   | { tipo: 'mover'; destino: Ponto }
   | { tipo: 'usar_pocao'; item: 'pocao_vida' | 'pocao_reviver'; alvo: string }
+  | { tipo: 'usar_elixir'; item: Elixir }
   | { tipo: 'descansar' }
   | { tipo: 'responder_convite'; aceitar: boolean; substituir?: string }
   | { tipo: 'subir' }
@@ -352,6 +363,7 @@ export type Acontecimento =
   | { tipo: 'bau'; conteudo: Inventario }
   | { tipo: 'achou_peca'; peca: Peca }
   | { tipo: 'usou_pocao'; item: Item; alvo: string; pv: number }
+  | { tipo: 'usou_elixir'; item: Elixir }
   | { tipo: 'convite'; personagem: Personagem }
   | { tipo: 'entrou_no_grupo'; id: string }
   | { tipo: 'saiu_do_grupo'; id: string; motivo: MotivoSaida }

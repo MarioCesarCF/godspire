@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
-import { BALANCEAMENTO } from './dados/balanceamento';
+import { BALANCEAMENTO, ELIXIRES } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
+import { atributosNaTorre } from './eventos';
 import { agir, iniciarIncursao } from './incursao';
-import { atributosFinais, fichaDeCombate } from './personagem';
+import { agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
+import { atributosFinais, fichaDeCombate, prepararPadrao } from './personagem';
 import type { EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
 
 const SALA = ['########', '#......#', '########'];
@@ -114,7 +116,9 @@ describe('luta no mapa', () => {
   });
 
   it('subir de nível soma o PV novo', () => {
-    const p = comXp(heroi({ nivel: 5, raridade: 'lendario' }), 1117);
+    // Ordem fixa: o teste é do PV, não da sorte nas habilidades.
+    const base = heroi({ nivel: 5, raridade: 'lendario' });
+    const p = comXp(prepararPadrao({ ...base, ordemHabilidades: ['grito_de_guerra', 'vigor'] }), 1117);
     const { estado } = irAoFim(cenario([ev('luta')], [p]));
     expect(estado.grupo[0]?.personagem.nivel).toBe(6);
     expect(() => fichaDeCombate(estado.grupo[0]?.personagem ?? p)).not.toThrow();
@@ -280,6 +284,46 @@ describe('poções', () => {
 
   it('poção de reviver não serve para quem está de pé', () => {
     expect(() => agir(comPocoes(10), { tipo: 'usar_pocao', item: 'pocao_reviver', alvo: 'h' })).toThrow('de pé');
+  });
+});
+
+describe('elixires', () => {
+  const comElixir = (e: EstadoIncursao = cenario([ev('luta')], [forte()])): EstadoIncursao => ({
+    ...e,
+    inventario: { ...e.inventario, elixir_forca: 2, elixir_vigor: 1 },
+  });
+  const ataqueNaLuta = (e: EstadoIncursao): number => {
+    const luta = irAoFim(e).acontecimentos.find((a) => a.tipo === 'luta');
+    if (luta?.tipo !== 'luta') throw new Error('sem luta');
+    return luta.resultado.combatentes[0]?.base.atq ?? 0;
+  };
+
+  it('vale para a luta, gasta um e não acumula com o mesmo', () => {
+    const e = comElixir();
+    const { estado } = agir(e, { tipo: 'usar_elixir', item: 'elixir_forca' });
+    expect(estado.buffs).toEqual(['elixir_forca']);
+    expect(estado.inventario.elixir_forca).toBe(1);
+    expect(ataqueNaLuta(estado)).toBe(Math.round(ataqueNaLuta(e) * (1 + ELIXIRES.elixir_forca.valor)));
+    expect(() => agir(estado, { tipo: 'usar_elixir', item: 'elixir_forca' })).toThrow('já está valendo');
+    expect(() => agir(cenario([]), { tipo: 'usar_elixir', item: 'elixir_pedra' })).toThrow('falta');
+  });
+
+  it('o de vida aumenta o máximo e o PV de quem está de pé', () => {
+    const e = comMembro(comElixir(), 0, { pv: 100 });
+    const { estado } = agir(e, { tipo: 'usar_elixir', item: 'elixir_vigor' });
+    const [antes, depois] = [atributosFinais(forte()).pv, atributosNaTorre(estado, forte()).pv];
+    expect(depois).toBe(Math.round(antes * (1 + ELIXIRES.elixir_vigor.valor)));
+    expect(estado.grupo[0]?.pv).toBe(100 + depois - antes);
+  });
+
+  it('acaba quando o grupo sai da torre', () => {
+    const j = novoJogo({ nome: 'Ana', classe: 'guerreiro', retrato: 0 }, 1);
+    const dentro = entrarNaTorre({ ...j, inventario: { ...j.inventario, elixir_arcano: 1 } }, 1, 3, 0).jogo;
+    const bebeu = agirNaTorre(dentro, { tipo: 'usar_elixir', item: 'elixir_arcano' }, 0).jogo;
+    expect(bebeu.incursao?.buffs).toEqual(['elixir_arcano']);
+    const volta = voltarACidade(agirNaTorre(bebeu, { tipo: 'retornar' }, 0).jogo, 1, 0);
+    expect(volta.inventario.elixir_arcano).toBe(0);
+    expect(entrarNaTorre(volta, 1, 4, 0).jogo.incursao?.buffs).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { tirarDoGrupo } from '../engine/cidade';
+import { dispensar, tirarDoGrupo, trocarComCasa } from '../engine/cidade';
 import { TAVERNA } from '../engine/dados/balanceamento';
 import { avancarNaLinha } from '../engine/jogo';
 import { xpParaProximoNivel } from '../engine/xp';
@@ -19,6 +19,8 @@ interface Props extends PropsAba {
 
 export function Grupo({ jogo, aoMudar, aoAbrir, andar, aoEscolherAndar, aoRecomecar }: Props) {
   const [confirmando, setConfirmando] = useState(false);
+  /** Quem está com a troca ou a dispensa aberta. */
+  const [aberto, setAberto] = useState<{ id: string; acao: 'trocar' | 'dispensar' } | null>(null);
   const cabeNaCasa = jogo.reserva.length < jogo.lugaresCasa;
   const destino = cabeNaCasa ? 'Mandar para casa' : 'Deixar na taverna';
 
@@ -61,18 +63,59 @@ export function Grupo({ jogo, aoMudar, aoAbrir, andar, aoEscolherAndar, aoRecome
                 <span className="acoes">
                   {i > 0 && <button onClick={() => aoMudar(avancarNaLinha(jogo, p.id))}>Avançar</button>}
                   {p.id !== jogo.idPrincipal && (
-                    <button
-                      onClick={() =>
-                        aoMudar(
-                          tirarDoGrupo(jogo, p.id, Date.now()),
-                          cabeNaCasa ? `${p.nome} foi para a casa.` : `${p.nome} espera por você na taverna.`,
-                        )
-                      }
-                    >
-                      {destino}
-                    </button>
+                    <>
+                      <button
+                        onClick={() =>
+                          aoMudar(
+                            tirarDoGrupo(jogo, p.id, Date.now()),
+                            cabeNaCasa ? `${p.nome} foi para a casa.` : `${p.nome} espera por você na taverna.`,
+                          )
+                        }
+                      >
+                        {destino}
+                      </button>
+                      {jogo.reserva.length > 0 && (
+                        <button
+                          aria-expanded={aberto?.id === p.id && aberto.acao === 'trocar'}
+                          onClick={() => setAberto({ id: p.id, acao: 'trocar' })}
+                        >
+                          Trocar com morador
+                        </button>
+                      )}
+                      <button className="texto" onClick={() => setAberto({ id: p.id, acao: 'dispensar' })}>
+                        Dispensar
+                      </button>
+                    </>
                   )}
                 </span>
+                {aberto?.id === p.id && aberto.acao === 'trocar' && (
+                  <div className="controles">
+                    {jogo.reserva.map((r) => (
+                      <button
+                        key={r.id}
+                        onClick={() => {
+                          setAberto(null);
+                          aoMudar(trocarComCasa(jogo, p.id, r.id), `${r.nome} entrou no lugar de ${p.nome}.`);
+                        }}
+                      >
+                        {r.nome}
+                      </button>
+                    ))}
+                    <button className="texto" onClick={() => setAberto(null)}>
+                      Cancelar
+                    </button>
+                  </div>
+                )}
+                {aberto?.id === p.id && aberto.acao === 'dispensar' && (
+                  <ConfirmarDispensa
+                    nome={p.nome}
+                    aoConfirmar={() => {
+                      setAberto(null);
+                      aoMudar(dispensar(jogo, p.id), `${p.nome} foi embora.`);
+                    }}
+                    aoCancelar={() => setAberto(null)}
+                  />
+                )}
               </li>
             ))}
           </ol>
@@ -96,6 +139,27 @@ export function Grupo({ jogo, aoMudar, aoAbrir, andar, aoEscolherAndar, aoRecome
           )}
         </section>
       </div>
+    </div>
+  );
+}
+
+/** Dispensar não tem volta: pede confirmação. */
+export function ConfirmarDispensa({
+  nome,
+  aoConfirmar,
+  aoCancelar,
+}: {
+  nome: string;
+  aoConfirmar: () => void;
+  aoCancelar: () => void;
+}) {
+  return (
+    <div className="controles">
+      <p>{nome} vai embora para sempre. As peças ficam guardadas na cidade.</p>
+      <button className="perigo" onClick={aoConfirmar}>
+        Dispensar {nome}
+      </button>
+      <button onClick={aoCancelar}>Manter</button>
     </div>
   );
 }

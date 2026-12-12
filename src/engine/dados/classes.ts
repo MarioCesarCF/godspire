@@ -24,7 +24,9 @@ export const CLASSES: Record<ClasseId, Classe> = {
       'vigor',
       'lamina_encantada',
       'ferreiro',
+      'golpe_esmagador', 'pele_grossa',
     ],
+    habilidadesRaras: ['furia_ancestral', 'lamina_sedenta'],
   },
   ladino: {
     nome: 'Ladino',
@@ -41,7 +43,9 @@ export const CLASSES: Record<ClasseId, Classe> = {
       'laminas_sujas',
       'olho_clinico',
       'desarmar_armadilhas',
+      'punhal_arremessado', 'reflexos',
     ],
+    habilidadesRaras: ['golpe_nas_costas', 'veneno_paralisante'],
   },
   arqueiro: {
     nome: 'Arqueiro',
@@ -58,7 +62,9 @@ export const CLASSES: Record<ClasseId, Classe> = {
       'passos_leves',
       'flechas_farpadas',
       'batedor',
+      'tiro_duplo', 'olhos_de_aguia',
     ],
+    habilidadesRaras: ['flecha_incendiaria', 'flecha_sagrada'],
   },
   mago: {
     nome: 'Mago',
@@ -75,7 +81,9 @@ export const CLASSES: Record<ClasseId, Classe> = {
       'mente_brilhante',
       'reserva_arcana',
       'luz_arcana',
+      'estilhaco_de_gelo', 'sabedoria',
     ],
+    habilidadesRaras: ['chuva_acida', 'luz_cegante'],
   },
   clerigo: {
     nome: 'Clérigo',
@@ -92,6 +100,8 @@ export const CLASSES: Record<ClasseId, Classe> = {
       'fe_inabalavel',
       'toque_debilitante',
       'cozinhar',
+      'julgamento', 'aura_de_coragem',
     ],
+    habilidadesRaras: ['santuario', 'devocao'],
   },
 };

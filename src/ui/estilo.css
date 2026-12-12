@@ -612,6 +612,7 @@ button.abrir:active {
 
 .acoes {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   padding-left: 68px;
 }

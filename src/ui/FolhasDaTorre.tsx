@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { GRUPO, TAVERNA } from '../engine/dados/balanceamento';
-import { atributosFinais } from '../engine/personagem';
-import type { AcaoIncursao, EstadoIncursao } from '../engine/types';
+import { ELIXIRES, GRUPO, TAVERNA } from '../engine/dados/balanceamento';
+import { atributosNaTorre } from '../engine/eventos';
+import type { AcaoIncursao, Elixir, EstadoIncursao } from '../engine/types';
 import { Carta } from './Carta';
-import { NOME_ITEM, horas } from './descricoes';
+import { NOME_ITEM, efeitoDoElixir, horas } from './descricoes';
 import { Folha } from './Folha';
 import { FichaPeca } from './Pecas';
 
@@ -19,6 +19,7 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
     <Folha titulo="Mochila" aoFechar={aoFechar}>
       <Pocao item="pocao_vida" cena={cena} aoAgir={aoAgir} />
       <Pocao item="pocao_reviver" cena={cena} aoAgir={aoAgir} />
+      <Elixires cena={cena} aoAgir={aoAgir} />
       {cena.pecas.length > 0 && (
         <section>
           <h3>Peças achadas</h3>
@@ -66,7 +67,7 @@ function Pocao({ item, cena, aoAgir }: Props & { item: 'pocao_vida' | 'pocao_rev
   const quantidade = cena.inventario[item];
   const reviver = item === 'pocao_reviver';
   const alvos = cena.grupo.filter((m) =>
-    reviver ? m.pv === 0 : m.pv > 0 && m.pv < atributosFinais(m.personagem).pv,
+    reviver ? m.pv === 0 : m.pv > 0 && m.pv < atributosNaTorre(cena, m.personagem).pv,
   );
   return (
     <section>
@@ -85,6 +86,38 @@ function Pocao({ item, cena, aoAgir }: Props & { item: 'pocao_vida' | 'pocao_rev
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/** Os que estão na mochila ou já valendo. Beber vale para o grupo todo até sair da torre. */
+function Elixires({ cena, aoAgir }: Props) {
+  const visiveis = (Object.keys(ELIXIRES) as Elixir[]).filter(
+    (e) => cena.inventario[e] > 0 || cena.buffs.includes(e),
+  );
+  if (visiveis.length === 0) return null;
+  return (
+    <section>
+      <h3>Elixires</h3>
+      <ul className="lista">
+        {visiveis.map((elixir) => {
+          const valendo = cena.buffs.includes(elixir);
+          return (
+            <li key={elixir}>
+              <span>
+                <strong>{NOME_ITEM[elixir]}</strong> <span className="suave">({cena.inventario[elixir]})</span>
+                <br />
+                <span className="suave">{efeitoDoElixir(elixir)}</span>
+              </span>
+              {valendo ? (
+                <span className="novidade">Valendo</span>
+              ) : (
+                <button onClick={() => aoAgir({ tipo: 'usar_elixir', item: elixir })}>Beber</button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

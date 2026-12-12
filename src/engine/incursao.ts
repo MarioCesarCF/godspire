@@ -1,6 +1,7 @@
 import { executarCombate } from './combate';
-import { EXPLORACAO as X, GRUPO, tamanhoEsperado } from './dados/balanceamento';
+import { ELIXIRES, EXPLORACAO as X, GRUPO, INVENTARIO_VAZIO, tamanhoEsperado } from './dados/balanceamento';
 import {
+  atributosNaTorre,
   aventureiroDoEvento,
   conteudoDoBau,
   fichasDosInimigos,
@@ -30,6 +31,7 @@ import { derivarSemente } from './rng';
 import type {
   AcaoIncursao,
   Acontecimento,
+  Elixir,
   EstadoIncursao,
   EventoMapa,
   FichaCombatente,
@@ -69,15 +71,10 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
     ...andarNovo(nova.semente, nova.andar, nova.grupo.length),
     grupo: nova.grupo.map(membroCheio),
     idPrincipal: nova.idPrincipal,
-    inventario: {
-      ouro: 0,
-      pocao_vida: 0,
-      pocao_reviver: 0,
-      pergaminho_retorno: 0,
-      ...nova.inventario,
-    },
+    inventario: { ...INVENTARIO_VAZIO, ...nova.inventario },
     pecas: [],
     descansado: false,
+    buffs: [],
     lutasVencidas: 0,
     naCidade: [],
     situacao: 'explorando',
@@ -127,6 +124,9 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
       break;
     case 'usar_pocao':
       usarPocao(e, acao.item, acao.alvo, acontecimentos);
+      break;
+    case 'usar_elixir':
+      usarElixir(e, acao.item, acontecimentos);
       break;
     case 'descansar':
       descansar(e, acontecimentos);
@@ -248,7 +248,7 @@ function lutar(
     e.resolvidos.push(evento.id);
     receberXp(e, xpDoEncontro(chaves, e.andar), saida);
     const fracao = temUtilitaria(e, 'cozinhar') ? X.recuperacaoCozinhar : X.recuperacaoAposLuta;
-    for (const m of vivos(e)) recuperar(m, fracao);
+    for (const m of vivos(e)) recuperar(e, m, fracao);
     saida.push({ tipo: 'recuperou', fracao });
     if (evento.tipo === 'boss') {
       e.temChave = true;
@@ -261,6 +261,10 @@ function lutar(
 
 function fichaDoMembro(e: EstadoIncursao, m: MembroIncursao): FichaCombatente {
   const ficha = fichaDeCombate(m.personagem);
+  for (const elixir of e.buffs) {
+    const { atributo, valor } = ELIXIRES[elixir];
+    ficha.atributos[atributo] = Math.round(ficha.atributos[atributo] * (1 + valor));
+  }
   if (e.descansado && temUtilitaria(e, 'ferreiro')) {
     ficha.atributos.def = Math.round(ficha.atributos.def * (1 + X.bonusDefFerreiro));
   }
@@ -276,7 +280,7 @@ function receberXp(e: EstadoIncursao, quantidade: number, saida: Acontecimento[]
     const novo = depois[i];
     if (!novo) return;
     if (novo.nivel > m.personagem.nivel) {
-      const [antes, agora] = [atributosFinais(m.personagem), atributosFinais(novo)];
+      const [antes, agora] = [atributosNaTorre(e, m.personagem), atributosNaTorre(e, novo)];
       m.pv += agora.pv - antes.pv;
       m.pm += agora.pm - antes.pm;
       saida.push({ tipo: 'subiu_nivel', id: novo.id, nivel: novo.nivel });
@@ -285,8 +289,8 @@ function receberXp(e: EstadoIncursao, quantidade: number, saida: Acontecimento[]
   });
 }
 
-function recuperar(m: MembroIncursao, fracao: number): void {
-  const maximo = atributosFinais(m.personagem);
+function recuperar(e: EstadoIncursao, m: MembroIncursao, fracao: number): void {
+  const maximo = atributosNaTorre(e, m.personagem);
   m.pv = Math.min(maximo.pv, m.pv + Math.round(maximo.pv * fracao));
   m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * fracao));
 }
@@ -295,7 +299,7 @@ function recuperar(m: MembroIncursao, fracao: number): void {
 function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
   const danos: Record<string, number> = {};
   for (const m of vivos(e)) {
-    const bruto = Math.round(atributosFinais(m.personagem).pv * X.danoArmadilha);
+    const bruto = Math.round(atributosNaTorre(e, m.personagem).pv * X.danoArmadilha);
     const dano = Math.min(bruto, m.pv - 1);
     m.pv -= dano;
     danos[m.personagem.id] = dano;
@@ -332,7 +336,7 @@ function usarPocao(
   if ((item === 'pocao_reviver') !== (m.pv === 0)) {
     throw new Error(m.pv === 0 ? 'Personagem caído precisa ser revivido' : 'Personagem está de pé');
   }
-  const maximo = atributosFinais(m.personagem).pv;
+  const maximo = atributosNaTorre(e, m.personagem).pv;
   const fracao = item === 'pocao_vida' ? X.pocaoVida : X.pocaoReviver;
   m.pv = Math.min(maximo, m.pv + Math.round(maximo * fracao));
   m.perdaCobrada = false;
@@ -340,12 +344,26 @@ function usarPocao(
   saida.push({ tipo: 'usou_pocao', item, alvo, pv: m.pv });
 }
 
+/** Vale até o grupo sair da torre. O de vida também soma ao PV atual o que o máximo cresceu. */
+function usarElixir(e: EstadoIncursao, item: Elixir, saida: Acontecimento[]): void {
+  if (e.inventario[item] < 1) throw new Error('Item em falta');
+  if (e.buffs.includes(item)) throw new Error('O efeito deste elixir já está valendo');
+  const antes = e.grupo.map((m) => atributosNaTorre(e, m.personagem));
+  e.buffs.push(item);
+  e.grupo.forEach((m, i) => {
+    if (m.pv === 0) return;
+    m.pv += atributosNaTorre(e, m.personagem).pv - (antes[i]?.pv ?? 0);
+  });
+  e.inventario[item]--;
+  saida.push({ tipo: 'usou_elixir', item });
+}
+
 function descansar(e: EstadoIncursao, saida: Acontecimento[]): void {
   const lugar = eventosVisiveis(e).find(
     (ev) => ev.tipo === 'descanso' && mesmoPonto(ev.posicao, e.posicao),
   );
   if (!lugar) throw new Error('Não há onde descansar aqui');
-  for (const m of vivos(e)) recuperar(m, 1);
+  for (const m of vivos(e)) recuperar(e, m, 1);
   e.descansado = true;
   e.resolvidos.push(lugar.id);
   saida.push({ tipo: 'recuperou', fracao: 1 });

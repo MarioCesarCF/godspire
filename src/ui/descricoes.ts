@@ -1,5 +1,19 @@
+import { ELIXIRES } from '../engine/dados/balanceamento';
 import { biomaDoAndar } from '../engine/dados/biomas';
-import type { Atributo, AvancadaId, Bioma, Bonus, ClasseId, Efeito, Habilidade, Item, Peca, Raridade, RegraAlvo } from '../engine/types';
+import type {
+  Atributo,
+  AvancadaId,
+  Bioma,
+  Bonus,
+  ClasseId,
+  Efeito,
+  Elixir,
+  Habilidade,
+  Item,
+  Peca,
+  Raridade,
+  RegraAlvo,
+} from '../engine/types';
 
 export const NOME_ATRIBUTO: Record<Atributo, string> = {
   pv: 'Vida',
@@ -40,6 +54,17 @@ export const NOME_ITEM: Record<Item, string> = {
   pocao_vida: 'Poção de vida',
   pocao_reviver: 'Poção de reviver',
   pergaminho_retorno: 'Pergaminho de retorno',
+  elixir_forca: 'Elixir de força',
+  elixir_pedra: 'Elixir de pedra',
+  elixir_arcano: 'Elixir arcano',
+  elixir_espirito: 'Elixir do espírito',
+  elixir_vigor: 'Elixir de vigor',
+};
+
+/** "+25% de Ataque para o grupo todo, até sair da torre." */
+export const efeitoDoElixir = (elixir: Elixir): string => {
+  const { atributo, valor } = ELIXIRES[elixir];
+  return `+${Math.round(valor * 100)}% de ${NOME_ATRIBUTO[atributo]} para o grupo todo, até sair da torre.`;
 };
 
 export const RESUMO_CLASSE: Record<ClasseId, string> = {

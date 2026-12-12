@@ -74,6 +74,10 @@ const LISTA: Habilidade[] = [
   passiva('vigor', 'Vigor', { tipo: 'atributo', atributo: 'pv', valor: 0.15 }),
   passiva('lamina_encantada', 'Lâmina Encantada', { tipo: 'converte_dano', para: 'magico' }),
   utilitaria('ferreiro', 'Ferreiro', 'Depois do descanso, o grupo luta a próxima batalha com mais defesa.'),
+  ativa('golpe_esmagador', 'Golpe Esmagador', 7, 'primeiro_inimigo', dano('fisico', 1.2), mod('defm', -0.25, 3)),
+  passiva('pele_grossa', 'Pele Grossa', bonus('dano_recebido', -0.06)),
+  ativa('furia_ancestral', 'Fúria Ancestral', 8, 'proprio', mod('atq', 0.45, 3), mod('def', -0.15, 3)),
+  passiva('lamina_sedenta', 'Lâmina Sedenta', bonus('absorcao', 0.1)),
 
   // Ladino
   ativa('ataque_furtivo', 'Ataque Furtivo', 4, 'primeiro_inimigo', dano('fisico', 1.5)),
@@ -86,6 +90,10 @@ const LISTA: Habilidade[] = [
   passiva('laminas_sujas', 'Lâminas Sujas', { tipo: 'ao_acertar', chance: 0.25, efeito: veneno(0.25, 3) }),
   passiva('olho_clinico', 'Olho Clínico', { tipo: 'atributo', atributo: 'sor', valor: 0.3 }),
   utilitaria('desarmar_armadilhas', 'Desarmar Armadilhas', 'Anula as armadilhas que o grupo percebe.'),
+  ativa('punhal_arremessado', 'Punhal Arremessado', 5, 'inimigo_menor_pv', dano('fisico', 1.35)),
+  passiva('reflexos', 'Reflexos', { tipo: 'atributo', atributo: 'agi', valor: 0.12 }),
+  ativa('golpe_nas_costas', 'Golpe nas Costas', 8, 'primeiro_inimigo', golpe('fisico', 1.7, { critico: 0.2 })),
+  passiva('veneno_paralisante', 'Veneno Paralisante', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('agi', -0.2, 2) }),
 
   // Arqueiro
   ativa('tiro_certeiro', 'Tiro Certeiro', 5, 'primeiro_inimigo', dano('fisico', 1.6)),
@@ -98,6 +106,10 @@ const LISTA: Habilidade[] = [
   passiva('passos_leves', 'Passos Leves', { tipo: 'atributo', atributo: 'agi', valor: 0.12 }),
   passiva('flechas_farpadas', 'Flechas Farpadas', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('def', -0.15, 2) }),
   utilitaria('batedor', 'Batedor', 'A tocha ilumina mais longe.'),
+  ativa('tiro_duplo', 'Tiro Duplo', 7, 'primeiro_inimigo', dano('fisico', 0.9), dano('fisico', 0.9)),
+  passiva('olhos_de_aguia', 'Olhos de Águia', bonus('dano_critico', 0.25)),
+  ativa('flecha_incendiaria', 'Flecha Incendiária', 6, 'primeiro_inimigo', dano('fisico', 1.45, 'fogo')),
+  ativa('flecha_sagrada', 'Flecha Sagrada', 6, 'primeiro_inimigo', dano('fisico', 1.45, 'luz')),
 
   // Mago
   ativa('seta_magica', 'Seta Mágica', 3, 'primeiro_inimigo', dano('magico', 1.3)),
@@ -110,18 +122,26 @@ const LISTA: Habilidade[] = [
   passiva('mente_brilhante', 'Mente Brilhante', { tipo: 'atributo', atributo: 'atm', valor: 0.12 }),
   passiva('reserva_arcana', 'Reserva Arcana', { tipo: 'atributo', atributo: 'pm', valor: 0.3 }),
   utilitaria('luz_arcana', 'Luz Arcana', 'Aumenta a chance de achar portas secretas.'),
+  ativa('estilhaco_de_gelo', 'Estilhaço de Gelo', 7, 'primeiro_inimigo', dano('magico', 1.7, 'gelo')),
+  passiva('sabedoria', 'Sabedoria', { tipo: 'atributo', atributo: 'defm', valor: 0.2 }),
+  ativa('chuva_acida', 'Chuva Ácida', 10, 'todos_inimigos', dano('magico', 0.75, 'veneno'), mod('defm', -0.15, 3)),
+  ativa('luz_cegante', 'Luz Cegante', 10, 'todos_inimigos', dano('magico', 0.7, 'luz'), mod('atq', -0.15, 2)),
 
   // Clérigo
-  ativa('curar', 'Curar', 6, 'aliado_menor_pv', cura(1.2)),
-  ativa('luz_sagrada', 'Luz Sagrada', 4, 'primeiro_inimigo', dano('magico', 1.1, 'luz')),
-  ativa('cura_em_grupo', 'Cura em Grupo', 10, 'todos_aliados', cura(0.7)),
+  ativa('curar', 'Curar', 6, 'aliado_menor_pv', cura(1.5)),
+  ativa('luz_sagrada', 'Luz Sagrada', 4, 'primeiro_inimigo', dano('magico', 1.3, 'luz')),
+  ativa('cura_em_grupo', 'Cura em Grupo', 10, 'todos_aliados', cura(0.9)),
   ativa('bencao', 'Bênção', 7, 'todos_aliados', mod('atq', 0.15, 3), mod('atm', 0.15, 3)),
   ativa('protecao_divina', 'Proteção Divina', 7, 'todos_aliados', mod('def', 0.2, 3), mod('defm', 0.2, 3)),
   ativa('martelo_sagrado', 'Martelo Sagrado', 7, 'primeiro_inimigo', dano('magico', 1.4, 'luz'), mod('atq', -0.15, 2)),
-  ativa('oracao_restauradora', 'Oração Restauradora', 11, 'aliado_menor_pv', cura(2.1)),
+  ativa('oracao_restauradora', 'Oração Restauradora', 11, 'aliado_menor_pv', cura(2.6)),
   passiva('fe_inabalavel', 'Fé Inabalável', { tipo: 'atributo', atributo: 'defm', valor: 0.2 }),
   passiva('toque_debilitante', 'Toque Debilitante', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('atq', -0.15, 2) }),
   utilitaria('cozinhar', 'Cozinhar', 'O grupo recupera mais vida e mana depois de cada vitória.'),
+  ativa('julgamento', 'Julgamento', 8, 'todos_inimigos', mod('atq', -0.15, 3), mod('atm', -0.2, 3)),
+  ativa('aura_de_coragem', 'Aura de Coragem', 8, 'todos_aliados', mod('atq', 0.15, 3), mod('agi', 0.15, 3)),
+  ativa('santuario', 'Santuário', 14, 'todos_aliados', cura(0.6), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
+  passiva('devocao', 'Devoção', bonus('cura', 0.15)),
 ];
 
 /** Das classes avançadas, na ordem em que chegam (`AVANCADA.niveis`). */
@@ -183,22 +203,24 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('ruina', 'Ruína', 20, 'todos_inimigos', dano('magico', 1.1), mod('atq', -0.25, 3), mod('atm', -0.25, 3)),
 
   // Sacerdote
-  ativa('cura_maior', 'Cura Maior', 13, 'todos_aliados', cura(0.85)),
+  ativa('cura_maior', 'Cura Maior', 13, 'todos_aliados', cura(1.05)),
   passiva('graca', 'Graça', bonus('cura', 0.1)),
-  ativa('ressurreicao', 'Ressurreição', 20, 'aliado_caido', { tipo: 'reviver', fracao: 0.2 }, cura(1.2)),
+  ativa('ressurreicao', 'Ressurreição', 20, 'aliado_caido', { tipo: 'reviver', fracao: 0.2 }, cura(1.5)),
   ativa('escudo_sagrado', 'Escudo Sagrado', 12, 'todos_aliados', mod('def', 0.3, 3), mod('defm', 0.3, 3)),
-  ativa('milagre', 'Milagre', 26, 'todos_aliados', cura(1.7)),
+  ativa('milagre', 'Milagre', 26, 'todos_aliados', cura(2.1)),
 
   // Monge
   ativa('punho_sagrado', 'Punho Sagrado', 5, 'primeiro_inimigo', dano('fisico', 1.8, 'luz')),
   passiva('corpo_de_ferro', 'Corpo de Ferro', { tipo: 'atributo', atributo: 'pv', valor: 0.2 }),
-  ativa('mantra', 'Mantra', 10, 'todos_aliados', cura(0.6), mod('atq', 0.2, 3), mod('atm', 0.2, 3), mod('agi', 0.15, 3)),
+  ativa('mantra', 'Mantra', 10, 'todos_aliados', cura(0.75), mod('atq', 0.2, 3), mod('atm', 0.2, 3), mod('agi', 0.15, 3)),
   ativa('palma_vital', 'Palma Vital', 9, 'primeiro_inimigo', golpe('fisico', 1.5, { absorve: 0.4 })),
   ativa('cem_punhos', 'Cem Punhos', 17, 'primeiro_inimigo', ...Array.from({ length: 5 }, () => dano('fisico', 0.75))),
 ];
 
 /** Só de inimigos; ninguém do grupo aprende. Sem elemento: o grupo não tem fraquezas. */
 const DE_INIMIGOS: Habilidade[] = [
+  // A cura do Clérigo cresceu; a dos inimigos continua a de antes.
+  ativa('curar_inimigo', 'Curar', 6, 'aliado_menor_pv', cura(1.2)),
   ativa('mordida_pestilenta', 'Mordida Pestilenta', 4, 'primeiro_inimigo', dano('fisico', 0.8), veneno(0.3, 3)),
   ativa('toque_espectral', 'Toque Espectral', 4, 'primeiro_inimigo', dano('magico', 1.1), mod('atq', -0.15, 2)),
   ativa('seta_sombria', 'Seta Sombria', 5, 'primeiro_inimigo', dano('magico', 1.6)),

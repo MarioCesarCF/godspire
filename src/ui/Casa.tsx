@@ -1,13 +1,17 @@
-import { ampliarCasa, chamarDaCasa, proximaObra } from '../engine/cidade';
+import { useState } from 'react';
+import { ampliarCasa, chamarDaCasa, dispensar, proximaObra, trocarComCasa } from '../engine/cidade';
 import { GRUPO } from '../engine/dados/balanceamento';
 import { Carta } from './Carta';
 import type { PropsAba } from './Cidade';
 import { podeEscolherClasse } from './ClasseAvancada';
+import { ConfirmarDispensa } from './Grupo';
 
 export function Casa({ jogo, aoMudar, aoAbrir }: PropsAba) {
   const { reserva, lugaresCasa } = jogo;
   const obra = proximaObra(jogo);
   const cheio = jogo.grupo.length >= GRUPO.maximo;
+  const [aberto, setAberto] = useState<{ id: string; acao: 'trocar' | 'dispensar' } | null>(null);
+  const trocaveis = jogo.grupo.filter((g) => g.id !== jogo.idPrincipal);
   return (
     <>
       <section>
@@ -31,7 +35,7 @@ export function Casa({ jogo, aoMudar, aoAbrir }: PropsAba) {
       {reserva.length > 0 && (
         <section>
           <h2>Moradores</h2>
-          {cheio && <p className="suave">O grupo está cheio. Tire alguém dele para chamar um morador.</p>}
+          {cheio && <p className="suave">O grupo está cheio. Troque um morador por alguém do grupo.</p>}
           <ul className="lista">
             {reserva.map((p) => (
               <li key={p.id}>
@@ -41,14 +45,53 @@ export function Casa({ jogo, aoMudar, aoAbrir }: PropsAba) {
                   </Carta>
                 </button>
                 <span className="acoes">
-                  <button
-                    disabled={cheio}
-                    aria-label={`Chamar ${p.nome} para o grupo`}
-                    onClick={() => aoMudar(chamarDaCasa(jogo, p.id), `${p.nome} entrou no grupo.`)}
-                  >
-                    Chamar para o grupo
+                  {cheio ? (
+                    <button
+                      aria-expanded={aberto?.id === p.id && aberto.acao === 'trocar'}
+                      onClick={() => setAberto({ id: p.id, acao: 'trocar' })}
+                    >
+                      Trocar com alguém do grupo
+                    </button>
+                  ) : (
+                    <button
+                      aria-label={`Chamar ${p.nome} para o grupo`}
+                      onClick={() => aoMudar(chamarDaCasa(jogo, p.id), `${p.nome} entrou no grupo.`)}
+                    >
+                      Chamar para o grupo
+                    </button>
+                  )}
+                  <button className="texto" onClick={() => setAberto({ id: p.id, acao: 'dispensar' })}>
+                    Dispensar
                   </button>
                 </span>
+                {aberto?.id === p.id && aberto.acao === 'trocar' && (
+                  <div className="controles">
+                    {trocaveis.map((g) => (
+                      <button
+                        key={g.id}
+                        onClick={() => {
+                          setAberto(null);
+                          aoMudar(trocarComCasa(jogo, g.id, p.id), `${p.nome} entrou no lugar de ${g.nome}.`);
+                        }}
+                      >
+                        No lugar de {g.nome}
+                      </button>
+                    ))}
+                    <button className="texto" onClick={() => setAberto(null)}>
+                      Cancelar
+                    </button>
+                  </div>
+                )}
+                {aberto?.id === p.id && aberto.acao === 'dispensar' && (
+                  <ConfirmarDispensa
+                    nome={p.nome}
+                    aoConfirmar={() => {
+                      setAberto(null);
+                      aoMudar(dispensar(jogo, p.id), `${p.nome} foi embora.`);
+                    }}
+                    aoCancelar={() => setAberto(null)}
+                  />
+                )}
               </li>
             ))}
           </ul>

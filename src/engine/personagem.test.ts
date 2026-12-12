@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { peca } from './cenario-teste';
 import { executarCombate } from './combate';
 import { AVANCADAS } from './dados/avancadas';
+import { APRENDIZADO } from './dados/balanceamento';
 import { CLASSES } from './dados/classes';
 import { atributosFinais, atributosNoNivel, criarPersonagem, fichaDeCombate, repertorio } from './personagem';
 import type { AvancadaId, Personagem, Raridade } from './types';
@@ -37,12 +38,28 @@ describe('repertorio', () => {
     const ordem = novo('comum', 1, 5).ordemHabilidades;
     expect(novo('comum', 1, 5).ordemHabilidades).toEqual(ordem);
     expect(novo('comum', 1, 6).ordemHabilidades).not.toEqual(ordem);
-    expect([...ordem].sort()).toEqual([...CLASSES.guerreiro.habilidadesSorteaveis].sort());
+    const { habilidadesSorteaveis, habilidadesRaras } = CLASSES.guerreiro;
+    expect(ordem).toHaveLength(APRENDIZADO.sorteadas);
+    expect(new Set(ordem).size).toBe(ordem.length);
+    for (const id of ordem) expect([...habilidadesSorteaveis, ...habilidadesRaras]).toContain(id);
+  });
+
+  it('as raras saem menos que as normais', () => {
+    const { habilidadesRaras } = CLASSES.guerreiro;
+    const vezes = Array.from({ length: 400 }, (_, s) => novo('comum', 1, s).ordemHabilidades);
+    const media = (ids: string[]) =>
+      vezes.reduce((t, ordem) => t + ordem.filter((id) => ids.includes(id)).length, 0) / vezes.length / ids.length;
+    const normais = CLASSES.guerreiro.habilidadesSorteaveis;
+    expect(media(habilidadesRaras)).toBeLessThan(media(normais) * 0.7);
+    expect(media(habilidadesRaras)).toBeGreaterThan(0.2);
   });
 });
 
 describe('fichaDeCombate', () => {
-  const completo = novo('lendario', 20);
+  const completo = {
+    ...novo('lendario', 20),
+    ordemHabilidades: ['investida', 'vigor', 'lamina_encantada', 'ferreiro'],
+  };
 
   it('aceita repetir ativa e usar o ataque básico', () => {
     const sequencia = ['golpe_pesado', 'golpe_pesado', 'ataque', 'investida'];

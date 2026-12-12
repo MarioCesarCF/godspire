@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EXPLORACAO } from '../engine/dados/balanceamento';
 import { biomaDoAndar } from '../engine/dados/biomas';
-import { raioDaTocha } from '../engine/eventos';
+import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
 import {
   alcanca,
   caminho,
@@ -14,7 +14,6 @@ import {
 } from '../engine/exploracao';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
 import { indiceDe, mesmoPonto } from '../engine/mapa';
-import { atributosFinais } from '../engine/personagem';
 import type {
   AcaoIncursao,
   Acontecimento,
@@ -216,7 +215,7 @@ export function Torre({ jogo, aoMudar }: Props) {
 
       <ul className="fileira">
         {cena.grupo.map((m) => (
-          <Membro key={m.personagem.id} m={m} />
+          <Membro key={m.personagem.id} m={m} cena={cena} />
         ))}
       </ul>
 
@@ -275,9 +274,9 @@ export function Torre({ jogo, aoMudar }: Props) {
   );
 }
 
-function Membro({ m }: { m: MembroIncursao }) {
+function Membro({ m, cena }: { m: MembroIncursao; cena: EstadoIncursao }) {
   const { nome, raridade } = m.personagem;
-  const maximo = atributosFinais(m.personagem);
+  const maximo = atributosNaTorre(cena, m.personagem);
   return (
     <li className={m.pv === 0 ? 'lutador caido' : 'lutador'}>
       <Moldura raridade={raridade}>

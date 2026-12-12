@@ -8,6 +8,8 @@ import {
   comprarItem,
   contratar,
   desfazerReserva,
+  dispensar,
+  dispensarDaTaverna,
   melhorarPeca,
   precoDaTroca,
   precoDoItem,
@@ -17,6 +19,7 @@ import {
   tirarDoGrupo,
   tirarPeca,
   trocarClasse,
+  trocarComCasa,
   venderPeca,
   vestirPeca,
 } from './cidade';
@@ -116,6 +119,31 @@ describe('quem sai do grupo', () => {
     expect(chamarDaCasa(jogo(naCasa), 'x').grupo.at(-1)?.id).toBe('x');
     expect(() => chamarDaCasa({ ...cheio(), ...naCasa }, 'x')).toThrow('cheio');
     expect(cheio().grupo).toHaveLength(GRUPO.maximo);
+  });
+
+  it('troca com um morador numa ação só, mesmo com o grupo e a casa cheios', () => {
+    const j = { ...cheio(), lugaresCasa: 1, reserva: [heroi({ id: 'x' })] };
+    const posicao = j.grupo.findIndex((p) => p.id === 'a');
+    const trocado = trocarComCasa(j, 'a', 'x');
+    expect(trocado.grupo[posicao]?.id).toBe('x');
+    expect(trocado.reserva.map((p) => p.id)).toEqual(['a']);
+    expect(() => trocarComCasa(j, 'principal', 'x')).toThrow('principal');
+  });
+
+  it('dispensa do grupo ou da casa, e as peças ficam na cidade', () => {
+    const armado = { ...heroi({ id: 'x' }), arma: peca({ id: 'espada' }) };
+    const j = jogo({ lugaresCasa: 3, reserva: [armado] });
+    const semX = dispensar(j, 'x');
+    expect(semX.reserva).toEqual([]);
+    expect(semX.pecas.map((q) => q.id)).toEqual(['espada']);
+    expect(dispensar(j, 'mago').grupo.map((p) => p.id)).not.toContain('mago');
+    expect(() => dispensar(j, 'principal')).toThrow('principal');
+  });
+
+  it('na taverna, dispensa sem esperar o prazo', () => {
+    const j = tirarDoGrupo(jogo(), 'mago', AGORA);
+    expect(dispensarDaTaverna(j, 'mago').taverna.esperando).toEqual([]);
+    expect(() => dispensarDaTaverna(j, 'ninguem')).toThrow();
   });
 });
 

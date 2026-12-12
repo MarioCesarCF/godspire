@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { heroi, peca } from './cenario-teste';
-import { ESPERA_DERROTA_MS, TAVERNA } from './dados/balanceamento';
+import { ESPERA_DERROTA_MS, INVENTARIO_VAZIO, TAVERNA } from './dados/balanceamento';
 import { CLASSES } from './dados/classes';
 import {
   agirNaTorre,
@@ -77,12 +77,12 @@ describe('torre', () => {
   });
 
   it('leva até o limite da mochila e soma o resto na volta', () => {
-    const inventario = { ouro: 30, pocao_vida: 8, pocao_reviver: 1, pergaminho_retorno: 4 };
+    const inventario = { ...INVENTARIO_VAZIO, ouro: 30, pocao_vida: 8, pocao_reviver: 1, pergaminho_retorno: 4, elixir_forca: 3 };
     const dentro = entrarNaTorre({ ...jogo(), inventario }, 1, 7, AGORA).jogo;
     expect(dentro.incursao?.inventario).toEqual({
-      ouro: 30, pocao_vida: 5, pocao_reviver: 1, pergaminho_retorno: 2,
+      ...INVENTARIO_VAZIO, ouro: 30, pocao_vida: 5, pocao_reviver: 1, pergaminho_retorno: 2, elixir_forca: 1,
     });
-    expect(dentro.inventario).toEqual({ ouro: 0, pocao_vida: 3, pocao_reviver: 0, pergaminho_retorno: 2 });
+    expect(dentro.inventario).toEqual({ ...INVENTARIO_VAZIO, pocao_vida: 3, pergaminho_retorno: 2, elixir_forca: 2 });
     const volta = voltarACidade(agirNaTorre(dentro, { tipo: 'retornar' }, AGORA).jogo, 99, AGORA);
     expect(volta.inventario).toEqual({ ...inventario, pergaminho_retorno: 3 });
   });

@@ -1,6 +1,7 @@
 /**
  * Joga N andares por cenário com sementes 1..N e resume o resultado.
- * Uso: npm run simular -- [andares=100] [--avancadas] [--mapa] [--log]
+ * Uso: npm run simular -- [andares=100] [--avancadas] [--calibrar] [--mapa] [--log]
+ *   --calibrar mede só o grupo esperado, com e sem Clérigo, e sai.
  *   --avancadas mede só os andares 21 a 60, com cada opção de cada classe base.
  *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
  *
@@ -62,6 +63,8 @@ interface Cenario {
   promocao?: Partial<Record<ClasseId, AvancadaId>> | null;
   /** Põe na frente as habilidades do elemento a que o bioma é fraco e tira as do que ele resiste. */
   preparaElemento?: boolean;
+  /** Bebe os elixires achados antes do boss. */
+  elixires?: boolean;
 }
 
 /** Quem foi promovido usa primeiro o que aprendeu na classe nova, da mais recente para a mais antiga. */
@@ -136,7 +139,7 @@ function jogar(c: Cenario, semente: number) {
     grupo,
     idPrincipal: grupo[0]?.id ?? '',
   });
-  return jogarAndar(estado);
+  return jogarAndar(estado, c.elixires);
 }
 
 function simular(c: Cenario) {
@@ -219,6 +222,26 @@ if (args.includes('--avancadas')) {
   process.exit();
 }
 
+const SEM_CLERIGO = {
+  'sem clérigo (2 ladinos)': ['guerreiro', 'mago', 'ladino', 'ladino', 'arqueiro'],
+  'sem clérigo (2 arqueiros)': ['guerreiro', 'mago', 'arqueiro', 'ladino', 'arqueiro'],
+} satisfies Record<string, ClasseId[]>;
+
+if (args.includes('--calibrar')) {
+  tabelaPorAndar('Grupo esperado, nível = andar', {
+    'grupo esperado': (andar) => ({ andar }),
+    'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino', 'arqueiro', 'ladino'].slice(0, tamanhoEsperado(andar)) as ClasseId[] }),
+  });
+  tabelaPorAndar('Andares altos, com peças Comuns do andar', {
+    'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
+    ...Object.fromEntries(Object.entries(SEM_CLERIGO).map(([nome, classes]) => [nome, (andar: number): Cenario => ({ andar, pecas: COMUNS, classes })])),
+    'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: true }),
+  }, ANDARES_ALTOS);
+  linha('andares por nível', ANDARES_ALTOS.map((andar) =>
+    (xpParaProximoNivel(andar) / simular({ andar, pecas: COMUNS }).xp).toFixed(1)));
+  process.exit();
+}
+
 console.log(`${quantidade} andares por cenário\n\nGrupo esperado (1 Épico + Comuns), nível = andar`);
 linha('', ['completo', 'viu boss', 'venceu', 'quedas', 'lutas', 'passos', 'XP', 'p/ subir', 'ouro']);
 for (const andar of ANDARES) {
@@ -280,6 +303,9 @@ tabelaPorAndar('Biomas 2 a 6: andar completo com peças Comuns do andar', {
   'preparado para o elemento': (andar) => ({ andar, pecas: COMUNS, preparaElemento: true }),
   'sem mago (2 ladinos)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'ladino', 'clerigo', 'ladino', 'arqueiro'] }),
   'sem mago (2 arqueiros)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'arqueiro', 'clerigo', 'ladino', 'arqueiro'] }),
+  // O Clérigo tem de valer a vaga: no máximo 5 pontos de diferença para o grupo esperado.
+  ...Object.fromEntries(Object.entries(SEM_CLERIGO).map(([nome, classes]) => [nome, (andar: number): Cenario => ({ andar, pecas: COMUNS, classes })])),
+  'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: true }),
   'grupo esperado sem peças': (andar) => ({ andar }),
 }, ANDARES_ALTOS);
 linha('andares por nível', ANDARES_ALTOS.map((andar) =>

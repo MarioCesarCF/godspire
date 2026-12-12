@@ -1,4 +1,4 @@
-import type { Atributos, Item, Raridade } from '../types';
+import type { Atributo, Atributos, Elixir, Inventario, Item, ItemDaLoja, Raridade } from '../types';
 
 /** Números de balanceamento do combate. Ajustar pelo simulador (`npm run simular`). */
 export const BALANCEAMENTO = {
@@ -34,6 +34,9 @@ export const RARIDADES: Record<Raridade, { multiplicador: number; niveisPorHabil
 };
 
 export const ESPACOS = { ativas: 4, passivas: 2 } as const;
+
+/** Quantas sorteáveis cada um aprende, entre as normais e as raras da classe, e o peso das raras no sorteio. */
+export const APRENDIZADO = { sorteadas: 8, pesoRara: 1 / 3 } as const;
 
 export const AVANCADA = {
   /** Nível que libera a troca; o crescimento novo conta daí em diante. */
@@ -100,6 +103,33 @@ export const LIMITE_POR_INCURSAO: Record<Item, number> = {
   pocao_vida: 5,
   pocao_reviver: 2,
   pergaminho_retorno: 2,
+  // Um de cada basta: o efeito dura a incursão inteira.
+  elixir_forca: 1,
+  elixir_pedra: 1,
+  elixir_arcano: 1,
+  elixir_espirito: 1,
+  elixir_vigor: 1,
+};
+
+/** O atributo que cada elixir aumenta no grupo todo, em fração. O mesmo elixir não acumula. */
+export const ELIXIRES: Record<Elixir, { atributo: Extract<Atributo, 'pv' | 'atq' | 'def' | 'atm' | 'defm'>; valor: number }> = {
+  elixir_forca: { atributo: 'atq', valor: 0.25 },
+  elixir_pedra: { atributo: 'def', valor: 0.25 },
+  elixir_arcano: { atributo: 'atm', valor: 0.25 },
+  elixir_espirito: { atributo: 'defm', valor: 0.25 },
+  elixir_vigor: { atributo: 'pv', valor: 0.25 },
+};
+
+export const INVENTARIO_VAZIO: Inventario = {
+  ouro: 0,
+  pocao_vida: 0,
+  pocao_reviver: 0,
+  pergaminho_retorno: 0,
+  elixir_forca: 0,
+  elixir_pedra: 0,
+  elixir_arcano: 0,
+  elixir_espirito: 0,
+  elixir_vigor: 0,
 };
 
 /** Ouro médio de um andar completo; os preços da cidade são múltiplos dele. */
@@ -123,7 +153,8 @@ export const CASA = [
   { lugares: 9, preco: 12 },
 ] as const;
 
-export const LOJA: Record<Item, number> = {
+/** Elixires não se compram: só se acham na torre. */
+export const LOJA: Record<ItemDaLoja, number> = {
   pocao_vida: 0.2,
   pergaminho_retorno: 0.4,
   pocao_reviver: 0.6,
@@ -175,7 +206,9 @@ export const BAU = {
   ouroVariacao: 0.3,
   /** Aumento do ouro e das chances de item por ponto de SOR. */
   bonusPorSorte: 0.02,
-  chances: { pocao_vida: 0.4, pocao_reviver: 0.12, pergaminho_retorno: 0.15 },
+  chances: { pocao_vida: 0.3, pocao_reviver: 0.09, pergaminho_retorno: 0.12 },
+  /** Um elixir, de tipo sorteado. */
+  chanceElixir: 0.2,
   chanceMaxima: 0.95,
   /** Multiplica ouro e chances no baú da sala secreta. */
   multiplicadorSecreto: 2,

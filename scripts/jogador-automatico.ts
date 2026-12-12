@@ -5,8 +5,9 @@
 import { alcancaveis, ehLuta, eventosVisiveis, perigosoPara, revelada } from '../src/engine/exploracao';
 import { agir } from '../src/engine/incursao';
 import { indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
-import { atributosFinais } from '../src/engine/personagem';
-import type { AcaoIncursao, Acontecimento, EstadoIncursao, EventoMapa, Ponto } from '../src/engine/types';
+import { ELIXIRES } from '../src/engine/dados/balanceamento';
+import { atributosNaTorre } from '../src/engine/eventos';
+import type { AcaoIncursao, Acontecimento, Elixir, EstadoIncursao, EventoMapa, Ponto } from '../src/engine/types';
 
 const PV_PARA_LUTAR = 0.6;
 const PV_PARA_POCAO = 0.4;
@@ -18,12 +19,15 @@ export interface AndarJogado {
   acoes: number;
 }
 
-/** Joga até ter a chave e estar na escada, ou até a incursão acabar. */
-export function jogarAndar(inicial: EstadoIncursao): AndarJogado {
+/**
+ * Joga até ter a chave e estar na escada, ou até a incursão acabar. Com `elixires`, bebe todos os que
+ * tiver antes do boss; sem, guarda (o alvo de dificuldade é medido sem eles).
+ */
+export function jogarAndar(inicial: EstadoIncursao, elixires = false): AndarJogado {
   let estado = inicial;
   const acontecimentos: Acontecimento[] = [];
   for (let acoes = 0; acoes < LIMITE_ACOES; acoes++) {
-    const acao = estado.situacao === 'explorando' ? decidir(estado) : null;
+    const acao = estado.situacao === 'explorando' ? decidir(estado, elixires) : null;
     if (!acao) return { estado, acontecimentos, acoes };
     const passo = agir(estado, acao);
     estado = passo.estado;
@@ -34,10 +38,10 @@ export function jogarAndar(inicial: EstadoIncursao): AndarJogado {
 
 const fracaoPv = (e: EstadoIncursao, i: number): number => {
   const m = e.grupo[i];
-  return m ? m.pv / atributosFinais(m.personagem).pv : 0;
+  return m ? m.pv / atributosNaTorre(e, m.personagem).pv : 0;
 };
 
-function decidir(e: EstadoIncursao): AcaoIncursao | null {
+function decidir(e: EstadoIncursao, elixires: boolean): AcaoIncursao | null {
   // Recusa aventureiros para o grupo continuar do tamanho que está sendo medido.
   if (e.convite) return { tipo: 'responder_convite', aceitar: false };
   const pocao = decidirPocao(e);
@@ -69,6 +73,9 @@ function decidir(e: EstadoIncursao): AcaoIncursao | null {
   if (descanso) return irDescansar(descanso);
 
   const boss = visiveis.find((ev) => ev.tipo === 'boss');
+  // Guarda os elixires para o boss, e bebe todos antes dele.
+  const elixir = (Object.keys(ELIXIRES) as Elixir[]).find((x) => e.inventario[x] > 0 && !e.buffs.includes(x));
+  if (boss && !e.temChave && elixires && elixir) return { tipo: 'usar_elixir', item: elixir };
   if (boss) return ir(boss.posicao);
 
   if (e.temChave) {

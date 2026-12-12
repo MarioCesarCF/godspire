@@ -1,10 +1,19 @@
-import { chamarDaTaverna, contratar, desfazerReserva, reservar, vagaPara } from '../engine/cidade';
+import { useState } from 'react';
+import {
+  chamarDaTaverna,
+  contratar,
+  desfazerReserva,
+  dispensarDaTaverna,
+  reservar,
+  vagaPara,
+} from '../engine/cidade';
 import { HABILIDADES } from '../engine/dados/habilidades';
 import { repertorio } from '../engine/personagem';
 import type { EstadoJogo, Oferta } from '../engine/types';
 import { Carta } from './Carta';
 import type { PropsAba } from './Cidade';
 import { horas } from './descricoes';
+import { ConfirmarDispensa } from './Grupo';
 
 const chegada = (jogo: EstadoJogo, nome: string): string =>
   vagaPara(jogo) === 'grupo' ? `${nome} entrou no grupo.` : `O grupo está cheio. ${nome} foi para a casa.`;
@@ -12,6 +21,7 @@ const chegada = (jogo: EstadoJogo, nome: string): string =>
 export function Taverna({ jogo, aoMudar, agora }: PropsAba & { agora: number }) {
   const { lista, reservada, esperando } = jogo.taverna;
   const semVaga = vagaPara(jogo) === null;
+  const [dispensando, setDispensando] = useState<string | null>(null);
 
   const oferta = ({ personagem: p, preco }: Oferta, guardada: boolean) => (
     <li key={p.id}>
@@ -67,7 +77,20 @@ export function Taverna({ jogo, aoMudar, agora }: PropsAba & { agora: number }) 
                   >
                     Chamar de volta
                   </button>
+                  <button className="texto" onClick={() => setDispensando(p.id)}>
+                    Dispensar agora
+                  </button>
                 </span>
+                {dispensando === p.id && (
+                  <ConfirmarDispensa
+                    nome={p.nome}
+                    aoConfirmar={() => {
+                      setDispensando(null);
+                      aoMudar(dispensarDaTaverna(jogo, p.id), `${p.nome} foi embora.`);
+                    }}
+                    aoCancelar={() => setDispensando(null)}
+                  />
+                )}
               </li>
             ))}
           </ul>

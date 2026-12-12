@@ -2,6 +2,7 @@ import { TAVERNA_VAZIA, exigirCidade, hospedar, renovarTaverna } from './cidade'
 import {
   ESPERA_DERROTA_MS,
   GRUPO,
+  INVENTARIO_VAZIO,
   LIMITE_POR_INCURSAO,
   PERGAMINHOS_MINIMOS,
 } from './dados/balanceamento';
@@ -20,7 +21,7 @@ import type {
 } from './types';
 
 /** Aumentar quando o formato do jogo salvo mudar, com a conversão em `conversao.ts`. */
-export const VERSAO_JOGO = 4;
+export const VERSAO_JOGO = 5;
 
 /** Quem vem antes fica na frente e apanha primeiro. */
 const LINHA: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'clerigo', 'mago'];
@@ -72,7 +73,7 @@ export function novoJogo(heroi: NovoHeroi, semente: number): EstadoJogo {
     lugaresCasa: 0,
     taverna: TAVERNA_VAZIA,
     recorde: 1,
-    inventario: { ouro: 0, pocao_vida: 0, pocao_reviver: 0, pergaminho_retorno: 0 },
+    inventario: INVENTARIO_VAZIO,
     pecas: [],
     esperaAte: null,
     incursao: null,

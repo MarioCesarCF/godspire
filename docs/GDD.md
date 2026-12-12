@@ -48,6 +48,10 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido:** quem sai do grupo vai para a casa. Sem lugar nela, espera 24 h na taverna e volta de
   graça; depois disso some e o jogador o perde. Vale também para o caído que não coube no grupo na
   volta. O prazo é em tempo real, começa na volta à cidade e só é cobrado lá.
+- **Decidido — trocas e dispensa** (anotações de 12/12): grupo e casa trocam um pelo outro numa ação só, mesmo
+  com os dois cheios; quem entra fica no lugar de quem saiu na linha. Dá para dispensar de vez quem está no
+  grupo (menos o principal), na casa ou esperando na taverna, sem esperar as 24 h. Dispensar pede
+  confirmação, e as peças do dispensado ficam guardadas na cidade.
 - **Futuro:** sistema de lealdade (auxiliar pode abandonar o grupo).
 
 ## 4. Morte, saída e progresso
@@ -97,8 +101,14 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
   mas nunca derruba.
-- **Decidido — baús:** ouro, poção de vida, poção de reviver, pergaminho de retorno e equipamento
-  (§10).
+- **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), pergaminho de retorno (12%),
+  elixir (20%) e equipamento (§10). As poções eram 40%, 12% e 15%: cederam lugar aos elixires, para o tanque
+  curado e revivido à base de poção não ser a única estratégia.
+- **Decidido — elixires:** de força (Ataque), de pedra (Defesa), arcano (Magia), do espírito (Defesa mágica) e
+  de vigor (Vida máxima). Cada um dá +25% ao grupo todo até ele sair da torre, por pergaminho ou derrota; o
+  mesmo elixir não acumula. Só se acham nos baús: a loja não vende e não compra. O que sobra volta para a
+  cidade, e cada incursão leva 1 de cada. Servem para o chefe que já derrotou o grupo ou para passar rápido
+  por um andar.
 - **Decidido — chave:** cada andar termina num boss; derrotá-lo dá a chave do próximo.
 - **Decidido — biomas:** 10 biomas de 10 andares, com inimigos, cores, fraquezas e resistências
   próprios; o 10º andar de cada um tem um grande chefe. O formato do mapa é o mesmo em todos.
@@ -149,9 +159,15 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   multiplicadores partem daí e são ajustados pelo simulador.
 - **Decidido:** crescimento por nível = base da classe × multiplicador da raridade, sem sorteio. A
   raridade não muda os atributos do nível 1.
-- **Decidido — aprendizado:** cada classe base tem 10 habilidades: 2 iniciais fixas e 8 sorteáveis
-  (5 ativas, 2 passivas, 1 utilitária). A cada intervalo da tabela, o personagem aprende uma das 8,
-  na ordem sorteada pela semente dele, sem repetir.
+- **Decidido — aprendizado:** cada classe base tem 14 habilidades: 2 iniciais fixas, 10 sorteáveis (com
+  1 utilitária) e 2 raras. Cada personagem aprende 8 delas, sorteadas pela semente dele sem repetir; as raras
+  saem com um terço do peso. Dois da mesma classe diferem em cerca de um terço do repertório, e um Comum pode
+  valer a vaga por uma rara: as do Arqueiro (Flecha Incendiária, Flecha Sagrada) e do Mago (Chuva Ácida, Luz
+  Cegante) trazem elementos que a classe não tinha. Quem já existia mantém a ordem que tinha.
+- **Decidido — raridade por andar:** até o andar 30, 60/28/10/2 (Comum/Raro/Épico/Lendário); depois cresce
+  em linha reta até 45/40/12/3 no 50, 35/45/16/4 no 70 e 25/45/24/6 no 100. Vale para a taverna (pelo
+  recorde) e para o aventureiro da torre (pelo andar). Os Épicos ficam para perto do topo. As peças seguem
+  60/28/10/2.
 
 - **Decidido:** todas as habilidades aprendidas ficam num repertório; a sequência de combate tem
   4 espaços (pode repetir habilidade). O número não cresce com o nível.
@@ -206,7 +222,8 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   inteiro, boss incluído. Grupo esperado: principal Épico + Comuns, com 3 personagens até o andar 4,
   4 do 5 ao 9 e 5 a partir do 10. A torre não escala com o tamanho do grupo. Do andar 11 em diante, o
   alvo vale para o grupo com peças Comuns do andar. Do 91 ao 100, ele baixa para 50–60%.
-  Do 21 em diante, conta com o grupo já promovido.
+  Do 21 em diante, conta com o grupo já promovido. O alvo é medido sem elixires e vale para a média de cada
+  bioma; andares soltos variam (o grande chefe do 50 sai bem mais fácil, o 31 e o 41 mais difíceis).
 - **Decidido — mecânicas das classes avançadas:** absorção (parte do dano volta como vida), crítico extra
   (dentro do teto de 50%), defesa ignorada, golpe no inimigo com menos vida e reviver, que só levanta quem
   caiu naquela luta.
@@ -221,15 +238,15 @@ A cidade funciona mesmo durante a espera da derrota.
 - **Decidido — preços:** em **andares de ouro**, o ouro médio de um andar completo no recorde do
   jogador (51 no andar 1, 267 no 10). Assim nada fica barato demais com o tempo.
 - **Decidido — taverna:** 4 aventureiros à venda, no nível do recorde e com as raridades da torre
-  (60/28/10/2). Comum 2 andares de ouro, Raro 6, Épico 15, Lendário 40. O preço é fixado quando a
+  no recorde (§7). Comum 2 andares de ouro, Raro 6, Épico 15, Lendário 40. O preço é fixado quando a
   pessoa aparece. Contratar exige vaga no grupo ou na casa.
 - **Decidido — renovação:** a lista muda quando o grupo volta da torre com ao menos uma vitória. Dá
   para **reservar** 1 pessoa, que fica com o mesmo preço até o jogador desfazer.
 - **Decidido — casa:** onde moram os que não estão no grupo. 3 lugares por 3 andares de ouro; depois
   5, 7 e 9 lugares, por 5, 8 e 12.
 - **Decidido — loja:** poção de vida 0,2; pergaminho 0,4; poção de reviver 0,6. Estoque sem limite.
-- **Decidido — limite por incursão:** 5 poções de vida, 2 de reviver e 2 pergaminhos. O excesso fica
-  na cidade sozinho; o que se acha na torre não conta. O ouro vai todo.
+- **Decidido — limite por incursão:** 5 poções de vida, 2 de reviver, 2 pergaminhos e 1 elixir de cada tipo.
+  O excesso fica na cidade sozinho; o que se acha na torre não conta. O ouro vai todo.
 - **A definir:** compra de habilidades.
 
 ### Equipamento
@@ -321,8 +338,13 @@ A cidade funciona mesmo durante a espera da derrota.
 - Sem repetir andares, um Raro não cabe no bolso no 1º bioma: ao fim do andar 10 há ~1.540 de ouro, e
   ele custa ~1.750. Conferir jogando se o preço desanima.
 - Nível pesa muito: 2 níveis acima do andar levam de ~65% para ~98%.
-- Clérigo: no andar 3, trocar o Clérigo por um Ladino sobe de 71% para 95%. Conferir se a cura está
-  fraca ou se é efeito da preparação padrão do simulador.
+- Clérigo (anotações de 12/12): cura 25% maior no Clérigo, no Sacerdote e no Monge, Luz Sagrada de 1,1 para 1,3
+  e 4 habilidades novas de buff e debuff. A força dos biomas subiu para manter o alvo (1,04; 1,2; 1,3; 1,43; 1,45;
+  1,475). Do andar 11 em diante, trocar o Clérigo por um Ladino ou Arqueiro tira de 4 a 60 pontos; no 1º bioma,
+  na média, 3 (66% contra 63%). Nos andares 1 e 3, com 3 personagens, o grupo sem Clérigo ainda vai 10 pontos
+  melhor: a cura sai na ordem da sequência mesmo sem ninguém ferido. A saída seria a condição "se aliado ferido"
+  (§9, Futuro).
+- Elixires: bebidos antes do boss, sobem o andar completo em 0 a 7 pontos. Juntados para um chefe, pesam mais.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.
 - Preparar o elemento pesa muito: com peças Comuns, escolher as habilidades para a fraqueza do bioma leva

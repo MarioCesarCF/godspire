@@ -1,14 +1,16 @@
 import { sortearAventureiro } from './aventureiros';
-import { BAU, EXPLORACAO as X } from './dados/balanceamento';
+import { BAU, ELIXIRES, INVENTARIO_VAZIO, EXPLORACAO as X } from './dados/balanceamento';
 import { biomaDoAndar, ehAndarDeGrandeChefe } from './dados/biomas';
 import { ENCONTROS } from './dados/encontros';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { inimigo, xpDoInimigo } from './dados/inimigos';
 import { sortearPeca } from './equipamento';
 import { atributosFinais, repertorio } from './personagem';
-import { criarRng, derivarSemente, type Rng } from './rng';
+import { criarRng, derivarSemente, sortear, type Rng } from './rng';
 import type {
   Atributo,
+  Atributos,
+  Elixir,
   EstadoIncursao,
   EventoMapa,
   FichaCombatente,
@@ -23,6 +25,16 @@ export const vivos = (e: EstadoIncursao): MembroIncursao[] => e.grupo.filter((m)
 /** No mapa vale o maior atributo entre quem está de pé (GDD §6). */
 export function melhorDoGrupo(e: EstadoIncursao, atributo: Atributo): number {
   return Math.max(0, ...vivos(e).map((m) => atributosFinais(m.personagem)[atributo]));
+}
+
+/** Atributos de quem está na torre, já com os elixires bebidos. */
+export function atributosNaTorre(e: Pick<EstadoIncursao, 'buffs'>, p: Personagem): Atributos {
+  const atributos = atributosFinais(p);
+  for (const elixir of e.buffs) {
+    const { atributo, valor } = ELIXIRES[elixir];
+    atributos[atributo] = Math.round(atributos[atributo] * (1 + valor));
+  }
+  return atributos;
 }
 
 /** Utilitária vale se alguém de pé a conhece. */
@@ -93,12 +105,15 @@ export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario
   const item = (chance: number): number =>
     rng.chance(Math.min(BAU.chanceMaxima, chance * fator)) ? 1 : 0;
   const ouro = BAU.ouroBase + BAU.ouroPorAndar * (e.andar - 1);
-  return {
+  const conteudo: Inventario = {
+    ...INVENTARIO_VAZIO,
     ouro: Math.round(ouro * fator * rng.entre(1 - BAU.ouroVariacao, 1 + BAU.ouroVariacao)),
     pocao_vida: item(BAU.chances.pocao_vida),
     pocao_reviver: item(BAU.chances.pocao_reviver),
     pergaminho_retorno: item(BAU.chances.pergaminho_retorno),
   };
+  if (item(BAU.chanceElixir)) conteudo[sortear(rng, Object.keys(ELIXIRES) as Elixir[])] += 1;
+  return conteudo;
 }
 
 /** Peça do baú, com sorteio próprio: o resto do conteúdo não depende dela. */

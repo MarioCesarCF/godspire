@@ -5,7 +5,7 @@ import { ATAQUE_BASICO, AVANCADA, CASA, GRUPO, LOJA, TAVERNA, ouroDoAndar } from
 import { espacoDe, precoDaMelhoria, precoDeVenda, serveEm } from './equipamento';
 import { repertorio } from './personagem';
 import { derivarSemente } from './rng';
-import type { AvancadaId, EstadoJogo, Espaco, Item, Oferta, Peca, Personagem, Taverna } from './types';
+import type { AvancadaId, EstadoJogo, Espaco, ItemDaLoja, Oferta, Peca, Personagem, Taverna } from './types';
 
 export function exigirCidade(jogo: EstadoJogo): void {
   if (jogo.incursao) throw new Error('O grupo está na torre');
@@ -125,6 +125,43 @@ export function chamarDaCasa(jogo: EstadoJogo, id: string): EstadoJogo {
   return { ...jogo, grupo: [...jogo.grupo, p], reserva: jogo.reserva.filter((r) => r !== p) };
 }
 
+/** Numa ação só: o do grupo vai morar na casa e o morador entra no lugar dele na linha. */
+export function trocarComCasa(jogo: EstadoJogo, idGrupo: string, idCasa: string): EstadoJogo {
+  exigirCidade(jogo);
+  if (idGrupo === jogo.idPrincipal) throw new Error('O principal nunca sai do grupo');
+  const saindo = jogo.grupo.find((g) => g.id === idGrupo);
+  const entrando = jogo.reserva.find((r) => r.id === idCasa);
+  if (!saindo) throw new Error(`${idGrupo} não está no grupo`);
+  if (!entrando) throw new Error(`${idCasa} não está na casa`);
+  return {
+    ...jogo,
+    grupo: jogo.grupo.map((g) => (g === saindo ? entrando : g)),
+    reserva: jogo.reserva.map((r) => (r === entrando ? saindo : r)),
+  };
+}
+
+/** Manda embora de vez quem está no grupo (menos o principal) ou na casa. As peças dele ficam na cidade. */
+export function dispensar(jogo: EstadoJogo, id: string): EstadoJogo {
+  exigirCidade(jogo);
+  if (id === jogo.idPrincipal) throw new Error('O principal nunca sai do grupo');
+  const p = [...jogo.grupo, ...jogo.reserva].find((x) => x.id === id);
+  if (!p) throw new Error(`${id} não está no grupo nem na casa`);
+  return {
+    ...jogo,
+    grupo: jogo.grupo.filter((g) => g !== p),
+    reserva: jogo.reserva.filter((r) => r !== p),
+    pecas: [...jogo.pecas, ...[p.arma, p.armadura].filter((peca) => peca !== null)],
+  };
+}
+
+/** Quem espera na taverna vai embora sem esperar o prazo. As peças já tinham ficado na cidade. */
+export function dispensarDaTaverna(jogo: EstadoJogo, id: string): EstadoJogo {
+  exigirCidade(jogo);
+  const esperando = jogo.taverna.esperando.filter((e) => e.personagem.id !== id);
+  if (esperando.length === jogo.taverna.esperando.length) throw new Error(`${id} não está na taverna`);
+  return { ...jogo, taverna: { ...jogo.taverna, esperando } };
+}
+
 /** Traz de volta, de graça, quem espera na taverna. */
 export function chamarDaTaverna(jogo: EstadoJogo, id: string, agora: number): EstadoJogo {
   exigirCidade(jogo);
@@ -160,9 +197,9 @@ export function ampliarCasa(jogo: EstadoJogo): EstadoJogo {
 
 // Loja
 
-export const precoDoItem = (item: Item, recorde: number): number => emOuro(LOJA[item], recorde);
+export const precoDoItem = (item: ItemDaLoja, recorde: number): number => emOuro(LOJA[item], recorde);
 
-export function comprarItem(jogo: EstadoJogo, item: Item): EstadoJogo {
+export function comprarItem(jogo: EstadoJogo, item: ItemDaLoja): EstadoJogo {
   exigirCidade(jogo);
   const pago = pagar(jogo, precoDoItem(item, jogo.recorde));
   return { ...pago, inventario: { ...pago.inventario, [item]: pago.inventario[item] + 1 } };

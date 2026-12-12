@@ -70,6 +70,7 @@ function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
     case 'achou_peca':
       return 'peca';
     case 'usou_pocao':
+    case 'usou_elixir':
       return 'pocao';
     case 'chave':
       return 'chave';

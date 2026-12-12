@@ -30,7 +30,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   goblin_xama: {
     nome: 'Goblin Xamã',
     atributos: { pv: 33, pm: 24, atq: 6, def: 4, atm: 10, defm: 8, agi: 9, per: 6, sor: 4 },
-    sequencia: ['seta_magica', 'curar', 'seta_magica'],
+    sequencia: ['seta_magica', 'curar_inimigo', 'seta_magica'],
     xp: 12,
   },
   esqueleto: {
@@ -78,7 +78,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   cultista: {
     nome: 'Cultista',
     atributos: { pv: 38, pm: 28, atq: 6, def: 5, atm: 13, defm: 8, agi: 9, per: 6, sor: 4 },
-    sequencia: ['seta_magica', 'curar', 'seta_magica'],
+    sequencia: ['seta_magica', 'curar_inimigo', 'seta_magica'],
     fraqueza: 'veneno',
     xp: 12,
   },
@@ -176,7 +176,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   sereia: {
     nome: 'Sereia',
     atributos: { pv: 38, pm: 32, atq: 6, def: 5, atm: 13, defm: 9, agi: 10, per: 8, sor: 6 },
-    sequencia: ['canto_da_sereia', 'curar', 'seta_magica'],
+    sequencia: ['canto_da_sereia', 'curar_inimigo', 'seta_magica'],
     fraqueza: 'veneno',
     xp: 12,
   },
@@ -224,7 +224,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   driade: {
     nome: 'Dríade',
     atributos: { pv: 40, pm: 32, atq: 6, def: 6, atm: 13, defm: 9, agi: 10, per: 8, sor: 6 },
-    sequencia: ['raizes', 'curar', 'seta_magica'],
+    sequencia: ['raizes', 'curar_inimigo', 'seta_magica'],
     fraqueza: 'fogo',
     resistencia: 'raio',
     xp: 12,

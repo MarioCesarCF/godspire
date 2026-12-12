@@ -1,12 +1,12 @@
 /** Leva o jogo salvo de versões anteriores ao formato atual. Há salvos que ninguém pode recriar. */
 import { TAVERNA_VAZIA, renovarTaverna } from './cidade';
 import { NOMES } from './dados/aventureiros';
-import { CASA } from './dados/balanceamento';
+import { CASA, INVENTARIO_VAZIO } from './dados/balanceamento';
 import { ROSTOS, type Genero } from './dados/classes';
 import { ehLuta } from './exploracao';
 import { COMPANHEIROS, VERSAO_JOGO } from './jogo';
 import { criarRng, derivarSemente, sortear } from './rng';
-import type { EstadoIncursao, EstadoJogo, Personagem } from './types';
+import type { EstadoIncursao, EstadoJogo, Inventario, ItemDaLoja, Personagem } from './types';
 
 export type Conversao =
   | { jogo: EstadoJogo }
@@ -14,8 +14,14 @@ export type Conversao =
   | { problema: 'versao_nova' | 'ilegivel' };
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
-type IncursaoV2 = Omit<EstadoIncursao, 'pecas'>;
-type JogoV2 = Omit<EstadoJogo, 'pecas' | 'incursao'> & { incursao: IncursaoV2 | null };
+type InventarioV4 = Record<ItemDaLoja, number> & { ouro: number };
+type IncursaoV4 = Omit<EstadoIncursao, 'inventario' | 'buffs'> & { inventario: InventarioV4 };
+type JogoV4 = Omit<EstadoJogo, 'inventario' | 'incursao'> & {
+  inventario: InventarioV4;
+  incursao: IncursaoV4 | null;
+};
+type IncursaoV2 = Omit<IncursaoV4, 'pecas'>;
+type JogoV2 = Omit<JogoV4, 'pecas' | 'incursao'> & { incursao: IncursaoV2 | null };
 type IncursaoV1 = Omit<IncursaoV2, 'lutasVencidas'>;
 type JogoV1 = Omit<JogoV2, 'lugaresCasa' | 'taverna' | 'incursao'> & { incursao: IncursaoV1 | null };
 
@@ -26,9 +32,10 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 3) return { jogo: daVersao3(salvo as EstadoJogo) };
+    if (versao === 4) return { jogo: daVersao4(salvo as JogoV4) };
+    if (versao === 3) return { jogo: daVersao4(daVersao3(salvo as JogoV4)) };
     const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
-    return { jogo: daVersao3(daVersao2(v2)) };
+    return { jogo: daVersao4(daVersao3(daVersao2(v2))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -69,7 +76,7 @@ function daVersao1(antigo: JogoV1, semente: number): JogoV2 {
 }
 
 /** A versão 3 trouxe o equipamento. */
-function daVersao2(antigo: JogoV2): EstadoJogo {
+function daVersao2(antigo: JogoV2): JogoV4 {
   const { incursao } = antigo;
   return mudarTodos(
     { ...antigo, versao: 3, pecas: [], incursao: incursao && { ...incursao, pecas: [] } },
@@ -78,11 +85,23 @@ function daVersao2(antigo: JogoV2): EstadoJogo {
 }
 
 /** A versão 4 trouxe as classes avançadas. */
-const daVersao3 = (antigo: EstadoJogo): EstadoJogo =>
+const daVersao3 = (antigo: JogoV4): JogoV4 =>
   mudarTodos({ ...antigo, versao: 4 }, (p) => ({ ...p, avancada: null }));
 
+/** A versão 5 trouxe os elixires. */
+function daVersao4(antigo: JogoV4): EstadoJogo {
+  const comElixires = (i: InventarioV4): Inventario => ({ ...INVENTARIO_VAZIO, ...i });
+  const { incursao } = antigo;
+  return {
+    ...antigo,
+    versao: 5,
+    inventario: comElixires(antigo.inventario),
+    incursao: incursao && { ...incursao, inventario: comElixires(incursao.inventario), buffs: [] },
+  };
+}
+
 /** Aplica a mudança em quem está no grupo, na casa, na taverna e na torre. */
-function mudarTodos(jogo: EstadoJogo, mudar: (p: Personagem) => Personagem): EstadoJogo {
+function mudarTodos(jogo: JogoV4, mudar: (p: Personagem) => Personagem): JogoV4 {
   const comPersonagem = <T extends { personagem: Personagem }>(x: T): T => ({
     ...x,
     personagem: mudar(x.personagem),

@@ -5,6 +5,7 @@ import { converter } from './conversao';
 import { NOMES } from './dados/aventureiros';
 import { avancadasDe } from './dados/avancadas';
 import { ROSTOS } from './dados/classes';
+import { INVENTARIO_VAZIO } from './dados/balanceamento';
 import { ENCONTROS } from './dados/encontros';
 import { VERSAO_JOGO, agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { fichaDeCombate } from './personagem';
@@ -13,14 +14,17 @@ import type { EstadoJogo } from './types';
 const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
-// Gravados pelo motor de cada versão (68c4f6a, 8882ad9 e 47d9baa). Não editar à mão.
+// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa e aee0702). Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
   EstadoJogo
 >;
 const SALVOS_V2 = ler(2) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V3 = ler(3) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V4 = ler(4) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
+/** Campos que a versão 5 acrescenta: os elixires no inventário e os efeitos na torre. */
+const DA_VERSAO_5 = ['buffs', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
 
 function convertido(salvo: unknown): EstadoJogo {
   const r = converter(salvo, 1);
@@ -61,6 +65,7 @@ describe('converter da versão 1', () => {
     const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }, AGORA).jogo, 1, AGORA);
     const naMochila = salvo.incursao?.inventario;
     expect(volta.inventario).toEqual({
+      ...INVENTARIO_VAZIO,
       ...naMochila,
       pergaminho_retorno: (naMochila?.pergaminho_retorno ?? 0) - 1,
     });
@@ -69,7 +74,10 @@ describe('converter da versão 1', () => {
   it('com a incursão terminada, traz tudo de volta', () => {
     const j = convertido(SALVOS.incursaoTerminada);
     expect(j.incursao?.lutasVencidas).toBeGreaterThan(0);
-    expect(voltarACidade(j, 1, AGORA).inventario).toEqual(SALVOS.incursaoTerminada.incursao?.inventario);
+    expect(voltarACidade(j, 1, AGORA).inventario).toEqual({
+      ...INVENTARIO_VAZIO,
+      ...SALVOS.incursaoTerminada.incursao?.inventario,
+    });
   });
 
   it('acerta o rosto dos auxiliares e não mexe no principal', () => {
@@ -93,7 +101,7 @@ describe('converter da versão 2', () => {
     // Tirando os campos novos, sobra o salvo original.
     const semNovidades: unknown = JSON.parse(
       JSON.stringify(j, (chave, valor: unknown) =>
-        ['arma', 'armadura', 'pecas', 'avancada'].includes(chave) ? undefined : valor,
+        ['arma', 'armadura', 'pecas', 'avancada', ...DA_VERSAO_5].includes(chave) ? undefined : valor,
       ),
     );
     expect(semNovidades).toEqual({ ...salvo, versao: VERSAO_JOGO });
@@ -118,7 +126,11 @@ describe('converter da versão 2', () => {
 
 describe('converter da versão 3', () => {
   const semAvancada = (j: EstadoJogo): unknown =>
-    JSON.parse(JSON.stringify(j, (chave, valor: unknown) => (chave === 'avancada' ? undefined : valor)));
+    JSON.parse(
+      JSON.stringify(j, (chave, valor: unknown) =>
+        ['avancada', ...DA_VERSAO_5].includes(chave) ? undefined : valor,
+      ),
+    );
 
   it.each(Object.entries(SALVOS_V3))('%s: só acrescenta a classe avançada, vazia em todos', (_nome, salvo) => {
     const copia = structuredClone(salvo);
@@ -149,6 +161,39 @@ describe('converter da versão 3', () => {
     expect(j.grupo.every((p) => p.avancada)).toBe(true);
     expect(entrarNaTorre(j, 36, 1, AGORA).jogo.incursao?.grupo).toHaveLength(5);
     for (const p of j.grupo) expect(() => fichaDeCombate(p)).not.toThrow();
+  });
+});
+
+describe('converter da versão 4', () => {
+  const semElixires = (j: EstadoJogo): unknown =>
+    JSON.parse(JSON.stringify(j, (chave, valor: unknown) => (DA_VERSAO_5.includes(chave) ? undefined : valor)));
+
+  it.each(Object.entries(SALVOS_V4))('%s: só acrescenta os elixires, zerados', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(semElixires(j)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    expect(j.inventario.elixir_vigor).toBe(0);
+    if (j.incursao) expect(j.incursao).toMatchObject({ buffs: [], inventario: { elixir_forca: 0 } });
+  });
+
+  it('no meio do andar, segue lutando e volta com tudo', () => {
+    const { noMeioDoAndar: salvo } = SALVOS_V4;
+    let j = convertido(salvo);
+    const luta = j.incursao?.mapa.eventos.find((ev) => ev.tipo === 'luta' && !j.incursao?.resolvidos.includes(ev.id));
+    if (!luta || !j.incursao) throw new Error('salvo sem luta pela frente');
+    j = { ...j, incursao: { ...j.incursao, reveladas: j.incursao.reveladas.map(() => true) } };
+    let lutou = false;
+    for (let i = 0; i < 5 && !lutou && j.incursao?.situacao === 'explorando'; i++) {
+      const passo = agirNaTorre(j, { tipo: 'mover', destino: luta.posicao }, AGORA);
+      j = passo.jogo;
+      lutou = passo.acontecimentos.some((a) => a.tipo === 'luta');
+    }
+    expect(lutou).toBe(true);
+    const fim = j.incursao?.situacao === 'explorando' ? agirNaTorre(j, { tipo: 'retornar' }, AGORA).jogo : j;
+    const volta = voltarACidade(fim, 1, AGORA);
+    expect(volta.inventario.pocao_vida).toBeGreaterThanOrEqual(salvo.inventario.pocao_vida);
+    expect(volta.incursao).toBeNull();
   });
 });
 

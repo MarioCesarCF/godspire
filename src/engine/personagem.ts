@@ -1,10 +1,10 @@
 import { aplicarPassivasDeAtributo } from './combate';
 import { AVANCADAS } from './dados/avancadas';
-import { ATAQUE_BASICO, AVANCADA, ESPACOS, RARIDADES } from './dados/balanceamento';
+import { APRENDIZADO, ATAQUE_BASICO, AVANCADA, ESPACOS, RARIDADES } from './dados/balanceamento';
 import { CLASSES, RETRATOS_POR_CLASSE } from './dados/classes';
 import { HABILIDADES, habilidade } from './dados/habilidades';
 import { atributosDaPeca, serveEm, umaCasa } from './equipamento';
-import { criarRng } from './rng';
+import { criarRng, type Rng } from './rng';
 import type {
   Atributo,
   Atributos,
@@ -38,12 +38,29 @@ export function criarPersonagem(novo: NovoPersonagem): Personagem {
     retrato: novo.retrato ?? novo.semente % RETRATOS_POR_CLASSE,
     nivel: novo.nivel ?? 1,
     xp: 0,
-    ordemHabilidades: criarRng(novo.semente).embaralhar(classe.habilidadesSorteaveis),
+    ordemHabilidades: ordemDeAprendizado(criarRng(novo.semente), novo.classe),
     sequencia: [...classe.habilidadesIniciais],
     passivas: [],
     arma: null,
     armadura: null,
   };
+}
+
+/** Sorteio sem repetição, com as raras pesando menos: dois da mesma classe aprendem coisas diferentes. */
+function ordemDeAprendizado(rng: Rng, classeId: ClasseId): string[] {
+  const { habilidadesSorteaveis, habilidadesRaras } = CLASSES[classeId];
+  const restantes = [
+    ...habilidadesSorteaveis.map((id) => ({ id, peso: 1 })),
+    ...habilidadesRaras.map((id) => ({ id, peso: APRENDIZADO.pesoRara })),
+  ];
+  const ordem: string[] = [];
+  while (ordem.length < APRENDIZADO.sorteadas && restantes.length > 0) {
+    let ponto = rng.entre(0, restantes.reduce((soma, h) => soma + h.peso, 0));
+    const achado = restantes.findIndex((h) => (ponto -= h.peso) < 0);
+    const i = achado < 0 ? restantes.length - 1 : achado;
+    ordem.push(...restantes.splice(i, 1).map((h) => h.id));
+  }
+  return ordem;
 }
 
 /** Atributos por classe, raridade e nível, sem peças nem passivas. Arredonda só no fim. */

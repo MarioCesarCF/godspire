@@ -8,7 +8,7 @@ export const BIOMAS: Bioma[] = [
     id: 'goblins',
     nome: 'Covil dos Goblins',
     grandeChefe: ['soberano_goblin', 'goblin', 'goblin_xama'],
-    forca: 1,
+    forca: 1.04,
     xp: 1,
   },
   {
@@ -17,7 +17,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'luz',
     resistencia: 'veneno',
     grandeChefe: ['lich', 'zumbi', 'cultista'],
-    forca: 1.15,
+    forca: 1.2,
     xp: 1.15,
   },
   {
@@ -26,7 +26,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'fogo',
     resistencia: 'gelo',
     grandeChefe: ['rainha_do_gelo', 'elemental_de_gelo', 'lobo_branco'],
-    forca: 1.265,
+    forca: 1.3,
     xp: 1.5,
   },
   {
@@ -35,7 +35,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'raio',
     resistencia: 'fogo',
     grandeChefe: ['hidra', 'homem_peixe', 'sereia'],
-    forca: 1.36,
+    forca: 1.43,
     xp: 1.7,
   },
   {
@@ -44,7 +44,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'fogo',
     resistencia: 'raio',
     grandeChefe: ['ent_anciao', 'aranha', 'driade'],
-    forca: 1.4,
+    forca: 1.45,
     xp: 2.7,
   },
   {
@@ -53,7 +53,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'gelo',
     resistencia: 'fogo',
     grandeChefe: ['dragao', 'salamandra', 'cao_infernal'],
-    forca: 1.43,
+    forca: 1.475,
     xp: 2.9,
   },
 ];

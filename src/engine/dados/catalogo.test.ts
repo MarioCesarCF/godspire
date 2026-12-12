@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { sortearAventureiro } from '../aventureiros';
+import { pesosDoAndar } from '../raridade';
+import { PESO_RARIDADE, RARIDADE_POR_ANDAR } from './aventureiros';
 import { AVANCADAS, avancadasDe } from './avancadas';
 import { ATAQUE_BASICO, AVANCADA } from './balanceamento';
 import { CLASSES } from './classes';
@@ -11,11 +14,15 @@ import { INIMIGOS, inimigo, xpDoInimigo } from './inimigos';
 const tipos = (ids: string[]) => ids.map((id) => HABILIDADES[id]?.tipo);
 
 describe('catálogo', () => {
-  it.each(Object.entries(CLASSES))('%s tem 2 iniciais ativas e 5 + 2 + 1 sorteáveis', (_id, classe) => {
+  it.each(Object.entries(CLASSES))('%s tem 2 iniciais ativas, 10 sorteáveis e 2 raras', (_id, classe) => {
     expect(tipos(classe.habilidadesIniciais)).toEqual(['ativa', 'ativa']);
     const sorteaveis = tipos(classe.habilidadesSorteaveis);
-    const contar = (tipo: string) => sorteaveis.filter((t) => t === tipo).length;
-    expect([contar('ativa'), contar('passiva'), contar('utilitaria')]).toEqual([5, 2, 1]);
+    expect(sorteaveis).toHaveLength(10);
+    expect(sorteaveis.filter((t) => t === 'utilitaria')).toHaveLength(1);
+    expect(sorteaveis.filter((t) => t === 'passiva').length).toBeGreaterThanOrEqual(2);
+    const raras = tipos(classe.habilidadesRaras);
+    expect(raras).toHaveLength(2);
+    expect(raras).not.toContain('utilitaria');
   });
 
   it('cada classe base tem duas avançadas, com uma habilidade para cada nível', () => {
@@ -25,15 +32,19 @@ describe('catálogo', () => {
     }
   });
 
-  it('cada uma das 100 habilidades de classe está em uma só classe', () => {
+  it('cada uma das 120 habilidades de classe está em uma só classe', () => {
     const usadas = [
-      ...Object.values(CLASSES).flatMap((c) => [...c.habilidadesIniciais, ...c.habilidadesSorteaveis]),
+      ...Object.values(CLASSES).flatMap((c) => [
+        ...c.habilidadesIniciais,
+        ...c.habilidadesSorteaveis,
+        ...c.habilidadesRaras,
+      ]),
       ...Object.values(AVANCADAS).flatMap((c) => c.habilidades),
     ];
     const catalogo = Object.keys(HABILIDADES).filter(
       (id) => id !== ATAQUE_BASICO && !IDS_DE_INIMIGOS.includes(id),
     );
-    expect(catalogo).toHaveLength(100);
+    expect(catalogo).toHaveLength(120);
     expect([...usadas].sort()).toEqual([...catalogo].sort());
   });
 
@@ -46,7 +57,15 @@ describe('catálogo', () => {
 
 describe('escala dos inimigos', () => {
   it('no 1º andar usa os atributos do modelo', () => {
-    expect(inimigo('goblin').atributos).toEqual(INIMIGOS.goblin?.atributos);
+    // Vida e ataques levam a força do bioma; o resto é o do modelo.
+    const modelo = INIMIGOS.goblin?.atributos;
+    const forca = BIOMAS[0]?.forca ?? 1;
+    expect(inimigo('goblin').atributos).toEqual({
+      ...modelo,
+      pv: Math.round((modelo?.pv ?? 0) * forca),
+      atq: Math.round((modelo?.atq ?? 0) * forca),
+      atm: Math.round((modelo?.atm ?? 0) * forca),
+    });
     expect(xpDoInimigo('goblin', 1)).toBe(INIMIGOS.goblin?.xp);
   });
 
@@ -93,14 +112,36 @@ describe('biomas', () => {
     expect(fatorDeXp(acima)).toBe(BIOMAS.at(-1)?.xp);
   });
 
-  // Quem já passou por eles não pode encontrar outra torre; o 1º segue só a curva dos andares. Do 3º em diante, a
-  // força conta com o grupo já promovido.
+  // Quem já passou por eles não pode encontrar outra torre. Do 3º em diante, a força conta com o grupo já
+  // promovido; desde as anotações de 12/12, também com o Clérigo mais forte (planos/ajustes-anotacoes.md).
   it('os biomas prontos não mudam quando entra outro', () => {
-    expect(BIOMAS.slice(0, 4).map(({ id, forca, xp }) => [id, forca, xp])).toEqual([
-      ['goblins', 1, 1],
-      ['catacumbas', 1.15, 1.15],
-      ['gelo', 1.265, 1.5],
-      ['ruinas', 1.36, 1.7],
+    expect(BIOMAS.slice(0, 6).map(({ id, forca, xp }) => [id, forca, xp])).toEqual([
+      ['goblins', 1.04, 1],
+      ['catacumbas', 1.2, 1.15],
+      ['gelo', 1.3, 1.5],
+      ['ruinas', 1.43, 1.7],
+      ['bosque', 1.45, 2.7],
+      ['vulcao', 1.475, 2.9],
     ]);
+  });
+});
+
+describe('raridade dos aventureiros', () => {
+  it('até o andar 30 é a de sempre; depois cresce até o topo e para', () => {
+    expect(pesosDoAndar(1)).toEqual(PESO_RARIDADE);
+    expect(pesosDoAndar(30)).toEqual(PESO_RARIDADE);
+    expect(pesosDoAndar(60)).toEqual({ comum: 40, raro: 42.5, epico: 14, lendario: 3.5 });
+    expect(pesosDoAndar(100)).toEqual(RARIDADE_POR_ANDAR.at(-1)?.pesos);
+    expect(pesosDoAndar(130)).toEqual(RARIDADE_POR_ANDAR.at(-1)?.pesos);
+  });
+
+  it('no andar 60 aparecem menos Comuns e mais Raros que no 20', () => {
+    const contar = (nivel: number) => {
+      const ps = Array.from({ length: 1000 }, (_, s) => sortearAventureiro(s, nivel));
+      return (r: string) => ps.filter((p) => p.raridade === r).length;
+    };
+    const [baixo, alto] = [contar(20), contar(60)];
+    expect(alto('comum')).toBeLessThan(baixo('comum') - 100);
+    expect(alto('raro')).toBeGreaterThan(baixo('raro') + 80);
   });
 });
