@@ -179,6 +179,12 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   saem com um terço do peso. Dois da mesma classe diferem em cerca de um terço do repertório, e um Comum pode
   valer a vaga por uma rara: as do Arqueiro (Flecha Incendiária, Flecha Sagrada) e do Mago (Chuva Ácida, Luz
   Cegante) trazem elementos que a classe não tinha. Quem já existia mantém a ordem que tinha.
+- **Decidido — sem habilidade repetida na mesma ficha** (13/12): nenhuma classe base, somada a uma das suas
+  avançadas, tem duas habilidades de efeito igual (`catalogo.test.ts` confere). A rara Lâmina Sedenta do
+  Guerreiro repetia a Sede de Sangue do Berserker e virou Lâmina Quebra-Encanto: 30% de chance, ao acertar, de
+  tirar 20% da Defesa mágica do alvo por 2 turnos. O roubo de vida fica com o Berserker. Entre classes
+  diferentes ainda há pares iguais (Golpe Pesado e Tiro Certeiro, Reflexos e Passos Leves, Escudo Arcano e
+  Muralha, Sabedoria e Fé Inabalável); ficam, porque nunca caem no mesmo personagem.
 - **Decidido — raridade por andar:** até o andar 30, 60/28/10/2 (Comum/Raro/Épico/Lendário); depois cresce
   em linha reta até 45/40/12/3 no 50, 35/45/16/4 no 70 e 25/45/24/6 no 100. Vale para a taverna (pelo
   recorde) e para o aventureiro da torre (pelo andar). Os Épicos ficam para perto do topo. As peças seguem

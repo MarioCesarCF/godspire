@@ -77,7 +77,8 @@ const LISTA: Habilidade[] = [
   ativa('golpe_esmagador', 'Golpe Esmagador', 7, 'primeiro_inimigo', dano('fisico', 1.2), mod('defm', -0.25, 3)),
   passiva('pele_grossa', 'Pele Grossa', bonus('dano_recebido', -0.06)),
   ativa('furia_ancestral', 'Fúria Ancestral', 8, 'proprio', mod('atq', 0.45, 3), mod('def', -0.15, 3)),
-  passiva('lamina_sedenta', 'Lâmina Sedenta', bonus('absorcao', 0.1)),
+  // Era Lâmina Sedenta, igual à Sede de Sangue do Berserker. O id fica: está nos jogos salvos.
+  passiva('lamina_sedenta', 'Lâmina Quebra-Encanto', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('defm', -0.2, 2) }),
 
   // Ladino
   ativa('ataque_furtivo', 'Ataque Furtivo', 4, 'primeiro_inimigo', dano('fisico', 1.5)),

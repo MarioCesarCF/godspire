@@ -170,3 +170,21 @@ describe('nomes de aventureiros', () => {
     expect(NOMES.masculino.slice(0, 10)).toEqual(['Bento', 'Caio', 'Elói', 'Galeno', 'Heitor', 'Jonas', 'Lauro', 'Nuno', 'Quirino', 'Saulo']);
   });
 });
+
+describe('habilidades do grupo', () => {
+  it('nenhuma tem o mesmo efeito de outra que caiba na mesma ficha', () => {
+    const doGrupo = Object.values(HABILIDADES).filter((h) => !IDS_DE_INIMIGOS.includes(h.id));
+    const efeito = (id: string): string => {
+      const { id: _, nome: __, ...resto } = HABILIDADES[id] as unknown as Record<string, unknown>;
+      return JSON.stringify(resto);
+    };
+    for (const classe of Object.keys(CLASSES) as ClasseId[]) {
+      const base = [...CLASSES[classe].habilidadesIniciais, ...CLASSES[classe].habilidadesSorteaveis, ...CLASSES[classe].habilidadesRaras];
+      for (const avancada of avancadasDe(classe)) {
+        const ficha = [...base, ...AVANCADAS[avancada].habilidades].filter((id) => doGrupo.some((h) => h.id === id));
+        const efeitos = ficha.map(efeito);
+        expect(new Set(efeitos).size, `${classe} → ${avancada}`).toBe(efeitos.length);
+      }
+    }
+  });
+});

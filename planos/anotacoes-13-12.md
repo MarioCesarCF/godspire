@@ -39,6 +39,7 @@ Dado externo: nenhum · Nível: completo (muda o salvo)
 | Q4 | Pergaminhos no salvo | Viram poções de mana, 1 por 1 |
 | Q5 | Elixires | Chance no baú de 20% para 35% |
 | Q7 | Tocha | Raio 2 (5 × 5); Batedor +1; Olhos de Lince ×2, depois do Batedor (4 sozinho, 6 com Batedor) |
+| Q8 | Habilidades repetidas | Só Lâmina Sedenta × Sede de Sangue; a rara do Guerreiro ganha outro efeito |
 | Q6 | Nomes | ~40 por gênero; o aventureiro da torre evita também os nomes da casa e da taverna |
 
 **Premissas:**
@@ -46,9 +47,8 @@ Dado externo: nenhum · Nível: completo (muda o salvo)
 - Os 10 nomes de hoje continuam na lista (a conversão da versão 1 acha o gênero pelo nome).
 - O alvo de dificuldade continua medido sem itens; o jogador automático não usa poção de mana.
 
-**Pendências:** habilidades com efeito idêntico — o usuário decide o que muda. Na mesma ficha: Lâmina Sedenta
-(rara do Guerreiro) e Sede de Sangue (Berserker), 10% de absorção. Entre classes: Golpe Pesado e Tiro Certeiro;
-Reflexos e Passos Leves; Escudo Arcano e Muralha; Sabedoria e Fé Inabalável.
+**Pendências:** nenhuma. Habilidades repetidas (Q8): só o par da mesma ficha muda; os quatro pares entre
+classes diferentes ficam.
 
 ## Execução
 
@@ -66,7 +66,7 @@ Reflexos e Passos Leves; Escudo Arcano e Muralha; Sabedoria e Fé Inabalável.
 12. [x] `docs/GDD.md` — §4, §5, §10, §14
 13. [x] `src/engine/dados/balanceamento.ts` e `src/engine/eventos.ts` — tocha raio 2, Batedor +1, Olhos de Lince ×2
 14. [x] `src/engine/dados/habilidades.ts` — descrições do Batedor e do Olhos de Lince
-15. [ ] Habilidades repetidas — aguarda decisão (ver Pendências)
+15. [x] `src/engine/dados/habilidades.ts` — Lâmina Sedenta vira Lâmina Quebra-Encanto (id mantido); `catalogo.test.ts` barra efeito repetido na mesma ficha
 
 ## Verificação
 
@@ -94,6 +94,8 @@ Simulador, 100 sementes, grupo promovido com peças Comuns (`npm run simular -- 
 Tocha 5 × 5, `npm run simular -- 100 --calibrar` contra a tocha antiga: todos os andares a até 3 pontos do que
 eram (ex.: 61 48→47%, 100 52→50%); andares por nível iguais. Navegador: ao entrar no andar 36, só o quadrado em
 volta do grupo aparece.
+
+Lâmina Quebra-Encanto, mesma medição: todos os andares a até 3 pontos da rodada anterior. `npm test` 287/287.
 
 ## Divergências
 
