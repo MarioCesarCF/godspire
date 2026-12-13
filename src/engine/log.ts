@@ -34,6 +34,8 @@ export function formatarEvento(e: EventoCombate, nome: (id: string) => string): 
       return `  ${nome(e.alvo)} esquiva`;
     case 'cura':
       return `  ${nome(e.alvo)} recupera ${e.valor} (PV ${e.pvRestante})`;
+    case 'mana':
+      return `  ${nome(e.alvo)} recupera ${e.valor} de mana (PM ${e.pmRestante})`;
     case 'modificador': {
       const sinal = e.valor >= 0 ? '+' : '';
       return `  ${nome(e.alvo)}: ${NOME_ATRIBUTO[e.atributo]} ${sinal}${Math.round(e.valor * 100)}% por ${e.duracao} turnos`;

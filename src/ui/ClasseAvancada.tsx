@@ -19,7 +19,9 @@ interface Props {
   aoTrocar: (avancada: AvancadaId) => void;
 }
 
-const listar = (ids: AvancadaId[]): string => ids.map((id) => AVANCADAS[id].nome).join(' ou ');
+const OU = new Intl.ListFormat('pt-BR', { type: 'disjunction' });
+/** "Cavaleiro, Berserker ou Paladino." */
+const listar = (ids: AvancadaId[]): string => OU.format(ids.map((id) => AVANCADAS[id].nome));
 
 export function ClasseAvancada({ p, ouro, recorde, aoTrocar }: Props) {
   const [aberta, setAberta] = useState(false);

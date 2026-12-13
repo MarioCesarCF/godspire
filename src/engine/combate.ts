@@ -235,6 +235,15 @@ function aplicarEfeito(
       recuperarPv(alvo, bruto * (1 + bonusDe(ator, 'cura')), log);
       return true;
     }
+    case 'cura_vida':
+      recuperarPv(alvo, alvo.base.pv * efeito.fracao * (1 + bonusDe(ator, 'cura')), log);
+      return true;
+    case 'mana': {
+      const valor = Math.min(Math.round(alvo.base.pm * efeito.fracao), alvo.base.pm - alvo.pm);
+      alvo.pm += valor;
+      log.push({ tipo: 'mana', alvo: alvo.id, valor, pmRestante: alvo.pm });
+      return true;
+    }
     case 'reviver':
       if (vivo(alvo)) return true;
       alvo.pv = Math.max(1, Math.round(alvo.base.pv * efeito.fracao));

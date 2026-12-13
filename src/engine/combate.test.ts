@@ -268,6 +268,26 @@ describe('mecânicas das classes avançadas', () => {
     return efeito.tipo === 'bonus' ? efeito.valor : 0;
   };
 
+  it('a cura do Paladino vem da vida máxima de quem recebe, não da Magia', () => {
+    const { efeitos: [imposicao] } = habilidade('imposicao_de_maos', 'ativa');
+    const fracao = imposicao?.tipo === 'cura_vida' ? imposicao.fracao : 0;
+    const curaDe = (atm: number) =>
+      primeiro(lutar(['imposicao_de_maos'], { ator: { pvAtual: 100, atributos: { ...BASE, ...ATOR, atm } } }), 'cura', 'heroi');
+    expect(curaDe(100)).toMatchObject({ valor: Math.round(1000 * fracao), pvRestante: 100 + Math.round(1000 * fracao) });
+    expect(curaDe(1)?.valor).toBe(curaDe(100)?.valor);
+  });
+
+  it('a canção do Bardo devolve PM, sem passar do máximo', () => {
+    const { efeitos: [balada] } = habilidade('balada_serena', 'ativa');
+    const fracao = balada?.tipo === 'mana' ? balada.fracao : 0;
+    const vazio = ficha('vazio', { pm: 200 });
+    const r = lutar(['balada_serena'], { aliados: [{ ...vazio, pmAtual: 0 }] });
+    expect(primeiro(r, 'mana', 'vazio')).toMatchObject({ valor: Math.round(200 * fracao), pmRestante: Math.round(200 * fracao) });
+    // O próprio Bardo está cheio depois de pagar só o custo: recupera no máximo o que gastou.
+    const proprio = primeiro(r, 'mana', 'heroi');
+    expect(proprio?.valor).toBeLessThanOrEqual(habilidade('balada_serena', 'ativa').custoPm);
+  });
+
   it('absorção devolve parte do dano, sem passar do máximo', () => {
     const ferido = lutar(['golpe_sedento'], { ator: { pvAtual: 100 } });
     const dano = primeiro(ferido, 'dano', 'saco')?.valor ?? 0;

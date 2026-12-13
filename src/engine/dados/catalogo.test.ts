@@ -26,14 +26,16 @@ describe('catálogo', () => {
     expect(raras).not.toContain('utilitaria');
   });
 
-  it('cada classe base tem duas avançadas, com uma habilidade para cada nível', () => {
-    for (const id of Object.keys(CLASSES) as ClasseId[]) expect(avancadasDe(id)).toHaveLength(2);
+  it('cada classe base tem duas ou três avançadas, com uma habilidade para cada nível', () => {
+    // Segunda leva, parte 1: Paladino (Guerreiro) e Bardo (Ladino) são a terceira opção.
+    const tres: ClasseId[] = ['guerreiro', 'ladino'];
+    for (const id of Object.keys(CLASSES) as ClasseId[]) expect(avancadasDe(id)).toHaveLength(tres.includes(id) ? 3 : 2);
     for (const { habilidades } of Object.values(AVANCADAS)) {
       expect(habilidades).toHaveLength(AVANCADA.niveis.length);
     }
   });
 
-  it('cada uma das 120 habilidades de classe está em uma só classe', () => {
+  it('cada uma das 130 habilidades de classe está em uma só classe', () => {
     const usadas = [
       ...Object.values(CLASSES).flatMap((c) => [
         ...c.habilidadesIniciais,
@@ -45,7 +47,7 @@ describe('catálogo', () => {
     const catalogo = Object.keys(HABILIDADES).filter(
       (id) => id !== ATAQUE_BASICO && !IDS_DE_INIMIGOS.includes(id),
     );
-    expect(catalogo).toHaveLength(120);
+    expect(catalogo).toHaveLength(130);
     expect([...usadas].sort()).toEqual([...catalogo].sort());
   });
 

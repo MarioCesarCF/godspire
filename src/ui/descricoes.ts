@@ -86,6 +86,8 @@ export const RESUMO_AVANCADA: Record<AvancadaId, string> = {
   bruxo: 'Envenena, enfraquece e suga a vida dos inimigos.',
   sacerdote: 'As curas mais fortes, e levanta quem caiu no meio da luta.',
   monge: 'Põe a magia nos punhos: bate de perto, ainda cura um pouco e fortalece o grupo. Usa arma física.',
+  paladino: 'Tanque que cura: a cura vem da vida de quem recebe, não da magia.',
+  bardo: 'Canta para o grupo: fortalece, enfraquece os inimigos e devolve mana.',
 };
 
 /** "Andar 21, Cavernas de Gelo." */
@@ -135,6 +137,10 @@ function descreverEfeito(efeito: Efeito): string {
       return `levanta com ${pct(efeito.fracao)} da vida`;
     case 'cura':
       return `cura de ${pct(efeito.poder)} da Magia`;
+    case 'cura_vida':
+      return `cura ${pct(efeito.fracao)} da vida`;
+    case 'mana':
+      return `devolve ${pct(efeito.fracao)} da mana`;
     case 'modificador':
       return `${efeito.valor >= 0 ? '+' : '−'}${pct(efeito.valor)} de ${NOME_ATRIBUTO[efeito.atributo]} por ${turnos(efeito.duracao)}`;
     case 'veneno':

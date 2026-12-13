@@ -63,6 +63,19 @@ export const AVANCADAS: Record<AvancadaId, ClasseAvancada> = {
     arma: 'arma_fisica',
     bateComMagia: true,
   },
+  // Segunda leva (13/12). A cura do Paladino vem da vida máxima de quem recebe, não da Magia.
+  paladino: {
+    nome: 'Paladino',
+    base: 'guerreiro',
+    crescimento: { pv: 12.5, pm: 2.2, atq: 1.4, def: 1.4, atm: 0.5, defm: 1.1, agi: 0.3, per: 0.2, sor: 0.2 },
+    habilidades: ['imposicao_de_maos', 'fe_blindada', 'castigo_divino', 'luz_restauradora', 'egide_divina'],
+  },
+  bardo: {
+    nome: 'Bardo',
+    base: 'ladino',
+    crescimento: { pv: 9, pm: 3, atq: 1.3, def: 0.9, atm: 0.8, defm: 1, agi: 0.5, per: 0.6, sor: 0.9 },
+    habilidades: ['cancao_de_coragem', 'balada_serena', 'dissonancia', 'compasso', 'hino_heroico'],
+  },
 };
 
 export const avancadasDe = (classe: ClasseId): AvancadaId[] =>

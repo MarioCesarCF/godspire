@@ -207,12 +207,14 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido:** 5 classes base e, do nível 20 em diante, uma classe avançada por personagem, o principal
   incluído. A troca é feita na cidade, com quem está no grupo ou na casa.
 - **Decidido — em duas levas:** dez classes prontas, duas por base (`planos/classes-avancadas.md`); as outras
-  cinco depois, porque três delas pedem invocação, que o combate ainda não tem.
+  cinco depois, porque três delas pedem invocação, que o combate ainda não tem. A segunda leva sai em duas
+  partes (13/12): primeiro Paladino e Bardo (`planos/segunda-leva-1.md`), depois a invocação com Domador,
+  Necromante e Druida.
 
-| Base | Prontas | Segunda leva (proposto) |
+| Base | Prontas | Segunda leva |
 |---|---|---|
-| Guerreiro | Cavaleiro (protege o grupo), Berserker (dano que recupera vida) | Paladino (tanque + cura) |
-| Ladino | Assassino (crítico, mira no mais fraco), Explorador (baús, tocha e segredos) | Bardo (buffs) |
+| Guerreiro | Cavaleiro (protege o grupo), Berserker (dano que recupera vida) | Paladino (tanque + cura) — pronto |
+| Ladino | Assassino (crítico, mira no mais fraco), Explorador (baús, tocha e segredos) | Bardo (buffs e mana) — pronto |
 | Arqueiro | Atirador (alvo único), Arqueiro Arcano (fogo, gelo e raio) | Domador (invoca fera) |
 | Mago | Feiticeiro (elementos em área), Bruxo (maldições, veneno e absorção) | Necromante (invoca mortos) |
 | Clérigo | Sacerdote (cura, levanta caídos), Monge (corpo a corpo + buffs) | Druida (cura + invocação) |
@@ -227,6 +229,13 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   em 60–70%. A torre estava calibrada contando com a cura: sem Clérigo, do andar 41 em diante, quase ninguém
   passava. Agora, nos biomas 1 a 5, o grupo sem Clérigo fica a até 10 pontos do esperado; do 6 em diante ainda
   perde para os chefes (lutas longas, e na luta só o Clérigo e a absorção recuperam vida).
+- **Decidido — Paladino:** tanque que cura. A cura dele é uma fração da vida máxima de quem recebe, sem
+  depender da Magia: Imposição de Mãos (25% de um), Luz Restauradora (14% do grupo), Égide Divina (15% do grupo
+  e +20% de Defesa e Defesa mágica). É o curandeiro alternativo ao Clérigo.
+- **Decidido — Bardo:** reforça o grupo, enfraquece os inimigos e é o único que devolve PM na luta: Balada
+  Serena (15% do PM de todo o grupo, por 4 PM) e Hino Heroico (15% e reforços).
+- **Decidido — invocação** (segunda parte): a criatura entra na luta como combatente aliado, com carta e vida,
+  pode ser atacada e dura até cair ou a luta acabar; uma por invocador.
 - **Decidido — Monge:** usa arma física. O Ataque dele parte da Magia que o Clérigo tinha, e a Magia fica,
   crescendo menos: continua curando um pouco.
 - **Decidido:** o Explorador luta menos que o Assassino; rende mais ouro, itens e segredos.
@@ -376,6 +385,9 @@ A cidade funciona mesmo durante a espera da derrota.
   grupo esperado faz 67, 66, 65, 65, 64, 63, 64, 64, 66 e 60% por bioma. Sem Clérigo (2 Ladinos): 75, 63, 59, 55,
   55, 24, 21, 18, 4 e 1%. Andares soltos seguem fáceis onde chega uma habilidade avançada: o 65 (94%); o 50 e o 80
   foram corrigidos pelos grandes chefes (67% e 72%).
+- Segunda leva, parte 1 (13/12), andares 25 a 95, 100 sementes: grupo padrão 67%; Paladino no lugar do Cavaleiro
+  77%; Bardo no lugar do Assassino 63%; Paladino no lugar do Clérigo 54% (sem curandeiro, 34%). O Paladino no
+  lugar do Clérigo ainda cai no alto (34% no 55, 11% no 95). O Bardo é fraco no 45 (22%), antes da Dissonância.
 - Elixires: bebidos antes do boss, sobem o andar completo em 0 a 7 pontos. Juntados para um chefe, pesam mais.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.

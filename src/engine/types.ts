@@ -17,7 +17,9 @@ export type AvancadaId =
   | 'feiticeiro'
   | 'bruxo'
   | 'sacerdote'
-  | 'monge';
+  | 'monge'
+  | 'paladino'
+  | 'bardo';
 
 export type Raridade = 'comum' | 'raro' | 'epico' | 'lendario';
 
@@ -53,6 +55,10 @@ export interface ExtrasDoDano {
 export type Efeito =
   | ({ tipo: 'dano'; natureza: Natureza; poder: number; elemento?: Elemento } & ExtrasDoDano)
   | { tipo: 'cura'; poder: number }
+  /** Cura uma fração da vida máxima de quem recebe, sem depender da Magia de quem cura. */
+  | { tipo: 'cura_vida'; fracao: number }
+  /** Devolve uma fração do PM máximo de quem recebe. */
+  | { tipo: 'mana'; fracao: number }
   /** Levanta quem caiu nesta luta, com essa fração do PV máximo. Em quem está de pé, não faz nada. */
   | { tipo: 'reviver'; fracao: number }
   | { tipo: 'modificador'; atributo: AtributoModificavel; valor: number; duracao: number }
@@ -215,6 +221,7 @@ export type EventoCombate =
   | { tipo: 'dano'; alvo: string; valor: number; critico: boolean; pvRestante: number; reacao?: Reacao }
   | { tipo: 'esquiva'; alvo: string }
   | { tipo: 'cura'; alvo: string; valor: number; pvRestante: number }
+  | { tipo: 'mana'; alvo: string; valor: number; pmRestante: number }
   | { tipo: 'modificador'; alvo: string; atributo: AtributoModificavel; valor: number; duracao: number }
   | { tipo: 'veneno'; alvo: string; dano: number; duracao: number; reacao?: Reacao }
   | { tipo: 'dano_veneno'; alvo: string; valor: number; pvRestante: number }

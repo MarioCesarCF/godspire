@@ -40,11 +40,13 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
     } else if (e.tipo === 'dano' || e.tipo === 'dano_veneno' || e.tipo === 'cura' || e.tipo === 'reviveu') {
       mudar(e.alvo, () => ({ pv: e.pvRestante }));
       if (e.tipo === 'dano_veneno') ator = null;
+    } else if (e.tipo === 'mana') {
+      mudar(e.alvo, () => ({ pm: e.pmRestante }));
     }
   };
   const efeitoDe = (e: EventoCombate): Momento['efeito'] => {
     if (e.tipo === 'dano' || e.tipo === 'dano_veneno') return 'dano';
-    if (e.tipo === 'reviveu') return 'cura';
+    if (e.tipo === 'reviveu' || e.tipo === 'mana') return 'cura';
     return e.tipo === 'cura' || e.tipo === 'queda' ? e.tipo : null;
   };
 

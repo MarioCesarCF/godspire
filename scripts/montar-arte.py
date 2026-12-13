@@ -127,6 +127,8 @@ AVANCADAS = {
     'bruxo': ['CORPO', 'body/robe_black_red', 'CABELO', 'head/horns2', 'hand1/staff_skull', 'hand2/misc/fire_green'],
     'sacerdote': ['halo/halo_player', 'CAPA', 'CORPO', 'body/saruman', 'CABELO', 'hand1/artefact/mace_of_brilliance', 'hand2/misc/book_yellow'],
     'monge': ['CORPO', 'boots/short_brown2', 'legs/pants_orange', 'body/karate', 'gloves/glove_grayfist', 'CABELO', 'head/band_yellow', 'hand1/quarterstaff_three'],
+    'paladino': ['CAPA', 'CORPO', 'boots/middle_gold', 'legs/leg_armour03', 'body/armour_blue_gold', 'gloves/glove_gold', 'CABELO', 'hand1/great_mace', 'hand2/shield_knight_gray'],
+    'bardo': ['CAPA', 'CORPO', 'boots/middle_purple', 'legs/pants_red', 'body/coat_red', 'CABELO', 'head/feather_red', 'hand2/misc/rapier'],
 }
 
 

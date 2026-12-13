@@ -24,6 +24,8 @@ const golpe = (natureza: Natureza, poder: number, extras: ExtrasDoDano): Efeito 
   ...extras,
 });
 const cura = (poder: number): Efeito => ({ tipo: 'cura', poder });
+const curaVida = (fracao: number): Efeito => ({ tipo: 'cura_vida', fracao });
+const mana = (fracao: number): Efeito => ({ tipo: 'mana', fracao });
 
 type EfeitoPersistente = Extract<Efeito, { tipo: 'modificador' | 'veneno' }>;
 const mod = (atributo: AtributoModificavel, valor: number, duracao: number): EfeitoPersistente => ({
@@ -216,6 +218,20 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('mantra', 'Mantra', 10, 'todos_aliados', cura(0.6), mod('atq', 0.2, 3), mod('atm', 0.2, 3), mod('agi', 0.15, 3)),
   ativa('palma_vital', 'Palma Vital', 9, 'primeiro_inimigo', golpe('fisico', 1.5, { absorve: 0.4 })),
   ativa('cem_punhos', 'Cem Punhos', 17, 'primeiro_inimigo', ...Array.from({ length: 5 }, () => dano('fisico', 0.75))),
+
+  // Paladino
+  ativa('imposicao_de_maos', 'Imposição de Mãos', 8, 'aliado_menor_pv', curaVida(0.25)),
+  passiva('fe_blindada', 'Fé Blindada', { tipo: 'atributo', atributo: 'defm', valor: 0.25 }),
+  ativa('castigo_divino', 'Castigo Divino', 8, 'primeiro_inimigo', dano('fisico', 1.7, 'luz')),
+  ativa('luz_restauradora', 'Luz Restauradora', 14, 'todos_aliados', curaVida(0.14)),
+  ativa('egide_divina', 'Égide Divina', 22, 'todos_aliados', curaVida(0.15), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
+
+  // Bardo
+  ativa('cancao_de_coragem', 'Canção de Coragem', 7, 'todos_aliados', mod('atq', 0.25, 3), mod('atm', 0.25, 3)),
+  ativa('balada_serena', 'Balada Serena', 4, 'todos_aliados', mana(0.15)),
+  ativa('dissonancia', 'Dissonância', 9, 'todos_inimigos', mod('atq', -0.12, 3), mod('agi', -0.1, 3)),
+  passiva('compasso', 'Compasso', { tipo: 'atributo', atributo: 'agi', valor: 0.2 }),
+  ativa('hino_heroico', 'Hino Heroico', 20, 'todos_aliados', mana(0.15), mod('atq', 0.2, 3), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
 ];
 
 /** Só de inimigos; ninguém do grupo aprende. Sem elemento: o grupo não tem fraquezas. */
