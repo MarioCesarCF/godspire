@@ -19,7 +19,7 @@ function somaDosBaus(p: Personagem, id = 'bau-1') {
   for (let semente = 1; semente <= 400; semente++) {
     const c = conteudoDoBau({ ...base, semente }, ev('bau', id));
     total.ouro += c.ouro;
-    total.itens += c.pocao_vida + c.pocao_reviver + c.pergaminho_retorno;
+    total.itens += c.pocao_vida + c.pocao_reviver + c.pocao_mana;
   }
   return total;
 }
@@ -49,7 +49,16 @@ describe('percepção', () => {
     for (const tipo of ['armadilha', 'porta_secreta'] as const) {
       expect(chancePercepcao(explorador(50), ev(tipo))).toBe(1);
     }
-    expect(raioDaTocha(explorador(50))).toBe(X.raioTocha + X.raioOlhosDeLince);
+    expect(raioDaTocha(explorador(50))).toBe(X.raioTocha * X.multiplicadorOlhosDeLince);
+  });
+
+  it('Batedor soma uma casa, e Olhos de Lince dobra o raio já com ela', () => {
+    const batedor = { ...heroi({ classe: 'arqueiro', id: 'b', nivel: 30 }), ordemHabilidades: ['batedor'] };
+    const lince = { ...heroi({ classe: 'ladino', nivel: 50 }), ordemHabilidades: [], avancada: 'explorador' as const };
+    expect(raioDaTocha(com(heroi()))).toBe(2);
+    expect(raioDaTocha(com(batedor))).toBe(3);
+    expect(raioDaTocha(com(lince))).toBe(4);
+    expect(raioDaTocha(incursaoEm(mapaDe(['####', '#..#', '####'], { x: 1, y: 1 }), [lince, batedor]))).toBe(6);
   });
 });
 

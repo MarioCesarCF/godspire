@@ -295,7 +295,9 @@ export interface Mapa {
 }
 
 /** O que a loja vende. */
-export type ItemDaLoja = 'pocao_vida' | 'pocao_reviver' | 'pergaminho_retorno';
+export type ItemDaLoja = 'pocao_vida' | 'pocao_mana' | 'pocao_reviver';
+
+export type Pocao = ItemDaLoja;
 
 /** Só se acha nos baús da torre; o efeito vale para o grupo todo até ele sair dela. */
 export type Elixir = 'elixir_forca' | 'elixir_pedra' | 'elixir_arcano' | 'elixir_espirito' | 'elixir_vigor';
@@ -356,7 +358,7 @@ export type Desfecho = 'saiu' | 'derrotado' | 'venceu';
 
 export type AcaoIncursao =
   | { tipo: 'mover'; destino: Ponto }
-  | { tipo: 'usar_pocao'; item: 'pocao_vida' | 'pocao_reviver'; alvo: string }
+  | { tipo: 'usar_pocao'; item: Pocao; alvo: string }
   | { tipo: 'usar_elixir'; item: Elixir }
   | { tipo: 'descansar' }
   | { tipo: 'responder_convite'; aceitar: boolean; substituir?: string }
@@ -375,7 +377,7 @@ export type Acontecimento =
   | { tipo: 'armadilha_desarmada'; evento: EventoMapa }
   | { tipo: 'bau'; conteudo: Inventario }
   | { tipo: 'achou_peca'; peca: Peca }
-  | { tipo: 'usou_pocao'; item: Item; alvo: string; pv: number }
+  | { tipo: 'usou_pocao'; item: Pocao; alvo: string; pv: number; pm: number }
   | { tipo: 'usou_elixir'; item: Elixir }
   | { tipo: 'convite'; personagem: Personagem }
   | { tipo: 'entrou_no_grupo'; id: string }

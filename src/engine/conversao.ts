@@ -7,7 +7,7 @@ import { ROSTOS, type Genero } from './dados/classes';
 import { ehLuta } from './exploracao';
 import { COMPANHEIROS, VERSAO_JOGO } from './jogo';
 import { criarRng, derivarSemente, sortear } from './rng';
-import type { EstadoIncursao, EstadoJogo, Inventario, ItemDaLoja, Personagem } from './types';
+import type { EstadoIncursao, EstadoJogo, Inventario, Personagem } from './types';
 
 export type Conversao =
   | { jogo: EstadoJogo }
@@ -15,8 +15,14 @@ export type Conversao =
   | { problema: 'versao_nova' | 'ilegivel' };
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
-type JogoV5 = Omit<EstadoJogo, 'conquistou'>;
-type InventarioV4 = Record<ItemDaLoja, number> & { ouro: number };
+type InventarioV6 = Omit<Inventario, 'pocao_mana'> & { pergaminho_retorno: number };
+type IncursaoV6 = Omit<EstadoIncursao, 'inventario'> & { inventario: InventarioV6 };
+type JogoV6 = Omit<EstadoJogo, 'inventario' | 'incursao'> & {
+  inventario: InventarioV6;
+  incursao: IncursaoV6 | null;
+};
+type JogoV5 = Omit<JogoV6, 'conquistou'>;
+type InventarioV4 = Pick<InventarioV6, 'ouro' | 'pocao_vida' | 'pocao_reviver' | 'pergaminho_retorno'>;
 type IncursaoV4 = Omit<EstadoIncursao, 'inventario' | 'buffs'> & { inventario: InventarioV4 };
 type JogoV4 = Omit<JogoV5, 'inventario' | 'incursao'> & {
   inventario: InventarioV4;
@@ -34,11 +40,12 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 5) return { jogo: daVersao5(salvo as JogoV5) };
-    if (versao === 4) return { jogo: daVersao5(daVersao4(salvo as JogoV4)) };
-    if (versao === 3) return { jogo: daVersao5(daVersao4(daVersao3(salvo as JogoV4))) };
+    if (versao === 6) return { jogo: daVersao6(salvo as JogoV6) };
+    if (versao === 5) return { jogo: daVersao6(daVersao5(salvo as JogoV5)) };
+    if (versao === 4) return { jogo: daVersao6(daVersao5(daVersao4(salvo as JogoV4))) };
+    if (versao === 3) return { jogo: daVersao6(daVersao5(daVersao4(daVersao3(salvo as JogoV4)))) };
     const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
-    return { jogo: daVersao5(daVersao4(daVersao3(daVersao2(v2)))) };
+    return { jogo: daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -93,7 +100,10 @@ const daVersao3 = (antigo: JogoV4): JogoV4 =>
 
 /** A versão 5 trouxe os elixires. */
 function daVersao4(antigo: JogoV4): JogoV5 {
-  const comElixires = (i: InventarioV4): Inventario => ({ ...INVENTARIO_VAZIO, ...i });
+  const comElixires = (i: InventarioV4): InventarioV6 => {
+    const { pocao_mana: _, ...vazio } = INVENTARIO_VAZIO;
+    return { ...vazio, ...i };
+  };
   const { incursao } = antigo;
   return {
     ...antigo,
@@ -107,7 +117,7 @@ function daVersao4(antigo: JogoV4): JogoV5 {
  * A versão 6 trouxe o fim da torre. Antes dela, vencer o andar 100 abria o 101: quem passou do topo já
  * conquistou a torre e volta ao 100.
  */
-const daVersao5 = (antigo: JogoV5): EstadoJogo => ({
+const daVersao5 = (antigo: JogoV5): JogoV6 => ({
   ...antigo,
   versao: 6,
   recorde: Math.min(antigo.recorde, ANDAR_DO_TOPO),
@@ -115,6 +125,21 @@ const daVersao5 = (antigo: JogoV5): EstadoJogo => ({
   // Quem está acima do topo termina o andar; subir dali encerra a torre.
   incursao: antigo.incursao && { ...antigo.incursao, recorde: Math.min(antigo.incursao.recorde, ANDAR_DO_TOPO) },
 });
+
+/** A versão 7 trocou o pergaminho de retorno, agora um cristal grátis, pela poção de mana: um por uma. */
+function daVersao6(antigo: JogoV6): EstadoJogo {
+  const semPergaminho = ({ pergaminho_retorno, ...resto }: InventarioV6): Inventario => ({
+    ...resto,
+    pocao_mana: pergaminho_retorno,
+  });
+  const { incursao } = antigo;
+  return {
+    ...antigo,
+    versao: 7,
+    inventario: semPergaminho(antigo.inventario),
+    incursao: incursao && { ...incursao, inventario: semPergaminho(incursao.inventario) },
+  };
+}
 
 /** Aplica a mudança em quem está no grupo, na casa, na taverna e na torre. */
 function mudarTodos(jogo: JogoV4, mudar: (p: Personagem) => Personagem): JogoV4 {

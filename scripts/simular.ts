@@ -24,7 +24,7 @@ import type {
 } from '../src/engine/types';
 import { xpParaProximoNivel } from '../src/engine/xp';
 import { AVANCADAS, avancadasDe } from '../src/engine/dados/avancadas';
-import { AVANCADA, CASA, ESPACOS, LOJA, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
+import { AVANCADA, CASA, ESPACOS, LOJA, PROGRESSAO, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
 import { biomaDoAndar } from '../src/engine/dados/biomas';
 import { CLASSES } from '../src/engine/dados/classes';
 import { EQUIPAMENTO } from '../src/engine/dados/equipamento';
@@ -241,6 +241,8 @@ if (args.includes('--calibrar')) {
     'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
     ...Object.fromEntries(Object.entries(SEM_CLERIGO).map(([nome, classes]) => [nome, (andar: number): Cenario => ({ andar, pecas: COMUNS, classes })])),
     'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: true }),
+    // O teto de XP deixa o grupo até `margemNivelAndar` níveis acima do andar: o mais fácil que ele fica.
+    [`no teto de nível (+${PROGRESSAO.margemNivelAndar})`]: (andar) => ({ andar, pecas: COMUNS, bonusNivel: PROGRESSAO.margemNivelAndar }),
   }, altos);
   linha('andares por nível', altos.map((andar) =>
     (xpParaProximoNivel(andar) / simular({ andar, pecas: COMUNS }).xp).toFixed(1)));

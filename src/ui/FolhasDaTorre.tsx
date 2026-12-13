@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ELIXIRES, GRUPO, TAVERNA } from '../engine/dados/balanceamento';
 import { atributosNaTorre } from '../engine/eventos';
-import type { AcaoIncursao, Elixir, EstadoIncursao } from '../engine/types';
+import type { AcaoIncursao, Elixir, EstadoIncursao, MembroIncursao, Pocao as TipoPocao } from '../engine/types';
 import { Carta } from './Carta';
 import { NOME_ITEM, efeitoDoElixir, horas } from './descricoes';
 import { Folha } from './Folha';
@@ -13,11 +13,12 @@ interface Props {
 }
 
 export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => void }) {
-  const { inventario, grupo } = cena;
+  const { grupo } = cena;
   const [saindo, setSaindo] = useState(false);
   return (
     <Folha titulo="Mochila" aoFechar={aoFechar}>
       <Pocao item="pocao_vida" cena={cena} aoAgir={aoAgir} />
+      <Pocao item="pocao_mana" cena={cena} aoAgir={aoAgir} />
       <Pocao item="pocao_reviver" cena={cena} aoAgir={aoAgir} />
       <Elixires cena={cena} aoAgir={aoAgir} />
       {cena.pecas.length > 0 && (
@@ -34,9 +35,7 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
         </section>
       )}
       <section>
-        <h3>
-          {NOME_ITEM.pergaminho_retorno} <span className="suave">({inventario.pergaminho_retorno})</span>
-        </h3>
+        <h3>Cristal de retorno</h3>
         {saindo ? (
           <>
             <p>
@@ -51,9 +50,10 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
             </div>
           </>
         ) : (
-          <button disabled={inventario.pergaminho_retorno === 0} onClick={() => setSaindo(true)}>
-            Voltar à cidade
-          </button>
+          <>
+            <p className="suave">Leva o grupo de volta à cidade sem custo, quantas vezes quiser.</p>
+            <button onClick={() => setSaindo(true)}>Voltar à cidade</button>
+          </>
         )}
       </section>
       <button className="texto" onClick={aoFechar}>
@@ -63,25 +63,29 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
   );
 }
 
-function Pocao({ item, cena, aoAgir }: Props & { item: 'pocao_vida' | 'pocao_reviver' }) {
+const USO: Record<TipoPocao, { alvo: (m: MembroIncursao, maximo: { pv: number; pm: number }) => boolean; verbo: string; ninguem: string }> = {
+  pocao_vida: { alvo: (m, maximo) => m.pv > 0 && m.pv < maximo.pv, verbo: 'Curar', ninguem: 'Ninguém está ferido.' },
+  pocao_mana: { alvo: (m, maximo) => m.pv > 0 && m.pm < maximo.pm, verbo: 'Dar mana a', ninguem: 'Todos estão com a mana cheia.' },
+  pocao_reviver: { alvo: (m) => m.pv === 0, verbo: 'Reviver', ninguem: 'Ninguém está caído.' },
+};
+
+function Pocao({ item, cena, aoAgir }: Props & { item: TipoPocao }) {
   const quantidade = cena.inventario[item];
-  const reviver = item === 'pocao_reviver';
-  const alvos = cena.grupo.filter((m) =>
-    reviver ? m.pv === 0 : m.pv > 0 && m.pv < atributosNaTorre(cena, m.personagem).pv,
-  );
+  const uso = USO[item];
+  const alvos = cena.grupo.filter((m) => uso.alvo(m, atributosNaTorre(cena, m.personagem)));
   return (
     <section>
       <h3>
         {NOME_ITEM[item]} <span className="suave">({quantidade})</span>
       </h3>
       {quantidade > 0 && alvos.length === 0 && (
-        <p className="suave">{reviver ? 'Ninguém está caído.' : 'Ninguém está ferido.'}</p>
+        <p className="suave">{uso.ninguem}</p>
       )}
       {quantidade > 0 && alvos.length > 0 && (
         <div className="controles">
           {alvos.map(({ personagem: p }) => (
             <button key={p.id} onClick={() => aoAgir({ tipo: 'usar_pocao', item, alvo: p.id })}>
-              {reviver ? 'Reviver' : 'Curar'} {p.nome}
+              {uso.verbo} {p.nome}
             </button>
           ))}
         </div>

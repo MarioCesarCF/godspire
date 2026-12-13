@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { sortearAventureiro } from '../aventureiros';
 import { pesosDoAndar } from '../raridade';
-import { PESO_RARIDADE, RARIDADE_POR_ANDAR } from './aventureiros';
+import { NOMES, PESO_RARIDADE, RARIDADE_POR_ANDAR } from './aventureiros';
+import { COMPANHEIROS } from '../jogo';
 import { AVANCADAS, avancadasDe } from './avancadas';
 import { ATAQUE_BASICO, AVANCADA } from './balanceamento';
 import { CLASSES } from './classes';
@@ -151,5 +152,21 @@ describe('raridade dos aventureiros', () => {
     const [baixo, alto] = [contar(20), contar(60)];
     expect(alto('comum')).toBeLessThan(baixo('comum') - 100);
     expect(alto('raro')).toBeGreaterThan(baixo('raro') + 80);
+  });
+});
+
+describe('nomes de aventureiros', () => {
+  const todos = [...NOMES.feminino, ...NOMES.masculino];
+
+  it('são muitos, sem repetir entre si nem com os companheiros do começo', () => {
+    expect(NOMES.feminino.length).toBeGreaterThanOrEqual(40);
+    expect(NOMES.masculino.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(todos).size).toBe(todos.length);
+    for (const c of COMPANHEIROS) expect(todos).not.toContain(c.nome);
+  });
+
+  it('guardam os dez da primeira versão, que a conversão usa', () => {
+    expect(NOMES.feminino.slice(0, 10)).toEqual(['Alda', 'Dalva', 'Flora', 'Iara', 'Kira', 'Mirela', 'Olga', 'Petra', 'Rosa', 'Teodora']);
+    expect(NOMES.masculino.slice(0, 10)).toEqual(['Bento', 'Caio', 'Elói', 'Galeno', 'Heitor', 'Jonas', 'Lauro', 'Nuno', 'Quirino', 'Saulo']);
   });
 });

@@ -53,7 +53,7 @@ export const listarAtributos = (soma: Partial<Record<Atributo, number>>): string
 export const NOME_ITEM: Record<Item, string> = {
   pocao_vida: 'Poção de vida',
   pocao_reviver: 'Poção de reviver',
-  pergaminho_retorno: 'Pergaminho de retorno',
+  pocao_mana: 'Poção de mana',
   elixir_forca: 'Elixir de força',
   elixir_pedra: 'Elixir de pedra',
   elixir_arcano: 'Elixir arcano',

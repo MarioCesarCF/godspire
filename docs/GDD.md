@@ -65,8 +65,8 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   Quem sobreviveu mantém o XP. Reviver evita a perda: ela é aplicada a quem segue caído quando o
   grupo sobe de andar ou sai da torre. Com o grupo inteiro caído, na hora.
 - **Decidido:** espera de 15 min para testes, configurável.
-- **Decidido — saída voluntária:** pergaminho de retorno, sem penalidade. Cada incursão começa com
-  pelo menos 1, de graça.
+- **Decidido — saída voluntária:** cristal de retorno, sempre à mão, grátis e sem limite, fora de luta e sem
+  penalidade (anotações de 13/12). Antes era um pergaminho comprado; os que havia viraram poções de mana.
 - **Decidido — reentrada:** escolhe qualquer andar até o mais fundo já **pisado**. Pisar num andar
   o registra como recorde (e é o ponto de salvamento do ranking). Ter a chave sem ter aberto o
   próximo andar não conta: volta no andar do boss e enfrenta de novo.
@@ -74,8 +74,9 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido — recuperação:** 25% do PV e do PM após cada vitória, e uma sala de descanso por andar,
   de uso único, que recupera tudo. Nenhuma das duas revive quem caiu.
 - **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
-  o nível `andar + 5`. Ex.: andar 1 até o nível 6; andar 10 até o nível 15. Impede farmar o começo.
-  Sem outro teto: o nível máximo é 105.
+  o nível `andar + 3`. Ex.: andar 1 até o nível 4; andar 10 até o nível 13. Impede farmar o começo.
+  Sem outro teto: o nível máximo é 103. Era `andar + 5` até 13/12: com 5 níveis acima, quase todo andar alto
+  passava de 93%; com 3, de 78% a 100%. Ninguém perde nível com a mudança.
 - **Decidido — divisão do XP:** cada sobrevivente da luta recebe o valor cheio, sem dividir pelo
   grupo. Quem terminou caído não ganha.
 - **Decidido:** o limite vale por personagem. Um contratado nível 1 ganha XP no andar 1 mesmo que o
@@ -86,7 +87,11 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 ## 5. Exploração
 
 - **Decidido:** o andar é um mapa a ser revelado. O token (rosto do principal) é o grupo; a área ao
-  redor é iluminada pela tocha (raio automático, generoso, sem gestão de recurso).
+  redor é iluminada pela tocha (raio automático, sem gestão de recurso).
+- **Decidido — alcance da tocha** (anotações de 13/12): 2 casas em cada direção, um quadrado de 5 × 5 em volta do
+  grupo, cortado pelas paredes. Batedor (Arqueiro) soma 1 casa (7 × 7); Olhos de Lince (Explorador) dobra o raio,
+  já com o Batedor (9 × 9 sozinho, 13 × 13 com ele). Era raio 5, +2 e +3: dava para ver a sala inteira da porta, e
+  agora é preciso andar por ela para achar o que tem.
 - **Decidido:** o jogador escolhe a direção; o conteúdo aparece conforme se aproxima: monstros,
   baús, armadilhas, portas secretas, emboscadas, aventureiros perdidos, descanso, boss.
 - **Decidido — mapa:** grade de 32×32 com 8 a 12 salas e corredores. O grupo anda até uma casa já
@@ -101,11 +106,13 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
   mas nunca derruba.
-- **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), pergaminho de retorno (12%),
-  elixir (20%) e equipamento (§10). As poções eram 40%, 12% e 15%: cederam lugar aos elixires, para o tanque
-  curado e revivido à base de poção não ser a única estratégia.
+- **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (12%), elixir (35%) e
+  equipamento (§10). As poções eram 40%, 12% e 15%: cederam lugar aos elixires, para o tanque curado e revivido à
+  base de poção não ser a única estratégia. O elixir subiu de 20% para 35% em 13/12, para aparecer mais.
+- **Decidido — poção de mana:** devolve 50% do PM de quem está de pé. Para o Guerreiro, o Arqueiro e o Ladino,
+  que têm pouca mana e ficam sem habilidade depois de uma ou duas lutas.
 - **Decidido — elixires:** de força (Ataque), de pedra (Defesa), arcano (Magia), do espírito (Defesa mágica) e
-  de vigor (Vida máxima). Cada um dá +25% ao grupo todo até ele sair da torre, por pergaminho ou derrota; o
+  de vigor (Vida máxima). Cada um dá +25% ao grupo todo até ele sair da torre, pelo cristal ou derrota; o
   mesmo elixir não acumula. Só se acham nos baús: a loja não vende e não compra. O que sobra volta para a
   cidade, e cada incursão leva 1 de cada. Servem para o chefe que já derrotou o grupo ou para passar rápido
   por um andar.
@@ -186,7 +193,7 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   - **Utilitária:** fora do combate, ajuda o grupo na exploração. Exemplos: cozinhar (comida que
     cura ou dá buff), montar abrigo (descanso), ferreiro (reforçar a defesa). Qualquer
     classe pode ter, inclusive as de combate. Não ocupa espaço. Efeitos das classes base: Batedor
-    (raio da tocha), Luz Arcana (achar portas secretas), Desarmar Armadilhas (anula as detectadas),
+    (+1 no raio da tocha), Luz Arcana (achar portas secretas), Desarmar Armadilhas (anula as detectadas),
     Cozinhar (recuperação após a luta de 35%), Ferreiro (+10% de DEF na luta após o descanso).
 
 ## 8. Classes
@@ -253,8 +260,8 @@ A cidade funciona mesmo durante a espera da derrota.
   para **reservar** 1 pessoa, que fica com o mesmo preço até o jogador desfazer.
 - **Decidido — casa:** onde moram os que não estão no grupo. 3 lugares por 3 andares de ouro; depois
   5, 7 e 9 lugares, por 5, 8 e 12.
-- **Decidido — loja:** poção de vida 0,2; pergaminho 0,4; poção de reviver 0,6. Estoque sem limite.
-- **Decidido — limite por incursão:** 5 poções de vida, 2 de reviver, 2 pergaminhos e 1 elixir de cada tipo.
+- **Decidido — loja:** poção de vida 0,2; poção de mana 0,3; poção de reviver 0,6. Estoque sem limite.
+- **Decidido — limite por incursão:** 5 poções de vida, 5 de mana, 2 de reviver e 1 elixir de cada tipo.
   O excesso fica na cidade sozinho; o que se acha na torre não conta. O ouro vai todo.
 - **A definir:** compra de habilidades.
 
@@ -320,7 +327,8 @@ A cidade funciona mesmo durante a espera da derrota.
   uma camada de escuridão esconde o não revelado. Detalhe de cenário novo entra nesse desenho, para não
   pesar ao andar.
 - **Decidido:** aparências e nomes são marcados como masculinos ou femininos e sorteados juntos; barba só
-  nos masculinos.
+  nos masculinos. São 42 nomes por gênero (eram 10 até 13/12, e dois Magos de mesmo nome e rosto pareciam a
+  mesma pessoa). Os rostos ainda são 3 por gênero.
 
 ### Ícone
 
@@ -376,6 +384,12 @@ A cidade funciona mesmo durante a espera da derrota.
   médias de 68% e 53%; 1,7 a 2,3 andares por nível. O Avatar dos Deuses ficou com menos vida que os outros
   grandes chefes (450): o Salão já é forte pela força do bioma. Sem Clérigo, o grupo quase não passa (0–3%).
 - O Salão é o bioma mais sensível: força de 1,9 a 1,95 leva a média de 65% a 50%.
+- Andares 61 a 80 conferidos em 13/12, depois de uma partida que os achou fáceis: no nível do andar, seguem
+  na faixa dos vizinhos (48–79%), salvo o 65 (93–98%), que cai no nível da 4ª habilidade avançada. O que deixou
+  fácil foi o grupo acima do nível (+3: 78–100%; +5: 93–100%) e o Clérigo Lendário (75–100% sozinho). A margem
+  de XP caiu para 3 (§4); o 65, o 80 e o peso do Clérigo ficam para a revisão das classes.
+- Rostos: 3 por gênero. Dois do mesmo gênero e classe têm 1 chance em 3 de sair iguais. Mais rostos pedem arte
+  nova em `scripts/montar-arte.py`.
 
 ## 15. Fases
 

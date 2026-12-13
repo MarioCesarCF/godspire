@@ -105,7 +105,7 @@ const LISTA: Habilidade[] = [
   ativa('rajada', 'Rajada', 9, 'primeiro_inimigo', dano('fisico', 0.7), dano('fisico', 0.7), dano('fisico', 0.7)),
   passiva('passos_leves', 'Passos Leves', { tipo: 'atributo', atributo: 'agi', valor: 0.12 }),
   passiva('flechas_farpadas', 'Flechas Farpadas', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('def', -0.15, 2) }),
-  utilitaria('batedor', 'Batedor', 'A tocha ilumina mais longe.'),
+  utilitaria('batedor', 'Batedor', 'A tocha ilumina uma casa a mais em cada direção.'),
   ativa('tiro_duplo', 'Tiro Duplo', 7, 'primeiro_inimigo', dano('fisico', 0.9), dano('fisico', 0.9)),
   passiva('olhos_de_aguia', 'Olhos de Águia', bonus('dano_critico', 0.25)),
   ativa('flecha_incendiaria', 'Flecha Incendiária', 6, 'primeiro_inimigo', dano('fisico', 1.45, 'fogo')),
@@ -170,7 +170,7 @@ const DE_AVANCADAS: Habilidade[] = [
   // Explorador
   utilitaria('faro_de_tesouro', 'Faro de Tesouro', 'Os baús têm mais ouro e mais itens.'),
   ativa('golpe_oportuno', 'Golpe Oportuno', 7, 'primeiro_inimigo', dano('fisico', 1.4), mod('def', -0.25, 3)),
-  utilitaria('olhos_de_lince', 'Olhos de Lince', 'A tocha ilumina bem mais longe, e nenhuma armadilha ou porta secreta escapa.'),
+  utilitaria('olhos_de_lince', 'Olhos de Lince', 'A tocha ilumina o dobro, e nenhuma armadilha ou porta secreta escapa.'),
   ativa('armadilha_montada', 'Armadilha Montada', 11, 'todos_inimigos', dano('fisico', 0.9), mod('agi', -0.25, 2)),
   ativa('truque_final', 'Truque Final', 16, 'todos_inimigos', dano('fisico', 1.5)),
 

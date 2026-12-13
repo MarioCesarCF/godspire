@@ -77,14 +77,15 @@ describe('mover', () => {
 
   it('sem perigo no caminho, qualquer achado interrompe', () => {
     const e = { ...cenario([ev('bau', 6)]), conhecidos: [] };
-    expect(irAoFim(e).estado.posicao).toEqual({ x: 2, y: 1 });
+    expect(irAoFim(e).estado.posicao).toEqual({ x: 4, y: 1 });
   });
 });
 
 describe('luta no mapa', () => {
   it('dispara ao chegar perto, rende XP e recupera 25%', () => {
-    const p = heroi({ nivel: 5, raridade: 'lendario' });
-    const e = comMembro(cenario([ev('luta')], [p]), 0, { pm: 0 });
+    // Nível 3 no andar 1 ainda ganha XP; o forte garante a vitória.
+    const p = heroi({ nivel: 3, raridade: 'lendario' });
+    const e = comMembro(cenario([ev('luta')], [p, forte({ id: 'b' })]), 0, { pm: 0 });
     const { estado, acontecimentos } = irAoFim(e);
     expect(estado.posicao).toEqual({ x: 3, y: 1 });
     expect(acontecimentos.map((a) => a.tipo)).toEqual(['andou', 'luta', 'ganhou_xp', 'recuperou']);
@@ -117,10 +118,10 @@ describe('luta no mapa', () => {
 
   it('subir de nível soma o PV novo', () => {
     // Ordem fixa: o teste é do PV, não da sorte nas habilidades.
-    const base = heroi({ nivel: 5, raridade: 'lendario' });
-    const p = comXp(prepararPadrao({ ...base, ordemHabilidades: ['grito_de_guerra', 'vigor'] }), 1117);
-    const { estado } = irAoFim(cenario([ev('luta')], [p]));
-    expect(estado.grupo[0]?.personagem.nivel).toBe(6);
+    const base = heroi({ nivel: 3, raridade: 'lendario' });
+    const p = comXp(prepararPadrao({ ...base, ordemHabilidades: ['grito_de_guerra', 'vigor'] }), 519);
+    const { estado } = irAoFim(cenario([ev('luta')], [p, forte({ id: 'b' })]));
+    expect(estado.grupo[0]?.personagem.nivel).toBe(4);
     expect(() => fichaDeCombate(estado.grupo[0]?.personagem ?? p)).not.toThrow();
   });
 
@@ -152,7 +153,7 @@ describe('queda e perda de XP', () => {
 
   it('reviver a tempo evita a perda', () => {
     const e = andar10(comMembro(cenario([], grupo()), 1, { pv: 0 }));
-    const comItens = { ...e, inventario: { ...e.inventario, pocao_reviver: 1, pergaminho_retorno: 1 } };
+    const comItens = { ...e, inventario: { ...e.inventario, pocao_reviver: 1 } };
     const revivido = agir(comItens, { tipo: 'usar_pocao', item: 'pocao_reviver', alvo: 'b' }).estado;
     expect(revivido.grupo[1]?.pv).toBeGreaterThan(0);
     expect(agir(revivido, { tipo: 'retornar' }).estado.grupo[1]?.personagem.xp).toBe(50);
@@ -289,6 +290,20 @@ describe('poções', () => {
     expect(estado.inventario.pocao_vida).toBe(0);
     expect(() => agir(estado, { tipo: 'usar_pocao', item: 'pocao_vida', alvo: 'h' })).toThrow('falta');
     expect(() => agir(comPocoes(0), { tipo: 'usar_pocao', item: 'pocao_vida', alvo: 'h' })).toThrow('revivido');
+  });
+
+  it('poção de mana enche metade do PM; não serve com PM cheio nem para caído', () => {
+    const e = comMembro(cenario([], [forte()]), 0, { pv: 10, pm: 0 });
+    const comMana = { ...e, inventario: { ...e.inventario, pocao_mana: 2 } };
+    const usar = { tipo: 'usar_pocao', item: 'pocao_mana', alvo: 'h' } as const;
+    const { estado, acontecimentos } = agir(comMana, usar);
+    const pm = Math.round(atributosFinais(forte()).pm * 0.5);
+    expect(estado.grupo[0]).toMatchObject({ pv: 10, pm });
+    expect(estado.inventario.pocao_mana).toBe(1);
+    expect(acontecimentos).toContainEqual({ tipo: 'usou_pocao', item: 'pocao_mana', alvo: 'h', pv: 10, pm });
+    const cheio = comMembro(comMana, 0, { pm: atributosFinais(forte()).pm });
+    expect(() => agir(cheio, usar)).toThrow('cheio');
+    expect(() => agir(comMembro(comMana, 0, { pv: 0 }), usar)).toThrow('revivido');
   });
 
   it('poção de reviver não serve para quem está de pé', () => {

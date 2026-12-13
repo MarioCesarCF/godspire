@@ -52,7 +52,7 @@ export const PROGRESSAO = {
   xpBase: 100,
   xpExpoente: 1.5,
   /** Um personagem para de ganhar XP num andar ao atingir `andar + margemNivelAndar`. */
-  margemNivelAndar: 5,
+  margemNivelAndar: 3,
   /** Perda na morte: `xp × andar / andarPerdaTotal`. */
   andarPerdaTotal: 100,
 } as const;
@@ -95,14 +95,11 @@ export function tamanhoEsperado(andar: number): number {
 /** Espera na cidade depois de uma derrota. */
 export const ESPERA_DERROTA_MS = 15 * 60 * 1000;
 
-/** Toda incursão começa com pelo menos isto, de graça. */
-export const PERGAMINHOS_MINIMOS = 1;
-
 /** O que cabe na mochila ao entrar na torre; o resto fica na cidade. Achados lá dentro não contam. */
 export const LIMITE_POR_INCURSAO: Record<Item, number> = {
   pocao_vida: 5,
   pocao_reviver: 2,
-  pergaminho_retorno: 2,
+  pocao_mana: 5,
   // Um de cada basta: o efeito dura a incursão inteira.
   elixir_forca: 1,
   elixir_pedra: 1,
@@ -124,7 +121,7 @@ export const INVENTARIO_VAZIO: Inventario = {
   ouro: 0,
   pocao_vida: 0,
   pocao_reviver: 0,
-  pergaminho_retorno: 0,
+  pocao_mana: 0,
   elixir_forca: 0,
   elixir_pedra: 0,
   elixir_arcano: 0,
@@ -156,7 +153,7 @@ export const CASA = [
 /** Elixires não se compram: só se acham na torre. */
 export const LOJA: Record<ItemDaLoja, number> = {
   pocao_vida: 0.2,
-  pergaminho_retorno: 0.4,
+  pocao_mana: 0.3,
   pocao_reviver: 0.6,
 };
 
@@ -180,9 +177,11 @@ export const MAPA = {
 } as const;
 
 export const EXPLORACAO = {
-  raioTocha: 5,
-  raioBatedor: 2,
-  raioOlhosDeLince: 3,
+  /** Casas iluminadas em cada direção: raio 2 é um quadrado de 5 × 5 em volta do grupo. */
+  raioTocha: 2,
+  raioBatedor: 1,
+  /** Olhos de Lince multiplica o raio, já com o Batedor. */
+  multiplicadorOlhosDeLince: 2,
   /** Distância em que inimigos percebem o grupo. */
   alcanceInimigo: 1,
 
@@ -197,6 +196,7 @@ export const EXPLORACAO = {
   bonusDefFerreiro: 0.1,
   danoArmadilha: 0.15,
   pocaoVida: 0.5,
+  pocaoMana: 0.5,
   pocaoReviver: 0.5,
 } as const;
 
@@ -206,9 +206,9 @@ export const BAU = {
   ouroVariacao: 0.3,
   /** Aumento do ouro e das chances de item por ponto de SOR. */
   bonusPorSorte: 0.02,
-  chances: { pocao_vida: 0.3, pocao_reviver: 0.09, pergaminho_retorno: 0.12 },
+  chances: { pocao_vida: 0.3, pocao_reviver: 0.09, pocao_mana: 0.12 },
   /** Um elixir, de tipo sorteado. */
-  chanceElixir: 0.2,
+  chanceElixir: 0.35,
   chanceMaxima: 0.95,
   /** Multiplica ouro e chances no baú da sala secreta. */
   multiplicadorSecreto: 2,

@@ -263,7 +263,7 @@ export function Torre({ jogo, aoMudar }: Props) {
                 ? 'A torre devolveu todos à cidade. O ouro e os itens ficam com você, mas o grupo precisa se recuperar antes de voltar.'
                 : cena.situacao === 'venceu'
                   ? 'O topo, de novo. O grupo desce à cidade com tudo o que achou.'
-                  : `O pergaminho trouxe o grupo em segurança. Dá para voltar direto ao andar ${jogo.recorde}.`}
+                  : `O cristal trouxe o grupo em segurança. Dá para voltar direto ao andar ${jogo.recorde}.`}
             </p>
           )}
           {cena.pecas.length > 0 && (

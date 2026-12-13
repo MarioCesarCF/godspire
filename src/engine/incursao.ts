@@ -41,6 +41,7 @@ import type {
   MembroIncursao,
   MotivoSaida,
   Peca,
+  Pocao,
   Personagem,
   Ponto,
 } from './types';
@@ -328,7 +329,7 @@ function guardarPeca(e: EstadoIncursao, peca: Peca | null, saida: Acontecimento[
 
 function usarPocao(
   e: EstadoIncursao,
-  item: 'pocao_vida' | 'pocao_reviver',
+  item: Pocao,
   alvo: string,
   saida: Acontecimento[],
 ): void {
@@ -338,12 +339,17 @@ function usarPocao(
   if ((item === 'pocao_reviver') !== (m.pv === 0)) {
     throw new Error(m.pv === 0 ? 'Personagem caído precisa ser revivido' : 'Personagem está de pé');
   }
-  const maximo = atributosNaTorre(e, m.personagem).pv;
-  const fracao = item === 'pocao_vida' ? X.pocaoVida : X.pocaoReviver;
-  m.pv = Math.min(maximo, m.pv + Math.round(maximo * fracao));
-  m.perdaCobrada = false;
+  const maximo = atributosNaTorre(e, m.personagem);
+  if (item === 'pocao_mana') {
+    if (m.pm >= maximo.pm) throw new Error('PM já está cheio');
+    m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * X.pocaoMana));
+  } else {
+    const fracao = item === 'pocao_vida' ? X.pocaoVida : X.pocaoReviver;
+    m.pv = Math.min(maximo.pv, m.pv + Math.round(maximo.pv * fracao));
+    m.perdaCobrada = false;
+  }
   e.inventario[item]--;
-  saida.push({ tipo: 'usou_pocao', item, alvo, pv: m.pv });
+  saida.push({ tipo: 'usou_pocao', item, alvo, pv: m.pv, pm: m.pm });
 }
 
 /** Vale até o grupo sair da torre. O de vida também soma ao PV atual o que o máximo cresceu. */
@@ -436,9 +442,8 @@ function subir(e: EstadoIncursao, saida: Acontecimento[]): void {
   iluminar(e, saida);
 }
 
+/** O cristal de retorno é de todo grupo e não se gasta. */
 function retornar(e: EstadoIncursao, saida: Acontecimento[]): void {
-  if (e.inventario.pergaminho_retorno < 1) throw new Error('Sem pergaminho de retorno');
-  e.inventario.pergaminho_retorno--;
   encerrar(e, 'saiu', saida);
 }
 

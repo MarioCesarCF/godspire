@@ -70,21 +70,22 @@ describe('na cidade', () => {
 });
 
 describe('torre', () => {
-  it('completa o pergaminho até 1 sem acumular', () => {
-    expect(entrarNaTorre(jogo(), 1, 7, AGORA).jogo.incursao?.inventario.pergaminho_retorno).toBe(1);
-    const saiu = agirNaTorre(naTorre(jogo(), () => ({})), { tipo: 'retornar' }, AGORA).jogo;
-    expect(voltarACidade(saiu, 99, AGORA).inventario.pergaminho_retorno).toBe(0);
+  it('volta pelo cristal sem gastar nada', () => {
+    const inventario = { ...INVENTARIO_VAZIO, pocao_vida: 2 };
+    const saiu = agirNaTorre(naTorre({ ...jogo(), inventario }, () => ({})), { tipo: 'retornar' }, AGORA).jogo;
+    expect(saiu.incursao?.situacao).toBe('saiu');
+    expect(voltarACidade(saiu, 99, AGORA).inventario).toEqual(inventario);
   });
 
   it('leva até o limite da mochila e soma o resto na volta', () => {
-    const inventario = { ...INVENTARIO_VAZIO, ouro: 30, pocao_vida: 8, pocao_reviver: 1, pergaminho_retorno: 4, elixir_forca: 3 };
+    const inventario = { ...INVENTARIO_VAZIO, ouro: 30, pocao_vida: 8, pocao_reviver: 1, pocao_mana: 7, elixir_forca: 3 };
     const dentro = entrarNaTorre({ ...jogo(), inventario }, 1, 7, AGORA).jogo;
     expect(dentro.incursao?.inventario).toEqual({
-      ...INVENTARIO_VAZIO, ouro: 30, pocao_vida: 5, pocao_reviver: 1, pergaminho_retorno: 2, elixir_forca: 1,
+      ...INVENTARIO_VAZIO, ouro: 30, pocao_vida: 5, pocao_reviver: 1, pocao_mana: 5, elixir_forca: 1,
     });
-    expect(dentro.inventario).toEqual({ ...INVENTARIO_VAZIO, pocao_vida: 3, pergaminho_retorno: 2, elixir_forca: 2 });
+    expect(dentro.inventario).toEqual({ ...INVENTARIO_VAZIO, pocao_vida: 3, pocao_mana: 2, elixir_forca: 2 });
     const volta = voltarACidade(agirNaTorre(dentro, { tipo: 'retornar' }, AGORA).jogo, 99, AGORA);
-    expect(volta.inventario).toEqual({ ...inventario, pergaminho_retorno: 3 });
+    expect(volta.inventario).toEqual(inventario);
   });
 
   it('voltar depois de vencer o topo marca a conquista, que não se perde', () => {
@@ -107,7 +108,7 @@ describe('torre', () => {
     expect(depois.some((o) => antes.some((a) => a.personagem.id === o.personagem.id))).toBe(false);
   });
 
-  it('derrota começa a espera; sair com pergaminho, não', () => {
+  it('derrota começa a espera; sair pelo cristal, não', () => {
     // Todos com 1 de PV ao lado do boss: a luta acaba em derrota.
     const perto = naTorre(jogo(), (e) => {
       const boss = e.mapa.eventos.find((ev) => ev.tipo === 'boss');
@@ -153,7 +154,7 @@ describe('torre', () => {
     expect(volta.reserva).toEqual([]);
     expect(volta.taverna.esperando.map((x) => x.personagem.id)).toEqual(['trocado']);
     expect(volta.taverna.esperando[0]?.ate).toBe(AGORA + TAVERNA.esperaMs);
-    expect(volta.inventario).toMatchObject({ ouro: 40, pergaminho_retorno: 0 });
+    expect(volta.inventario).toMatchObject({ ouro: 40 });
     expect(volta.incursao).toBeNull();
   });
 

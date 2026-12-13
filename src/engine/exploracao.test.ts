@@ -37,7 +37,7 @@ describe('movimento', () => {
     const e = tudoRevelado(incursaoEm(mapaDe(CORREDOR, inicio, [bau])));
     const { estado, acontecimentos } = agir(e, { tipo: 'mover', destino: { x: 20, y: 1 } });
     expect(acontecimentos.at(-1)).toEqual({ tipo: 'revelou', evento: bau });
-    expect(estado.posicao).toEqual({ x: 10, y: 1 });
+    expect(estado.posicao).toEqual({ x: 13, y: 1 });
   });
 
   it('desvia de inimigo visível quando há outro caminho', () => {

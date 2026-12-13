@@ -1,5 +1,5 @@
 import { comprarItem, precoDoItem } from '../engine/cidade';
-import { ELIXIRES, EXPLORACAO, LIMITE_POR_INCURSAO, LOJA, PERGAMINHOS_MINIMOS } from '../engine/dados/balanceamento';
+import { ELIXIRES, EXPLORACAO, LIMITE_POR_INCURSAO, LOJA } from '../engine/dados/balanceamento';
 import type { Elixir, ItemDaLoja } from '../engine/types';
 import type { PropsAba } from './Cidade';
 import { NOME_ITEM, efeitoDoElixir } from './descricoes';
@@ -9,7 +9,7 @@ const pct = (x: number): string => `${Math.round(x * 100)}%`;
 const EFEITO: Record<ItemDaLoja, string> = {
   pocao_vida: `Devolve ${pct(EXPLORACAO.pocaoVida)} da vida de alguém de pé.`,
   pocao_reviver: `Levanta quem caiu, com ${pct(EXPLORACAO.pocaoReviver)} da vida.`,
-  pergaminho_retorno: `Tira o grupo da torre na hora. Toda incursão já começa com ${PERGAMINHOS_MINIMOS}, de graça.`,
+  pocao_mana: `Devolve ${pct(EXPLORACAO.pocaoMana)} da mana de alguém de pé.`,
 };
 
 export function Loja({ jogo, aoMudar }: PropsAba) {

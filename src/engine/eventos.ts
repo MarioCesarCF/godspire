@@ -48,9 +48,8 @@ const rngDoEvento = (e: EstadoIncursao, evento: EventoMapa, uso: string): Rng =>
 
 export function raioDaTocha(e: EstadoIncursao): number {
   return (
-    X.raioTocha +
-    (temUtilitaria(e, 'batedor') ? X.raioBatedor : 0) +
-    (temUtilitaria(e, 'olhos_de_lince') ? X.raioOlhosDeLince : 0)
+    (X.raioTocha + (temUtilitaria(e, 'batedor') ? X.raioBatedor : 0)) *
+    (temUtilitaria(e, 'olhos_de_lince') ? X.multiplicadorOlhosDeLince : 1)
   );
 }
 
@@ -110,7 +109,7 @@ export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario
     ouro: Math.round(ouro * fator * rng.entre(1 - BAU.ouroVariacao, 1 + BAU.ouroVariacao)),
     pocao_vida: item(BAU.chances.pocao_vida),
     pocao_reviver: item(BAU.chances.pocao_reviver),
-    pergaminho_retorno: item(BAU.chances.pergaminho_retorno),
+    pocao_mana: item(BAU.chances.pocao_mana),
   };
   if (item(BAU.chanceElixir)) conteudo[sortear(rng, Object.keys(ELIXIRES) as Elixir[])] += 1;
   return conteudo;
