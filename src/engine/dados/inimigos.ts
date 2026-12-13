@@ -239,7 +239,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   },
   ent_anciao: {
     nome: 'Ent Ancião',
-    atributos: { pv: 470, pm: 80, atq: 28, def: 13, atm: 14, defm: 10, agi: 8, per: 10, sor: 8 },
+    atributos: { pv: 650, pm: 80, atq: 28, def: 13, atm: 14, defm: 10, agi: 8, per: 10, sor: 8 },
     sequencia: ['pisao', 'golpe_pesado', 'raizes', 'golpe_pesado'],
     fraqueza: 'fogo',
     resistencia: 'raio',
@@ -387,7 +387,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   },
   alta_sacerdotisa: {
     nome: 'Alta Sacerdotisa',
-    atributos: { pv: 650, pm: 150, atq: 12, def: 13, atm: 25, defm: 14, agi: 12, per: 10, sor: 8 },
+    atributos: { pv: 680, pm: 150, atq: 12, def: 13, atm: 25, defm: 14, agi: 12, per: 10, sor: 8 },
     sequencia: ['maldicao_sombria', 'chamas_negras', 'cura_sombria', 'seta_sombria'],
     fraqueza: 'veneno',
     resistencia: 'raio',

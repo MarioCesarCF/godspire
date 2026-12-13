@@ -374,8 +374,8 @@ A cidade funciona mesmo durante a espera da derrota.
   (§9, Futuro).
 - Clérigo (13/12): com a cura −20% e as forças 1,01; 1,17; 1,255; 1,365; 1,4; 1,41; 1,545; 1,49; 1,6; 1,79, o
   grupo esperado faz 67, 66, 65, 65, 64, 63, 64, 64, 66 e 60% por bioma. Sem Clérigo (2 Ladinos): 75, 63, 59, 55,
-  55, 24, 21, 18, 4 e 1%. Andares soltos seguem fáceis onde chega uma habilidade avançada: 50 (94%), 65 (94%) e
-  80 (87%).
+  55, 24, 21, 18, 4 e 1%. Andares soltos seguem fáceis onde chega uma habilidade avançada: o 65 (94%); o 50 e o 80
+  foram corrigidos pelos grandes chefes (67% e 72%).
 - Elixires: bebidos antes do boss, sobem o andar completo em 0 a 7 pontos. Juntados para um chefe, pesam mais.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.
@@ -395,6 +395,9 @@ A cidade funciona mesmo durante a espera da derrota.
   61/65/70 e 60/64/79% nos 71/75/80, médias de 65% e 68%; 1,7 a 2,4 andares por nível. Sem Clérigo, o grupo
   quase não passa (0–29%). Com elixires antes do boss, o grande chefe do 70 vai de 55% a 77%.
 - O grande chefe do 80 é sensível: entre 610 e 680 de vida, a chance vai de 98% a 49%. Ficou em 650 (79%).
+  Em 13/12, com a cura menor, subiu para 680 (72%; 700 já dá 55%). O Ent Ancião (grande chefe do 50) foi de 470
+  para 650 de vida (94% → 67%). Os dois caem nos níveis em que chega uma habilidade avançada. O 65 fica como o
+  andar de folga da Cidadela (94%): fortalecer o chefe dele pesaria também no 61 e no 70.
 - Biomas 9 e 10 (força 1,68 e 1,93; XP 3,5 e 3,7): 60/76/68% nos andares 81/85/90 e 58/50/52% nos 91/95/100,
   médias de 68% e 53%; 1,7 a 2,3 andares por nível. O Avatar dos Deuses ficou com menos vida que os outros
   grandes chefes (450): o Salão já é forte pela força do bioma. Sem Clérigo, o grupo quase não passa (0–3%).

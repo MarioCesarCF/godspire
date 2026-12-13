@@ -29,12 +29,14 @@ nenhum · Nível: leve (nenhum formato salvo muda)
 | Q1 | Terceira classe | Segunda leva de avançadas, numa tarefa própria depois desta |
 | Q2 | Papel do Clérigo | Opcional: cura −20% no Clérigo, Sacerdote e Monge; força dos biomas recalibrada |
 | Q3 | Degraus das avançadas (50, 65, 80) | Manter os níveis; medir de novo depois da Q2 |
+| Q4 | Sem Clérigo nos biomas 6–10 | Aceito: precisa de curandeiro; a segunda leva traz Paladino e Druida |
+| Q5 | 50, 65 e 80 acima de 85% | Grandes chefes do 50 e do 80 mais fortes; o 65 fica como folga |
 
 **Premissas:**
 - A cura dos inimigos não muda.
 - O corte é o mesmo em todas as curas (×0,8), arredondado em dados.
 
-**Pendências:** sem Clérigo, os biomas 6 a 10 seguem de 40 a 60 pontos abaixo — decisão do usuário (ver Resultado).
+**Pendências:** nenhuma.
 
 ## Execução
 
@@ -43,6 +45,8 @@ nenhum · Nível: leve (nenhum formato salvo muda)
 2. [x] `src/engine/dados/biomas.ts` — força 1,01; 1,17; 1,255; 1,365; 1,4; 1,41; 1,545; 1,49; 1,6; 1,79
 3. [x] `src/engine/dados/catalogo.test.ts` — guarda dos 10 biomas com os valores novos
 4. [x] `docs/GDD.md` — §8 (Clérigo) e §14
+5. [x] `src/engine/dados/inimigos.ts` — Ent Ancião 470 → 650 de vida (andar 50: 94% → 67%); Alta Sacerdotisa
+   650 → 680 (andar 80: 87% → 72%), 200 sementes
 
 ## Verificação
 
@@ -66,7 +70,7 @@ nenhum · Nível: leve (nenhum formato salvo muda)
 ## Divergências
 
 - A meta "sem Clérigo a até 15 pontos" só vale nos biomas 1 a 5. Do 6 em diante, nenhuma força testada a alcança
-  sem derrubar o grupo com Clérigo: vai para decisão.
+  sem derrubar o grupo com Clérigo (Q4).
 - O corte de 20% desfaz quase todo o aumento de 25% das anotações de 12/12; as habilidades novas de buff ficam.
 
 ## Revisão
