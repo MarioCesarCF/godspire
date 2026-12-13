@@ -222,6 +222,11 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   Promover tarde não deixa ninguém para trás: no mesmo nível, o personagem é o mesmo.
 - **Decidido — troca:** a primeira é grátis; mudar entre as opções da mesma base custa 6 andares de ouro.
   O que ele deixa de conhecer sai da preparação, e a arma que deixa de servir volta para a cidade.
+- **Decidido — Clérigo opcional** (13/12, `planos/classes-13-12.md`): toda cura do Clérigo, do Sacerdote e do
+  Monge caiu 20% (o Milagre de 2,1 para 1,68 da Magia), e a força dos biomas baixou para o grupo esperado seguir
+  em 60–70%. A torre estava calibrada contando com a cura: sem Clérigo, do andar 41 em diante, quase ninguém
+  passava. Agora, nos biomas 1 a 5, o grupo sem Clérigo fica a até 10 pontos do esperado; do 6 em diante ainda
+  perde para os chefes (lutas longas, e na luta só o Clérigo e a absorção recuperam vida).
 - **Decidido — Monge:** usa arma física. O Ataque dele parte da Magia que o Clérigo tinha, e a Magia fica,
   crescendo menos: continua curando um pouco.
 - **Decidido:** o Explorador luta menos que o Assassino; rende mais ouro, itens e segredos.
@@ -367,6 +372,10 @@ A cidade funciona mesmo durante a espera da derrota.
   na média, 3 (66% contra 63%). Nos andares 1 e 3, com 3 personagens, o grupo sem Clérigo ainda vai 10 pontos
   melhor: a cura sai na ordem da sequência mesmo sem ninguém ferido. A saída seria a condição "se aliado ferido"
   (§9, Futuro).
+- Clérigo (13/12): com a cura −20% e as forças 1,01; 1,17; 1,255; 1,365; 1,4; 1,41; 1,545; 1,49; 1,6; 1,79, o
+  grupo esperado faz 67, 66, 65, 65, 64, 63, 64, 64, 66 e 60% por bioma. Sem Clérigo (2 Ladinos): 75, 63, 59, 55,
+  55, 24, 21, 18, 4 e 1%. Andares soltos seguem fáceis onde chega uma habilidade avançada: 50 (94%), 65 (94%) e
+  80 (87%).
 - Elixires: bebidos antes do boss, sobem o andar completo em 0 a 7 pontos. Juntados para um chefe, pesam mais.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.

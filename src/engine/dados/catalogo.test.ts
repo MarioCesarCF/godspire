@@ -124,13 +124,18 @@ describe('biomas', () => {
   // Quem já passou por eles não pode encontrar outra torre. Do 3º em diante, a força conta com o grupo já
   // promovido; desde as anotações de 12/12, também com o Clérigo mais forte (planos/ajustes-anotacoes.md).
   it('os biomas prontos não mudam quando entra outro', () => {
-    expect(BIOMAS.slice(0, 6).map(({ id, forca, xp }) => [id, forca, xp])).toEqual([
-      ['goblins', 1.04, 1],
-      ['catacumbas', 1.2, 1.15],
-      ['gelo', 1.3, 1.5],
-      ['ruinas', 1.43, 1.7],
-      ['bosque', 1.45, 2.7],
-      ['vulcao', 1.475, 2.9],
+    // Recalibrados juntos em 13/12, com a cura do Clérigo 20% menor (planos/classes-13-12.md).
+    expect(BIOMAS.map(({ id, forca, xp }) => [id, forca, xp])).toEqual([
+      ['goblins', 1.01, 1],
+      ['catacumbas', 1.17, 1.15],
+      ['gelo', 1.255, 1.5],
+      ['ruinas', 1.365, 1.7],
+      ['bosque', 1.4, 2.7],
+      ['vulcao', 1.41, 2.9],
+      ['cidadela', 1.545, 3.1],
+      ['elfos', 1.49, 3.3],
+      ['abismo', 1.6, 3.5],
+      ['deuses', 1.79, 3.7],
     ]);
   });
 });

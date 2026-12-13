@@ -8,7 +8,7 @@ export const BIOMAS: Bioma[] = [
     id: 'goblins',
     nome: 'Covil dos Goblins',
     grandeChefe: ['soberano_goblin', 'goblin', 'goblin_xama'],
-    forca: 1.04,
+    forca: 1.01,
     xp: 1,
   },
   {
@@ -17,7 +17,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'luz',
     resistencia: 'veneno',
     grandeChefe: ['lich', 'zumbi', 'cultista'],
-    forca: 1.2,
+    forca: 1.17,
     xp: 1.15,
   },
   {
@@ -26,7 +26,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'fogo',
     resistencia: 'gelo',
     grandeChefe: ['rainha_do_gelo', 'elemental_de_gelo', 'lobo_branco'],
-    forca: 1.3,
+    forca: 1.255,
     xp: 1.5,
   },
   {
@@ -35,7 +35,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'raio',
     resistencia: 'fogo',
     grandeChefe: ['hidra', 'homem_peixe', 'sereia'],
-    forca: 1.43,
+    forca: 1.365,
     xp: 1.7,
   },
   {
@@ -44,7 +44,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'fogo',
     resistencia: 'raio',
     grandeChefe: ['ent_anciao', 'aranha', 'driade'],
-    forca: 1.45,
+    forca: 1.4,
     xp: 2.7,
   },
   {
@@ -53,7 +53,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'gelo',
     resistencia: 'fogo',
     grandeChefe: ['dragao', 'salamandra', 'cao_infernal'],
-    forca: 1.475,
+    forca: 1.41,
     xp: 2.9,
   },
   {
@@ -62,7 +62,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'raio',
     resistencia: 'gelo',
     grandeChefe: ['colosso', 'golem_de_ferro', 'guardiao_de_cristal'],
-    forca: 1.63,
+    forca: 1.545,
     xp: 3.1,
   },
   {
@@ -71,7 +71,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'veneno',
     resistencia: 'raio',
     grandeChefe: ['alta_sacerdotisa', 'guerreiro_elfo', 'maga_elfa'],
-    forca: 1.52,
+    forca: 1.49,
     xp: 3.3,
   },
   {
@@ -80,7 +80,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'luz',
     resistencia: 'fogo',
     grandeChefe: ['senhor_do_abismo', 'carrasco', 'diabo_vermelho'],
-    forca: 1.68,
+    forca: 1.6,
     xp: 3.5,
   },
   // Sem fraqueza de bioma: cada inimigo tem a sua.
@@ -89,7 +89,7 @@ export const BIOMAS: Bioma[] = [
     nome: 'Salão dos Deuses',
     resistencia: 'luz',
     grandeChefe: ['avatar_dos_deuses', 'anjo', 'sentinela'],
-    forca: 1.93,
+    forca: 1.79,
     xp: 3.7,
   },
 ];

@@ -129,19 +129,19 @@ const LISTA: Habilidade[] = [
   ativa('luz_cegante', 'Luz Cegante', 10, 'todos_inimigos', dano('magico', 0.7, 'luz'), mod('atq', -0.15, 2)),
 
   // Clérigo
-  ativa('curar', 'Curar', 6, 'aliado_menor_pv', cura(1.5)),
+  ativa('curar', 'Curar', 6, 'aliado_menor_pv', cura(1.2)),
   ativa('luz_sagrada', 'Luz Sagrada', 4, 'primeiro_inimigo', dano('magico', 1.3, 'luz')),
-  ativa('cura_em_grupo', 'Cura em Grupo', 10, 'todos_aliados', cura(0.9)),
+  ativa('cura_em_grupo', 'Cura em Grupo', 10, 'todos_aliados', cura(0.72)),
   ativa('bencao', 'Bênção', 7, 'todos_aliados', mod('atq', 0.15, 3), mod('atm', 0.15, 3)),
   ativa('protecao_divina', 'Proteção Divina', 7, 'todos_aliados', mod('def', 0.2, 3), mod('defm', 0.2, 3)),
   ativa('martelo_sagrado', 'Martelo Sagrado', 7, 'primeiro_inimigo', dano('magico', 1.4, 'luz'), mod('atq', -0.15, 2)),
-  ativa('oracao_restauradora', 'Oração Restauradora', 11, 'aliado_menor_pv', cura(2.6)),
+  ativa('oracao_restauradora', 'Oração Restauradora', 11, 'aliado_menor_pv', cura(2.08)),
   passiva('fe_inabalavel', 'Fé Inabalável', { tipo: 'atributo', atributo: 'defm', valor: 0.2 }),
   passiva('toque_debilitante', 'Toque Debilitante', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('atq', -0.15, 2) }),
   utilitaria('cozinhar', 'Cozinhar', 'O grupo recupera mais vida e mana depois de cada vitória.'),
   ativa('julgamento', 'Julgamento', 8, 'todos_inimigos', mod('atq', -0.15, 3), mod('atm', -0.2, 3)),
   ativa('aura_de_coragem', 'Aura de Coragem', 8, 'todos_aliados', mod('atq', 0.15, 3), mod('agi', 0.15, 3)),
-  ativa('santuario', 'Santuário', 14, 'todos_aliados', cura(0.6), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
+  ativa('santuario', 'Santuário', 14, 'todos_aliados', cura(0.48), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
   passiva('devocao', 'Devoção', bonus('cura', 0.15)),
 ];
 
@@ -204,16 +204,16 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('ruina', 'Ruína', 20, 'todos_inimigos', dano('magico', 1.1), mod('atq', -0.25, 3), mod('atm', -0.25, 3)),
 
   // Sacerdote
-  ativa('cura_maior', 'Cura Maior', 13, 'todos_aliados', cura(1.05)),
+  ativa('cura_maior', 'Cura Maior', 13, 'todos_aliados', cura(0.84)),
   passiva('graca', 'Graça', bonus('cura', 0.1)),
-  ativa('ressurreicao', 'Ressurreição', 20, 'aliado_caido', { tipo: 'reviver', fracao: 0.2 }, cura(1.5)),
+  ativa('ressurreicao', 'Ressurreição', 20, 'aliado_caido', { tipo: 'reviver', fracao: 0.2 }, cura(1.2)),
   ativa('escudo_sagrado', 'Escudo Sagrado', 12, 'todos_aliados', mod('def', 0.3, 3), mod('defm', 0.3, 3)),
-  ativa('milagre', 'Milagre', 26, 'todos_aliados', cura(2.1)),
+  ativa('milagre', 'Milagre', 26, 'todos_aliados', cura(1.68)),
 
   // Monge
   ativa('punho_sagrado', 'Punho Sagrado', 5, 'primeiro_inimigo', dano('fisico', 1.8, 'luz')),
   passiva('corpo_de_ferro', 'Corpo de Ferro', { tipo: 'atributo', atributo: 'pv', valor: 0.2 }),
-  ativa('mantra', 'Mantra', 10, 'todos_aliados', cura(0.75), mod('atq', 0.2, 3), mod('atm', 0.2, 3), mod('agi', 0.15, 3)),
+  ativa('mantra', 'Mantra', 10, 'todos_aliados', cura(0.6), mod('atq', 0.2, 3), mod('atm', 0.2, 3), mod('agi', 0.15, 3)),
   ativa('palma_vital', 'Palma Vital', 9, 'primeiro_inimigo', golpe('fisico', 1.5, { absorve: 0.4 })),
   ativa('cem_punhos', 'Cem Punhos', 17, 'primeiro_inimigo', ...Array.from({ length: 5 }, () => dano('fisico', 0.75))),
 ];
