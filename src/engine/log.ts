@@ -48,6 +48,12 @@ export function formatarEvento(e: EventoCombate, nome: (id: string) => string): 
       return `  ${nome(e.alvo)} caiu!`;
     case 'reviveu':
       return `  ${nome(e.alvo)} se levanta! (PV ${e.pvRestante})`;
+    case 'preso':
+      return `  ${nome(e.alvo)} ${e.resistiu ? 'resiste e se solta' : 'fica preso'}`;
+    case 'perdeu_vez':
+      return `${nome(e.alvo)} está preso e perde a vez`;
+    case 'invocou':
+      return `  ${nome(e.alvo)} entra na luta (PV ${e.pv})`;
     case 'fim':
       return e.vencedor === 'empate' ? 'Empate.' : e.vencedor === 'aliado' ? 'Vitória!' : 'Derrota.';
   }

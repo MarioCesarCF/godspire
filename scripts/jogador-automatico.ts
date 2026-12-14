@@ -11,6 +11,8 @@ import type { AcaoIncursao, Acontecimento, Elixir, EstadoIncursao, EventoMapa, P
 
 const PV_PARA_LUTAR = 0.6;
 const PV_PARA_POCAO = 0.4;
+/** Luta que empata tantas vezes seguidas não vai ser vencida: o grupo desiste do andar. */
+const EMPATES_PARA_DESISTIR = 3;
 const LIMITE_ACOES = 2000;
 
 export interface AndarJogado {
@@ -49,6 +51,7 @@ function decidir(e: EstadoIncursao, elixires: boolean): AcaoIncursao | null {
 
   const ir = (destino: Ponto): AcaoIncursao => ({ tipo: 'mover', destino });
   const { lado } = e.mapa;
+  if (Object.values(e.empates).some((n) => n >= EMPATES_PARA_DESISTIR)) return null;
   const seguras = alcancaveis(e, perigosoPara(e));
   const todas = new Set(alcancaveis(e).keys());
   const visiveis = eventosVisiveis(e).filter((ev) => todas.has(indiceDe(lado, ev.posicao)));

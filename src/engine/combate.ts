@@ -1,4 +1,5 @@
 import { ATAQUE_BASICO, BALANCEAMENTO as B } from './dados/balanceamento';
+import { CRIATURAS } from './dados/criaturas';
 import { habilidade as buscarHabilidade } from './dados/habilidades';
 import { criarRng, type Rng } from './rng';
 import type {
@@ -6,6 +7,7 @@ import type {
   Atributos,
   Bonus,
   Combatente,
+  CriaturaId,
   Efeito,
   Elemento,
   EventoCombate,
@@ -44,7 +46,8 @@ export function executarCombate(entrada: EntradaCombate): ResultadoCombate {
   while (!vencedor && acoes < B.limiteAcoes) {
     const ator = proximoAtor(combatentes);
     agirTurno(ator, combatentes, rng, log);
-    acoes++;
+    // As criaturas são vezes a mais: não encurtam a luta de quem as chamou.
+    if (!ator.invocador) acoes++;
     vencedor = verificarVencedor(combatentes);
   }
 
@@ -71,6 +74,7 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
     passivas,
     ...(ficha.fraqueza && { fraqueza: ficha.fraqueza }),
     ...(ficha.resistencia && { resistencia: ficha.resistencia }),
+    ...(ficha.chefe && { chefe: ficha.chefe }),
   };
 }
 
@@ -100,8 +104,9 @@ function intervaloAcao(agi: number): number {
 
 const vivo = (c: Combatente): boolean => c.pv > 0;
 
+/** A criatura ajuda, mas não segura a luta sozinha: sem personagem de pé, o grupo perdeu. */
 function verificarVencedor(cs: Combatente[]): Lado | null {
-  if (!cs.some((c) => c.lado === 'aliado' && vivo(c))) return 'inimigo';
+  if (!cs.some((c) => c.lado === 'aliado' && !c.invocador && vivo(c))) return 'inimigo';
   if (!cs.some((c) => c.lado === 'inimigo' && vivo(c))) return 'aliado';
   return null;
 }
@@ -124,6 +129,13 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
   sofrerVenenos(ator, log);
   if (!vivo(ator)) return;
 
+  if (ator.preso) {
+    delete ator.preso;
+    log.push({ tipo: 'perdeu_vez', alvo: ator.id });
+    ator.proximaAcao += intervaloAcao(atributoEfetivo(ator, 'agi'));
+    return;
+  }
+
   const id = ator.sequencia[ator.posicaoSequencia % ator.sequencia.length] ?? ATAQUE_BASICO;
   ator.posicaoSequencia++;
   const { habilidade, semPm } = escolherHabilidade(ator, id);
@@ -133,6 +145,10 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
   for (const alvo of escolherAlvos(ator, habilidade, cs)) {
     let acertou = true;
     for (const efeito of habilidade.efeitos) {
+      if (efeito.tipo === 'invocar') {
+        invocar(ator, efeito.criatura, cs, log);
+        continue;
+      }
       if (!vivo(alvo) && efeito.tipo !== 'reviver') break;
       // Golpe esquivado não aplica o efeito que vem junto; golpes múltiplos testam um a um.
       if (!acertou && efeito.tipo !== 'dano') continue;
@@ -157,6 +173,7 @@ function sofrerVenenos(c: Combatente, log: EventoCombate[]): void {
 function cair(c: Combatente, log: EventoCombate[]): void {
   c.modificadores = [];
   c.venenos = [];
+  delete c.preso;
   log.push({ tipo: 'queda', alvo: c.id });
 }
 
@@ -169,9 +186,16 @@ function escolherHabilidade(
   return { habilidade: buscarHabilidade(ATAQUE_BASICO, 'ativa'), semPm: true };
 }
 
+/** De pé, na ordem da linha: as criaturas da frente antes de todos, as de trás depois do grupo. */
+function linha(cs: Combatente[], lado: Lado): Combatente[] {
+  const deLado = cs.filter((c) => c.lado === lado && vivo(c));
+  const naFrente = (c: Combatente): boolean => !!c.criatura && CRIATURAS[c.criatura].frente;
+  return [...deLado.filter(naFrente), ...deLado.filter((c) => !naFrente(c))];
+}
+
 function escolherAlvos(ator: Combatente, h: HabilidadeAtiva, cs: Combatente[]): Combatente[] {
-  const aliados = cs.filter((c) => c.lado === ator.lado && vivo(c));
-  const inimigos = cs.filter((c) => c.lado !== ator.lado && vivo(c));
+  const aliados = linha(cs, ator.lado);
+  const inimigos = linha(cs, ator.lado === 'aliado' ? 'inimigo' : 'aliado');
   switch (h.alvo) {
     case 'primeiro_inimigo':
       return inimigos.slice(0, 1);
@@ -189,7 +213,8 @@ function escolherAlvos(ator: Combatente, h: HabilidadeAtiva, cs: Combatente[]): 
     case 'aliado_menor_pv':
       return maisFerido(aliados);
     case 'aliado_caido': {
-      const caido = cs.find((c) => c.lado === ator.lado && !vivo(c));
+      // Criatura caída sai da luta: só volta invocada de novo.
+      const caido = cs.find((c) => c.lado === ator.lado && !c.invocador && !vivo(c));
       return caido ? [caido] : maisFerido(aliados);
     }
   }
@@ -210,6 +235,53 @@ function bonusDe(c: Combatente, em: Bonus): number {
     if (efeito.tipo === 'bonus' && efeito.em === em) soma += efeito.valor;
   }
   return soma;
+}
+
+/**
+ * Uma criatura por invocador. Com a dele de pé, ela recupera a vida toda; senão entra (ou volta, se
+ * já caiu nesta luta) com atributos em fração dos de quem invoca.
+ */
+function invocar(ator: Combatente, id: CriaturaId, cs: Combatente[], log: EventoCombate[]): void {
+  const dePe = cs.find((c) => c.invocador === ator.id && vivo(c));
+  if (dePe) return recuperarPv(dePe, dePe.base.pv, log);
+
+  const { nome, fracao, sequencia } = CRIATURAS[id];
+  const forca = 1 + bonusDe(ator, 'invocacao');
+  const poder = Math.max(ator.base.atq, ator.base.atm);
+  const base = Object.fromEntries(
+    (Object.keys(fracao) as Atributo[]).map((a) => {
+      const origem = a === 'atq' || a === 'atm' ? poder : ator.base[a];
+      return [a, Math.round(origem * fracao[a] * forca)];
+    }),
+  ) as Atributos;
+  const criaturaId = `${ator.id}:${id}`;
+  let c = cs.find((x) => x.id === criaturaId);
+  if (!c) {
+    c = {
+      id: criaturaId,
+      nome,
+      lado: ator.lado,
+      base,
+      pv: 0,
+      pm: 0,
+      sequencia: [...sequencia],
+      posicaoSequencia: 0,
+      proximaAcao: 0,
+      modificadores: [],
+      venenos: [],
+      passivas: [],
+      invocador: ator.id,
+      criatura: id,
+    };
+    cs.push(c);
+  }
+  c.base = base;
+  c.pv = Math.max(1, base.pv);
+  c.pm = base.pm;
+  c.posicaoSequencia = 0;
+  // Como no reviver: a vez dele começa agora, não no começo da luta.
+  c.proximaAcao = ator.proximaAcao + intervaloAcao(base.agi);
+  log.push({ tipo: 'invocou', alvo: c.id, pv: c.pv, pm: c.pm });
 }
 
 function recuperarPv(c: Combatente, bruto: number, log: EventoCombate[]): void {
@@ -250,7 +322,18 @@ function aplicarEfeito(
       // A vez dele ficou no passado enquanto estava caído: sem isto, agiria várias vezes seguidas.
       alvo.proximaAcao = ator.proximaAcao + intervaloAcao(alvo.base.agi);
       log.push({ tipo: 'reviveu', alvo: alvo.id, pvRestante: alvo.pv });
+      if (efeito.sacrifica && vivo(ator)) {
+        ator.pv = 0;
+        cair(ator, log);
+      }
       return true;
+    case 'prender': {
+      if (!rng.chance(efeito.chance)) return true;
+      const resistiu = !!alvo.chefe;
+      if (!resistiu) alvo.preso = true;
+      log.push({ tipo: 'preso', alvo: alvo.id, resistiu });
+      return true;
+    }
     case 'veneno': {
       const ataque = atributoEfetivo(ator, atributoDeAtaque(efeito.natureza));
       const reacao = reacaoAo(alvo, 'veneno');
@@ -260,6 +343,9 @@ function aplicarEfeito(
       log.push({ tipo: 'veneno', alvo: alvo.id, dano, duracao: efeito.duracao, ...(reacao && { reacao }) });
       return true;
     }
+    case 'invocar':
+      // Precisa da lista de combatentes: `agirTurno` trata antes de chegar aqui.
+      throw new Error('invocar fora de agirTurno');
     case 'modificador': {
       // Reaplicar a mesma habilidade renova a duração em vez de acumular.
       alvo.modificadores = alvo.modificadores.filter(

@@ -19,7 +19,10 @@ export type AvancadaId =
   | 'sacerdote'
   | 'monge'
   | 'paladino'
-  | 'bardo';
+  | 'bardo'
+  | 'domador'
+  | 'necromante'
+  | 'druida';
 
 export type Raridade = 'comum' | 'raro' | 'epico' | 'lendario';
 
@@ -59,13 +62,37 @@ export type Efeito =
   | { tipo: 'cura_vida'; fracao: number }
   /** Devolve uma fração do PM máximo de quem recebe. */
   | { tipo: 'mana'; fracao: number }
-  /** Levanta quem caiu nesta luta, com essa fração do PV máximo. Em quem está de pé, não faz nada. */
-  | { tipo: 'reviver'; fracao: number }
+  /**
+   * Levanta quem caiu nesta luta, com essa fração do PV máximo. Em quem está de pé, não faz nada.
+   * `sacrifica`: quem levanta cai no lugar.
+   */
+  | { tipo: 'reviver'; fracao: number; sacrifica?: true }
+  /** Com essa chance, o alvo perde a próxima vez. Chefes resistem. */
+  | { tipo: 'prender'; chance: number }
   | { tipo: 'modificador'; atributo: AtributoModificavel; valor: number; duracao: number }
   /** Dano por turno da vítima: fixado ao aplicar (ATQ ou ATM × poder), ignora defesa. */
-  | { tipo: 'veneno'; natureza: Natureza; poder: number; duracao: number };
+  | { tipo: 'veneno'; natureza: Natureza; poder: number; duracao: number }
+  /** Chama a criatura para o lado de quem invoca; com uma dele de pé, ela recupera a vida toda. */
+  | { tipo: 'invocar'; criatura: CriaturaId };
 
-export type Bonus = 'dano_recebido' | 'absorcao' | 'dano_critico' | 'dano_na_fraqueza' | 'cura';
+export type CriaturaId = 'lobo' | 'urso' | 'esqueleto' | 'cavaleiro_morto' | 'espirito_do_bosque';
+
+/** Combatente aliado que entra no meio da luta e sai ao cair ou quando ela acaba. */
+export interface Criatura {
+  nome: string;
+  /**
+   * Fração de cada atributo de quem invoca. ATQ e ATM partem do maior entre o ATQ e o ATM dele:
+   * a fera do Arqueiro e o esqueleto do Mago batem com a força de quem os chamou.
+   */
+  fracao: Atributos;
+  /** Na frente, é o primeiro alvo dos inimigos; atrás, fica depois do grupo. */
+  frente: boolean;
+  /** Sem custo de PM; repetida em loop. */
+  sequencia: string[];
+}
+
+/** `invocacao` fortalece os atributos das criaturas de quem tem a passiva. */
+export type Bonus = 'dano_recebido' | 'absorcao' | 'dano_critico' | 'dano_na_fraqueza' | 'cura' | 'invocacao';
 
 export type EfeitoPassivo =
   /** Aumento percentual de um atributo, inclusive PV e PM máximos. */
@@ -182,6 +209,8 @@ export interface FichaCombatente {
   /** PV e PM com que entra na luta; ausentes = cheios. */
   pvAtual?: number;
   pmAtual?: number;
+  /** O inimigo principal do encontro de chefe: não pode ser preso. */
+  chefe?: true;
 }
 
 export interface Modificador {
@@ -214,6 +243,13 @@ export interface Combatente {
   passivas: HabilidadePassiva[];
   fraqueza?: Elemento;
   resistencia?: Elemento;
+  /** Só das criaturas: id de quem invocou. */
+  invocador?: string;
+  /** Só das criaturas: qual é (diz o desenho e o lugar na linha). */
+  criatura?: CriaturaId;
+  chefe?: true;
+  /** Perde a próxima vez. */
+  preso?: true;
 }
 
 export type EventoCombate =
@@ -227,15 +263,23 @@ export type EventoCombate =
   | { tipo: 'dano_veneno'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'queda'; alvo: string }
   | { tipo: 'reviveu'; alvo: string; pvRestante: number }
+  /** Preso: perde a próxima vez; o chefe resiste. */
+  | { tipo: 'preso'; alvo: string; resistiu: boolean }
+  | { tipo: 'perdeu_vez'; alvo: string }
+  /** A criatura entra (ou volta) na luta com esses PV e PM. */
+  | { tipo: 'invocou'; alvo: string; pv: number; pm: number }
   | { tipo: 'fim'; vencedor: Lado | 'empate' };
 
 export interface ResultadoCombate {
   vencedor: Lado | 'empate';
   acoes: number;
-  /** PV e PM na entrada, na ordem de `combatentes`; com o log, dá para reproduzir a luta. */
+  /**
+   * PV e PM na entrada, na ordem de `combatentes`; com o log, dá para reproduzir a luta. As criaturas
+   * vêm depois, em `combatentes`, e só entram no estado com o evento `invocou`.
+   */
   inicio: { pv: number; pm: number }[];
   log: EventoCombate[];
-  /** Estado final de cada combatente (PV/PM), na ordem de entrada. */
+  /** Estado final de cada combatente (PV/PM), na ordem de entrada; as criaturas no fim. */
   combatentes: Combatente[];
 }
 

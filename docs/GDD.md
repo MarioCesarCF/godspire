@@ -209,15 +209,15 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido — em duas levas:** dez classes prontas, duas por base (`planos/classes-avancadas.md`); as outras
   cinco depois, porque três delas pedem invocação, que o combate ainda não tem. A segunda leva sai em duas
   partes (13/12): primeiro Paladino e Bardo (`planos/segunda-leva-1.md`), depois a invocação com Domador,
-  Necromante e Druida.
+  Necromante e Druida (`planos/segunda-leva-2.md`).
 
 | Base | Prontas | Segunda leva |
 |---|---|---|
 | Guerreiro | Cavaleiro (protege o grupo), Berserker (dano que recupera vida) | Paladino (tanque + cura) — pronto |
 | Ladino | Assassino (crítico, mira no mais fraco), Explorador (baús, tocha e segredos) | Bardo (buffs e mana) — pronto |
-| Arqueiro | Atirador (alvo único), Arqueiro Arcano (fogo, gelo e raio) | Domador (invoca fera) |
-| Mago | Feiticeiro (elementos em área), Bruxo (maldições, veneno e absorção) | Necromante (invoca mortos) |
-| Clérigo | Sacerdote (cura, levanta caídos), Monge (corpo a corpo + buffs) | Druida (cura + invocação) |
+| Arqueiro | Atirador (alvo único), Arqueiro Arcano (fogo, gelo e raio) | Domador (invoca fera) — pronto |
+| Mago | Feiticeiro (elementos em área), Bruxo (maldições, veneno e absorção) | Necromante (invoca mortos) — pronto |
+| Clérigo | Sacerdote (cura, levanta caídos), Monge (corpo a corpo + buffs) | Druida (cura, raízes + invocação) — pronto |
 
 - **Decidido — o que dá:** crescimento próprio do nível 20 em diante e cinco habilidades fixas, nos níveis 20,
   35, 50, 65 e 80, iguais para toda raridade. Somam-se às da classe base; os espaços continuam 4 e 2.
@@ -236,6 +236,23 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   Serena (15% do PM de todo o grupo, por 4 PM) e Hino Heroico (15% e reforços).
 - **Decidido — invocação** (segunda parte): a criatura entra na luta como combatente aliado, com carta e vida,
   pode ser atacada e dura até cair ou a luta acabar; uma por invocador.
+  - Uma habilidade ativa a chama, pagando PM e gastando a vez. Com a criatura de pé, chamar de novo devolve a
+    vida toda dela. Caída, ela sai da luta e volta se for chamada de novo.
+  - Os atributos são uma fração dos de quem invoca (o ATQ e o ATM partem do maior entre os dois dele), e as
+    passivas de invocação aumentam essa fração. A sequência vem dos dados; o jogador não monta.
+  - Cada criatura entra na frente do grupo (vira o "inimigo da frente" para os inimigos) ou atrás dele.
+  - Curas e reforços do grupo valem para ela; o reviver, não. Com todos os personagens caídos é derrota, mesmo
+    com a criatura de pé. Ela não ganha XP e não sai da luta com nada.
+  - As da frente são frágeis (15% a 40% da vida de quem chama): na frente, cada uma toma golpes que iriam para
+    o grupo, e mais vida que isso fazia o Domador vencer quase todo chefe.
+- **Decidido — Domador:** o lobo (nível 20) e o urso (80) vão na frente; Vínculo Selvagem os fortalece. O Grito
+  da Matilha (+15% de AGI para o grupo) virou Marcar a Presa: a AGI do grupo inteiro rendia mais que a fera.
+- **Decidido — Necromante:** o esqueleto (20) e o cavaleiro morto (80) vão na frente; Pacto Sombrio os fortalece.
+  Toque Sepulcral suga vida e a Maldição da Carne enfraquece todos os inimigos.
+- **Decidido — Druida:** o Espírito do Bosque fica atrás e, a cada vez, cura um pouco o mais ferido. Se alguém do
+  grupo caiu, ele se sacrifica para levantá-lo com 30% da vida e cai no lugar; o Druida pode chamá-lo de novo.
+  Sem levantar ninguém, o Druida ficava em 31% contra 73% do grupo padrão: quem cai segue caído o andar todo.
+  As Raízes Constritoras podem prender cada inimigo (§9).
 - **Decidido — Monge:** usa arma física. O Ataque dele parte da Magia que o Clérigo tinha, e a Magia fica,
   crescendo menos: continua curando um pouco.
 - **Decidido:** o Explorador luta menos que o Assassino; rende mais ouro, itens e segredos.
@@ -249,6 +266,8 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido — linha:** o grupo tem ordem. O primeiro de pé é o alvo dos golpes no "inimigo da frente";
   o jogador muda a ordem na cidade.
 - **Decidido — veneno:** dano por turno, no início do turno da vítima.
+- **Decidido — preso** (Druida): o preso perde a próxima vez. O chefe (o primeiro inimigo do encontro de chefe)
+  resiste, para não desmontar as lutas calibradas dos andares de chefe.
 - **Decidido — elementos** (Fase 3b, `planos/fase-3b-biomas.md`): fogo, gelo, raio, luz e veneno.
   Fraqueza dá +50% de dano e resistência tira 50%, sem imunidade, e só os inimigos têm. O golpe físico
   comum não tem elemento e ninguém resiste a ele: elemento é vantagem, não exigência. A cidade mostra a
@@ -388,6 +407,16 @@ A cidade funciona mesmo durante a espera da derrota.
 - Segunda leva, parte 1 (13/12), andares 25 a 95, 100 sementes: grupo padrão 67%; Paladino no lugar do Cavaleiro
   77%; Bardo no lugar do Assassino 63%; Paladino no lugar do Clérigo 54% (sem curandeiro, 34%). O Paladino no
   lugar do Clérigo ainda cai no alto (34% no 55, 11% no 95). O Bardo é fraco no 45 (22%), antes da Dissonância.
+- Segunda leva, parte 2 (13/12), andares 25 a 95, 100 sementes: grupo padrão 67%; Domador no lugar do Atirador
+  80%; Necromante no lugar do Feiticeiro 73%; Druida no lugar do Sacerdote 63%. O Druida cai do 75 em diante
+  (45, 42 e 38%) e o Domador sobe (95 e 89% no 85 e no 95). As ações das criaturas não contam no limite de 500
+  da luta. Um grupo só de apoio (Paladino, Necromante, Druida, Bardo e Domador) empatava sem fim com o grande
+  chefe do 80: o simulador desiste do andar depois de 3 empates seguidos.
+- Estilo de jogo (13/12, 40 sementes, andares 25/45/65/85/95, peças Comuns): no nível do andar, 60/48/98/78/58%.
+  Com +2 níveis, 100/80/100/88/78%; os 5 elixires bebidos na entrada, 95 a 100%; 5 poções de vida, 5 de mana e
+  2 de reviver, 92/90/100/92/70%; elixires e poções juntos, 100% em todos, mesmo um nível abaixo do andar. O
+  alvo de 60–70% vale para quem entra sem nada; quem entra com tudo isso vence quase sempre. Os elixires na
+  entrada pesam mais que tudo: o grupo acha 35% de chance por baú e cada incursão leva 1 de cada.
 - Elixires: bebidos antes do boss, sobem o andar completo em 0 a 7 pontos. Juntados para um chefe, pesam mais.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.
@@ -437,4 +466,5 @@ A cidade funciona mesmo durante a espera da derrota.
 | 5b | Equipamento, Forja e venda de peças | No ar; falta o teste no celular |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
 
-A segunda leva de classes avançadas (cinco, com invocação) é tarefa própria, ainda sem data.
+A segunda leva de classes avançadas (cinco, com invocação) está pronta na branch `segunda-leva-2`; falta o
+teste no celular.

@@ -109,12 +109,15 @@ export function somDoCombate(e: EventoCombate, habilidade: string | null): NomeE
     case 'queda':
       return e.tipo;
     case 'reviveu':
+    case 'invocou':
       return 'pocao';
     case 'mana':
       return 'cura';
     case 'dano_veneno':
       return 'veneno';
     case 'modificador':
+    case 'preso':
+    case 'perdeu_vez':
       return null;
     case 'fim':
       return { aliado: 'vitoria', inimigo: 'derrota', empate: null }[e.vencedor] as NomeEfeito | null;

@@ -10,7 +10,7 @@ export interface Momento {
   linha: string;
   /** Consequência da ação anterior, não uma ação nova. */
   consequencia: boolean;
-  /** Na ordem de `combatentes`. */
+  /** Na ordem de `combatentes`; a criatura que ainda não entrou fica sem posição. */
   estado: Recursos[];
   ator: string | null;
   alvo: string | null;
@@ -40,13 +40,20 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
     } else if (e.tipo === 'dano' || e.tipo === 'dano_veneno' || e.tipo === 'cura' || e.tipo === 'reviveu') {
       mudar(e.alvo, () => ({ pv: e.pvRestante }));
       if (e.tipo === 'dano_veneno') ator = null;
+    } else if (e.tipo === 'perdeu_vez') {
+      ator = e.alvo;
     } else if (e.tipo === 'mana') {
       mudar(e.alvo, () => ({ pm: e.pmRestante }));
+    } else if (e.tipo === 'invocou') {
+      // A criatura não está em `inicio`: entra no estado aqui, na posição dela em `combatentes`.
+      const i = indice.get(e.alvo) ?? estado.length;
+      estado = [...estado];
+      estado[i] = { pv: e.pv, pm: e.pm };
     }
   };
   const efeitoDe = (e: EventoCombate): Momento['efeito'] => {
     if (e.tipo === 'dano' || e.tipo === 'dano_veneno') return 'dano';
-    if (e.tipo === 'reviveu' || e.tipo === 'mana') return 'cura';
+    if (e.tipo === 'reviveu' || e.tipo === 'mana' || e.tipo === 'invocou') return 'cura';
     return e.tipo === 'cura' || e.tipo === 'queda' ? e.tipo : null;
   };
 
@@ -54,7 +61,7 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
     aplicar(e);
     return {
       linha: formatarEvento(e, nome).trim(),
-      consequencia: e.tipo !== 'acao' && e.tipo !== 'dano_veneno' && e.tipo !== 'fim',
+      consequencia: e.tipo !== 'acao' && e.tipo !== 'dano_veneno' && e.tipo !== 'perdeu_vez' && e.tipo !== 'fim',
       estado,
       ator,
       alvo: 'alvo' in e ? e.alvo : null,

@@ -228,17 +228,20 @@ function lutar(
   const lutadores = vivos(e);
   const resultado = executarCombate({
     aliados: lutadores.map((m) => fichaDoMembro(e, m)),
-    inimigos: fichasDosInimigos(chaves, e.andar),
+    // O primeiro do encontro de chefe é o chefe.
+    inimigos: fichasDosInimigos(chaves, e.andar).map((f, i) =>
+      evento.tipo === 'boss' && i === 0 ? { ...f, chefe: true as const } : f,
+    ),
     semente: derivarSemente(e.semente, e.andar, evento.id, 'luta', empates),
     inimigosPrimeiro: surpresa,
   });
   saida.push({ tipo: 'luta', evento, surpresa, resultado });
   e.descansado = false;
-  // O combate devolve os combatentes na ordem de entrada, aliados primeiro.
-  lutadores.forEach((m, i) => {
-    const c = resultado.combatentes[i];
+  // Por id: as criaturas também estão em `combatentes`, e não levam nada para fora da luta.
+  for (const m of lutadores) {
+    const c = resultado.combatentes.find((x) => x.id === m.personagem.id);
     if (c) [m.pv, m.pm] = [c.pv, c.pm];
-  });
+  }
 
   if (resultado.vencedor === 'inimigo') {
     encerrar(e, 'derrotado', saida);

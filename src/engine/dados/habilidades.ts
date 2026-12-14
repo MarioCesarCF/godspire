@@ -1,6 +1,7 @@
 import type {
   AtributoModificavel,
   Bonus,
+  CriaturaId,
   Efeito,
   EfeitoPassivo,
   Elemento,
@@ -26,6 +27,7 @@ const golpe = (natureza: Natureza, poder: number, extras: ExtrasDoDano): Efeito 
 const cura = (poder: number): Efeito => ({ tipo: 'cura', poder });
 const curaVida = (fracao: number): Efeito => ({ tipo: 'cura_vida', fracao });
 const mana = (fracao: number): Efeito => ({ tipo: 'mana', fracao });
+const invocar = (criatura: CriaturaId): Efeito => ({ tipo: 'invocar', criatura });
 
 type EfeitoPersistente = Extract<Efeito, { tipo: 'modificador' | 'veneno' }>;
 const mod = (atributo: AtributoModificavel, valor: number, duracao: number): EfeitoPersistente => ({
@@ -232,7 +234,40 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('dissonancia', 'Dissonância', 9, 'todos_inimigos', mod('atq', -0.12, 3), mod('agi', -0.1, 3)),
   passiva('compasso', 'Compasso', { tipo: 'atributo', atributo: 'agi', valor: 0.2 }),
   ativa('hino_heroico', 'Hino Heroico', 20, 'todos_aliados', mana(0.15), mod('atq', 0.2, 3), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
+
+  // Domador
+  ativa('chamar_fera', 'Chamar Fera', 22, 'proprio', invocar('lobo')),
+  passiva('vinculo_selvagem', 'Vínculo Selvagem', bonus('invocacao', 0.2)),
+  ativa('marcar_presa', 'Marcar a Presa', 8, 'primeiro_inimigo', dano('fisico', 1), mod('def', -0.25, 3)),
+  ativa('tiro_de_caca', 'Tiro de Caça', 9, 'inimigo_menor_pv', golpe('fisico', 1.8, { critico: 0.15 })),
+  ativa('chamar_urso', 'Chamar Urso', 28, 'proprio', invocar('urso')),
+
+  // Necromante
+  ativa('erguer_esqueleto', 'Erguer Esqueleto', 10, 'proprio', invocar('esqueleto')),
+  ativa('toque_sepulcral', 'Toque Sepulcral', 10, 'primeiro_inimigo', golpe('magico', 2.2, { absorve: 0.4 })),
+  ativa('maldicao_da_carne', 'Maldição da Carne', 10, 'todos_inimigos', mod('def', -0.15, 3), mod('atq', -0.1, 3)),
+  passiva('pacto_sombrio', 'Pacto Sombrio', bonus('invocacao', 0.3)),
+  ativa('erguer_cavaleiro', 'Erguer Cavaleiro', 22, 'proprio', invocar('cavaleiro_morto')),
+
+  // Druida
+  ativa('chamar_espirito', 'Espírito do Bosque', 10, 'proprio', invocar('espirito_do_bosque')),
+  ativa('rejuvenescer', 'Rejuvenescer', 12, 'todos_aliados', cura(0.8)),
+  passiva('raizes_profundas', 'Raízes Profundas', bonus('invocacao', 0.3)),
+  ativa('raizes_constritoras', 'Raízes Constritoras', 11, 'todos_inimigos', dano('magico', 0.5), { tipo: 'prender', chance: 0.35 }),
+  ativa('despertar_da_floresta', 'Despertar da Floresta', 22, 'todos_aliados', cura(1.6), mod('atq', 0.15, 3), mod('atm', 0.15, 3)),
 ];
+
+/** Só das criaturas; ninguém do grupo aprende. Sem custo: as criaturas não têm mana. */
+const DE_CRIATURAS: Habilidade[] = [
+  ativa('mordida', 'Mordida', 0, 'primeiro_inimigo', dano('fisico', 1)),
+  ativa('dilacerar', 'Dilacerar', 0, 'primeiro_inimigo', dano('fisico', 0.8), veneno(0.3, 3)),
+  ativa('patada', 'Patada', 0, 'primeiro_inimigo', dano('fisico', 1.2)),
+  ativa('rugido', 'Rugido', 0, 'proprio', mod('def', 0.3, 3), mod('defm', 0.3, 3)),
+  ativa('lamina_tumular', 'Lâmina Tumular', 0, 'primeiro_inimigo', dano('fisico', 1.4), mod('atq', -0.15, 2)),
+  // Sem ninguém caído, cura o mais ferido; com alguém caído, o espírito se dá para levantá-lo.
+  ativa('seiva', 'Seiva', 0, 'aliado_caido', { tipo: 'reviver', fracao: 0.3, sacrifica: true }, cura(0.6)),
+];
+export const IDS_DE_CRIATURAS = DE_CRIATURAS.map((h) => h.id);
 
 /** Só de inimigos; ninguém do grupo aprende. Sem elemento: o grupo não tem fraquezas. */
 const DE_INIMIGOS: Habilidade[] = [
@@ -276,7 +311,7 @@ const DE_INIMIGOS: Habilidade[] = [
 export const IDS_DE_INIMIGOS = DE_INIMIGOS.map((h) => h.id);
 
 export const HABILIDADES: Record<string, Habilidade> = Object.fromEntries(
-  [...LISTA, ...DE_AVANCADAS, ...DE_INIMIGOS].map((h) => [h.id, h]),
+  [...LISTA, ...DE_AVANCADAS, ...DE_CRIATURAS, ...DE_INIMIGOS].map((h) => [h.id, h]),
 );
 
 /** Busca no catálogo exigindo o tipo; falha se o id não existir ou for de outro tipo. */

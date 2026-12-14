@@ -9,7 +9,8 @@ import { CLASSES } from './classes';
 import type { Bioma, ClasseId } from '../types';
 import { ANDARES_POR_BIOMA, BIOMAS, biomaDoAndar, fatorDeXp } from './biomas';
 import { ENCONTROS } from './encontros';
-import { HABILIDADES, IDS_DE_INIMIGOS, habilidade } from './habilidades';
+import { CRIATURAS } from './criaturas';
+import { HABILIDADES, IDS_DE_CRIATURAS, IDS_DE_INIMIGOS, habilidade } from './habilidades';
 import { INIMIGOS, inimigo, xpDoInimigo } from './inimigos';
 
 const tipos = (ids: string[]) => ids.map((id) => HABILIDADES[id]?.tipo);
@@ -26,16 +27,14 @@ describe('catálogo', () => {
     expect(raras).not.toContain('utilitaria');
   });
 
-  it('cada classe base tem duas ou três avançadas, com uma habilidade para cada nível', () => {
-    // Segunda leva, parte 1: Paladino (Guerreiro) e Bardo (Ladino) são a terceira opção.
-    const tres: ClasseId[] = ['guerreiro', 'ladino'];
-    for (const id of Object.keys(CLASSES) as ClasseId[]) expect(avancadasDe(id)).toHaveLength(tres.includes(id) ? 3 : 2);
+  it('cada classe base tem três avançadas, com uma habilidade para cada nível', () => {
+    for (const id of Object.keys(CLASSES) as ClasseId[]) expect(avancadasDe(id)).toHaveLength(3);
     for (const { habilidades } of Object.values(AVANCADAS)) {
       expect(habilidades).toHaveLength(AVANCADA.niveis.length);
     }
   });
 
-  it('cada uma das 130 habilidades de classe está em uma só classe', () => {
+  it('cada uma das 145 habilidades de classe está em uma só classe', () => {
     const usadas = [
       ...Object.values(CLASSES).flatMap((c) => [
         ...c.habilidadesIniciais,
@@ -45,15 +44,21 @@ describe('catálogo', () => {
       ...Object.values(AVANCADAS).flatMap((c) => c.habilidades),
     ];
     const catalogo = Object.keys(HABILIDADES).filter(
-      (id) => id !== ATAQUE_BASICO && !IDS_DE_INIMIGOS.includes(id),
+      (id) => id !== ATAQUE_BASICO && !IDS_DE_INIMIGOS.includes(id) && !IDS_DE_CRIATURAS.includes(id),
     );
-    expect(catalogo).toHaveLength(130);
+    expect(catalogo).toHaveLength(145);
     expect([...usadas].sort()).toEqual([...catalogo].sort());
   });
 
   it('inimigos só usam habilidades ativas que existem', () => {
     for (const { sequencia } of Object.values(INIMIGOS)) {
       for (const id of sequencia) expect(() => habilidade(id, 'ativa')).not.toThrow();
+    }
+  });
+
+  it('criaturas só usam habilidades ativas que existem e não custam PM', () => {
+    for (const { sequencia } of Object.values(CRIATURAS)) {
+      for (const id of sequencia) expect(habilidade(id, 'ativa').custoPm).toBe(0);
     }
   });
 });
@@ -180,7 +185,9 @@ describe('nomes de aventureiros', () => {
 
 describe('habilidades do grupo', () => {
   it('nenhuma tem o mesmo efeito de outra que caiba na mesma ficha', () => {
-    const doGrupo = Object.values(HABILIDADES).filter((h) => !IDS_DE_INIMIGOS.includes(h.id));
+    const doGrupo = Object.values(HABILIDADES).filter(
+      (h) => !IDS_DE_INIMIGOS.includes(h.id) && !IDS_DE_CRIATURAS.includes(h.id),
+    );
     const efeito = (id: string): string => {
       const { id: _, nome: __, ...resto } = HABILIDADES[id] as unknown as Record<string, unknown>;
       return JSON.stringify(resto);
