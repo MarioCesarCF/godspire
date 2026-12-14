@@ -235,8 +235,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   passava. Agora, nos biomas 1 a 5, o grupo sem Clérigo fica a até 10 pontos do esperado; do 6 em diante ainda
   perde para os chefes (lutas longas, e na luta só o Clérigo e a absorção recuperam vida).
 - **Decidido — Paladino:** tanque que cura. A cura dele é uma fração da vida máxima de quem recebe, sem
-  depender da Magia: Imposição de Mãos (25% de um), Luz Restauradora (14% do grupo), Égide Divina (15% do grupo
-  e +20% de Defesa e Defesa mágica). É o curandeiro alternativo ao Clérigo.
+  depender da Magia: Imposição de Mãos (35% de um), Luz Restauradora (14% do grupo), Égide Divina (15% do grupo
+  e +20% de Defesa e Defesa mágica). É o curandeiro alternativo ao Clérigo. A Imposição subiu de 25% para 35% em
+  14/12: com a recuperação menor depois das lutas, a cura de 25% parecia fraca jogando.
 - **Decidido — Bardo:** reforça o grupo, enfraquece os inimigos e é o único que devolve PM na luta: Balada
   Serena (15% do PM de todo o grupo, por 4 PM) e Hino Heroico (15% e reforços).
 - **Decidido — invocação** (segunda parte): a criatura entra na luta como combatente aliado, com carta e vida,
@@ -437,6 +438,10 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   medido, 15% e 10%: 58–85% nos andares 1 a 10 e 42/28/92/48/18% nos altos, sem nada; ficou 10% e 5%, por
   decisão de 14/12. Conferir jogando, sobretudo
   o andar 1 (sem ouro para poções na primeira entrada) e o bioma 10.
+- Imposição de Mãos (14/12, 40 sementes, andares 25 a 95, peças Comuns, já com a recuperação de 10% e 5%): grupo
+  padrão 44% em média. Paladino no lugar do Cavaleiro: 58% com 25%, 65% com 35% e 68% com 40%. No lugar do Clérigo:
+  34%, 43% e 45% (sem curandeiro, 23%). Ficou 35%: o Paladino como único curandeiro rende como o grupo padrão. Os
+  dois sofrem do 75 em diante (no lugar do Clérigo, de 0% a 10% com qualquer valor), onde só a cura do Clérigo segura.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.
 - Preparar o elemento pesa muito: com peças Comuns, escolher as habilidades para a fraqueza do bioma leva

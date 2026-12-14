@@ -222,7 +222,7 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('cem_punhos', 'Cem Punhos', 17, 'primeiro_inimigo', ...Array.from({ length: 5 }, () => dano('fisico', 0.75))),
 
   // Paladino
-  ativa('imposicao_de_maos', 'Imposição de Mãos', 8, 'aliado_menor_pv', curaVida(0.25)),
+  ativa('imposicao_de_maos', 'Imposição de Mãos', 8, 'aliado_menor_pv', curaVida(0.35)),
   passiva('fe_blindada', 'Fé Blindada', { tipo: 'atributo', atributo: 'defm', valor: 0.25 }),
   ativa('castigo_divino', 'Castigo Divino', 8, 'primeiro_inimigo', dano('fisico', 1.7, 'luz')),
   ativa('luz_restauradora', 'Luz Restauradora', 14, 'todos_aliados', curaVida(0.14)),
