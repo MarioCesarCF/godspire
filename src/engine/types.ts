@@ -388,6 +388,8 @@ export interface EstadoIncursao {
   grupo: MembroIncursao[];
   idPrincipal: string;
   inventario: Inventario;
+  /** O que o grupo trouxe da cidade; na derrota, é o máximo que volta. */
+  entrada: Inventario;
   /** Achadas nesta incursão; só dá para equipar na cidade. */
   pecas: Peca[];
   temChave: boolean;
@@ -423,7 +425,10 @@ export type Acontecimento =
   | { tipo: 'ganhou_xp'; quantidade: number }
   | { tipo: 'subiu_nivel'; id: string; nivel: number }
   | { tipo: 'perdeu_xp'; id: string; quantidade: number }
-  | { tipo: 'recuperou'; fracao: number }
+  /** Frações do máximo; 1 e 1 é o descanso. */
+  | { tipo: 'recuperou'; pv: number; pm: number }
+  /** Derrota: o que fica na torre. */
+  | { tipo: 'perdeu_espolio'; perdido: Inventario; pecas: Peca[] }
   | { tipo: 'armadilha'; danos: Record<string, number> }
   | { tipo: 'armadilha_desarmada'; evento: EventoMapa }
   | { tipo: 'bau'; conteudo: Inventario }
@@ -469,8 +474,6 @@ export interface EstadoJogo {
   inventario: Inventario;
   /** Guardadas na cidade, sem dono. */
   pecas: Peca[];
-  /** Hora (ms) em que o grupo pode voltar à torre depois de uma derrota. */
-  esperaAte: number | null;
   /** Continua aqui depois de terminar, até o jogador voltar à cidade. */
   incursao: EstadoIncursao | null;
 }

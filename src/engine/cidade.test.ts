@@ -168,7 +168,7 @@ describe('casa e loja', () => {
   });
 
   it('nada funciona com o grupo na torre', () => {
-    const { jogo: dentro } = entrarNaTorre(jogo(), 1, 7, AGORA);
+    const { jogo: dentro } = entrarNaTorre(jogo(), 1, 7);
     expect(() => comprarItem(dentro, 'pocao_vida')).toThrow('na torre');
     expect(() => contratar(dentro, primeira(dentro).personagem.id)).toThrow('na torre');
   });
@@ -243,7 +243,7 @@ describe('equipamento', () => {
   });
 
   it('nada muda com o grupo na torre', () => {
-    const { jogo: dentro } = entrarNaTorre(comPecas(), 1, 7, AGORA);
+    const { jogo: dentro } = entrarNaTorre(comPecas(), 1, 7);
     expect(() => vestirPeca(dentro, 'principal', 'espada')).toThrow('na torre');
     expect(() => venderPeca(dentro, 'espada')).toThrow('na torre');
     expect(() => melhorarPeca(dentro, 'espada')).toThrow('na torre');
@@ -275,7 +275,7 @@ describe('classe avançada', () => {
     expect(() => trocarClasse(com({ ...clerigo, nivel: 19 }), 'c', 'monge')).toThrow('nível 20');
     expect(() => trocarClasse(com(), 'c', 'bruxo')).toThrow('não pode ser Bruxo');
     expect(() => trocarClasse(trocarClasse(com(clerigo, 9999), 'c', 'monge'), 'c', 'monge')).toThrow('já é Monge');
-    expect(() => trocarClasse(entrarNaTorre(com(), 20, 1, AGORA).jogo, 'c', 'monge')).toThrow('na torre');
+    expect(() => trocarClasse(entrarNaTorre(com(), 20, 1).jogo, 'c', 'monge')).toThrow('na torre');
   });
 
   it('a arma que deixa de servir volta para a cidade; a armadura fica', () => {

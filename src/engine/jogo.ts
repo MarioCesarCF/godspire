@@ -1,10 +1,5 @@
 import { TAVERNA_VAZIA, exigirCidade, hospedar, renovarTaverna } from './cidade';
-import {
-  ESPERA_DERROTA_MS,
-  GRUPO,
-  INVENTARIO_VAZIO,
-  LIMITE_POR_INCURSAO,
-} from './dados/balanceamento';
+import { GRUPO, INVENTARIO_VAZIO, LIMITE_POR_INCURSAO } from './dados/balanceamento';
 import { ROSTOS, type Genero } from './dados/classes';
 import { agir, iniciarIncursao } from './incursao';
 import { criarPersonagem, fichaDeCombate } from './personagem';
@@ -20,7 +15,7 @@ import type {
 } from './types';
 
 /** Aumentar quando o formato do jogo salvo mudar, com a conversão em `conversao.ts`. */
-export const VERSAO_JOGO = 7;
+export const VERSAO_JOGO = 8;
 
 /** Quem vem antes fica na frente e apanha primeiro. */
 const LINHA: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'clerigo', 'mago'];
@@ -75,7 +70,6 @@ export function novoJogo(heroi: NovoHeroi, semente: number): EstadoJogo {
     conquistou: false,
     inventario: INVENTARIO_VAZIO,
     pecas: [],
-    esperaAte: null,
     incursao: null,
   };
   return renovarTaverna(jogo, semente);
@@ -130,14 +124,8 @@ function somar(a: Inventario, b: Inventario): Inventario {
   return total;
 }
 
-export function entrarNaTorre(
-  jogo: EstadoJogo,
-  andar: number,
-  semente: number,
-  agora: number,
-): PassoJogo {
+export function entrarNaTorre(jogo: EstadoJogo, andar: number, semente: number): PassoJogo {
   exigirCidade(jogo);
-  if (jogo.esperaAte !== null && agora < jogo.esperaAte) throw new Error('O grupo ainda se recupera');
   const { mochila, fica } = separar(jogo.inventario);
   const { estado, acontecimentos } = iniciarIncursao({
     semente,
@@ -148,22 +136,16 @@ export function entrarNaTorre(
     inventario: mochila,
   });
   return {
-    jogo: { ...jogo, inventario: fica, esperaAte: null, incursao: estado },
+    jogo: { ...jogo, inventario: fica, incursao: estado },
     acontecimentos,
   };
 }
 
-/** Aplica uma ação na torre. A derrota já começa a contar a espera. */
-export function agirNaTorre(jogo: EstadoJogo, acao: AcaoIncursao, agora: number): PassoJogo {
+export function agirNaTorre(jogo: EstadoJogo, acao: AcaoIncursao): PassoJogo {
   if (!jogo.incursao) throw new Error('O grupo não está na torre');
   const { estado, acontecimentos } = agir(jogo.incursao, acao);
   return {
-    jogo: {
-      ...jogo,
-      incursao: estado,
-      recorde: Math.max(jogo.recorde, estado.recorde),
-      esperaAte: estado.situacao === 'derrotado' ? agora + ESPERA_DERROTA_MS : jogo.esperaAte,
-    },
+    jogo: { ...jogo, incursao: estado, recorde: Math.max(jogo.recorde, estado.recorde) },
     acontecimentos,
   };
 }
@@ -188,6 +170,3 @@ export function voltarACidade(jogo: EstadoJogo, semente: number, agora: number):
   }
   return incursao.lutasVencidas > 0 ? renovarTaverna(volta, semente) : volta;
 }
-
-/** Só para a versão de desenvolvimento. */
-export const pularEspera = (jogo: EstadoJogo): EstadoJogo => ({ ...jogo, esperaAte: null });

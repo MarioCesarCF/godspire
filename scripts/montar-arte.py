@@ -292,7 +292,7 @@ def objetos():
         'bau': abrir('UNUSED/other/chest2_closed', ANTIGO),
         'armadilha': abrir('dngn/traps/spear'),
         'descanso': fogueira(),
-        'aventureiro': abrir('mon/unique/maurice'),
+        'aventureiro': aventureiro(),
         'porta_secreta': abrir('dngn/doors/open_door'),
         'escada': trocar_cor(abrir('UNUSED/features/rock_stairs_up'), lambda h, s, v: True, lambda h, s, v: (38, s * 0.35, v * 0.95)),
     }
@@ -306,6 +306,63 @@ CONTORNO = '#14110f'
 def tela():
     im = Image.new('RGBA', (32, 32))
     return im, ImageDraw.Draw(im)
+
+
+def contornar(im, cor=CONTORNO):
+    """Pinta de `cor` cada ponto vazio encostado (sem diagonal) num ponto pintado."""
+    px = im.load()
+    alvo = [(x, y) for y in range(im.height) for x in range(im.width)
+            if px[x, y][3] == 0 and any(0 <= x + dx < im.width and 0 <= y + dy < im.height and px[x + dx, y + dy][3]
+                                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    d = ImageDraw.Draw(im)
+    for p in alvo:
+        d.point(p, fill=cor)
+    return im
+
+def aventureiro():
+    """Viajante de capuz, sem arma, com a lanterna acesa e um balão de dúvida: alguém perdido, não um inimigo."""
+    im, d = tela()
+    capa, sombra, luz = '#3f7a4a', '#2c5634', '#5f9e66'
+    # Mochila e o rolo de dormir, atrás do ombro.
+    d.rectangle((5, 15, 9, 24), fill='#6b4423')
+    d.rectangle((5, 18, 9, 18), fill='#4a2e17')
+    d.rectangle((4, 13, 10, 15), fill='#c9b48a')
+    d.point((7, 14), fill='#a8936a')
+    # Capa.
+    d.polygon([(10, 15), (18, 15), (21, 28), (7, 28)], fill=capa)
+    d.polygon([(10, 15), (12, 15), (10, 28), (7, 28)], fill=sombra)
+    d.line([(17, 16), (19, 27)], fill=luz)
+    # Túnica e cinto.
+    d.polygon([(13, 17), (15, 17), (16, 27), (12, 27)], fill='#8a5a2c')
+    d.line([(11, 22), (17, 22)], fill='#5e3c1c')
+    d.point((14, 22), fill='#e0b040')
+    # Botas.
+    d.rectangle((10, 28, 12, 30), fill='#4a3020')
+    d.rectangle((15, 28, 17, 30), fill='#4a3020')
+    # Capuz e rosto.
+    d.ellipse((9, 6, 19, 17), fill=capa)
+    d.ellipse((9, 6, 13, 16), fill=sombra)
+    d.ellipse((11, 9, 17, 16), fill='#e0a878')
+    d.line([(11, 10), (17, 10)], fill=sombra)
+    d.line([(12, 15), (16, 15)], fill='#c08858')
+    d.point((13, 12), fill=CONTORNO)
+    d.point((15, 12), fill=CONTORNO)
+    d.point((14, 14), fill='#b07050')
+    # Braço com a lanterna.
+    d.rectangle((18, 17, 20, 20), fill=capa)
+    d.rectangle((20, 19, 21, 20), fill='#e0a878')
+    d.line([(22, 20), (22, 21)], fill='#8a8a90')
+    d.rectangle((20, 22, 24, 27), fill='#6a6a70')
+    d.rectangle((21, 23, 23, 26), fill='#f0c040')
+    d.rectangle((22, 24, 22, 25), fill='#fff3b8')
+    # Balão com a dúvida.
+    d.ellipse((21, 0, 31, 10), fill='#f4efe0')
+    d.polygon([(23, 8), (25, 9), (21, 13)], fill='#f4efe0')
+    for y, linha in enumerate(['.qq.', 'q..q', '...q', '..q.', '..q.', '....', '..q.']):
+        for x, letra in enumerate(linha):
+            if letra == 'q':
+                d.point((24 + x, 2 + y), fill='#2a2320')
+    return contornar(im)
 
 
 def teia():

@@ -57,9 +57,18 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
     case 'perdeu_xp':
       return a.quantidade > 0 ? `${nome(a.id)} perdeu ${a.quantidade} de experiência.` : null;
     case 'recuperou':
-      return a.fracao === 1
+      return a.pv === 1
         ? 'O grupo descansou e recuperou toda a vida e a mana.'
-        : `O grupo recuperou ${Math.round(a.fracao * 100)}% da vida e da mana.`;
+        : `O grupo recuperou ${Math.round(a.pv * 100)}% da vida e ${Math.round(a.pm * 100)}% da mana.`;
+    case 'perdeu_espolio': {
+      const itens = (Object.keys(NOME_ITEM) as (keyof typeof NOME_ITEM)[]).filter((i) => a.perdido[i] > 0);
+      const perdido = [
+        ...(a.perdido.ouro > 0 ? [`${a.perdido.ouro} de ouro`] : []),
+        ...itens.map((i) => `${NOME_ITEM[i].toLowerCase()}${a.perdido[i] > 1 ? ` (${a.perdido[i]})` : ''}`),
+        ...a.pecas.map(nomeDaPeca),
+      ];
+      return perdido.length > 0 ? `Ficou na torre: ${juntar(perdido)}.` : null;
+    }
     case 'armadilha':
       return `Armadilha! ${juntar(Object.entries(a.danos).map(([id, dano]) => `${nome(id)} perdeu ${dano}`))} de vida.`;
     case 'armadilha_desarmada':

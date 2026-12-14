@@ -868,6 +868,29 @@ button.abrir:active {
   }
 }
 
+/* Dois passeios curtos por volta, com pausa em cada ponta; as variáveis vêm de `ronda`, no mapa. */
+.ronda {
+  animation: rondar 24s ease-in-out infinite;
+}
+
+@keyframes rondar {
+  0%,
+  15%,
+  50%,
+  65%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25%,
+  40% {
+    transform: translate(var(--x1), var(--y1));
+  }
+  75%,
+  90% {
+    transform: translate(var(--x2), var(--y2));
+  }
+}
+
 /* Dois quadros, como nos jogos antigos. */
 .vivo,
 .arena .lutador:not(.caido) .pixel {

@@ -82,7 +82,7 @@ describe('mover', () => {
 });
 
 describe('luta no mapa', () => {
-  it('dispara ao chegar perto, rende XP e recupera 25%', () => {
+  it('dispara ao chegar perto, rende XP e recupera 5% da mana', () => {
     // Nível 3 no andar 1 ainda ganha XP; o forte garante a vitória.
     const p = heroi({ nivel: 3, raridade: 'lendario' });
     const e = comMembro(cenario([ev('luta')], [p, forte({ id: 'b' })]), 0, { pm: 0 });
@@ -90,14 +90,14 @@ describe('luta no mapa', () => {
     expect(estado.posicao).toEqual({ x: 3, y: 1 });
     expect(acontecimentos.map((a) => a.tipo)).toEqual(['andou', 'luta', 'ganhou_xp', 'recuperou']);
     expect(estado.grupo[0]?.personagem.xp).toBeGreaterThan(0);
-    expect(estado.grupo[0]?.pm).toBe(Math.round(atributosFinais(p).pm * 0.25));
+    expect(estado.grupo[0]?.pm).toBe(Math.round(atributosFinais(p).pm * 0.05));
     expect(estado.resolvidos).toContain('luta-1');
   });
 
-  it('Cozinhar sobe a recuperação para 35%', () => {
+  it('Cozinhar dobra a recuperação', () => {
     const base = { classe: 'clerigo', nivel: 30 } as const;
     const p = { ...forte(base), ordemHabilidades: ['cozinhar'], sequencia: ['luz_sagrada'], passivas: [] };
-    expect(irAoFim(cenario([ev('luta')], [p])).acontecimentos).toContainEqual({ tipo: 'recuperou', fracao: 0.35 });
+    expect(irAoFim(cenario([ev('luta')], [p])).acontecimentos).toContainEqual({ tipo: 'recuperou', pv: 0.2, pm: 0.1 });
   });
 
   it('caído não luta, não ganha XP e não se recupera', () => {
@@ -342,12 +342,12 @@ describe('elixires', () => {
 
   it('acaba quando o grupo sai da torre', () => {
     const j = novoJogo({ nome: 'Ana', classe: 'guerreiro', retrato: 0 }, 1);
-    const dentro = entrarNaTorre({ ...j, inventario: { ...j.inventario, elixir_arcano: 1 } }, 1, 3, 0).jogo;
-    const bebeu = agirNaTorre(dentro, { tipo: 'usar_elixir', item: 'elixir_arcano' }, 0).jogo;
+    const dentro = entrarNaTorre({ ...j, inventario: { ...j.inventario, elixir_arcano: 1 } }, 1, 3).jogo;
+    const bebeu = agirNaTorre(dentro, { tipo: 'usar_elixir', item: 'elixir_arcano' }).jogo;
     expect(bebeu.incursao?.buffs).toEqual(['elixir_arcano']);
-    const volta = voltarACidade(agirNaTorre(bebeu, { tipo: 'retornar' }, 0).jogo, 1, 0);
+    const volta = voltarACidade(agirNaTorre(bebeu, { tipo: 'retornar' }).jogo, 1, 0);
     expect(volta.inventario.elixir_arcano).toBe(0);
-    expect(entrarNaTorre(volta, 1, 4, 0).jogo.incursao?.buffs).toEqual([]);
+    expect(entrarNaTorre(volta, 1, 4).jogo.incursao?.buffs).toEqual([]);
   });
 });
 

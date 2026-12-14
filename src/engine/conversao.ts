@@ -16,8 +16,10 @@ export type Conversao =
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
 type InventarioV6 = Omit<Inventario, 'pocao_mana'> & { pergaminho_retorno: number };
-type IncursaoV6 = Omit<EstadoIncursao, 'inventario'> & { inventario: InventarioV6 };
-type JogoV6 = Omit<EstadoJogo, 'inventario' | 'incursao'> & {
+type IncursaoV7 = Omit<EstadoIncursao, 'entrada'>;
+type JogoV7 = Omit<EstadoJogo, 'incursao'> & { esperaAte: number | null; incursao: IncursaoV7 | null };
+type IncursaoV6 = Omit<IncursaoV7, 'inventario'> & { inventario: InventarioV6 };
+type JogoV6 = Omit<JogoV7, 'inventario' | 'incursao'> & {
   inventario: InventarioV6;
   incursao: IncursaoV6 | null;
 };
@@ -40,12 +42,13 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 6) return { jogo: daVersao6(salvo as JogoV6) };
-    if (versao === 5) return { jogo: daVersao6(daVersao5(salvo as JogoV5)) };
-    if (versao === 4) return { jogo: daVersao6(daVersao5(daVersao4(salvo as JogoV4))) };
-    if (versao === 3) return { jogo: daVersao6(daVersao5(daVersao4(daVersao3(salvo as JogoV4)))) };
+    if (versao === 7) return { jogo: daVersao7(salvo as JogoV7) };
+    if (versao === 6) return { jogo: daVersao7(daVersao6(salvo as JogoV6)) };
+    if (versao === 5) return { jogo: daVersao7(daVersao6(daVersao5(salvo as JogoV5))) };
+    if (versao === 4) return { jogo: daVersao7(daVersao6(daVersao5(daVersao4(salvo as JogoV4)))) };
+    if (versao === 3) return { jogo: daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(salvo as JogoV4))))) };
     const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
-    return { jogo: daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2))))) };
+    return { jogo: daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -127,7 +130,7 @@ const daVersao5 = (antigo: JogoV5): JogoV6 => ({
 });
 
 /** A versão 7 trocou o pergaminho de retorno, agora um cristal grátis, pela poção de mana: um por uma. */
-function daVersao6(antigo: JogoV6): EstadoJogo {
+function daVersao6(antigo: JogoV6): JogoV7 {
   const semPergaminho = ({ pergaminho_retorno, ...resto }: InventarioV6): Inventario => ({
     ...resto,
     pocao_mana: pergaminho_retorno,
@@ -138,6 +141,20 @@ function daVersao6(antigo: JogoV6): EstadoJogo {
     versao: 7,
     inventario: semPergaminho(antigo.inventario),
     incursao: incursao && { ...incursao, inventario: semPergaminho(incursao.inventario) },
+  };
+}
+
+/**
+ * A versão 8 tirou a espera depois da derrota, que agora custa o que se achou na incursão. Quem está no meio
+ * de uma conta o que já carrega como trazido da cidade: a primeira derrota depois da troca não tira nada além
+ * da parte do ouro.
+ */
+function daVersao7({ esperaAte: _, ...antigo }: JogoV7): EstadoJogo {
+  const { incursao } = antigo;
+  return {
+    ...antigo,
+    versao: 8,
+    incursao: incursao && { ...incursao, entrada: { ...incursao.inventario } },
   };
 }
 

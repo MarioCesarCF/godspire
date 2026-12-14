@@ -92,8 +92,11 @@ export function tamanhoEsperado(andar: number): number {
   return GRUPO.esperado.find((f) => andar <= f.ate)?.tamanho ?? GRUPO.maximo;
 }
 
-/** Espera na cidade depois de uma derrota. */
-export const ESPERA_DERROTA_MS = 15 * 60 * 1000;
+/**
+ * Derrota: o grupo volta à cidade sem espera, mas perde o que achou na incursão (peças, poções e elixires além
+ * do que levou) e o ouro ganho, mais esta fração do ouro com que entrou.
+ */
+export const DERROTA = { perdaOuroDaEntrada: 0.1 } as const;
 
 /** O que cabe na mochila ao entrar na torre; o resto fica na cidade. Achados lá dentro não contam. */
 export const LIMITE_POR_INCURSAO: Record<Item, number> = {
@@ -110,11 +113,11 @@ export const LIMITE_POR_INCURSAO: Record<Item, number> = {
 
 /** O atributo que cada elixir aumenta no grupo todo, em fração. O mesmo elixir não acumula. */
 export const ELIXIRES: Record<Elixir, { atributo: Extract<Atributo, 'pv' | 'atq' | 'def' | 'atm' | 'defm'>; valor: number }> = {
-  elixir_forca: { atributo: 'atq', valor: 0.25 },
-  elixir_pedra: { atributo: 'def', valor: 0.25 },
-  elixir_arcano: { atributo: 'atm', valor: 0.25 },
-  elixir_espirito: { atributo: 'defm', valor: 0.25 },
-  elixir_vigor: { atributo: 'pv', valor: 0.25 },
+  elixir_forca: { atributo: 'atq', valor: 0.1 },
+  elixir_pedra: { atributo: 'def', valor: 0.1 },
+  elixir_arcano: { atributo: 'atm', valor: 0.1 },
+  elixir_espirito: { atributo: 'defm', valor: 0.1 },
+  elixir_vigor: { atributo: 'pv', valor: 0.1 },
 };
 
 export const INVENTARIO_VAZIO: Inventario = {
@@ -191,8 +194,9 @@ export const EXPLORACAO = {
   percepcaoMaxima: 0.95,
   bonusLuzArcana: 0.25,
 
-  recuperacaoAposLuta: 0.25,
-  recuperacaoCozinhar: 0.35,
+  /** Depois de vencer uma luta; a mana volta menos, para as poções de mana pesarem. */
+  recuperacaoAposLuta: { pv: 0.1, pm: 0.05 },
+  recuperacaoCozinhar: { pv: 0.2, pm: 0.1 },
   bonusDefFerreiro: 0.1,
   danoArmadilha: 0.15,
   pocaoVida: 0.5,

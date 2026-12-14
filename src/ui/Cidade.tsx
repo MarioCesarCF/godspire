@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { cobrarPrazo, tirarPeca, trocarClasse, vestirPeca } from '../engine/cidade';
 import { tamanhoEsperado } from '../engine/dados/balanceamento';
 import { biomaDoAndar } from '../engine/dados/biomas';
-import { entrarNaTorre, equipar, pularEspera } from '../engine/jogo';
+import { entrarNaTorre, equipar } from '../engine/jogo';
 import type { EstadoJogo } from '../engine/types';
 import { tocar, useMusica } from './audio';
 import { BotaoSom } from './BotaoSom';
@@ -41,11 +41,6 @@ function useAgora(): number {
   return agora;
 }
 
-const minutos = (ms: number): string => {
-  const s = Math.ceil(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
-
 export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
   const [aba, setAba] = useState<Aba>('Grupo');
   const [aberto, setAberto] = useState<string | null>(null);
@@ -53,7 +48,6 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
   const [recado, setRecado] = useState('');
   const agora = useAgora();
   useMusica('cidade');
-  const falta = Math.max(0, (jogo.esperaAte ?? 0) - agora);
 
   useEffect(() => {
     const emDia = cobrarPrazo(jogo, agora);
@@ -127,33 +121,20 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
             <strong>{bioma.nome}.</strong> {avisoDoBioma(bioma)}
           </p>
         )}
-        {falta > 0 ? (
-          <>
-            <p>
-              O grupo se recupera da derrota. A torre reabre em <strong>{minutos(falta)}</strong>.
-            </p>
-            {import.meta.env.DEV && (
-              <button onClick={() => aoMudar(pularEspera(jogo))}>Pular espera (desenvolvimento)</button>
-            )}
-          </>
-        ) : (
-          <>
-            {jogo.grupo.length < indicado && (
-              <p>
-                O andar {andar} foi feito para {indicado} aventureiros.
-              </p>
-            )}
-            <button
-              className="principal"
-              onClick={() => {
-                tocar('passos');
-                aoMudar(entrarNaTorre(jogo, andar, sortearSemente(), Date.now()).jogo);
-              }}
-            >
-              Entrar no andar {andar}
-            </button>
-          </>
+        {jogo.grupo.length < indicado && (
+          <p>
+            O andar {andar} foi feito para {indicado} aventureiros.
+          </p>
         )}
+        <button
+          className="principal"
+          onClick={() => {
+            tocar('passos');
+            aoMudar(entrarNaTorre(jogo, andar, sortearSemente()).jogo);
+          }}
+        >
+          Entrar no andar {andar}
+        </button>
         <nav className="abas" aria-label="Lugares da cidade">
           {ABAS.map((nome) => (
             <button

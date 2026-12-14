@@ -1,5 +1,5 @@
 import { executarCombate } from './combate';
-import { ELIXIRES, EXPLORACAO as X, GRUPO, INVENTARIO_VAZIO, tamanhoEsperado } from './dados/balanceamento';
+import { DERROTA, ELIXIRES, EXPLORACAO as X, GRUPO, INVENTARIO_VAZIO, tamanhoEsperado } from './dados/balanceamento';
 import {
   atributosNaTorre,
   aventureiroDoEvento,
@@ -68,13 +68,15 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
   }
   if (nova.grupo.length > GRUPO.maximo) throw new Error(`Grupo de no máximo ${GRUPO.maximo}`);
   if (!nova.grupo.some((p) => p.id === nova.idPrincipal)) throw new Error('Grupo sem o principal');
+  const inventario = { ...INVENTARIO_VAZIO, ...nova.inventario };
   const estado: EstadoIncursao = {
     semente: nova.semente,
     recorde: Math.max(nova.recorde, nova.andar),
     ...andarNovo(nova.semente, nova.andar, nova.grupo.length),
     grupo: nova.grupo.map(membroCheio),
     idPrincipal: nova.idPrincipal,
-    inventario: { ...INVENTARIO_VAZIO, ...nova.inventario },
+    inventario,
+    entrada: { ...inventario },
     pecas: [],
     descansado: false,
     buffs: [],
@@ -255,7 +257,7 @@ function lutar(
     receberXp(e, xpDoEncontro(chaves, e.andar), saida);
     const fracao = temUtilitaria(e, 'cozinhar') ? X.recuperacaoCozinhar : X.recuperacaoAposLuta;
     for (const m of vivos(e)) recuperar(e, m, fracao);
-    saida.push({ tipo: 'recuperou', fracao });
+    saida.push({ tipo: 'recuperou', ...fracao });
     if (evento.tipo === 'boss') {
       e.temChave = true;
       saida.push({ tipo: 'chave' });
@@ -295,10 +297,10 @@ function receberXp(e: EstadoIncursao, quantidade: number, saida: Acontecimento[]
   });
 }
 
-function recuperar(e: EstadoIncursao, m: MembroIncursao, fracao: number): void {
+function recuperar(e: EstadoIncursao, m: MembroIncursao, fracao: { pv: number; pm: number }): void {
   const maximo = atributosNaTorre(e, m.personagem);
-  m.pv = Math.min(maximo.pv, m.pv + Math.round(maximo.pv * fracao));
-  m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * fracao));
+  m.pv = Math.min(maximo.pv, m.pv + Math.round(maximo.pv * fracao.pv));
+  m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * fracao.pm));
 }
 
 /** Nunca derruba: deixa no mínimo 1 de PV. */
@@ -374,10 +376,11 @@ function descansar(e: EstadoIncursao, saida: Acontecimento[]): void {
     (ev) => ev.tipo === 'descanso' && mesmoPonto(ev.posicao, e.posicao),
   );
   if (!lugar) throw new Error('Não há onde descansar aqui');
-  for (const m of vivos(e)) recuperar(e, m, 1);
+  const tudo = { pv: 1, pm: 1 };
+  for (const m of vivos(e)) recuperar(e, m, tudo);
   e.descansado = true;
   e.resolvidos.push(lugar.id);
-  saida.push({ tipo: 'recuperou', fracao: 1 });
+  saida.push({ tipo: 'recuperou', ...tudo });
 }
 
 function responderConvite(
@@ -452,6 +455,22 @@ function retornar(e: EstadoIncursao, saida: Acontecimento[]): void {
 
 function encerrar(e: EstadoIncursao, situacao: Desfecho, saida: Acontecimento[]): void {
   for (const m of e.grupo) cobrarQueda(e, m, saida);
+  if (situacao === 'derrotado') perderEspolio(e, saida);
   e.situacao = situacao;
   saida.push({ tipo: 'fim', situacao });
+}
+
+/** Fica na torre o que se achou: volta no máximo o que o grupo trouxe, e do ouro, menos uma parte. */
+function perderEspolio(e: EstadoIncursao, saida: Acontecimento[]): void {
+  const perdido = { ...INVENTARIO_VAZIO };
+  for (const item of Object.keys(perdido) as (keyof Inventario)[]) {
+    const fica =
+      item === 'ouro'
+        ? Math.round(e.entrada.ouro * (1 - DERROTA.perdaOuroDaEntrada))
+        : e.entrada[item];
+    perdido[item] = Math.max(0, e.inventario[item] - fica);
+    e.inventario[item] -= perdido[item];
+  }
+  saida.push({ tipo: 'perdeu_espolio', perdido, pecas: e.pecas });
+  e.pecas = [];
 }

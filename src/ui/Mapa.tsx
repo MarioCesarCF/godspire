@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
-import { casasIluminadas, ehLuta, eventosVisiveis } from '../engine/exploracao';
-import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
+import { casasIluminadas, ehLuta, eventosVisiveis, transitavel } from '../engine/exploracao';
+import { mesmoPonto, vizinhos } from '../engine/mapa';
+import { criarRng, derivarSemente } from '../engine/rng';
+import type { EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/types';
 import { desenho } from './arte';
 import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
 import { PASSO_MS, passosDoGesto, seguirDedo } from './gesto';
@@ -30,6 +32,32 @@ function Marca({ em, href, className }: { em: Ponto; href: string; className?: s
       height={CASA}
     />
   );
+}
+
+/**
+ * Os inimigos rondam devagar: vão a uma casa vizinha, voltam e vão a outra. Só às vizinhas, que já são a área em
+ * que eles atacam, para o desenho não mentir sobre onde está o perigo. O guardião da escada não sai do lugar.
+ */
+function ronda(cena: EstadoIncursao, ev: EventoMapa): CSSProperties | undefined {
+  if (ev.tipo === 'boss') return undefined;
+  // O grupo nunca para numa casa vizinha de inimigo: chegar nela já começa a luta.
+  const livres = vizinhos(cena.mapa.lado, ev.posicao).filter(
+    (p) => transitavel(cena, p) && !cena.mapa.eventos.some((outro) => mesmoPonto(outro.posicao, p)),
+  );
+  const rng = criarRng(derivarSemente(cena.semente, cena.andar, ev.id, 'ronda'));
+  const [a, b = a] = rng.embaralhar(livres);
+  if (!a || !b) return undefined;
+  const ida = (p: Ponto, eixo: 'x' | 'y'): string => `${(p[eixo] - ev.posicao[eixo]) * CASA}px`;
+  const duracao = rng.entre(18, 30);
+  return {
+    '--x1': ida(a, 'x'),
+    '--y1': ida(a, 'y'),
+    '--x2': ida(b, 'x'),
+    '--y2': ida(b, 'y'),
+    animationDuration: `${duracao.toFixed(1)}s`,
+    // Cada um num ponto da volta, para não andarem juntos.
+    animationDelay: `${(-rng.proximo() * duracao).toFixed(1)}s`,
+  } as CSSProperties;
 }
 
 interface Props {
@@ -140,8 +168,9 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
             if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
             const chave = inimigosDoEvento(cena, ev)[0] ?? '';
             const { x, y } = ev.posicao;
+            const passeio = ronda(cena, ev);
             return (
-              <g key={ev.id}>
+              <g key={ev.id} className={passeio && 'ronda'} style={passeio}>
                 <ellipse
                   className={ev.tipo === 'boss' ? 'inimigo boss' : 'inimigo'}
                   cx={(x + 0.5) * CASA}

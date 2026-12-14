@@ -60,7 +60,7 @@ function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
     case 'subiu_nivel':
       return 'nivel';
     case 'recuperou':
-      return a.fracao === 1 ? 'descanso' : null;
+      return a.pv === 1 ? 'descanso' : null;
     case 'armadilha':
       return 'armadilha';
     case 'armadilha_desarmada':

@@ -112,7 +112,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const agir = (acao: AcaoIncursao): void => {
     setMochila(false);
     setPerigo(null);
-    const passo = agirNaTorre(jogo, acao, Date.now());
+    const passo = agirNaTorre(jogo, acao);
     const depois = passo.jogo.incursao;
     if (!depois) return;
     if (passo.acontecimentos.some(interrompe)) pararDeDeslizar();
@@ -123,7 +123,7 @@ export function Torre({ jogo, aoMudar }: Props) {
       lutas: passo.acontecimentos.filter((a) => a.tipo === 'luta'),
       depois,
       linhas: contar(passo.acontecimentos),
-      perdas: contar(passo.acontecimentos.filter((a) => a.tipo === 'perdeu_xp')),
+      perdas: contar(passo.acontecimentos.filter((a) => a.tipo === 'perdeu_xp' || a.tipo === 'perdeu_espolio')),
       sons: sonsDosAcontecimentos(passo.acontecimentos),
     });
   };
@@ -260,7 +260,7 @@ export function Torre({ jogo, aoMudar }: Props) {
           ) : (
             <p>
               {cena.situacao === 'derrotado'
-                ? 'A torre devolveu todos à cidade. O ouro e os itens ficam com você, mas o grupo precisa se recuperar antes de voltar.'
+                ? 'A torre devolveu todos à cidade, mas guardou o que o grupo achou: as peças, os itens além dos que ele trouxe, o ouro ganho e uma parte do que ele levou.'
                 : cena.situacao === 'venceu'
                   ? 'O topo, de novo. O grupo desce à cidade com tudo o que achou.'
                   : `O cristal trouxe o grupo em segurança. Dá para voltar direto ao andar ${jogo.recorde}.`}

@@ -29,7 +29,7 @@ aventureiros que tentam escalá-la. A torre **sobe**: andar 1 é a base, andar 1
 ## 2. Loop
 
 Cidade (contratar, equipar, configurar ações) → torre (explorar, combater, boss, chave) →
-saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes de voltar.
+saída voluntária ou morte → cidade. Morte custa o que se achou na incursão e parte do ouro, sem espera.
 
 ## 3. Grupo
 
@@ -56,23 +56,26 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 
 ## 4. Morte, saída e progresso
 
-- **Decidido — morte do grupo:** teletransporte para a cidade + perda de XP + espera em tempo real.
-  Itens e ouro da incursão são mantidos.
+- **Decidido — morte do grupo** (14/12): teletransporte para a cidade, perda de XP e perda do espólio, sem espera.
+  Fica na torre o que se achou na incursão: as peças, as poções e os elixires além dos que o grupo trouxe (o que
+  ele trouxe e não gastou volta) e o ouro ganho, mais 10% do ouro com que entrou (`DERROTA`). Antes eram 15 min
+  de espera em tempo real, com tudo mantido: a espera parava o jogo sem ensinar nada, e a perda faz o jogador
+  pesar quando voltar à cidade.
 - **Decidido — perda de XP:** `perda = XP acumulado no nível atual × (andar / 100)`. Morrer no 10º
   com 100 XP no nível → perde 10. Nunca reduz nível (piso em 0 XP do nível). Fica mais punitivo
   conforme se desce.
 - **Decidido:** perde XP só quem caiu. Um morto, só ele perde; grupo inteiro derrotado, todos perdem.
   Quem sobreviveu mantém o XP. Reviver evita a perda: ela é aplicada a quem segue caído quando o
   grupo sobe de andar ou sai da torre. Com o grupo inteiro caído, na hora.
-- **Decidido:** espera de 15 min para testes, configurável.
 - **Decidido — saída voluntária:** cristal de retorno, sempre à mão, grátis e sem limite, fora de luta e sem
   penalidade (anotações de 13/12). Antes era um pergaminho comprado; os que havia viraram poções de mana.
 - **Decidido — reentrada:** escolhe qualquer andar até o mais fundo já **pisado**. Pisar num andar
   o registra como recorde (e é o ponto de salvamento do ranking). Ter a chave sem ter aberto o
   próximo andar não conta: volta no andar do boss e enfrenta de novo.
   O mapa é novo a cada incursão e o boss volta; para subir é preciso vencê-lo de novo.
-- **Decidido — recuperação:** 25% do PV e do PM após cada vitória, e uma sala de descanso por andar,
-  de uso único, que recupera tudo. Nenhuma das duas revive quem caiu.
+- **Decidido — recuperação** (14/12): 10% do PV e 5% do PM após cada vitória, e uma sala de descanso por andar,
+  de uso único, que recupera tudo. Nenhuma das duas revive quem caiu. Eram 25% dos dois: com menos, o grupo
+  depende das poções (as de mana mais ainda) e volta mais vezes à cidade.
 - **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
   o nível `andar + 3`. Ex.: andar 1 até o nível 4; andar 10 até o nível 13. Impede farmar o começo.
   Sem outro teto: o nível máximo é 103. Era `andar + 5` até 13/12: com 5 níveis acima, quase todo andar alto
@@ -112,13 +115,12 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 - **Decidido — poção de mana:** devolve 50% do PM de quem está de pé. Para o Guerreiro, o Arqueiro e o Ladino,
   que têm pouca mana e ficam sem habilidade depois de uma ou duas lutas.
 - **Decidido — elixires:** de força (Ataque), de pedra (Defesa), arcano (Magia), do espírito (Defesa mágica) e
-  de vigor (Vida máxima). Cada um dá +25% ao grupo todo até ele sair da torre, pelo cristal ou derrota; o
+  de vigor (Vida máxima). Cada um dá +10% ao grupo todo até ele sair da torre, pelo cristal ou derrota; o
   mesmo elixir não acumula. Só se acham nos baús: a loja não vende e não compra. O que sobra volta para a
   cidade, e cada incursão leva 1 de cada. Servem para o chefe que já derrotou o grupo ou para passar rápido
   por um andar.
-- **Proposto — elixires mais fracos** (13/12, testar em 14/12): no máximo +10% em vez de +25%. Com os 5 bebidos
-  na entrada, o grupo completava de 95% a 100% dos andares (§14, "Estilo de jogo"). Medir de novo com o simulador
-  (elixires na entrada, poções no limite e os dois juntos) antes de decidir.
+  Eram +25% até 14/12: com os 5 bebidos na entrada, o grupo completava de 95% a 100% dos andares (§14, "Estilo
+  de jogo").
 - **Decidido — chave:** cada andar termina num boss; derrotá-lo dá a chave do próximo.
 - **Decidido — biomas:** 10 biomas de 10 andares, com inimigos, cores, fraquezas e resistências
   próprios; o 10º andar de cada um tem um grande chefe. O formato do mapa é o mesmo em todos.
@@ -203,7 +205,7 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
     cura ou dá buff), montar abrigo (descanso), ferreiro (reforçar a defesa). Qualquer
     classe pode ter, inclusive as de combate. Não ocupa espaço. Efeitos das classes base: Batedor
     (+1 no raio da tocha), Luz Arcana (achar portas secretas), Desarmar Armadilhas (anula as detectadas),
-    Cozinhar (recuperação após a luta de 35%), Ferreiro (+10% de DEF na luta após o descanso).
+    Cozinhar (recuperação após a luta dobra: 20% do PV e 10% do PM), Ferreiro (+10% de DEF na luta após o descanso).
 
 ## 8. Classes
 
@@ -291,8 +293,6 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
 
 ## 10. Cidade
 
-A cidade funciona mesmo durante a espera da derrota.
-
 - **Decidido — preços:** em **andares de ouro**, o ouro médio de um andar completo no recorde do
   jogador (51 no andar 1, 267 no 10). Assim nada fica barato demais com o tempo.
 - **Decidido — taverna:** 4 aventureiros à venda, no nível do recorde e com as raridades da torre
@@ -317,7 +317,7 @@ A cidade funciona mesmo durante a espera da derrota.
 - **Decidido — origem:** 30% em cada baú (o dobro no da sala secreta), sem efeito da Sorte, e uma Rara
   ou melhor no grande chefe do bioma. Nada à venda. Dá cerca de 3 peças a cada 4 andares.
 - **Decidido — uso:** as peças ficam guardadas na cidade, sem limite, e só se troca lá. As achadas
-  chegam na volta, mesmo após derrota. Quem vai para a casa leva as suas; quem vai esperar na taverna
+  chegam na volta, menos as achadas numa incursão que termina em derrota (§4). Quem vai para a casa leva as suas; quem vai esperar na taverna
   as deixa.
 - **Decidido — Forja:** melhora de +1 a +5, sem falha e sem desgaste. Uma +5 rende como a raridade
   seguinte (a Lendária anda no passo da Épica), e custa 1,15 andar de ouro somando as cinco, no nível
@@ -336,7 +336,7 @@ A cidade funciona mesmo durante a espera da derrota.
   avisa e só um herói novo o substitui.
 - **Decidido (MVP online):** ranking por andar mais fundo pisado; conquistas únicas do tipo
   "primeiro a…" (chegar ao 10º andar, conseguir um lendário etc.).
-- **Proposto:** espera da morte e recordes validados pela hora do servidor (o relógio do celular é
+- **Proposto:** recordes validados pela hora do servidor (o relógio do celular é
   burlável). Combate com semente permite reexecutar no servidor para checar.
 - **Futuro:** amigos, eventos, premiação semanal/mensal.
 
@@ -349,7 +349,7 @@ A cidade funciona mesmo durante a espera da derrota.
   3. Anúncio recompensado para reduzir a espera (com limite diário).
   4. Pular a espera pagando — acelera o ranking; exigiria limite diário.
   5. Loja de itens melhores — impacto direto no ranking; evitar.
-- **Para o MVP:** só deixar espera e vagas de reserva como valores configuráveis.
+- **Para o MVP:** só deixar vagas de reserva como valor configurável. A espera da derrota saiu em 14/12 (§4).
 
 ## 13. Visual
 
@@ -362,6 +362,11 @@ A cidade funciona mesmo durante a espera da derrota.
   A luta é uma cena só, com os dois lados no cenário do bioma. Inimigo, bioma ou classe novos precisam de
   desenho: `src/ui/arte.test.ts` cobra.
 - **Futuro:** a arma equipada aparecer no personagem; ícones de poções e peças.
+- **Decidido — no mapa** (14/12): os inimigos rondam devagar, cada um no seu ritmo, indo a uma casa vizinha e
+  voltando; só às vizinhas, que já são a área em que atacam, para o desenho não mentir sobre o perigo. O guardião
+  da escada fica parado. É só visual: a luta continua presa à casa do evento. O aventureiro perdido é um
+  viajante de capuz, sem arma, com lanterna e um balão de dúvida (desenho próprio em `montar-arte.py`): o de
+  antes, armado, parecia inimigo.
 - **Decidido — enfeites:** rachaduras, teias, caixas, ossos, estalactites e outros, próprios de cada bioma
   (`src/ui/enfeites.ts`). São só visuais: não bloqueiam o movimento, saem da semente do andar e não
   cobrem nem denunciam evento ou segredo. Bioma novo precisa dos seus.
@@ -421,6 +426,17 @@ A cidade funciona mesmo durante a espera da derrota.
   alvo de 60–70% vale para quem entra sem nada; quem entra com tudo isso vence quase sempre. Os elixires na
   entrada pesam mais que tudo: o grupo acha 35% de chance por baú e cada incursão leva 1 de cada.
 - Elixires: bebidos antes do boss, sobem o andar completo em 0 a 7 pontos. Juntados para um chefe, pesam mais.
+- Recuperação de 10% do PV e 5% do PM e elixires de +10% (14/12, 40 sementes; `npm run simular -- 40 --estilo`, que
+  agora também usa as poções de mana): andares 25/45/65/85/95 com peças Comuns, no nível do andar, de
+  50/30/95/52/25% para 35/30/82/45/15%; com os 5 elixires na entrada, de 98–100% para 72/82/98/88/58%; com 5
+  poções de vida, 5 de mana e 2 de reviver, de 92/80/100/85/70% para 88/85/100/90/72% (a poção de mana compensa a
+  recuperação menor); elixires e poções juntos seguem em 98–100%. Andares 1 a 10, mesmas peças: de 78–90% para
+  38–75% sem nada, e 88–100% com as poções. No `--calibrar`, o grupo esperado sem nada cai de 69% para 36% nos
+  andares 1 a 10 e de 64% para 45% do 11 ao 100, uniforme por bioma (~−20) menos no 10 (66% → 19%), onde as lutas
+  são longas. O alvo de 60–70% passa a valer para quem entra com poções; sem nada, fica perto de 40%. Meio-termo
+  medido, 15% e 10%: 58–85% nos andares 1 a 10 e 42/28/92/48/18% nos altos, sem nada; ficou 10% e 5%, por
+  decisão de 14/12. Conferir jogando, sobretudo
+  o andar 1 (sem ouro para poções na primeira entrada) e o bioma 10.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.
 - Preparar o elemento pesa muito: com peças Comuns, escolher as habilidades para a fraqueza do bioma leva

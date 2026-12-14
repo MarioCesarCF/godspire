@@ -2,6 +2,8 @@
  * Joga N andares por cenário com sementes 1..N e resume o resultado.
  * Uso: npm run simular -- [andares=100] [--avancadas] [--calibrar] [--mapa] [--log]
  *   --calibrar mede só o grupo esperado, com e sem Clérigo, e sai; com --de=N, só os andares altos a partir de N.
+ *   --estilo mede quanto pesam os níveis, os elixires e as poções que o jogador leva da cidade, e sai.
+ *     --andares=1,5,9 troca os andares medidos.
  *   --avancadas mede só os andares 21 a 60, com cada opção de cada classe base.
  *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
  *
@@ -16,6 +18,7 @@ import type {
   ClasseId,
   Elemento,
   EstadoIncursao,
+  Inventario,
   Peca,
   Personagem,
   Raridade,
@@ -49,6 +52,7 @@ const PROMOCAO: Record<ClasseId, AvancadaId> = {
 
 const args = process.argv.slice(2);
 const quantidade = Number(args.find((a) => /^\d+$/.test(a)) ?? 100);
+const andaresPedidos = args.find((a) => a.startsWith('--andares='))?.slice(10).split(',').map(Number);
 
 interface Cenario {
   andar: number;
@@ -63,8 +67,10 @@ interface Cenario {
   promocao?: Partial<Record<ClasseId, AvancadaId>> | null;
   /** Põe na frente as habilidades do elemento a que o bioma é fraco e tira as do que ele resiste. */
   preparaElemento?: boolean;
-  /** Bebe os elixires achados antes do boss. */
-  elixires?: boolean;
+  /** Bebe os elixires que tiver: na entrada do andar ou antes do boss. */
+  elixires?: 'entrada' | 'boss';
+  /** O que o grupo traz da cidade. */
+  inventario?: Partial<Inventario>;
 }
 
 /** Quem foi promovido usa primeiro o que aprendeu na classe nova, da mais recente para a mais antiga. */
@@ -138,6 +144,7 @@ function jogar(c: Cenario, semente: number) {
     recorde: c.andar,
     grupo,
     idPrincipal: grupo[0]?.id ?? '',
+    inventario: c.inventario,
   });
   return jogarAndar(estado, c.elixires);
 }
@@ -222,6 +229,20 @@ if (args.includes('--avancadas')) {
   process.exit();
 }
 
+if (args.includes('--estilo')) {
+  const elixires = { elixir_forca: 1, elixir_pedra: 1, elixir_arcano: 1, elixir_espirito: 1, elixir_vigor: 1 };
+  const pocoes = { pocao_vida: 5, pocao_mana: 5, pocao_reviver: 2 };
+  tabelaPorAndar('Estilo de jogo: andar completo com peças Comuns, pelo que o grupo leva da cidade', {
+    'no nível do andar': (andar) => ({ andar, pecas: COMUNS }),
+    '+2 níveis': (andar) => ({ andar, pecas: COMUNS, bonusNivel: 2 }),
+    'os 5 elixires na entrada': (andar) => ({ andar, pecas: COMUNS, inventario: elixires, elixires: 'entrada' }),
+    'poções no limite': (andar) => ({ andar, pecas: COMUNS, inventario: pocoes }),
+    'elixires e poções': (andar) => ({ andar, pecas: COMUNS, inventario: { ...elixires, ...pocoes }, elixires: 'entrada' }),
+    'elixires e poções, nível −1': (andar) => ({ andar, pecas: COMUNS, bonusNivel: -1, inventario: { ...elixires, ...pocoes }, elixires: 'entrada' }),
+  }, andaresPedidos ?? [25, 45, 65, 85, 95]);
+  process.exit();
+}
+
 const SEM_CLERIGO = {
   'sem clérigo (2 ladinos)': ['guerreiro', 'mago', 'ladino', 'ladino', 'arqueiro'],
   'sem clérigo (2 arqueiros)': ['guerreiro', 'mago', 'arqueiro', 'ladino', 'arqueiro'],
@@ -240,7 +261,7 @@ if (args.includes('--calibrar')) {
   tabelaPorAndar('Andares altos, com peças Comuns do andar', {
     'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
     ...Object.fromEntries(Object.entries(SEM_CLERIGO).map(([nome, classes]) => [nome, (andar: number): Cenario => ({ andar, pecas: COMUNS, classes })])),
-    'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: true }),
+    'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: 'boss' }),
     // O teto de XP deixa o grupo até `margemNivelAndar` níveis acima do andar: o mais fácil que ele fica.
     [`no teto de nível (+${PROGRESSAO.margemNivelAndar})`]: (andar) => ({ andar, pecas: COMUNS, bonusNivel: PROGRESSAO.margemNivelAndar }),
   }, altos);
@@ -312,7 +333,7 @@ tabelaPorAndar('Biomas 2 a 10: andar completo com peças Comuns do andar', {
   'sem mago (2 arqueiros)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'arqueiro', 'clerigo', 'ladino', 'arqueiro'] }),
   // O Clérigo tem de valer a vaga: no máximo 5 pontos de diferença para o grupo esperado.
   ...Object.fromEntries(Object.entries(SEM_CLERIGO).map(([nome, classes]) => [nome, (andar: number): Cenario => ({ andar, pecas: COMUNS, classes })])),
-  'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: true }),
+  'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: 'boss' }),
   'grupo esperado sem peças': (andar) => ({ andar }),
 }, ANDARES_ALTOS);
 linha('andares por nível', ANDARES_ALTOS.map((andar) =>
