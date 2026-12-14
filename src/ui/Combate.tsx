@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { CRIATURAS } from '../engine/dados/criaturas';
 import type { Combatente, Personagem, Reacao, ResultadoCombate } from '../engine/types';
 import { desenho } from './arte';
 import { calar, tocar, useMusica } from './audio';
 import { Barra, Moldura } from './Carta';
 import { reproduzir } from './reproducao';
-import { Retrato, RetratoInimigo } from './Retrato';
+import { Retrato, RetratoCriatura, RetratoInimigo } from './Retrato';
 
 /** Pausa antes do próximo momento, em ms, na velocidade 1×. */
 const PAUSA_ACAO = 900;
@@ -63,16 +64,25 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
   const estado = momento?.estado ?? resultado.inicio;
 
   const lutador = (c: Combatente, i: number) => {
-    const { pv, pm } = estado[i] ?? c;
+    // A criatura só aparece depois de invocada, e sai da luta ao cair.
+    const recursos = estado[i] ?? (c.criatura ? undefined : c);
+    if (!recursos || (c.criatura && recursos.pv === 0)) return [];
+    const { pv, pm } = recursos;
     const p = grupo.find((g) => g.id === c.id);
     const atingido = momento?.alvo === c.id ? momento.efeito : null;
-    const classes = ['lutador', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
+    const classes = ['lutador', c.criatura && 'criatura', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
     return (
       <li key={c.id} className={classes.filter(Boolean).join(' ')}>
         {/* A chave muda a cada golpe para a animação recomeçar. */}
         <span key={atingido ? atual : 'parado'} className={atingido ? `golpe-${atingido}` : undefined}>
           <Moldura raridade={p?.raridade}>
-            {p ? <Retrato p={p} /> : <RetratoInimigo chave={c.id.replace(/\d+$/, '')} />}
+            {p ? (
+              <Retrato p={p} />
+            ) : c.criatura ? (
+              <RetratoCriatura id={c.criatura} />
+            ) : (
+              <RetratoInimigo chave={c.id.replace(/\d+$/, '')} />
+            )}
           </Moldura>
           {atingido && momento?.reacao && (
             <span className={`reacao reacao-${momento.reacao}`} aria-hidden="true">
@@ -87,8 +97,14 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
       </li>
     );
   };
+  // Na ordem da linha: as criaturas da frente antes do grupo, as de trás depois.
+  const ordem = (c: Combatente): number => (c.criatura ? (CRIATURAS[c.criatura].frente ? 0 : 2) : 1);
   const doLado = (lado: Combatente['lado']) =>
-    resultado.combatentes.flatMap((c, i) => (c.lado === lado ? [lutador(c, i)] : []));
+    resultado.combatentes
+      .map((c, i) => [c, i] as const)
+      .filter(([c]) => c.lado === lado)
+      .sort(([a], [b]) => ordem(a) - ordem(b))
+      .flatMap(([c, i]) => lutador(c, i));
 
   const cenario = {
     '--muro': `url("${desenho(`cenario/${bioma}/faixa_parede`)}")`,

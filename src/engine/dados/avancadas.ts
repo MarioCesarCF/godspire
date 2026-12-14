@@ -76,6 +76,25 @@ export const AVANCADAS: Record<AvancadaId, ClasseAvancada> = {
     crescimento: { pv: 9, pm: 3, atq: 1.3, def: 0.9, atm: 0.8, defm: 1, agi: 0.5, per: 0.6, sor: 0.9 },
     habilidades: ['cancao_de_coragem', 'balada_serena', 'dissonancia', 'compasso', 'hino_heroico'],
   },
+  // Segunda leva, parte 2: invocadores. A criatura cresce com quem a chama (`dados/criaturas.ts`).
+  domador: {
+    nome: 'Domador',
+    base: 'arqueiro',
+    crescimento: { pv: 8.6, pm: 2.4, atq: 1.6, def: 0.8, atm: 0.5, defm: 0.8, agi: 0.4, per: 0.5, sor: 0.4 },
+    habilidades: ['chamar_fera', 'vinculo_selvagem', 'marcar_presa', 'tiro_de_caca', 'chamar_urso'],
+  },
+  necromante: {
+    nome: 'Necromante',
+    base: 'mago',
+    crescimento: { pv: 8, pm: 4.4, atq: 0.3, def: 0.7, atm: 1.9, defm: 1.2, agi: 0.35, per: 0.3, sor: 0.3 },
+    habilidades: ['erguer_esqueleto', 'toque_sepulcral', 'maldicao_da_carne', 'pacto_sombrio', 'erguer_cavaleiro'],
+  },
+  druida: {
+    nome: 'Druida',
+    base: 'clerigo',
+    crescimento: { pv: 9.5, pm: 4, atq: 0.7, def: 1, atm: 1.55, defm: 1.3, agi: 0.3, per: 0.3, sor: 0.3 },
+    habilidades: ['chamar_espirito', 'rejuvenescer', 'raizes_profundas', 'raizes_constritoras', 'despertar_da_floresta'],
+  },
 };
 
 export const avancadasDe = (classe: ClasseId): AvancadaId[] =>

@@ -129,6 +129,9 @@ AVANCADAS = {
     'monge': ['CORPO', 'boots/short_brown2', 'legs/pants_orange', 'body/karate', 'gloves/glove_grayfist', 'CABELO', 'head/band_yellow', 'hand1/quarterstaff_three'],
     'paladino': ['CAPA', 'CORPO', 'boots/middle_gold', 'legs/leg_armour03', 'body/armour_blue_gold', 'gloves/glove_gold', 'CABELO', 'hand1/great_mace', 'hand2/shield_knight_gray'],
     'bardo': ['CAPA', 'CORPO', 'boots/middle_purple', 'legs/pants_red', 'body/coat_red', 'CABELO', 'head/feather_red', 'hand2/misc/rapier'],
+    'domador': ['CAPA', 'CORPO', 'boots/middle_brown3', 'legs/pants_brown', 'body/leather_green', 'CABELO', 'head/bear', 'hand1/bow_two'],
+    'necromante': ['CORPO', 'body/robe_black_hood', 'hand1/scythe', 'hand2/misc/fire_dark'],
+    'druida': ['CAPA', 'CORPO', 'body/robe_green', 'CABELO', 'head/feather_green', 'hand1/staff_organic', 'hand2/misc/book_green'],
 }
 
 

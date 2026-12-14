@@ -21,7 +21,7 @@ export const BALANCEAMENTO = {
 
   /** Um combatente age a cada `tempoPorAcao / AGI`. */
   tempoPorAcao: 1000,
-  /** Limite de ações; passou disso é empate. */
+  /** Limite de ações, sem contar as das criaturas; passou disso é empate. */
   limiteAcoes: 500,
 } as const;
 

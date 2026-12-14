@@ -1,5 +1,6 @@
 import { ELIXIRES } from '../engine/dados/balanceamento';
 import { biomaDoAndar } from '../engine/dados/biomas';
+import { CRIATURAS } from '../engine/dados/criaturas';
 import type {
   Atributo,
   AvancadaId,
@@ -88,6 +89,9 @@ export const RESUMO_AVANCADA: Record<AvancadaId, string> = {
   monge: 'Põe a magia nos punhos: bate de perto, ainda cura um pouco e fortalece o grupo. Usa arma física.',
   paladino: 'Tanque que cura: a cura vem da vida de quem recebe, não da magia.',
   bardo: 'Canta para o grupo: fortalece, enfraquece os inimigos e devolve mana.',
+  domador: 'Luta ao lado de uma fera, que vai na frente e apanha no lugar do grupo.',
+  necromante: 'Levanta mortos para proteger o grupo e suga a vida dos inimigos.',
+  druida: 'Cura o grupo e prende os inimigos com raízes. O espírito do bosque se sacrifica para levantar quem caiu.',
 };
 
 /** "Andar 21, Cavernas de Gelo." */
@@ -134,7 +138,9 @@ function descreverEfeito(efeito: Efeito): string {
       return extras.length > 0 ? `${golpe} (${extras.join(', ')})` : golpe;
     }
     case 'reviver':
-      return `levanta com ${pct(efeito.fracao)} da vida`;
+      return `levanta com ${pct(efeito.fracao)} da vida${efeito.sacrifica ? ', caindo no lugar' : ''}`;
+    case 'prender':
+      return `${pct(efeito.chance)} de chance de prender, e o preso perde a próxima vez (chefes resistem)`;
     case 'cura':
       return `cura de ${pct(efeito.poder)} da Magia`;
     case 'cura_vida':
@@ -145,6 +151,10 @@ function descreverEfeito(efeito: Efeito): string {
       return `${efeito.valor >= 0 ? '+' : '−'}${pct(efeito.valor)} de ${NOME_ATRIBUTO[efeito.atributo]} por ${turnos(efeito.duracao)}`;
     case 'veneno':
       return `veneno de ${pct(efeito.poder)} ${efeito.natureza === 'fisico' ? 'do Ataque' : 'da Magia'} por ${turnos(efeito.duracao)}`;
+    case 'invocar': {
+      const { nome, frente } = CRIATURAS[efeito.criatura];
+      return `chama ${nome}, que luta ${frente ? 'na frente do grupo' : 'atrás do grupo'} e cresce com quem a chama; com ela de pé, recupera a vida dela`;
+    }
   }
 }
 
@@ -154,6 +164,7 @@ const BONUS: Record<Bonus, (valor: string) => string> = {
   dano_critico: (v) => `Acertos críticos causam mais ${v} de dano.`,
   dano_na_fraqueza: (v) => `Acertar o ponto fraco causa mais ${v} de dano.`,
   cura: (v) => `Suas curas são ${v} mais fortes.`,
+  invocacao: (v) => `Suas criaturas ficam ${v} mais fortes.`,
 };
 
 /** Texto do efeito, gerado dos dados: mudar o balanceamento muda a descrição. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calcularDanoBase, chanceCritico, executarCombate } from './combate';
+import { CRIATURAS } from './dados/criaturas';
 import { habilidade } from './dados/habilidades';
 import { inimigo } from './dados/inimigos';
 import { criarRng } from './rng';
@@ -376,5 +377,123 @@ describe('mecânicas das classes avançadas', () => {
       expect(primeiro(r, 'reviveu')).toBeUndefined();
       expect(primeiro(r, 'cura')).toMatchObject({ alvo: 'ferido' });
     });
+  });
+});
+
+describe('invocação', () => {
+  const INVOCADOR = { pv: 200, pm: 999, atq: 40, atm: 80, def: 20, defm: 20, agi: 20, sor: -10 };
+  const lutar = (sequencia: string[], inimigos: FichaCombatente[], aliados: FichaCombatente[] = [], passivas?: string[]) =>
+    executarCombate({
+      aliados: [{ ...ficha('dono', INVOCADOR, sequencia), ...(passivas && { passivas }) }, ...aliados],
+      inimigos,
+      semente: 5,
+    });
+  const saco = ficha('saco', { pv: 100_000, atq: 0, def: 100, defm: 100, agi: 1, sor: -10 });
+  const invocacoes = (r: ResultadoCombate) => r.log.filter((e) => e.tipo === 'invocou');
+
+  it('a criatura entra no meio da luta, no fim de combatentes, com atributos em fração dos do dono', () => {
+    const r = lutar(['erguer_esqueleto', 'ataque'], [saco]);
+    const esqueleto = r.combatentes.find((c) => c.id === 'dono:esqueleto');
+    expect(r.inicio).toHaveLength(2);
+    expect(r.combatentes.at(-1)).toBe(esqueleto);
+    expect(esqueleto).toMatchObject({ lado: 'aliado', invocador: 'dono', criatura: 'esqueleto' });
+    // ATQ parte do maior entre ATQ e ATM do dono; o PV, do PV dele.
+    const { fracao } = CRIATURAS.esqueleto;
+    expect(esqueleto?.base.atq).toBe(Math.round(80 * fracao.atq));
+    expect(esqueleto?.base.pv).toBe(Math.round(200 * fracao.pv));
+    expect(invocacoes(r)[0]).toMatchObject({ alvo: 'dono:esqueleto', pv: esqueleto?.base.pv, pm: 0 });
+    expect(r.log.some((e) => e.tipo === 'acao' && e.ator === 'dono:esqueleto')).toBe(true);
+  });
+
+  it('uma por invocador: com a dela de pé, invocar de novo só recupera a vida', () => {
+    const algoz = ficha('algoz', { pv: 100_000, atq: 30, def: 100, defm: 100, agi: 5, sor: -10 });
+    const r = lutar(['erguer_esqueleto', 'erguer_cavaleiro'], [algoz]);
+    expect(r.combatentes.filter((c) => c.invocador === 'dono')).toHaveLength(1);
+    expect(invocacoes(r)).toHaveLength(1);
+    expect(r.log.some((e) => e.tipo === 'cura' && e.alvo === 'dono:esqueleto')).toBe(true);
+  });
+
+  it('a da frente vira o alvo dos inimigos; a de trás fica depois do grupo', () => {
+    const algoz = ficha('algoz', { pv: 100_000, atq: 30, def: 100, defm: 100, agi: 5, sor: -10 });
+    const naFrente = lutar(['chamar_fera'], [algoz]);
+    const depois = naFrente.log.slice(naFrente.log.findIndex((e) => e.tipo === 'invocou'));
+    expect(depois.find((e) => e.tipo === 'dano' && e.alvo !== 'algoz')).toMatchObject({ alvo: 'dono:lobo' });
+    const atras = lutar(['chamar_espirito'], [algoz]);
+    const resto = atras.log.slice(atras.log.findIndex((e) => e.tipo === 'invocou'));
+    expect(resto.find((e) => e.tipo === 'dano' && e.alvo !== 'algoz')).toMatchObject({ alvo: 'dono' });
+  });
+
+  it('a passiva de invocação fortalece a criatura', () => {
+    const pv = (passivas?: string[]) =>
+      lutar(['erguer_esqueleto'], [saco], [], passivas).combatentes.find((c) => c.invocador)?.base.pv ?? 0;
+    const pacto = habilidade('pacto_sombrio', 'passiva').efeito;
+    const bonus = pacto.tipo === 'bonus' ? pacto.valor : 0;
+    expect(pv(['pacto_sombrio'])).toBe(Math.round(200 * CRIATURAS.esqueleto.fracao.pv * (1 + bonus)));
+    expect(pv(['pacto_sombrio'])).toBeGreaterThan(pv());
+  });
+
+  it('com o grupo todo caído é derrota, mesmo com a criatura de pé', () => {
+    const r = executarCombate({
+      // O espírito fica atrás: o golpe no da frente derruba o dono, e ele continua de pé.
+      aliados: [ficha('dono', { ...INVOCADOR, pv: 1, agi: 100 }, ['chamar_espirito'])],
+      inimigos: [ficha('algoz', { pv: 100_000, atq: 50, def: 100, defm: 100, agi: 50, sor: -10 })],
+      semente: 1,
+    });
+    expect(r.vencedor).toBe('inimigo');
+    expect(r.combatentes.find((c) => c.invocador)?.pv).toBeGreaterThan(0);
+  });
+
+  it('o reviver não levanta criatura; caída, ela volta invocada de novo', () => {
+    const algoz = ficha('algoz', { pv: 100_000, atq: 200, def: 100, defm: 100, agi: 30, sor: -10 });
+    const tanque = ficha('tanque', { pv: 100_000, def: 1000, defm: 1000, agi: 1 });
+    const r = executarCombate({
+      aliados: [tanque, ficha('dono', { ...INVOCADOR, agi: 5 }, ['erguer_esqueleto', 'ressurreicao'])],
+      inimigos: [algoz],
+      semente: 4,
+    });
+    expect(r.log.some((e) => e.tipo === 'queda' && e.alvo === 'dono:esqueleto')).toBe(true);
+    expect(r.log.some((e) => e.tipo === 'reviveu' && e.alvo === 'dono:esqueleto')).toBe(false);
+    expect(invocacoes(r).length).toBeGreaterThan(1);
+    expect(r.combatentes.filter((c) => c.invocador)).toHaveLength(1);
+  });
+
+  it('é determinística pela semente', () => {
+    const a = lutar(['chamar_fera', 'tiro_de_caca'], [inimigo('goblin', 'A'), inimigo('slime', 'B')]);
+    const b = lutar(['chamar_fera', 'tiro_de_caca'], [inimigo('goblin', 'A'), inimigo('slime', 'B')]);
+    expect(a.log).toEqual(b.log);
+  });
+
+  it('o espírito se sacrifica para levantar quem caiu, e cai no lugar', () => {
+    const algoz = ficha('algoz', { pv: 100_000, atq: 60, def: 100, defm: 100, agi: 30, sor: -10 });
+    const r = executarCombate({
+      aliados: [ficha('frente', { pv: 50, agi: 1 }), ficha('dono', { ...INVOCADOR, agi: 60 }, ['chamar_espirito', 'ataque'])],
+      inimigos: [algoz],
+      semente: 2,
+    });
+    const i = r.log.findIndex((e) => e.tipo === 'reviveu');
+    expect(r.log[i]).toMatchObject({ alvo: 'frente' });
+    expect(r.log.slice(i).find((e) => e.tipo === 'queda')).toMatchObject({ alvo: 'dono:espirito_do_bosque' });
+  });
+});
+
+describe('preso', () => {
+  const RAIZES = ['raizes_constritoras'];
+  const druida = ficha('druida', { pv: 10_000, pm: 9999, atm: 50, agi: 50 }, RAIZES);
+  const lutar = (alvo: FichaCombatente, semente = 1) =>
+    executarCombate({ aliados: [druida], inimigos: [alvo], semente });
+  const alvo = ficha('alvo', { pv: 100_000, atq: 1, def: 100, defm: 100, agi: 10 });
+
+  it('o preso perde a próxima vez, e só ela', () => {
+    const { log } = lutar(alvo);
+    const i = log.findIndex((e) => e.tipo === 'preso' && !e.resistiu);
+    expect(i).toBeGreaterThan(-1);
+    const depois = log.slice(i).filter((e) => (e.tipo === 'acao' && e.ator === 'alvo') || e.tipo === 'perdeu_vez');
+    expect(depois[0]).toMatchObject({ tipo: 'perdeu_vez', alvo: 'alvo' });
+  });
+
+  it('o chefe resiste', () => {
+    const { log } = lutar({ ...alvo, chefe: true });
+    expect(log.some((e) => e.tipo === 'preso' && e.resistiu)).toBe(true);
+    expect(log.some((e) => e.tipo === 'perdeu_vez')).toBe(false);
   });
 });

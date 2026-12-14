@@ -956,6 +956,17 @@ button.abrir:active {
   flex-basis: 96px;
 }
 
+/* Criatura invocada: menor que o grupo, para caber ao lado dele. */
+.arena .lutador.criatura {
+  flex-basis: 64px;
+  align-self: end;
+}
+
+.lutador.criatura .nome,
+.lutador.criatura .valor {
+  font-size: 0.78rem;
+}
+
 .arena .nome,
 .arena .valor {
   position: relative;
