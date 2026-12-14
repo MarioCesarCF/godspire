@@ -40,6 +40,9 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
     } else if (e.tipo === 'dano' || e.tipo === 'dano_veneno' || e.tipo === 'cura' || e.tipo === 'reviveu') {
       mudar(e.alvo, () => ({ pv: e.pvRestante }));
       if (e.tipo === 'dano_veneno') ator = null;
+    } else if (e.tipo === 'queda') {
+      // Quem se sacrifica cai sem levar dano.
+      mudar(e.alvo, () => ({ pv: 0 }));
     } else if (e.tipo === 'perdeu_vez') {
       ator = e.alvo;
     } else if (e.tipo === 'mana') {

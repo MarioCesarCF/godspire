@@ -27,6 +27,27 @@ describe('reproduzir', () => {
     expect(levantadas).toBeGreaterThan(0);
   });
 
+  it('o espírito que se sacrifica sai de cena: a queda zera a vida mesmo sem dano', () => {
+    let sacrificios = 0;
+    for (let semente = 1; semente <= 60; semente++) {
+      const druida = {
+        ...fichaDeCombate({ ...heroi({ id: 'druida', nome: 'Druida', classe: 'clerigo', nivel: 50, semente }), avancada: 'druida', sequencia: ['chamar_espirito'] }),
+        pvAtual: 400,
+      };
+      const frente = { ...fichaDeCombate(heroi({ id: 'frente', nome: 'Frente', classe: 'guerreiro', nivel: 50, semente })), pvAtual: 60 };
+      const r = executarCombate({ aliados: [frente, druida], inimigos: [inimigo('dragao', '', 50)], semente });
+      const momentos = reproduzir(r);
+      r.log.forEach((e, i) => {
+        if (e.tipo !== 'queda' || !e.alvo.includes(':')) return;
+        sacrificios += r.log[i - 1]?.tipo === 'reviveu' ? 1 : 0;
+        const indice = r.combatentes.findIndex((c) => c.id === e.alvo);
+        expect(momentos[i]?.estado[indice]?.pv).toBe(0);
+      });
+      expect(momentos.at(-1)?.estado).toEqual(r.combatentes.map(({ pv, pm }) => ({ pv, pm })));
+    }
+    expect(sacrificios).toBeGreaterThan(0);
+  });
+
   it('termina com o mesmo PV e PM que o motor calculou', () => {
     for (let semente = 1; semente <= 100; semente++) {
       const aliados = CLASSES.slice(semente % 3).map((classe) => ({
