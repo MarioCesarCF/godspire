@@ -116,6 +116,9 @@ saída voluntária ou morte → cidade. Morte impõe espera em tempo real antes 
   mesmo elixir não acumula. Só se acham nos baús: a loja não vende e não compra. O que sobra volta para a
   cidade, e cada incursão leva 1 de cada. Servem para o chefe que já derrotou o grupo ou para passar rápido
   por um andar.
+- **Proposto — elixires mais fracos** (13/12, testar em 14/12): no máximo +10% em vez de +25%. Com os 5 bebidos
+  na entrada, o grupo completava de 95% a 100% dos andares (§14, "Estilo de jogo"). Medir de novo com o simulador
+  (elixires na entrada, poções no limite e os dois juntos) antes de decidir.
 - **Decidido — chave:** cada andar termina num boss; derrotá-lo dá a chave do próximo.
 - **Decidido — biomas:** 10 biomas de 10 andares, com inimigos, cores, fraquezas e resistências
   próprios; o 10º andar de cada um tem um grande chefe. O formato do mapa é o mesmo em todos.
