@@ -222,7 +222,7 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('cem_punhos', 'Cem Punhos', 17, 'primeiro_inimigo', ...Array.from({ length: 5 }, () => dano('fisico', 0.75))),
 
   // Paladino
-  ativa('imposicao_de_maos', 'Imposição de Mãos', 8, 'aliado_menor_pv', curaVida(0.35)),
+  ativa('imposicao_de_maos', 'Imposição de Mãos', 8, 'aliado_menor_pv', curaVida(0.25)),
   passiva('fe_blindada', 'Fé Blindada', { tipo: 'atributo', atributo: 'defm', valor: 0.25 }),
   ativa('castigo_divino', 'Castigo Divino', 8, 'primeiro_inimigo', dano('fisico', 1.7, 'luz')),
   ativa('luz_restauradora', 'Luz Restauradora', 14, 'todos_aliados', curaVida(0.14)),
@@ -236,7 +236,7 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('hino_heroico', 'Hino Heroico', 20, 'todos_aliados', mana(0.15), mod('atq', 0.2, 3), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
 
   // Domador
-  ativa('chamar_fera', 'Chamar Fera', 22, 'proprio', invocar('lobo')),
+  ativa('chamar_fera', 'Chamar Fera', 12, 'proprio', invocar('lobo')),
   passiva('vinculo_selvagem', 'Vínculo Selvagem', bonus('invocacao', 0.2)),
   ativa('marcar_presa', 'Marcar a Presa', 8, 'primeiro_inimigo', dano('fisico', 1), mod('def', -0.25, 3)),
   ativa('tiro_de_caca', 'Tiro de Caça', 9, 'inimigo_menor_pv', golpe('fisico', 1.8, { critico: 0.15 })),
