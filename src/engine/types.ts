@@ -41,6 +41,8 @@ export type RegraAlvo =
   | 'inimigo_menor_pv'
   | 'todos_inimigos'
   | 'aliado_menor_pv'
+  /** Quem tem a menor fração de PM; criaturas não têm PM e ficam de fora. */
+  | 'aliado_menor_pm'
   /** Sem ninguém caído, vale o mais ferido. */
   | 'aliado_caido'
   | 'proprio'

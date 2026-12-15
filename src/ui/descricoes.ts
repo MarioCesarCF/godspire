@@ -109,6 +109,7 @@ const ALVO: Record<RegraAlvo, string> = {
   todos_inimigos: 'em todos os inimigos',
   inimigo_menor_pv: 'no inimigo com menos vida',
   aliado_menor_pv: 'no aliado mais ferido',
+  aliado_menor_pm: 'no aliado com menos mana',
   aliado_caido: 'em quem caiu na luta ou, sem ninguém caído, no aliado mais ferido',
   proprio: 'em si',
   todos_aliados: 'no grupo inteiro',

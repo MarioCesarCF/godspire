@@ -212,6 +212,13 @@ function escolherAlvos(ator: Combatente, h: HabilidadeAtiva, cs: Combatente[]): 
       return aliados;
     case 'aliado_menor_pv':
       return maisFerido(aliados);
+    case 'aliado_menor_pm': {
+      let alvo: Combatente | undefined;
+      for (const c of aliados) {
+        if (c.base.pm > 0 && (!alvo || c.pm / c.base.pm < alvo.pm / alvo.base.pm)) alvo = c;
+      }
+      return alvo ? [alvo] : [];
+    }
     case 'aliado_caido': {
       // Criatura caída sai da luta: só volta invocada de novo.
       const caido = cs.find((c) => c.lado === ator.lado && !c.invocador && !vivo(c));

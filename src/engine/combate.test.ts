@@ -278,15 +278,16 @@ describe('mecânicas das classes avançadas', () => {
     expect(curaDe(1)?.valor).toBe(curaDe(100)?.valor);
   });
 
-  it('a canção do Bardo devolve PM, sem passar do máximo', () => {
+  it('a Balada devolve PM só a quem tem a menor fração de mana', () => {
     const { efeitos: [balada] } = habilidade('balada_serena', 'ativa');
     const fracao = balada?.tipo === 'mana' ? balada.fracao : 0;
     const vazio = ficha('vazio', { pm: 200 });
-    const r = lutar(['balada_serena'], { aliados: [{ ...vazio, pmAtual: 0 }] });
-    expect(primeiro(r, 'mana', 'vazio')).toMatchObject({ valor: Math.round(200 * fracao), pmRestante: Math.round(200 * fracao) });
-    // O próprio Bardo está cheio depois de pagar só o custo: recupera no máximo o que gastou.
-    const proprio = primeiro(r, 'mana', 'heroi');
-    expect(proprio?.valor).toBeLessThanOrEqual(habilidade('balada_serena', 'ativa').custoPm);
+    const meio = ficha('meio', { pm: 200 });
+    const r = lutar(['balada_serena'], { aliados: [{ ...vazio, pmAtual: 0 }, { ...meio, pmAtual: 100 }] });
+    const primeiraMana = r.log.find((e) => e.tipo === 'mana');
+    expect(primeiraMana).toMatchObject({ alvo: 'vazio', valor: Math.round(200 * fracao), pmRestante: Math.round(200 * fracao) });
+    // Na mesma ação ninguém mais recebe: o evento seguinte já não é de mana.
+    expect(r.log[r.log.indexOf(primeiraMana!) + 1]?.tipo).not.toBe('mana');
   });
 
   it('absorção devolve parte do dano, sem passar do máximo', () => {

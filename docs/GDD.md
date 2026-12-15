@@ -239,7 +239,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   e +20% de Defesa e Defesa mágica). É o curandeiro alternativo ao Clérigo. A Imposição foi a 35% em 14/12 e
   voltou a 25% no mesmo dia: jogando, o Paladino ficou forte demais.
 - **Decidido — Bardo:** reforça o grupo, enfraquece os inimigos e é o único que devolve PM na luta: Balada
-  Serena (15% do PM de todo o grupo, por 4 PM) e Hino Heroico (15% e reforços).
+  Serena (15% do PM de quem tem a menor fração de mana, por 4 PM) e Hino Heroico (3% do PM do grupo e reforços).
+  Até 15/12 as duas devolviam 15% ao grupo todo: os curadores nunca ficavam sem mana, e um grupo de Paladino,
+  Berserker, Bardo, Domador e Druida, 12 níveis abaixo do andar, subia do 82 ao 100 sem perder. Na simulação, o
+  efeito era de liga/desliga: acima de ~5% para o grupo, nada mudava; sem ele, o grupo caía. Mirando um só, a
+  Balada passou a tirar força aos poucos (esse grupo foi de 100% a 60% de chegar ao topo). Subir o custo de mana
+  com o andar e fortalecer os biomas 9 e 10 foram testados e descartados: os dois puniam mais quem não tem Bardo.
 - **Decidido — invocação** (segunda parte): a criatura entra na luta como combatente aliado, com carta e vida,
   pode ser atacada e dura até cair ou a luta acabar; uma por invocador.
   - Uma habilidade ativa a chama, pagando PM e gastando a vez. Com a criatura de pé, chamar de novo devolve a

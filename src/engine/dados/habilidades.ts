@@ -230,10 +230,10 @@ const DE_AVANCADAS: Habilidade[] = [
 
   // Bardo
   ativa('cancao_de_coragem', 'Canção de Coragem', 7, 'todos_aliados', mod('atq', 0.25, 3), mod('atm', 0.25, 3)),
-  ativa('balada_serena', 'Balada Serena', 4, 'todos_aliados', mana(0.15)),
+  ativa('balada_serena', 'Balada Serena', 4, 'aliado_menor_pm', mana(0.15)),
   ativa('dissonancia', 'Dissonância', 9, 'todos_inimigos', mod('atq', -0.12, 3), mod('agi', -0.1, 3)),
   passiva('compasso', 'Compasso', { tipo: 'atributo', atributo: 'agi', valor: 0.2 }),
-  ativa('hino_heroico', 'Hino Heroico', 20, 'todos_aliados', mana(0.15), mod('atq', 0.2, 3), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
+  ativa('hino_heroico', 'Hino Heroico', 20, 'todos_aliados', mana(0.03), mod('atq', 0.2, 3), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
 
   // Domador
   ativa('chamar_fera', 'Chamar Fera', 12, 'proprio', invocar('lobo')),
