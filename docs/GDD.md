@@ -528,13 +528,11 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 | 2 | Nível, raridade, classes e habilidades | Feita |
 | 3 | Mapa, eventos e incursão no 1º bioma | Feita |
 | 3b | Elementos e os biomas 2 a 4 (andares 11 a 40) | No ar; falta o teste no celular |
-| 3c | Biomas 5 a 10, em três partes: 41–60, 61–80, 81–100 com o fim da torre | 41–80 no ar; 81–100 pronto na branch `fase-3c-biomas-3`; falta o teste no celular |
+| 3c | Biomas 5 a 10, em três partes: 41–60, 61–80, 81–100 com o fim da torre | No ar; falta o teste no celular |
 | – | Classes avançadas, primeira leva (dez) | No ar; falta o teste no celular |
+| – | Classes avançadas, segunda leva (cinco, com invocação) | No ar; falta o teste no celular |
 | 4 | Tela (Vite, React, PWA) e gravação local | Feita; falta o teste no celular |
 | 4b | Publicação com HTTPS, para instalar como aplicativo | No ar; falta o teste no celular |
 | 5a | Cidade: taverna, casa e loja de itens | No ar; falta o teste no celular |
 | 5b | Equipamento, Forja e venda de peças | No ar; falta o teste no celular |
 | 6 | Supabase: nuvem, ranking e conquistas | – |
-
-A segunda leva de classes avançadas (cinco, com invocação) está pronta na branch `segunda-leva-2`; falta o
-teste no celular.
