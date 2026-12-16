@@ -345,6 +345,19 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   "primeiro a…" (chegar ao 10º andar, conseguir um lendário etc.).
 - **Proposto:** recordes validados pela hora do servidor (o relógio do celular é
   burlável). Combate com semente permite reexecutar no servidor para checar.
+- **Proposto — PvP assíncrono (depende da Fase 6):** botão na cidade. O adversário não precisa estar
+  online: ao entrar, o jogo publica um retrato do grupo (fichas, nível médio e nível mais alto) e sorteia
+  o retrato de outro jogador que tenha diferença de no máximo X em cada um desses dois números. A luta
+  usa o mesmo motor, com a semente sorteada, e roda no aparelho. Cada um vê o próprio grupo à esquerda:
+  a tela só espelha os lados. O motor continua igual. Sem servidor não há onde os jogadores se
+  encontrarem: o GitHub Pages é estático. Fila ao vivo (Supabase Realtime) fica para depois. Com poucos
+  jogadores ela esvazia, e o assíncrono sempre acha adversário.
+  - **Ajustes no motor antes:** a regra de vitória vale igual para os dois lados (hoje só o grupo do
+    jogador perde quando sobram apenas criaturas invocadas). O empate na ordem de turnos deixa de
+    favorecer sempre o lado `aliados`.
+  - **Em aberto:** valor de X; somar o equipamento ao critério de pareamento (raridade pesa tanto
+    quanto nível); recompensa e ranking de PvP. Com recompensa ou ranking, o retrato do grupo é
+    validado no servidor, porque o celular pode forjá-lo.
 - **Futuro:** amigos, eventos, premiação semanal/mensal.
 
 ## 12. Monetização (fora do MVP)
@@ -369,6 +382,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   A luta é uma cena só, com os dois lados no cenário do bioma. Inimigo, bioma ou classe novos precisam de
   desenho: `src/ui/arte.test.ts` cobra.
 - **Futuro:** a arma equipada aparecer no personagem; ícones de poções e peças.
+- **Decidido — animações** (16/12, `planos/animacoes.md`): na luta, o valor do golpe ou da cura sobe e some sobre
+  o retrato; o crítico vem maior, com "!" e tremida mais forte; o clarão de quem apanha ganha a cor do elemento
+  (fogo laranja, gelo azul, raio amarelo, luz branca, veneno verde, inclusive o veneno por turno); quem cai tomba
+  um pouco e escurece; a esquiva dá um pulinho para o lado com o rótulo "Esquivou". As durações acompanham a
+  velocidade, para acabar antes do próximo momento. No mapa, a armadilha dá um clarão vermelho e uma tremida no
+  herói e mostra o dano nas cartas do grupo; o baú dá um brilho dourado e um pulo. A armadilha desarmada não anima.
+  São só visuais e somem com "reduzir movimento" no aparelho. O evento de dano do log leva o elemento do golpe.
 - **Decidido — no mapa** (14/12): os inimigos rondam devagar, cada um no seu ritmo, indo a uma casa vizinha e
   voltando; só às vizinhas, que já são a área em que atacam, para o desenho não mentir sobre o perigo. O guardião
   da escada fica parado. É só visual: a luta continua presa à casa do evento. O aventureiro perdido é um

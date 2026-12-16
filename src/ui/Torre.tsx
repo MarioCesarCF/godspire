@@ -31,7 +31,7 @@ import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila } from './FolhasDaTorre';
 import { PASSO_MS } from './gesto';
-import { Mapa } from './Mapa';
+import { Mapa, type Sinal } from './Mapa';
 import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
@@ -51,6 +51,14 @@ interface EmCurso {
   linhas: string[];
   perdas: string[];
   sons: NomeEfeito[];
+  sinal: Sinal | null;
+}
+
+/** A armadilha desarmada não anima: não pede reação. */
+function sinalDe(as: Acontecimento[], vez: number): Sinal | null {
+  const armadilha = as.find((a) => a.tipo === 'armadilha');
+  if (armadilha) return { tipo: 'armadilha', danos: armadilha.danos, vez };
+  return as.some((a) => a.tipo === 'bau') ? { tipo: 'bau', vez } : null;
 }
 
 /** O que não para quem desliza. Perigo à vista também não: pisar nele já pede confirmação. */
@@ -89,6 +97,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [emCurso, setEmCurso] = useState<EmCurso | null>(null);
   const [linhas, setLinhas] = useState<string[]>([nomeDoAndar(atual.andar), DICA]);
   const [perdas, setPerdas] = useState<string[]>([]);
+  const [sinal, setSinal] = useState<Sinal | null>(null);
   const [velocidade, setVelocidade] = useState(1);
   const [mochila, setMochila] = useState(false);
   const [perigo, setPerigo] = useState<{ evento: EventoMapa; destino: Ponto } | null>(null);
@@ -112,6 +121,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const agir = (acao: AcaoIncursao): void => {
     setMochila(false);
     setPerigo(null);
+    setSinal(null);
     const passo = agirNaTorre(jogo, acao);
     const depois = passo.jogo.incursao;
     if (!depois) return;
@@ -125,6 +135,7 @@ export function Torre({ jogo, aoMudar }: Props) {
       linhas: contar(passo.acontecimentos),
       perdas: contar(passo.acontecimentos.filter((a) => a.tipo === 'perdeu_xp' || a.tipo === 'perdeu_espolio')),
       sons: sonsDosAcontecimentos(passo.acontecimentos),
+      sinal: sinalDe(passo.acontecimentos, Date.now()),
     });
   };
 
@@ -146,6 +157,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     setLinhas((antes) => [...antes, ...emCurso.linhas].slice(-LINHAS_GUARDADAS));
     setPerdas(emCurso.perdas);
     tocarSom(...emCurso.sons);
+    setSinal(emCurso.sinal);
     setEmCurso(null);
   }, [emCurso]);
 
@@ -213,7 +225,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         <BotaoSom />
       </header>
 
-      <Mapa cena={cena} principal={principal} aoTocar={tocar} aoDeslizar={deslizar} />
+      <Mapa cena={cena} principal={principal} sinal={sinal} aoTocar={tocar} aoDeslizar={deslizar} />
 
       <ol className="narracao" role="log" aria-label="Acontecimentos" ref={narracao}>
         {linhas.map((l, i) => (
@@ -223,7 +235,7 @@ export function Torre({ jogo, aoMudar }: Props) {
 
       <ul className="fileira">
         {cena.grupo.map((m) => (
-          <Membro key={m.personagem.id} m={m} cena={cena} />
+          <Membro key={m.personagem.id} m={m} cena={cena} sinal={sinal} />
         ))}
       </ul>
 
@@ -288,14 +300,23 @@ export function Torre({ jogo, aoMudar }: Props) {
   );
 }
 
-function Membro({ m, cena }: { m: MembroIncursao; cena: EstadoIncursao }) {
+function Membro({ m, cena, sinal }: { m: MembroIncursao; cena: EstadoIncursao; sinal: Sinal | null }) {
   const { nome, raridade } = m.personagem;
   const maximo = atributosNaTorre(cena, m.personagem);
+  const dano = sinal?.tipo === 'armadilha' ? sinal.danos[m.personagem.id] : undefined;
   return (
     <li className={m.pv === 0 ? 'lutador caido' : 'lutador'}>
-      <Moldura raridade={raridade}>
-        <Retrato p={m.personagem} />
-      </Moldura>
+      {/* A chave muda a cada armadilha para a animação recomeçar. */}
+      <span key={dano ? sinal?.vez : 'parado'} className={dano ? 'golpe-dano' : undefined}>
+        <Moldura raridade={raridade}>
+          <Retrato p={m.personagem} />
+        </Moldura>
+        {dano ? (
+          <span className="numero numero-dano" aria-hidden="true">
+            −{dano}
+          </span>
+        ) : null}
+      </span>
       <span className="nome">{nome}</span>
       <Barra tipo="pv" nome={`Vida de ${nome}`} valor={m.pv} maximo={maximo.pv} />
       <Barra tipo="pm" nome={`Mana de ${nome}`} valor={m.pm} maximo={maximo.pm} />

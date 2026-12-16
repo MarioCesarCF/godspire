@@ -1,6 +1,6 @@
 import { HABILIDADES } from '../engine/dados/habilidades';
 import { formatarEvento } from '../engine/log';
-import type { EventoCombate, Reacao, ResultadoCombate } from '../engine/types';
+import type { Elemento, EventoCombate, Reacao, ResultadoCombate } from '../engine/types';
 import { somDoCombate, type NomeEfeito } from './sons';
 
 type Recursos = { pv: number; pm: number };
@@ -14,7 +14,12 @@ export interface Momento {
   estado: Recursos[];
   ator: string | null;
   alvo: string | null;
-  efeito: 'dano' | 'cura' | 'queda' | null;
+  efeito: 'dano' | 'cura' | 'queda' | 'esquiva' | null;
+  /** Quanto o golpe tirou ou a cura devolveu; nulo quando o log não diz. */
+  valor: number | null;
+  critico: boolean;
+  /** Do golpe; o veneno por turno é de veneno. */
+  elemento: Elemento | null;
   reacao: Reacao | null;
   som: NomeEfeito | null;
 }
@@ -57,8 +62,10 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
   const efeitoDe = (e: EventoCombate): Momento['efeito'] => {
     if (e.tipo === 'dano' || e.tipo === 'dano_veneno') return 'dano';
     if (e.tipo === 'reviveu' || e.tipo === 'mana' || e.tipo === 'invocou') return 'cura';
-    return e.tipo === 'cura' || e.tipo === 'queda' ? e.tipo : null;
+    return e.tipo === 'cura' || e.tipo === 'queda' || e.tipo === 'esquiva' ? e.tipo : null;
   };
+  const elementoDe = (e: EventoCombate): Elemento | null =>
+    e.tipo === 'dano_veneno' ? 'veneno' : (e.tipo === 'dano' && e.elemento) || null;
 
   return r.log.map((e) => {
     aplicar(e);
@@ -69,6 +76,9 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
       ator,
       alvo: 'alvo' in e ? e.alvo : null,
       efeito: efeitoDe(e),
+      valor: e.tipo === 'dano' || e.tipo === 'dano_veneno' || e.tipo === 'cura' ? e.valor : null,
+      critico: e.tipo === 'dano' && e.critico,
+      elemento: elementoDe(e),
       reacao: ('reacao' in e && e.reacao) || null,
       som: somDoCombate(e, habilidade),
     };

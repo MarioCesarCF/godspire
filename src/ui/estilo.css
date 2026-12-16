@@ -1,5 +1,7 @@
 /* Frio é o que está na sombra; quente é o que a tocha alcança. */
 :root {
+  /* Velocidade da luta; fora dela, 1. */
+  --velocidade: 1;
   --noite: #0c0f16;
   --pedra: #171c27;
   --pedra-clara: #2a3242;
@@ -852,6 +854,47 @@ button.abrir:active {
   stroke: var(--ouro);
 }
 
+/* Armadilha e baú no herói do mapa; o dano aparece nas cartas do grupo. */
+.sinal-armadilha {
+  animation: apanhar 0.35s;
+}
+.sinal-bau {
+  animation: pulo-bau 0.45s ease-out;
+}
+.clarao {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+  animation: clarao 0.6s ease-out;
+}
+.sinal-armadilha .clarao {
+  fill: rgb(255 40 30 / 0.7);
+}
+.sinal-bau .clarao {
+  fill: rgb(255 214 90 / 0.7);
+}
+.torre .numero {
+  animation-duration: 1.1s;
+}
+
+@keyframes pulo-bau {
+  40% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes clarao {
+  from {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
 .token ellipse {
   fill: rgb(5 7 11 / 0.45);
   stroke: var(--ouro);
@@ -1016,16 +1059,74 @@ button.abrir:active {
   transform: translateY(6px);
 }
 
+/* As animações da luta acompanham a velocidade, para acabar antes do próximo momento (250 ms no 2×). */
 .golpe-dano,
-.golpe-queda {
-  animation: apanhar 0.28s;
+.golpe-cura,
+.golpe-esquiva {
+  position: relative;
+}
+.golpe-dano {
+  animation: apanhar calc(0.28s / var(--velocidade));
+}
+.golpe-dano.critico {
+  animation-name: apanhar-forte;
 }
 .golpe-cura {
-  animation: curar 0.45s;
+  animation: curar calc(0.45s / var(--velocidade));
+}
+.golpe-esquiva {
+  animation: esquivar calc(0.3s / var(--velocidade)) ease-out;
 }
 
-.golpe-dano {
-  position: relative;
+/* O clarão do golpe ganha a cor do elemento; o golpe comum fica só com o brilho. */
+.elemento-fogo {
+  --cor-golpe: #ff7a1f;
+}
+.elemento-gelo {
+  --cor-golpe: #6fc8ff;
+}
+.elemento-raio {
+  --cor-golpe: #ffe23d;
+}
+.elemento-luz {
+  --cor-golpe: #fffbe8;
+}
+.elemento-veneno {
+  --cor-golpe: #7ce35a;
+}
+
+/* Quem cai tomba um pouco e escurece; ao se levantar, volta. */
+.arena .lutador .moldura {
+  transition:
+    transform calc(0.15s / var(--velocidade)),
+    filter calc(0.4s / var(--velocidade));
+}
+.arena .lutador.caido .moldura {
+  transform: rotate(-10deg) translateY(4px);
+}
+
+.numero {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  z-index: 2;
+  translate: -50%;
+  color: #ff9a8a;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow:
+    0 1px 0 var(--carvao),
+    0 0 4px var(--carvao);
+  pointer-events: none;
+  animation: numero calc(0.5s / var(--velocidade)) ease-out forwards;
+}
+.numero-cura {
+  color: #8ee88a;
+}
+.critico .numero {
+  font-size: 1.4rem;
 }
 /* O texto diz a reação; a cor só reforça. */
 .reacao {
@@ -1049,10 +1150,45 @@ button.abrir:active {
 @keyframes apanhar {
   30% {
     transform: translateX(-5px);
-    filter: brightness(1.9) saturate(1.6);
+    filter: brightness(1.9) saturate(1.6) drop-shadow(0 0 5px var(--cor-golpe, transparent));
   }
   65% {
     transform: translateX(4px);
+  }
+}
+
+@keyframes apanhar-forte {
+  20% {
+    transform: translateX(-9px) rotate(-3deg);
+    filter: brightness(2.2) saturate(1.8) drop-shadow(0 0 7px var(--cor-golpe, transparent));
+  }
+  50% {
+    transform: translateX(8px) rotate(2deg);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes esquivar {
+  40% {
+    transform: translateX(14px);
+    opacity: 0.6;
+  }
+}
+
+@keyframes numero {
+  from {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+  25% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-18px);
+    opacity: 0;
   }
 }
 

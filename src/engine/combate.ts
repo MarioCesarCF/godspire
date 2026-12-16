@@ -407,7 +407,15 @@ function aplicarDano(
 
   const tirado = Math.min(valor, alvo.pv);
   alvo.pv -= tirado;
-  log.push({ tipo: 'dano', alvo: alvo.id, valor, critico, pvRestante: alvo.pv, ...(reacao && { reacao }) });
+  log.push({
+    tipo: 'dano',
+    alvo: alvo.id,
+    valor,
+    critico,
+    pvRestante: alvo.pv,
+    ...(efeito.elemento && { elemento: efeito.elemento }),
+    ...(reacao && { reacao }),
+  });
   if (!vivo(alvo)) cair(alvo, log);
   else aplicarPassivasAoAcertar(ator, alvo, rng, log);
   const absorve = (efeito.absorve ?? 0) + bonusDe(ator, 'absorcao');

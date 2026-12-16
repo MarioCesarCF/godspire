@@ -60,15 +60,20 @@ function ronda(cena: EstadoIncursao, ev: EventoMapa): CSSProperties | undefined 
   } as CSSProperties;
 }
 
+/** O que o herói e as cartas do grupo animam quando o passo termina; `vez` recomeça a animação. */
+export type Sinal = ({ tipo: 'armadilha'; danos: Record<string, number> } | { tipo: 'bau' }) & { vez: number };
+
 interface Props {
   cena: EstadoIncursao;
   principal: Personagem;
+  /** Armadilha: clarão vermelho e tremida; baú: brilho dourado e pulo. */
+  sinal: Sinal | null;
   aoTocar: (p: Ponto) => void;
   /** Passos que o dedo pede, o preferido primeiro; vazio quando o gesto começa ou termina. */
   aoDeslizar: (passos: Ponto[]) => void;
 }
 
-export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
+export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
   const andar = useRef<HTMLCanvasElement>(null);
   const escuridao = useRef<HTMLCanvasElement>(null);
   const apoio = useRef<Ponto | null>(null);
@@ -186,16 +191,19 @@ export function Mapa({ cena, principal, aoTocar, aoDeslizar }: Props) {
       </div>
       <svg className="token" width={CASA} height={CASA} viewBox={`${-CASA / 2} ${-CASA / 2} ${CASA} ${CASA}`}>
         <ellipse cy={CASA * 0.34} rx={CASA * 0.42} ry={CASA * 0.18} />
-        {/* A chave muda a cada casa para o passo recomeçar. */}
-        <image
-          key={`${cena.posicao.x},${cena.posicao.y}`}
-          className="pixel passo"
-          href={desenhoDoHeroi(principal)}
-          x={-CASA / 2}
-          y={-CASA / 2}
-          width={CASA}
-          height={CASA}
-        />
+        <g key={sinal?.vez ?? 'quieto'} className={sinal ? `sinal sinal-${sinal.tipo}` : undefined}>
+          {/* A chave muda a cada casa para o passo recomeçar. */}
+          <image
+            key={`${cena.posicao.x},${cena.posicao.y}`}
+            className="pixel passo"
+            href={desenhoDoHeroi(principal)}
+            x={-CASA / 2}
+            y={-CASA / 2}
+            width={CASA}
+            height={CASA}
+          />
+          {sinal && <circle className="clarao" r={CASA * 0.6} />}
+        </g>
       </svg>
     </div>
   );

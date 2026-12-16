@@ -70,11 +70,17 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
     const { pv, pm } = recursos;
     const p = grupo.find((g) => g.id === c.id);
     const atingido = momento?.alvo === c.id ? momento.efeito : null;
+    const golpe = atingido && [
+      `golpe-${atingido}`,
+      momento?.critico && 'critico',
+      momento?.elemento && `elemento-${momento.elemento}`,
+    ];
+    const rotulo = atingido === 'esquiva' ? 'Esquivou' : atingido && momento?.reacao ? NOME_REACAO[momento.reacao] : null;
     const classes = ['lutador', c.criatura && 'criatura', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
     return (
       <li key={c.id} className={classes.filter(Boolean).join(' ')}>
         {/* A chave muda a cada golpe para a animação recomeçar. */}
-        <span key={atingido ? atual : 'parado'} className={atingido ? `golpe-${atingido}` : undefined}>
+        <span key={atingido ? atual : 'parado'} className={golpe ? golpe.filter(Boolean).join(' ') : undefined}>
           <Moldura raridade={p?.raridade}>
             {p ? (
               <Retrato p={p} />
@@ -84,9 +90,16 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
               <RetratoInimigo chave={c.id.replace(/\d+$/, '')} />
             )}
           </Moldura>
-          {atingido && momento?.reacao && (
-            <span className={`reacao reacao-${momento.reacao}`} aria-hidden="true">
-              {NOME_REACAO[momento.reacao]}
+          {rotulo && (
+            <span className={`reacao reacao-${momento?.reacao ?? 'esquiva'}`} aria-hidden="true">
+              {rotulo}
+            </span>
+          )}
+          {/* O log já diz o número: aqui ele só reforça. */}
+          {momento?.valor != null && (atingido === 'dano' || atingido === 'cura') && (
+            <span className={`numero numero-${atingido}`} aria-hidden="true">
+              {atingido === 'dano' ? `−${momento.valor}` : `+${momento.valor}`}
+              {momento.critico && '!'}
             </span>
           )}
         </span>
@@ -112,7 +125,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
   } as CSSProperties;
 
   return (
-    <main className="tela combate">
+    <main className="tela combate" style={{ '--velocidade': velocidade } as CSSProperties}>
       <h1 className="so-leitor">Combate</h1>
       <div className="arena" style={cenario}>
         <ul className="fileira inimigos">{doLado('inimigo')}</ul>

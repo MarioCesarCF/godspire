@@ -256,7 +256,15 @@ export interface Combatente {
 
 export type EventoCombate =
   | { tipo: 'acao'; tempo: number; ator: string; habilidade: string; semPm: boolean }
-  | { tipo: 'dano'; alvo: string; valor: number; critico: boolean; pvRestante: number; reacao?: Reacao }
+  | {
+      tipo: 'dano';
+      alvo: string;
+      valor: number;
+      critico: boolean;
+      pvRestante: number;
+      elemento?: Elemento;
+      reacao?: Reacao;
+    }
   | { tipo: 'esquiva'; alvo: string }
   | { tipo: 'cura'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'mana'; alvo: string; valor: number; pmRestante: number }

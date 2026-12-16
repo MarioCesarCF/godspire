@@ -48,6 +48,42 @@ describe('reproduzir', () => {
     expect(sacrificios).toBeGreaterThan(0);
   });
 
+  it('leva valor, crítico, elemento e esquiva de cada golpe para a tela', () => {
+    const vistos = { fogo: 0, veneno: 0, semElemento: 0, critico: 0, esquiva: 0, cura: 0 };
+    for (let semente = 1; semente <= 40; semente++) {
+      const de = (classe: ClasseId, sequencia: string[]) => ({
+        ...fichaDeCombate({ ...heroi({ id: classe, nome: classe, classe, nivel: 20, semente }), sequencia }),
+        pvAtual: 60,
+      });
+      const r = executarCombate({
+        aliados: [de('mago', ['bola_de_fogo', 'seta_magica']), de('ladino', ['lamina_envenenada', 'ataque']), de('clerigo', ['curar'])],
+        inimigos: [inimigo('goblin', '1', 12), inimigo('goblin', '2', 12)],
+        semente,
+      });
+      reproduzir(r).forEach((m, i) => {
+        const e = r.log[i];
+        if (e?.tipo === 'dano') {
+          expect(m).toMatchObject({ efeito: 'dano', valor: e.valor, critico: e.critico, elemento: e.elemento ?? null });
+          if (e.elemento === 'fogo') vistos.fogo++;
+          if (!e.elemento) vistos.semElemento++;
+          if (e.critico) vistos.critico++;
+        } else if (e?.tipo === 'dano_veneno') {
+          expect(m).toMatchObject({ efeito: 'dano', valor: e.valor, elemento: 'veneno', critico: false });
+          vistos.veneno++;
+        } else if (e?.tipo === 'cura') {
+          expect(m).toMatchObject({ efeito: 'cura', valor: e.valor, elemento: null });
+          vistos.cura++;
+        } else if (e?.tipo === 'esquiva') {
+          expect(m).toMatchObject({ efeito: 'esquiva', alvo: e.alvo, valor: null });
+          vistos.esquiva++;
+        } else {
+          expect(m.valor).toBeNull();
+        }
+      });
+    }
+    for (const n of Object.values(vistos)) expect(n).toBeGreaterThan(0);
+  });
+
   it('termina com o mesmo PV e PM que o motor calculou', () => {
     for (let semente = 1; semente <= 100; semente++) {
       const aliados = CLASSES.slice(semente % 3).map((classe) => ({
