@@ -14,6 +14,7 @@ import { Loja } from './Loja';
 import { Preparacao } from './Preparacao';
 import { sortearSemente } from './semente';
 import { Taverna } from './Taverna';
+import { viajar } from './transicao';
 
 export interface PropsAba {
   jogo: EstadoJogo;
@@ -130,7 +131,9 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
           className="principal"
           onClick={() => {
             tocar('passos');
-            aoMudar(entrarNaTorre(jogo, andar, sortearSemente()).jogo);
+            viajar({ tipo: 'torre', legenda: `Andar ${andar}` }, () =>
+              aoMudar(entrarNaTorre(jogo, andar, sortearSemente()).jogo),
+            );
           }}
         >
           Entrar no andar {andar}

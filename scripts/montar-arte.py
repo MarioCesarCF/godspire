@@ -5,6 +5,7 @@ Só precisa rodar quando uma receita daqui muda. Exige Python com Pillow e uma c
     python scripts/montar-arte.py <pasta>
 """
 import colorsys
+import random
 import re
 import sys
 from pathlib import Path
@@ -754,6 +755,198 @@ def cenario():
     return saida
 
 
+# Viagens: telas cheias entre a cidade e a torre, desenhadas aqui (o pacote não tem paisagens).
+# Em pé, como o celular: 90 × 160, ampliadas sem borrar.
+LARGURA, ALTURA, HORIZONTE = 90, 160, 100
+LUZ = (240, 207, 122)
+FOGO = (240, 160, 60)
+
+
+def misturar(a, b, t):
+    return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def brilho(im, centro, raio, cor, forca=0.6):
+    """Halo de luz em volta de `centro`, mais forte no meio."""
+    halo = Image.new('RGBA', im.size)
+    px = halo.load()
+    cx, cy = centro
+    for y in range(max(0, cy - raio), min(im.height, cy + raio + 1)):
+        for x in range(max(0, cx - raio), min(im.width, cx + raio + 1)):
+            d = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 / raio
+            if d < 1:
+                px[x, y] = (*cor, round(255 * forca * (1 - d) ** 2))
+    im.alpha_composite(halo)
+
+
+def ceu_e_estrada(rng, cima, baixo):
+    """Céu de noite com estrelas, chão de mato e a estrada que some no horizonte."""
+    im = Image.new('RGBA', (LARGURA, ALTURA))
+    d = ImageDraw.Draw(im)
+    for y in range(HORIZONTE):
+        d.line([(0, y), (LARGURA, y)], fill=misturar(cima, baixo, y / HORIZONTE))
+    for _ in range(70):
+        x, y = rng.randrange(LARGURA), rng.randrange(HORIZONTE - 20)
+        d.point((x, y), fill=misturar((90, 100, 130), (230, 235, 255), rng.random()))
+    for y in range(HORIZONTE, ALTURA):
+        t = (y - HORIZONTE) / (ALTURA - HORIZONTE)
+        d.line([(0, y), (LARGURA, y)], fill=misturar((26, 34, 30), (18, 24, 20), t))
+        meia = 1 + t * 26
+        esquerda, direita = round(LARGURA / 2 - meia), round(LARGURA / 2 + meia)
+        d.line([(esquerda, y), (direita, y)], fill=misturar((58, 48, 40), (112, 92, 64), t))
+        d.point((esquerda, y), fill=misturar((40, 34, 28), (70, 58, 42), t))
+        d.point((direita, y), fill=misturar((40, 34, 28), (70, 58, 42), t))
+        # Pedras na estrada e tufos de mato, mais perto mais visíveis.
+        if rng.random() < t * 0.9:
+            d.point((rng.randint(esquerda + 1, max(esquerda + 1, direita - 1)), y), fill=misturar((90, 76, 56), (150, 128, 92), t))
+        if rng.random() < 0.5:
+            x = rng.choice([rng.randrange(0, max(1, esquerda - 1)), rng.randrange(min(LARGURA - 1, direita + 2), LARGURA)])
+            d.point((x, y), fill=misturar((34, 48, 36), (52, 74, 50), t))
+    return im, d
+
+
+def estrada_cidade():
+    """Uma cidade de casas, não um castelo: telhados de alturas variadas atrás de um muro baixo, um campanário fino
+    fora do centro e o portão aceso no fim da estrada."""
+    rng = random.Random(11)
+    im, d = ceu_e_estrada(rng, (10, 12, 26), (52, 36, 52))
+    brilho(im, (45, HORIZONTE), 40, (255, 170, 90), 0.35)
+    d = ImageDraw.Draw(im)
+    d.ellipse([12, 14, 21, 23], fill=(232, 226, 200))
+    d.ellipse([10, 12, 18, 20], fill=(16, 18, 34))
+    parede, telhados = (34, 30, 42), [(92, 50, 48), (104, 62, 44), (80, 56, 70)]
+    base = HORIZONTE - 4
+    # Duas fileiras de casas: as de trás mais escuras, para dar fundo.
+    for fileira, (y0, escurecer) in enumerate(((base - 4, 0.7), (base, 1.0))):
+        x = 4 + fileira * 3
+        while x < LARGURA - 4:
+            larg, alt = rng.randint(6, 9), rng.randint(6, 11 - fileira * 2)
+            cor = misturar((0, 0, 0), parede, escurecer)
+            d.rectangle([x, y0 - alt, x + larg - 1, y0], fill=cor)
+            telhado = misturar((0, 0, 0), rng.choice(telhados), escurecer)
+            d.polygon([(x - 1, y0 - alt), (x + larg, y0 - alt), (x + (larg - 1) / 2, y0 - alt - larg // 2 - 1)], fill=telhado)
+            if rng.random() < 0.4:
+                cx = x + rng.randint(1, larg - 2)
+                d.rectangle([cx, y0 - alt - 3, cx, y0 - alt - 1], fill=cor)
+                d.point((cx + 1, y0 - alt - 5), fill=(70, 66, 80))
+            for _ in range(rng.randint(1, 2)):
+                d.point((x + rng.randint(1, larg - 2), y0 - rng.randint(2, max(2, alt - 2))), fill=rng.choice([LUZ, FOGO]))
+            x += larg + rng.randint(0, 1)
+    # Campanário fino, à direita do portão: marca a cidade sem virar torre de castelo.
+    d.rectangle([62, base - 22, 65, base], fill=parede)
+    d.polygon([(61, base - 22), (66, base - 22), (63.5, base - 29)], fill=telhados[0])
+    d.point((63, base - 18), fill=LUZ)
+    # Muro baixo da cidade e o portão aceso.
+    d.rectangle([0, base + 1, LARGURA, HORIZONTE - 1], fill=(36, 32, 42))
+    d.rectangle([42, base - 2, 48, HORIZONTE - 1], fill=(36, 32, 42))
+    d.rectangle([43, base, 47, HORIZONTE - 1], fill=FOGO)
+    return im
+
+
+def estrada_torre():
+    rng = random.Random(23)
+    im, d = ceu_e_estrada(rng, (6, 8, 20), (26, 30, 52))
+    brilho(im, (45, 10), 26, LUZ, 0.55)
+    d = ImageDraw.Draw(im)
+    pedra, claro, escuro = (42, 38, 50), (60, 55, 70), (26, 24, 32)
+    for y in range(6, HORIZONTE):
+        t = (y - 6) / (HORIZONTE - 6)
+        meia = 4 + t * 5
+        esquerda, direita = round(45 - meia), round(45 + meia)
+        d.line([(esquerda, y), (direita, y)], fill=pedra)
+        d.point((esquerda, y), fill=claro)
+        d.point((esquerda + 1, y), fill=claro)
+        d.point((direita, y), fill=escuro)
+        if y % 5 == 0:
+            d.line([(esquerda + 2, y), (direita - 1, y)], fill=escuro)
+    for x in range(41, 50, 2):
+        d.point((x, 5), fill=pedra)
+    for y in (24, 38, 52, 66, 80):
+        d.point((45 + rng.choice([-2, 0, 2]), y), fill=LUZ)
+    # Nuvens passando na frente da torre.
+    for y, x0, x1 in ((34, 20, 58), (35, 16, 64), (36, 24, 54), (58, 40, 80), (59, 36, 86)):
+        d.line([(x0, y), (x1, y)], fill=(44, 48, 72))
+    d.rectangle([43, HORIZONTE - 6, 47, HORIZONTE - 1], fill=FOGO)
+    d.point((45, HORIZONTE - 7), fill=FOGO)
+    return im
+
+
+def escada_torre():
+    """Dentro da torre: a escada de pedra sobe até uma porta acesa, entre duas tochas."""
+    im = Image.new('RGBA', (LARGURA, ALTURA), (12, 10, 16, 255))
+    d = ImageDraw.Draw(im)
+    pedra, junta = (44, 40, 52), (24, 21, 30)
+    for y in range(ALTURA):
+        for x in range(LARGURA):
+            linha = y // 6
+            if y % 6 == 0 or (x + (linha % 2) * 5) % 10 == 0:
+                d.point((x, y), fill=junta)
+            else:
+                d.point((x, y), fill=pedra)
+    topo, base = 36, ALTURA
+    for y in range(topo, base):
+        t = (y - topo) / (base - topo)
+        meia = 8 + t * 34
+        degrau = (y - topo) % max(2, round(3 + t * 9))
+        cor = misturar((70, 64, 80), (120, 110, 128), t) if degrau < max(1, round(1 + t * 5)) else misturar((40, 36, 48), (74, 66, 82), t)
+        d.line([(round(45 - meia), y), (round(45 + meia), y)], fill=cor)
+    d.rectangle([39, topo - 18, 51, topo], fill=(20, 16, 18))
+    d.pieslice([39, topo - 24, 51, topo - 12], 180, 360, fill=(20, 16, 18))
+    d.rectangle([41, topo - 16, 49, topo], fill=misturar(LUZ, FOGO, 0.4))
+    d.pieslice([41, topo - 22, 49, topo - 12], 180, 360, fill=misturar(LUZ, FOGO, 0.4))
+    brilho(im, (45, topo - 8), 22, LUZ, 0.5)
+    for x in (12, 77):
+        brilho(im, (x, 74), 20, FOGO, 0.55)
+        d = ImageDraw.Draw(im)
+        d.rectangle([x - 1, 76, x + 1, 84], fill=(80, 54, 34))
+        d.polygon([(x - 2, 76), (x + 2, 76), (x, 68)], fill=FOGO)
+        d.polygon([(x - 1, 76), (x + 1, 76), (x, 71)], fill=LUZ)
+    return im
+
+
+def viagens():
+    return {'estrada_cidade': estrada_cidade(), 'estrada_torre': estrada_torre(), 'escada': escada_torre()}
+
+
+# Letreiros: texto em pixel art, letra preta com contorno dourado. Só as letras que os letreiros usam.
+LETRAS = {
+    'N': ['#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'],
+    'o': ['....', '....', '.##.', '#..#', '#..#', '#..#', '.##.'],
+    'v': ['.....', '.....', '#...#', '#...#', '.#.#.', '.#.#.', '..#..'],
+    'n': ['....', '....', '###.', '#..#', '#..#', '#..#', '#..#'],
+    'í': ['.#', '#.', '..', '#.', '#.', '#.', '#.'],
+    'e': ['....', '....', '.##.', '#..#', '####', '#...', '.###'],
+    'l': ['#', '#', '#', '#', '#', '#', '#'],
+    '!': ['#', '#', '#', '#', '#', '.', '#'],
+    ' ': ['..', '..', '..', '..', '..', '..', '..'],
+}
+
+
+def letreiro(texto, ponto=2, cor=LUZ, miolo=(12, 10, 16)):
+    """Cada ponto da letra vira um bloco `ponto × ponto` preto; em volta, um contorno de 1 ponto (com diagonais)."""
+    largura = sum(len(LETRAS[c][0]) + 1 for c in texto) - 1
+    im = Image.new('RGBA', (largura * ponto + 2, 7 * ponto + 2))
+    d = ImageDraw.Draw(im)
+    x0 = 1
+    for c in texto:
+        for y, linha in enumerate(LETRAS[c]):
+            for x, ch in enumerate(linha):
+                if ch == '#':
+                    d.rectangle([x0 + x * ponto, 1 + y * ponto, x0 + (x + 1) * ponto - 1, 1 + (y + 1) * ponto - 1], fill=miolo)
+        x0 += (len(LETRAS[c][0]) + 1) * ponto
+    px = im.load()
+    borda = [(x, y) for y in range(im.height) for x in range(im.width)
+             if px[x, y][3] == 0 and any(0 <= x + dx < im.width and 0 <= y + dy < im.height and px[x + dx, y + dy][3]
+                                         for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
+    for p in borda:
+        d.point(p, fill=cor)
+    return im
+
+
+def letreiros():
+    return {'novo_nivel': letreiro('Novo nível!')}
+
+
 if __name__ == '__main__':
     for classe, aparencias in HEROIS.items():
         for i, camadas in enumerate(aparencias):
@@ -761,6 +954,6 @@ if __name__ == '__main__':
     for classe, camadas in AVANCADAS.items():
         for i in range(len(PELES)):
             salvar(heroi(camadas, i), f'herois/{classe}{i}')
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario())):
+    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')

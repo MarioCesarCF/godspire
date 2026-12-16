@@ -11,6 +11,8 @@ import { Retrato, RetratoCriatura, RetratoInimigo } from './Retrato';
 const PAUSA_ACAO = 900;
 const PAUSA_CONSEQUENCIA = 500;
 const VELOCIDADES = [1, 2];
+/** Entre um aviso de nível e o próximo, quando vários sobem. */
+const NIVEL_MS = 300;
 
 const DESFECHO: Record<ResultadoCombate['vencedor'], string> = {
   aliado: 'Vitória',
@@ -26,6 +28,8 @@ interface Props {
   /** O guardião da escada tem música própria. */
   chefe: boolean;
   grupo: Personagem[];
+  /** Quem subiu de nível com o XP desta luta: ganha o aviso no fim. */
+  niveis: { id: string; nivel: number }[];
   /** Dá o cenário da luta. */
   bioma: string;
   velocidade: number;
@@ -33,7 +37,7 @@ interface Props {
   aoTerminar: () => void;
 }
 
-export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
+export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
   const momentos = useMemo(() => reproduzir(resultado), [resultado]);
   /** -1 = antes da primeira ação. */
   const [atual, setAtual] = useState(-1);
@@ -53,6 +57,12 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
     const som = momentos[atual]?.som;
     if (som) tocar(som);
   }, [atual, momentos]);
+  // Um aviso de nível de cada vez, cada um com o seu som.
+  useEffect(() => {
+    if (!acabou) return;
+    const relogios = niveis.map((_, k) => setTimeout(() => tocar('nivel'), k * NIVEL_MS));
+    return () => relogios.forEach(clearTimeout);
+  }, [acabou, niveis]);
   // Continuar fecha a luta: a fanfarra não segue pelo mapa.
   useEffect(() => () => calar('vitoria', 'derrota'), []);
 
@@ -76,6 +86,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
       momento?.elemento && `elemento-${momento.elemento}`,
     ];
     const rotulo = atingido === 'esquiva' ? 'Esquivou' : atingido && momento?.reacao ? NOME_REACAO[momento.reacao] : null;
+    const novoNivel = acabou ? niveis.findIndex((n) => n.id === c.id) : -1;
     const classes = ['lutador', c.criatura && 'criatura', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
     return (
       <li key={c.id} className={classes.filter(Boolean).join(' ')}>
@@ -103,6 +114,14 @@ export function Combate({ resultado, surpresa, chefe, grupo, bioma, velocidade, 
             </span>
           )}
         </span>
+        {novoNivel >= 0 && (
+          <img
+            className="novo-nivel pixel"
+            src={desenho('letreiros/novo_nivel')}
+            alt="Novo nível!"
+            style={{ animationDelay: `${novoNivel * NIVEL_MS}ms` }}
+          />
+        )}
         <span className="nome">{c.nome}</span>
         <Barra tipo="pv" nome={`Vida de ${c.nome}`} valor={pv} maximo={c.base.pv} />
         {c.base.pm > 0 && <Barra tipo="pm" nome={`Mana de ${c.nome}`} valor={pm} maximo={c.base.pm} />}

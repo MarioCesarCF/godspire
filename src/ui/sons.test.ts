@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INVENTARIO_VAZIO } from '../engine/dados/balanceamento';
 import type { Acontecimento, EventoMapa } from '../engine/types';
 import { EFEITOS, FAIXA_MS, MUSICAS, faixaDaVez, somDoCombate, sonsDosAcontecimentos } from './sons';
 
@@ -22,8 +23,12 @@ describe('sons', () => {
   });
 
   it('repetidos tocam uma vez só', () => {
-    const nivel = (id: string): Acontecimento => ({ tipo: 'subiu_nivel', id, nivel: 2 });
-    expect(sonsDosAcontecimentos([nivel('a'), nivel('b')])).toEqual(['nivel']);
+    const bau: Acontecimento = { tipo: 'bau', conteudo: { ...INVENTARIO_VAZIO } };
+    expect(sonsDosAcontecimentos([bau, bau])).toEqual(['bau']);
+  });
+
+  it('subir de nível não soa no mapa: o som vem com o aviso, no fim da luta', () => {
+    expect(sonsDosAcontecimentos([{ tipo: 'subiu_nivel', id: 'a', nivel: 2 }])).toEqual([]);
   });
 
   it('armadilha desarmada na hora não dá alerta', () => {

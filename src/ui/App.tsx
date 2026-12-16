@@ -6,6 +6,7 @@ import { CriarHeroi } from './CriarHeroi';
 import { carregar, gravar } from './gravacao';
 import { SalvoComProblema, type Problema } from './SalvoComProblema';
 import { sortearSemente } from './semente';
+import { TelaDeViagem } from './TelaDeViagem';
 import { Torre } from './Torre';
 
 export function App() {
@@ -51,6 +52,7 @@ export function App() {
       ) : (
         <Cidade jogo={jogo} aoMudar={aplicar} aoRecomecar={() => aplicar(null)} />
       )}
+      <TelaDeViagem />
     </>
   );
 }

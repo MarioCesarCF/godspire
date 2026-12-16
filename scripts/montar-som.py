@@ -103,7 +103,8 @@ def efeitos():
         ('armadilha', misturar((r('metal_01'), 0, 1), (r('blade_01'), 0.28, 1), (r('creature_hurt_01'), 0.38, 0.7)), 0.2),
         ('desarme', misturar((r('lock_03'), 0, 1), (p('metal-small1'), 0.2, 0.7)), 0.14),
         ('pocao', misturar((p('bottle'), 0, 1), (p('bubble'), 0.3, 0.8)), 0.14),
-        ('descanso', melodia([392, 493.9, 587.3], 0.22, 1.6, 2.5), 0.1),
+        # Cantiga de ninar: desce devagar até o Sol grave, enquanto o grupo dorme.
+        ('descanso', melodia([392, 329.6, 293.7, 329.6, 392, 293.7, 246.9, 196], 0.27, 1.1, 2.4), 0.1),
         ('pergaminho', sumir(p('spell')[: int(2 * TAXA)], 1), 0.12),
         ('chave', misturar((r('item_misc_01'), 0, 0.8), (melodia([784, 1174.7], 0.12, 0.9, 5), 0.2, 0.6)), 0.14),
         ('nivel', melodia([523.3, 659.3, 784, 1046.5], 0.11, 1.1, 4), 0.12),

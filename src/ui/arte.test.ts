@@ -5,6 +5,7 @@ import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { desenho, variacoes } from './arte';
 import { ENFEITES } from './enfeites';
+import { CENA } from './TelaDeViagem';
 
 describe('desenhos', () => {
   it('toda classe tem todas as aparências', () => {
@@ -25,7 +26,15 @@ describe('desenhos', () => {
     }
   });
 
-  it('todo bioma tem cenário no mapa e na luta', () => {
+  it('o aviso de nível tem letreiro', () => {
+    expect(desenho('letreiros/novo_nivel')).toBeTruthy();
+  });
+
+    it('toda viagem tem cena', () => {
+    for (const cena of Object.values(CENA)) expect(desenho(cena)).toBeTruthy();
+  });
+
+    it('todo bioma tem cenário no mapa e na luta', () => {
     for (const { id } of BIOMAS) {
       for (const tipo of ['chao', 'parede']) {
         expect(variacoes(`cenario/${id}/${tipo}`)).toHaveLength(4);

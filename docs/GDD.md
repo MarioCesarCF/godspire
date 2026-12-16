@@ -389,6 +389,19 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   velocidade, para acabar antes do próximo momento. No mapa, a armadilha dá um clarão vermelho e uma tremida no
   herói e mostra o dano nas cartas do grupo; o baú dá um brilho dourado e um pulo. A armadilha desarmada não anima.
   São só visuais e somem com "reduzir movimento" no aparelho. O evento de dano do log leva o elemento do golpe.
+- **Decidido — sono, nível e viagens** (16/12, `planos/descanso-nivel-viagens.md`): ao descansar, o grupo dorme
+  por ~3 s: pálpebras fecham a tela (0,8 s), "z z z" sobe sobre o herói no escuro (1,5 s) e a tela reabre (0,7 s)
+  com as barras de vida e mana enchendo; um toque pula, e nada se faz durante o sono. Quem sobe de nível ganha, na
+  tela de fim da luta, o letreiro "Novo nível!" no vão acima da carta, em pixel art (letra preta com contorno
+  dourado, desenhada em `montar-arte.py`) e sem cobrir o herói, um de cada vez a 0,3 s,
+  mesmo depois de "Pular" (a coroa sobre a carta foi testada e saiu: cobria o herói). Nas viagens, uma cena em pixel
+  art cobre a tela, a troca acontece por trás e a cena some (~1,3 s): estrada com a cidade ao fundo ("De volta à
+  cidade", pelo cristal ou pela vitória), estrada com a torre ao fundo ("Andar N", ao entrar pela cidade) e escada
+  de pedra dentro da torre ("Andar N", ao subir). A cidade é uma vila de telhados de alturas variadas atrás de um
+  muro baixo, com um campanário fino fora do centro: a primeira versão, com uma torre central e bandeira, parecia
+  um castelo. Na derrota não há cena: a folha do fim já basta, e a volta é direta (a tela preta com "Você foi
+  derrotado!" foi testada e saiu). As cenas são desenhos próprios em `montar-arte.py`; a íris e o clarão da View
+  Transitions API foram testados e saíram, por estranhos.
 - **Decidido — no mapa** (14/12): os inimigos rondam devagar, cada um no seu ritmo, indo a uma casa vizinha e
   voltando; só às vizinhas, que já são a área em que atacam, para o desenho não mentir sobre o perigo. O guardião
   da escada fica parado. É só visual: a luta continua presa à casa do evento. O aventureiro perdido é um
@@ -415,6 +428,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   escada têm uma cada. A fanfarra do fim da luta para quando o jogador continua.
   Efeitos nos acontecimentos do mapa, em cada golpe da luta, nas compras e nos botões (`src/ui/sons.ts`).
   Entrar na torre e subir de andar soam como passos na escada. Andar pelo mapa não faz som: seriam 6 por segundo.
+- **Decidido — descanso e nível** (16/12): o descanso toca uma cantiga de ninar sintetizada (8 notas descendo até
+  o Sol grave, ~3 s) enquanto o grupo dorme, e a música da torre baixa e volta de onde parou. O som de subir de
+  nível toca com o aviso "Novo nível!", no fim da luta, uma vez por personagem; no mapa ele não toca mais.
 - **Decidido:** música e sons se desligam em separado, no botão do cabeçalho. A escolha é do aparelho, não do
   jogo salvo.
 - **Decidido:** só arquivos CC0, montados por `scripts/montar-som.py`. Em segundo plano, o jogo se cala.

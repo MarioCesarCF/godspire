@@ -36,12 +36,30 @@ import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
 import { sonsDosAcontecimentos, type NomeEfeito } from './sons';
+import { viajar } from './transicao';
 import { Vitoria } from './Vitoria';
 
 const LINHAS_GUARDADAS = 30;
 const DICA = 'Deslize o dedo no mapa para andar, ou toque no chão já revelado.';
 
-type Luta = Extract<Acontecimento, { tipo: 'luta' }>;
+/** A luta e quem subiu de nível com o XP dela. */
+type Luta = Extract<Acontecimento, { tipo: 'luta' }> & { niveis: { id: string; nivel: number }[] };
+
+/** O sono do descanso: a tela fecha, fica escura e reabre. */
+type Sono = 'dormindo' | 'acordando';
+/** Fechando (0,8 s) e no escuro (1,5 s); depois, abrindo. */
+const DORMIR_MS = 2300;
+const ACORDAR_MS = 700;
+
+/** O XP só vem de luta vencida: cada `subiu_nivel` é da luta que veio antes dele. */
+function lutasDe(as: Acontecimento[]): Luta[] {
+  const lutas: Luta[] = [];
+  for (const a of as) {
+    if (a.tipo === 'luta') lutas.push({ ...a, niveis: [] });
+    else if (a.tipo === 'subiu_nivel') lutas.at(-1)?.niveis.push({ id: a.id, nivel: a.nivel });
+  }
+  return lutas;
+}
 
 /** O que o motor já decidiu e ainda está sendo mostrado. */
 interface EmCurso {
@@ -52,6 +70,8 @@ interface EmCurso {
   perdas: string[];
   sons: NomeEfeito[];
   sinal: Sinal | null;
+  /** Descansou: o grupo dorme antes de ver o resultado. */
+  sono: boolean;
 }
 
 /** A armadilha desarmada não anima: não pede reação. */
@@ -98,6 +118,9 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [linhas, setLinhas] = useState<string[]>([nomeDoAndar(atual.andar), DICA]);
   const [perdas, setPerdas] = useState<string[]>([]);
   const [sinal, setSinal] = useState<Sinal | null>(null);
+  const [sono, setSono] = useState<Sono | null>(null);
+  /** Onde o "z z z" sobe: em cima do herói. */
+  const [cabeceira, setCabeceira] = useState<{ left: number; top: number } | null>(null);
   const [velocidade, setVelocidade] = useState(1);
   const [mochila, setMochila] = useState(false);
   const [perigo, setPerigo] = useState<{ evento: EventoMapa; destino: Ponto } | null>(null);
@@ -130,13 +153,28 @@ export function Torre({ jogo, aoMudar }: Props) {
     const contar = (as: Acontecimento[]): string[] => as.flatMap((a) => narrar(a, depois) ?? []);
     setEmCurso({
       rota: passo.acontecimentos.flatMap((a) => (a.tipo === 'andou' ? a.caminho : [])),
-      lutas: passo.acontecimentos.filter((a) => a.tipo === 'luta'),
+      lutas: lutasDe(passo.acontecimentos),
       depois,
       linhas: contar(passo.acontecimentos),
       perdas: contar(passo.acontecimentos.filter((a) => a.tipo === 'perdeu_xp' || a.tipo === 'perdeu_espolio')),
       sons: sonsDosAcontecimentos(passo.acontecimentos),
       sinal: sinalDe(passo.acontecimentos, Date.now()),
+      sono: acao.tipo === 'descansar',
     });
+  };
+
+  const concluir = (feito: EmCurso): void => {
+    setCena(feito.depois);
+    setLinhas((antes) => [...antes, ...feito.linhas].slice(-LINHAS_GUARDADAS));
+    setPerdas(feito.perdas);
+    // No sono, a cantiga já tocou ao fechar os olhos.
+    if (!feito.sono) tocarSom(...feito.sons);
+    setSinal(feito.sinal);
+    setEmCurso(null);
+  };
+  const acordar = (): void => {
+    if (emCurso) concluir(emCurso);
+    setSono('acordando');
   };
 
   useEffect(() => {
@@ -153,20 +191,29 @@ export function Torre({ jogo, aoMudar }: Props) {
       return () => clearTimeout(relogio);
     }
     if (emCurso.lutas.length > 0) return;
-    setCena(emCurso.depois);
-    setLinhas((antes) => [...antes, ...emCurso.linhas].slice(-LINHAS_GUARDADAS));
-    setPerdas(emCurso.perdas);
-    tocarSom(...emCurso.sons);
-    setSinal(emCurso.sinal);
-    setEmCurso(null);
+    if (emCurso.sono) {
+      const heroi = document.querySelector('.torre .token')?.getBoundingClientRect();
+      setCabeceira(heroi ? { left: heroi.left + heroi.width / 2, top: heroi.top } : null);
+      tocarSom(...emCurso.sons);
+      setSono('dormindo');
+      return;
+    }
+    concluir(emCurso);
   }, [emCurso]);
+
+  // Dormindo, acorda sozinho; acordando, a tela termina de abrir.
+  useEffect(() => {
+    if (!sono) return;
+    const relogio = setTimeout(sono === 'dormindo' ? acordar : () => setSono(null), sono === 'dormindo' ? DORMIR_MS : ACORDAR_MS);
+    return () => clearTimeout(relogio);
+  }, [sono, emCurso]);
 
   useEffect(() => {
     narracao.current?.scrollTo({ top: narracao.current.scrollHeight });
   }, [linhas]);
 
   const tocar = (destino: Ponto): void => {
-    if (emCurso || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
+    if (emCurso || sono || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
     const rota = revelada(cena, destino) ? caminho(cena, destino) : null;
     if (!rota) {
       setLinhas((antes) => (antes.at(-1) === DICA ? antes : [...antes, DICA]));
@@ -184,15 +231,16 @@ export function Torre({ jogo, aoMudar }: Props) {
 
   // Com o dedo na tela, o grupo dá um passo de cada vez: dá para mudar de direção no meio.
   useEffect(() => {
-    if (emCurso || perigo || mochila || cena.convite) return;
+    if (emCurso || sono || perigo || mochila || cena.convite) return;
     const destino = passos
       .map((p) => ({ x: cena.posicao.x + p.x, y: cena.posicao.y + p.y }))
       .find((p) => revelada(cena, p) && transitavel(cena, p));
     if (destino) tocar(destino);
-  }, [passos, emCurso, cena, perigo, mochila]);
+  }, [passos, emCurso, sono, cena, perigo, mochila]);
 
   const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
-  useMusica(luta ? undefined : 'torre');
+  // No sono, a música da torre baixa e depois volta de onde parou.
+  useMusica(luta ? undefined : sono === 'dormindo' ? null : 'torre');
   if (emCurso && luta) {
     return (
       <Combate
@@ -202,6 +250,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         chefe={luta.evento.tipo === 'boss'}
         grupo={cena.grupo.map((m) => m.personagem)}
         bioma={biomaDoAndar(cena.andar).id}
+        niveis={luta.niveis}
         velocidade={velocidade}
         aoMudarVelocidade={setVelocidade}
         aoTerminar={() => setEmCurso({ ...emCurso, lutas: outrasLutas })}
@@ -214,7 +263,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const aqui = cena.mapa.eventos.filter((ev) => mesmoPonto(ev.posicao, cena.posicao));
   const podeDescansar = aqui.some((ev) => ev.tipo === 'descanso' && !cena.resolvidos.includes(ev.id));
   const podeSubir = cena.temChave && aqui.some((ev) => ev.tipo === 'boss');
-  const parado = !emCurso;
+  const parado = !emCurso && !sono;
 
   return (
     <main className="tela torre">
@@ -233,7 +282,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         ))}
       </ol>
 
-      <ul className="fileira">
+      <ul className={sono === 'acordando' ? 'fileira acordando' : 'fileira'}>
         {cena.grupo.map((m) => (
           <Membro key={m.personagem.id} m={m} cena={cena} sinal={sinal} />
         ))}
@@ -249,7 +298,15 @@ export function Torre({ jogo, aoMudar }: Props) {
           </button>
         )}
         {podeSubir && (
-          <button className="principal" disabled={!parado} onClick={() => agir({ tipo: 'subir' })}>
+          <button
+            className="principal"
+            disabled={!parado}
+            onClick={() =>
+              cena.andar >= ANDAR_DO_TOPO
+                ? agir({ tipo: 'subir' })
+                : viajar({ tipo: 'andar', legenda: `Andar ${cena.andar + 1}` }, () => agir({ tipo: 'subir' }))
+            }
+          >
             {cena.andar >= ANDAR_DO_TOPO ? 'Subir ao topo da torre' : `Subir ao andar ${cena.andar + 1}`}
           </button>
         )}
@@ -262,6 +319,23 @@ export function Torre({ jogo, aoMudar }: Props) {
           aoFechar={() => setPerigo(null)}
           aoSeguir={() => agir({ tipo: 'mover', destino: perigo.destino })}
         />
+      )}
+      {sono && (
+        <button
+          className={`sono ${sono}`}
+          aria-label="O grupo dorme. Toque para acordar."
+          onClick={() => (sono === 'dormindo' ? acordar() : setSono(null))}
+        >
+          <span className="palpebra" />
+          <span className="palpebra" />
+          {sono === 'dormindo' && cabeceira && (
+            <span className="zzz" style={cabeceira} aria-hidden="true">
+              <span>z</span>
+              <span>z</span>
+              <span>z</span>
+            </span>
+          )}
+        </button>
       )}
       {mochila && <Mochila cena={cena} aoAgir={agir} aoFechar={() => setMochila(false)} />}
       {parado && cena.convite && <Convite cena={cena} aoAgir={agir} />}
@@ -291,7 +365,15 @@ export function Torre({ jogo, aoMudar }: Props) {
               ))}
             </ul>
           )}
-          <button className="principal" onClick={() => aoMudar(voltarACidade(jogo, sortearSemente(), Date.now()))}>
+          <button
+            className="principal"
+            onClick={() => {
+              const voltar = (): void => aoMudar(voltarACidade(jogo, sortearSemente(), Date.now()));
+              // Na derrota, a folha do fim já basta: volta direto.
+              if (cena.situacao === 'derrotado') voltar();
+              else viajar({ tipo: 'cidade', legenda: 'De volta à cidade' }, voltar);
+            }}
+          >
             Ir à cidade
           </button>
         </Folha>
