@@ -8,7 +8,7 @@ import type { EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/ty
 import { desenho } from './arte';
 import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
 import { PASSO_MS, passosDoGesto, seguirDedo } from './gesto';
-import { desenhoDoHeroi, desenhoDoInimigo } from './Retrato';
+import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
 
 /** Lado de cada casa, em px. */
 const CASA = 48;
@@ -193,15 +193,11 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
         <ellipse cy={CASA * 0.34} rx={CASA * 0.42} ry={CASA * 0.18} />
         <g key={sinal?.vez ?? 'quieto'} className={sinal ? `sinal sinal-${sinal.tipo}` : undefined}>
           {/* A chave muda a cada casa para o passo recomeçar. */}
-          <image
-            key={`${cena.posicao.x},${cena.posicao.y}`}
-            className="pixel passo"
-            href={desenhoDoHeroi(principal)}
-            x={-CASA / 2}
-            y={-CASA / 2}
-            width={CASA}
-            height={CASA}
-          />
+          <g key={`${cena.posicao.x},${cena.posicao.y}`} className="passo">
+            {desenhosDoHeroi(principal).map((href) => (
+              <image key={href} className="pixel" href={href} x={-CASA / 2} y={-CASA / 2} width={CASA} height={CASA} />
+            ))}
+          </g>
           {sinal && <circle className="clarao" r={CASA * 0.6} />}
         </g>
       </svg>

@@ -3,12 +3,11 @@ import { atributosDaPeca, espacoDe, serveEm } from '../engine/equipamento';
 import { atributosFinais } from '../engine/personagem';
 import type { Atributo, Espaco, Peca, Personagem } from '../engine/types';
 import { NOME_ATRIBUTO, NOME_QUALIDADE, listarAtributos, nomeDaPeca, numero } from './descricoes';
-import { desenho } from './arte';
+import { desenho, nomeDeArquivo } from './arte';
 import { Folha } from './Folha';
 
 /** Um desenho por nome: "Cota de malha" → `pecas/cota_de_malha`. */
-export const arquivoDaPeca = (peca: Pick<Peca, 'nome'>): string =>
-  `pecas/${peca.nome.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(' ', '_')}`;
+export const arquivoDaPeca = (peca: Pick<Peca, 'nome'>): string => `pecas/${nomeDeArquivo(peca.nome)}`;
 
 export function IconePeca({ peca }: { peca: Peca }) {
   return <img className="pixel icone-peca" src={desenho(arquivoDaPeca(peca))} alt="" />;

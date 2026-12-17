@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageColor, ImageDraw, ImageEnhance
+from PIL import Image, ImageColor, ImageDraw, ImageEnhance, ImageOps
 
 PACOTE = Path(sys.argv[1])
 NOVO = 'Nov-2015'
@@ -1039,13 +1039,42 @@ PECAS = {
 def pecas():
     return {nome: abrir(tile) for nome, tile in PECAS.items()}
 
+
+# Arma equipada no boneco: o herói sem a arma da mão direita (`hand1`) e, por cima, a camada da arma, pelo nome da
+# peça. Orbe e grimório só existem para a mão esquerda: espelhados, vão para a direita como as outras.
+ARMAS_NA_MAO = {
+    'espada': 'hand1/long_sword_slant',
+    'adaga': 'hand1/dagger',
+    'arco': 'hand1/bow',
+    'machado': 'hand1/war_axe',
+    'lanca': 'hand1/spear2',
+    'cajado': 'hand1/staff_mage',
+    'varinha': 'hand1/rod_ruby',
+    'orbe': 'hand2/misc/light_blue',
+    'grimorio': 'hand2/misc/book_blue',
+}
+
+
+def armas_na_mao():
+    def camada(tile):
+        im = abrir(f'player/{tile}')
+        return ImageOps.mirror(im) if tile.startswith('hand2/') else im
+    return {nome: camada(tile) for nome, tile in ARMAS_NA_MAO.items()}
+
+
+def sem_arma(camadas):
+    return [c for c in camadas if not c.startswith('hand1/')]
+
+
 if __name__ == '__main__':
     for classe, aparencias in HEROIS.items():
         for i, camadas in enumerate(aparencias):
             salvar(heroi(camadas, i), f'herois/{classe}{i}')
+            salvar(heroi(sem_arma(camadas), i), f'herois/sem_arma/{classe}{i}')
     for classe, camadas in AVANCADAS.items():
         for i in range(len(PELES)):
             salvar(heroi(camadas, i), f'herois/{classe}{i}')
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas())):
+            salvar(heroi(sem_arma(camadas), i), f'herois/sem_arma/{classe}{i}')
+    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')

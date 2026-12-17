@@ -5,7 +5,7 @@ import { NOMES_PECA } from '../engine/dados/equipamento';
 import { BIOMAS } from '../engine/dados/biomas';
 import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
 import { INIMIGOS } from '../engine/dados/inimigos';
-import { desenho, variacoes } from './arte';
+import { desenho, nomeDeArquivo, variacoes } from './arte';
 import { ENFEITES } from './enfeites';
 import { arquivoDaPeca } from './Pecas';
 import { CENA } from './TelaDeViagem';
@@ -37,6 +37,15 @@ describe('desenhos', () => {
 
   it('todo nome de peça tem ícone', () => {
     for (const nome of Object.values(NOMES_PECA).flat()) expect(desenho(arquivoDaPeca({ nome }))).toBeTruthy();
+  });
+
+  it('toda arma aparece na mão, e todo boneco tem a versão sem arma', () => {
+    for (const nome of [...NOMES_PECA.arma_fisica, ...NOMES_PECA.arma_magica]) {
+      expect(desenho(`armas/${nomeDeArquivo(nome)}`)).toBeTruthy();
+    }
+    for (const classe of [...Object.keys(CLASSES), ...Object.keys(AVANCADAS)]) {
+      for (let i = 0; i < RETRATOS_POR_CLASSE; i++) expect(desenho(`herois/sem_arma/${classe}${i}`)).toBeTruthy();
+    }
   });
 
   it('o aviso de nível tem letreiro', () => {

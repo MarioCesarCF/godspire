@@ -396,7 +396,10 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   e na Forja ("Guardadas" e "Em uso"), as peças viram grade: borda na cor da qualidade e a melhoria (+N) no canto;
   um toque abre a ficha embaixo e, na Forja, melhorar e vender. A troca de equipamento segue em lista, por causa da
   comparação de atributos.
-- **Futuro:** a arma equipada aparecer no personagem.
+- **Decidido — arma equipada no boneco** (17/12): sem arma, o herói segura a da classe e da aparência; com uma
+  equipada, ele aparece sem ela e com a da peça na mão direita (uma camada por nome de arma, dos tiles do DCSS, em
+  `montar-arte.py`). Orbe e grimório, que o pacote só tem para a mão esquerda, vão espelhados para a direita, para
+  não brigar com o escudo do Clérigo. Vale na carta, na luta, na fileira e no mapa. A armadura não muda o boneco.
 - **Decidido — animações** (16/12, `planos/animacoes.md`): na luta, o valor do golpe ou da cura sobe e some sobre
   o retrato; o crítico vem maior, com "!" e tremida mais forte; o clarão de quem apanha ganha a cor do elemento
   (fogo laranja, gelo azul, raio amarelo, luz branca, veneno verde, inclusive o veneno por turno); quem cai tomba

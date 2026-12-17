@@ -8,6 +8,10 @@ export function desenho(nome: string): string {
   return endereco;
 }
 
+/** Nome de peça como nome de arquivo: "Cota de malha" → `cota_de_malha`. */
+export const nomeDeArquivo = (nome: string): string =>
+  nome.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(' ', '_');
+
 /** Variações de um mesmo piso ou parede, para o chão não parecer carimbado. */
 export const variacoes = (nome: string): string[] =>
   [0, 1, 2, 3].map((i) => desenho(`${nome}${i}`));
