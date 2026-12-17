@@ -8,6 +8,7 @@ import type { EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/ty
 import { desenho } from './arte';
 import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
 import { PASSO_MS, passosDoGesto, seguirDedo } from './gesto';
+import { Controle, posicionarControle } from './Joystick';
 import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
 
 /** Lado de cada casa, em px. */
@@ -79,19 +80,34 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
   const apoio = useRef<Ponto | null>(null);
   /** O clique que o navegador manda ao fim de um arraste não é um toque. */
   const deslizou = useRef(false);
+  /** O joystick que aparece ao deslizar no mapa. */
+  const controle = useRef<HTMLDivElement>(null);
+
+  const mostrarControle = (mapa: Element, centro: Ponto, dedo: Ponto): void => {
+    if (!controle.current) return;
+    posicionarControle(controle.current, mapa, centro, dedo);
+    controle.current.hidden = false;
+  };
+  const esconderControle = (): void => {
+    if (controle.current) controle.current.hidden = true;
+  };
 
   const aoMoverDedo = (ev: PointerEvent): void => {
     if (!apoio.current || !ev.isPrimary) return;
     const dedo = { x: ev.clientX, y: ev.clientY };
     const passos = passosDoGesto(apoio.current, dedo);
-    if (passos.length === 0) return;
-    deslizou.current = true;
-    apoio.current = seguirDedo(apoio.current, dedo);
-    aoDeslizar(passos);
+    if (passos.length > 0) {
+      deslizou.current = true;
+      apoio.current = seguirDedo(apoio.current, dedo);
+      aoDeslizar(passos);
+    }
+    // Só aparece quando o toque vira deslizar; depois, acompanha o dedo até ele sair.
+    if (deslizou.current) mostrarControle(ev.currentTarget, apoio.current, dedo);
   };
   const aoSoltar = (ev: PointerEvent): void => {
     if (!ev.isPrimary) return;
     apoio.current = null;
+    esconderControle();
     aoDeslizar([]);
   };
 
@@ -201,6 +217,7 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
           {sinal && <circle className="clarao" r={CASA * 0.6} />}
         </g>
       </svg>
+      <Controle anel={controle} hidden />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ELIXIRES, GRUPO, TAVERNA } from '../engine/dados/balanceamento';
+import { ELIXIRES, TAVERNA } from '../engine/dados/balanceamento';
 import { atributosNaTorre } from '../engine/eventos';
 import type { AcaoIncursao, Elixir, EstadoIncursao, Item, MembroIncursao, Pocao as TipoPocao } from '../engine/types';
 import { desenho } from './arte';
@@ -140,6 +140,7 @@ function Alvos({ item, cena, aoAgir }: Props & { item: TipoPocao }) {
   );
 }
 
+/** Com o grupo cheio: escolher quem sai não cabe na faixa do joystick, que cuida do convite com lugar. */
 export function Convite({ cena, aoAgir }: Props) {
   const { convite, grupo, idPrincipal } = cena;
   if (!convite) return null;
@@ -147,30 +148,19 @@ export function Convite({ cena, aoAgir }: Props) {
     <Folha titulo="Um aventureiro perdido">
       <Carta p={convite} />
       <p>{convite.nome} quer se juntar ao grupo.</p>
-      {grupo.length < GRUPO.maximo ? (
-        <button className="principal" onClick={() => aoAgir({ tipo: 'responder_convite', aceitar: true })}>
-          Aceitar no grupo
-        </button>
-      ) : (
-        <>
-          <p>
-            O grupo está cheio. Escolha quem sai: vai para a casa, se houver lugar, ou espera{' '}
-            {horas(TAVERNA.esperaMs)} na taverna a partir da sua volta.
-          </p>
-          <div className="controles">
-            {grupo
-              .filter((m) => m.personagem.id !== idPrincipal)
-              .map(({ personagem: p }) => (
-                <button
-                  key={p.id}
-                  onClick={() => aoAgir({ tipo: 'responder_convite', aceitar: true, substituir: p.id })}
-                >
-                  Trocar por {p.nome}
-                </button>
-              ))}
-          </div>
-        </>
-      )}
+      <p>
+        O grupo está cheio. Escolha quem sai: vai para a casa, se houver lugar, ou espera{' '}
+        {horas(TAVERNA.esperaMs)} na taverna a partir da sua volta.
+      </p>
+      <div className="controles">
+        {grupo
+          .filter((m) => m.personagem.id !== idPrincipal)
+          .map(({ personagem: p }) => (
+            <button key={p.id} onClick={() => aoAgir({ tipo: 'responder_convite', aceitar: true, substituir: p.id })}>
+              Trocar por {p.nome}
+            </button>
+          ))}
+      </div>
       <button className="texto" onClick={() => aoAgir({ tipo: 'responder_convite', aceitar: false })}>
         Seguir sem {convite.nome}
       </button>

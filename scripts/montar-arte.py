@@ -1058,8 +1058,43 @@ def frasco(desenho, cor, cor_de_cima=None):
     return im
 
 
+# O botão da mochila, no cabeçalho da torre: couro em três tons, alça em cima, alças de ombro dos lados, aba com
+# fivela dourada e bolso.
+MOCHILA = """
+................
+......cccc......
+.....ce..ec.....
+....cccccccc....
+...caaaaaaaac...
+..caaaaaaaaaac..
+.ecoaaaaaaaaoce.
+.eceeeeffeeeece.
+.ecooooffooooce.
+.ecoccccccccoce.
+.ecocaaaaaacoce.
+.ecocoooooococe.
+.ecoceeeeeecoce.
+..coccccccccoc..
+..ceeeeeeeeeec..
+...cccccccccc...
+"""
+CORES_MOCHILA = {'c': '#14110f', 'a': '#b07a40', 'o': '#8a5a2b', 'e': '#5e3a1a', 'f': '#f0cf7a'}
+
+
+def mochila():
+    im = Image.new('RGBA', (16, 16))
+    d = ImageDraw.Draw(im)
+    for y, linha in enumerate(MOCHILA.split()):
+        assert len(linha) == 16, f'linha {y} da mochila com {len(linha)} pontos'
+        for x, letra in enumerate(linha):
+            if letra in CORES_MOCHILA:
+                d.point((x, y), fill=CORES_MOCHILA[letra])
+    return im
+
+
 def itens():
     return {
+        'mochila': mochila(),
         'pocao_vida': frasco(FRASCO, '#d02c30'),
         'pocao_mana': frasco(FRASCO, '#2f66e0'),
         'pocao_mista': frasco(FRASCO, '#d02c30', '#2f66e0'),
