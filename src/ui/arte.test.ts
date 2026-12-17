@@ -8,6 +8,9 @@ import { INIMIGOS } from '../engine/dados/inimigos';
 import { desenho, nomeDeArquivo, variacoes } from './arte';
 import { ENFEITES } from './enfeites';
 import { arquivoDaPeca } from './Pecas';
+import { desenhosDoHeroi } from './Retrato';
+import { peca } from '../engine/cenario-teste';
+import type { ClasseId } from '../engine/types';
 import { CENA } from './TelaDeViagem';
 
 describe('desenhos', () => {
@@ -39,12 +42,19 @@ describe('desenhos', () => {
     for (const nome of Object.values(NOMES_PECA).flat()) expect(desenho(arquivoDaPeca({ nome }))).toBeTruthy();
   });
 
-  it('toda arma aparece na mão, e todo boneco tem a versão sem arma', () => {
+  it('toda peça aparece no boneco, e todo boneco se monta em partes', () => {
     for (const nome of [...NOMES_PECA.arma_fisica, ...NOMES_PECA.arma_magica]) {
       expect(desenho(`armas/${nomeDeArquivo(nome)}`)).toBeTruthy();
     }
-    for (const classe of [...Object.keys(CLASSES), ...Object.keys(AVANCADAS)]) {
-      for (let i = 0; i < RETRATOS_POR_CLASSE; i++) expect(desenho(`herois/sem_arma/${classe}${i}`)).toBeTruthy();
+    for (const nome of NOMES_PECA.armadura) expect(desenho(`armaduras/${nomeDeArquivo(nome)}`)).toBeTruthy();
+    const arma = peca({ tipo: 'arma_fisica', nome: 'Espada' });
+    const armadura = peca({ tipo: 'armadura', nome: 'Brigantina' });
+    for (const classe of [...Object.keys(CLASSES), ...Object.keys(AVANCADAS)] as ClasseId[]) {
+      for (let retrato = 0; retrato < RETRATOS_POR_CLASSE; retrato++) {
+        // O Bardo não tem arma na mão direita: sem uma equipada, fica sem essa parte.
+        expect(desenhosDoHeroi({ classe, retrato, armadura }).length).toBeGreaterThanOrEqual(3);
+        expect(desenhosDoHeroi({ classe, retrato, arma })).toHaveLength(4);
+      }
     }
   });
 

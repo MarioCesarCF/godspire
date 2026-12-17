@@ -5,6 +5,7 @@ Só precisa rodar quando uma receita daqui muda. Exige Python com Pillow e uma c
     python scripts/montar-arte.py <pasta>
 """
 import colorsys
+import json
 import random
 import re
 import sys
@@ -136,21 +137,28 @@ AVANCADAS = {
 }
 
 
+def imagens_da_camada(c, i):
+    if c == 'CORPO':
+        corpo = abrir(f'player/base/human_{"f" if i in FEMININAS else "m"}')
+        return [trocar_cor(corpo, lambda h, s, v: s > 0.1, lambda h, s, v: (h, s * (1.6 - 0.6 * PELES[i]), v * PELES[i]))]
+    if c == 'CABELO':
+        return [abrir(f'player/{CABELOS[i]}')] + ([abrir('player/beard/pj')] if i in BARBA else [])
+    if c == 'CAPA':
+        return [abrir(f'player/cloak/{CAPAS[i]}')]
+    return [abrir(f'player/{c}')]
+
+
 def heroi(camadas, i):
-    corpo = abrir(f'player/base/human_{"f" if i in FEMININAS else "m"}')
-    corpo = trocar_cor(corpo, lambda h, s, v: s > 0.1, lambda h, s, v: (h, s * (1.6 - 0.6 * PELES[i]), v * PELES[i]))
-    cabelo = [abrir(f'player/{CABELOS[i]}')] + ([abrir('player/beard/pj')] if i in BARBA else [])
-    imagens = []
-    for c in camadas:
-        if c == 'CORPO':
-            imagens.append(corpo)
-        elif c == 'CABELO':
-            imagens += cabelo
-        elif c == 'CAPA':
-            imagens.append(abrir(f'player/cloak/{CAPAS[i]}'))
-        else:
-            imagens.append(abrir(f'player/{c}'))
-    return empilhar(*imagens)
+    return empilhar(*(im for c in camadas for im in imagens_da_camada(c, i)))
+
+
+def partes_do_heroi(camadas, i):
+    """Para trocar roupa e arma: o que fica atrás da roupa, a roupa, o que fica na frente e a arma da mão direita."""
+    roupa = next(c for c in camadas if c.startswith('body/'))
+    arma = next((c for c in camadas if c.startswith('hand1/')), None)
+    meio = camadas.index(roupa)
+    frente = [c for c in camadas[meio + 1:] if c != arma]
+    return heroi(camadas[:meio], i), roupa, heroi(frente, i), arma
 
 
 def pele_verde(im):
@@ -1062,19 +1070,52 @@ def armas_na_mao():
     return {nome: camada(tile) for nome, tile in ARMAS_NA_MAO.items()}
 
 
-def sem_arma(camadas):
-    return [c for c in camadas if not c.startswith('hand1/')]
+# Armadura equipada no boneco: a roupa (`body`) do herói dá lugar a esta, pelo nome da peça. Cada uma traz bota e
+# calça, para vestir o corpo todo: Mago e Clérigo andam de túnica, sem calça por baixo.
+ARMADURAS_NO_CORPO = {
+    'cota_de_malha': ['boots/middle_gray', 'legs/leg_armour01', 'body/mesh_black'],
+    'gibao_de_couro': ['boots/middle_brown3', 'legs/pants_brown', 'body/leather_heavy'],
+    'brigantina': ['boots/middle_brown', 'legs/pants_black', 'body/leather_stud'],
+    'manto_reforcado': ['boots/middle_brown3', 'legs/pants_black', 'body/robe_gray2'],
+}
+
+
+def armaduras_no_corpo():
+    return {nome: empilhar(*(abrir(f'player/{c}') for c in camadas)) for nome, camadas in ARMADURAS_NO_CORPO.items()}
+
+
+def todos_os_herois():
+    for classe, aparencias in HEROIS.items():
+        for i, camadas in enumerate(aparencias):
+            yield f'{classe}{i}', camadas, i
+    for classe, camadas in AVANCADAS.items():
+        for i in range(len(PELES)):
+            yield f'{classe}{i}', camadas, i
+
+
+def montar_herois():
+    """
+    O boneco inteiro e, para trocar roupa e arma, as partes dele: `atras/` e `frente/` por boneco, a roupa e a arma
+    da classe em `partes/` (pelo nome do tile) e o índice em `partes.json`, que a UI lê.
+    """
+    indice = {}
+    for nome, camadas, i in todos_os_herois():
+        salvar(heroi(camadas, i), f'herois/{nome}')
+        atras, roupa, frente, arma = partes_do_heroi(camadas, i)
+        salvar(atras, f'herois/atras/{nome}')
+        salvar(frente, f'herois/frente/{nome}')
+        indice[nome] = {'roupa': parte(roupa), 'arma': arma and parte(arma)}
+    (SAIDA / 'herois' / 'partes.json').write_text(json.dumps(indice, indent=1, sort_keys=True) + '\n', encoding='utf-8')
+
+
+def parte(tile):
+    nome = tile.replace('/', '_')
+    salvar(abrir(f'player/{tile}'), f'herois/partes/{nome}')
+    return nome
 
 
 if __name__ == '__main__':
-    for classe, aparencias in HEROIS.items():
-        for i, camadas in enumerate(aparencias):
-            salvar(heroi(camadas, i), f'herois/{classe}{i}')
-            salvar(heroi(sem_arma(camadas), i), f'herois/sem_arma/{classe}{i}')
-    for classe, camadas in AVANCADAS.items():
-        for i in range(len(PELES)):
-            salvar(heroi(camadas, i), f'herois/{classe}{i}')
-            salvar(heroi(sem_arma(camadas), i), f'herois/sem_arma/{classe}{i}')
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao())):
+    montar_herois()
+    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao()), ('armaduras', armaduras_no_corpo())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')

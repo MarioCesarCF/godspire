@@ -399,7 +399,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — arma equipada no boneco** (17/12): sem arma, o herói segura a da classe e da aparência; com uma
   equipada, ele aparece sem ela e com a da peça na mão direita (uma camada por nome de arma, dos tiles do DCSS, em
   `montar-arte.py`). Orbe e grimório, que o pacote só tem para a mão esquerda, vão espelhados para a direita, para
-  não brigar com o escudo do Clérigo. Vale na carta, na luta, na fileira e no mapa. A armadura não muda o boneco.
+  não brigar com o escudo do Clérigo. Vale na carta, na luta, na fileira e no mapa.
+- **Decidido — armadura equipada no boneco** (17/12): a roupa do herói dá lugar à da armadura (cota de malha, gibão
+  de couro, brigantina e manto reforçado, dos tiles do DCSS). Cada armadura traz bota e calça próprias e veste o
+  corpo todo: sem isso, quem anda de túnica (Mago, Clérigo) ficava sem calça. Com qualquer peça equipada, o boneco se monta em
+  partes: o que fica atrás da roupa, a roupa, o que fica na frente (cabelo, elmo, escudo) e a arma. Sem peça, segue
+  o boneco inteiro de antes. As partes e o índice `herois/partes.json` saem de `montar-arte.py`.
 - **Decidido — animações** (16/12, `planos/animacoes.md`): na luta, o valor do golpe ou da cura sobe e some sobre
   o retrato; o crítico vem maior, com "!" e tremida mais forte; o clarão de quem apanha ganha a cor do elemento
   (fogo laranja, gelo azul, raio amarelo, luz branca, veneno verde, inclusive o veneno por turno); quem cai tomba

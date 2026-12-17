@@ -1,17 +1,28 @@
 import type { CriaturaId, Personagem } from '../engine/types';
 import { desenho, nomeDeArquivo } from './arte';
+import PARTES from './arte/herois/partes.json';
 
-type Aparencia = Pick<Personagem, 'classe' | 'retrato'> & Partial<Pick<Personagem, 'avancada' | 'arma'>>;
+type Aparencia = Pick<Personagem, 'classe' | 'retrato'> & Partial<Pick<Personagem, 'avancada' | 'arma' | 'armadura'>>;
+
+/** A roupa e a arma que cada boneco usa sem peça equipada, gravadas por scripts/montar-arte.py. */
+const PARTES_DO_BONECO: Record<string, { roupa: string; arma: string | null } | undefined> = PARTES;
 
 /**
- * Do fundo para a frente. Sem arma equipada, o boneco com a arma da classe; com ela, o boneco sem arma e a arma
- * equipada na mão.
+ * Do fundo para a frente. Sem peça equipada, o boneco inteiro. Com alguma, ele em partes: o que fica atrás da roupa,
+ * a roupa (a armadura equipada ou a da classe), o que fica na frente (cabelo, elmo, escudo) e a arma na mão direita.
  */
 export function desenhosDoHeroi(p: Aparencia): string[] {
   const boneco = `${p.avancada ?? p.classe}${p.retrato}`;
-  return p.arma
-    ? [desenho(`herois/sem_arma/${boneco}`), desenho(`armas/${nomeDeArquivo(p.arma.nome)}`)]
-    : [desenho(`herois/${boneco}`)];
+  if (!p.arma && !p.armadura) return [desenho(`herois/${boneco}`)];
+  const partes = PARTES_DO_BONECO[boneco];
+  if (!partes) throw new Error(`Boneco sem partes: ${boneco}`);
+  const arma = p.arma ? `armas/${nomeDeArquivo(p.arma.nome)}` : partes.arma && `herois/partes/${partes.arma}`;
+  return [
+    `herois/atras/${boneco}`,
+    p.armadura ? `armaduras/${nomeDeArquivo(p.armadura.nome)}` : `herois/partes/${partes.roupa}`,
+    `herois/frente/${boneco}`,
+    ...(arma ? [arma] : []),
+  ].map(desenho);
 }
 
 export const desenhoDoInimigo = (chave: string): string => desenho(`inimigos/${chave}`);
@@ -26,14 +37,15 @@ const DESENHO_CRIATURA: Record<CriaturaId, string> = {
 };
 export const desenhoDaCriatura = (id: CriaturaId): string => desenhoDoInimigo(DESENHO_CRIATURA[id]);
 
-/** Com arma equipada, o boneco vai no fundo da imagem e a arma por cima. */
+/** Em partes, a de cima é a imagem e as outras, o fundo dela (no CSS, o primeiro fundo fica por cima). */
 export function Retrato({ p }: { p: Aparencia }) {
-  const [fundo, frente] = desenhosDoHeroi(p);
+  const camadas = desenhosDoHeroi(p);
+  const fundos = camadas.slice(0, -1).reverse();
   return (
     <img
       className="retrato pixel"
-      src={frente ?? fundo}
-      style={frente ? { backgroundImage: `url(${fundo})` } : undefined}
+      src={camadas.at(-1)}
+      style={fundos.length > 0 ? { backgroundImage: fundos.map((u) => `url(${u})`).join(', ') } : undefined}
       alt=""
       draggable={false}
     />
