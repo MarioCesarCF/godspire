@@ -72,7 +72,8 @@ CABELOS = ['hair/boromir', 'hair/fem_yellow', 'hair/brown1', 'hair/aragorn', 'ha
 BARBA = {0}
 
 # Por classe, uma lista por aparência: do fundo para a frente. 'CORPO' e 'CABELO' marcam a ordem. Quem começa
-# carrega pouco: faca nas classes físicas, maça pequena no Clérigo; a arma de verdade vem da Forja e dos baús.
+# carrega pouco: faca no Guerreiro e no Ladino, arco curto no Arqueiro, maça pequena no Clérigo; a arma de
+# verdade vem da Forja e dos baús.
 HEROIS = {
     'guerreiro': [
         ['cloak/red', 'CORPO', 'roupa/guerreiro', 'CABELO', 'hand1/knife', 'hand2/shield_knight_rw'],
@@ -91,12 +92,12 @@ HEROIS = {
         ['cloak/black', 'CORPO', 'roupa/ladino', 'CABELO', 'hand1/knife'],
     ],
     'arqueiro': [
-        ['cloak/brown', 'CORPO', 'roupa/arqueiro', 'CABELO', 'head/feather_green', 'hand1/knife'],
-        ['cloak/cyan', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/knife'],
-        ['cloak/brown', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/knife'],
-        ['cloak/yellow', 'CORPO', 'roupa/arqueiro', 'head/feather_red', 'hand1/knife'],
-        ['cloak/gray', 'CORPO', 'roupa/arqueiro', 'CABELO', 'head/hood_green', 'hand1/knife'],
-        ['cloak/red', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/knife'],
+        ['cloak/brown', 'CORPO', 'roupa/arqueiro', 'CABELO', 'head/feather_green', 'hand1/arco_curto'],
+        ['cloak/cyan', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/arco_curto'],
+        ['cloak/brown', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/arco_curto'],
+        ['cloak/yellow', 'CORPO', 'roupa/arqueiro', 'head/feather_red', 'hand1/arco_curto'],
+        ['cloak/gray', 'CORPO', 'roupa/arqueiro', 'CABELO', 'head/hood_green', 'hand1/arco_curto'],
+        ['cloak/red', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/arco_curto'],
     ],
     'mago': [
         ['CORPO', 'roupa/mago', 'CABELO', 'head/wizard_blue', 'hand1/staff_ring_blue'],
@@ -142,6 +143,17 @@ ROUPAS = {
 }
 
 
+def arco_curto():
+    """O arco simples encolhido para dois terços da altura, com a empunhadura no mesmo lugar da mão."""
+    arco = abrir('player/hand1/bow')
+    x0, y0, x1, y1 = arco.getbbox()
+    altura = round((y1 - y0) * 2 / 3)
+    menor = arco.crop((x0, y0, x1, y1)).resize((x1 - x0, altura), Image.NEAREST)
+    im = Image.new('RGBA', arco.size)
+    im.alpha_composite(menor, (x0, (y0 + y1) // 2 - altura // 2))
+    return im
+
+
 def tingir(tile, matiz, saturacao, luz=1):
     """Os tons claros e sem cor do tile ganham a cor pedida; o contorno escuro fica."""
     return trocar_cor(abrir(f'player/{tile}'), lambda h, s, v: s < 0.3 and v > 0.3, lambda h, s, v: (matiz, saturacao, v * luz))
@@ -176,6 +188,8 @@ def imagens_da_camada(c, i):
         return [abrir(f'player/{CABELOS[i]}')] + ([abrir('player/beard/pj')] if i in BARBA else [])
     if c == 'CAPA':
         return [abrir(f'player/cloak/{CAPAS[i]}')]
+    if c == 'hand1/arco_curto':
+        return [arco_curto()]
     if c.startswith('roupa/'):
         return [tingir(*t) if isinstance(t, tuple) else abrir(f'player/{t}') for t in ROUPAS[c.removeprefix('roupa/')]]
     return [abrir(f'player/{c}')]

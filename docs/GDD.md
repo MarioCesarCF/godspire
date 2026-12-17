@@ -421,8 +421,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   As avançadas variam a da classe de origem (Cavaleiro listrado, Assassino de preto e pano, Atirador de verde,
   Feiticeiro de vermelho forte, Bruxo de lilás, Necromante de cinza, Sacerdote de branco, Monge de bege, Druida
   de verde; o Berserker veste pele de bicho). Capa e chapéu seguem por aparência. Sem arma equipada, as classes
-  iniciais levam pouco: faca nas físicas, maça pequena no Clérigo, cajado no Mago; os escudos ficam, só de
-  enfeite. A Couraça de couro é um colete de couro vermelho fechado, e o Manto arcano, preto com dourado.
+  iniciais levam pouco: faca no Guerreiro e no Ladino, arco curto no Arqueiro, maça pequena no Clérigo, cajado no
+  Mago; os escudos ficam, só de enfeite. A Couraça de couro é um colete de couro vermelho fechado, e o Manto arcano, preto com dourado.
 - **Decidido — animações** (16/12, `planos/animacoes.md`): na luta, o valor do golpe ou da cura sobe e some sobre
   o retrato; o crítico vem maior, com "!" e tremida mais forte; o clarão de quem apanha ganha a cor do elemento
   (fogo laranja, gelo azul, raio amarelo, luz branca, veneno verde, inclusive o veneno por turno); quem cai tomba
