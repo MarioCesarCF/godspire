@@ -110,6 +110,7 @@ export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario
     pocao_vida: item(BAU.chances.pocao_vida),
     pocao_reviver: item(BAU.chances.pocao_reviver),
     pocao_mana: item(BAU.chances.pocao_mana),
+    pocao_mista: item(BAU.chances.pocao_mista),
   };
   if (item(BAU.chanceElixir)) conteudo[sortear(rng, Object.keys(ELIXIRES) as Elixir[])] += 1;
   return conteudo;

@@ -10,7 +10,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageEnhance
+from PIL import Image, ImageColor, ImageDraw, ImageEnhance
 
 PACOTE = Path(sys.argv[1])
 NOVO = 'Nov-2015'
@@ -947,6 +947,76 @@ def letreiros():
     return {'novo_nivel': letreiro('Novo nível!')}
 
 
+# Itens da mochila: desenho próprio, 16 × 16, para crescer por fator inteiro. Poção é frasco redondo; elixir,
+# vidro comprido. `L` é o líquido e `S` a sombra dele; na mista, a metade de cima tem a segunda cor.
+FRASCO = """
+......cccc......
+......cmmc......
+......cmmc......
+.....cccccc.....
+......cvvc......
+......cvvc......
+....ccvvvvcc....
+...cvvLLLLvvc...
+..cvLLLLLLLLvc..
+..cvLbLLLLLLSc..
+..cLbLLLLLLLSc..
+..cLLLLLLLLLSc..
+..cLLLLLLLLSSc..
+...cSLLLLLSSc...
+....ccSSSScc....
+......cccc......
+"""
+VIDRO = """
+................
+......cccc......
+......cmmc......
+......cmmc......
+......cccc......
+......cvvc......
+.....cvvvvc.....
+....cvLLLLvc....
+....cLbLLLSc....
+....cLbLLLSc....
+....cLLLLLSc....
+....cLLLLLSc....
+....cLLLLSSc....
+....cSLLLSSc....
+.....cSSSSc.....
+......cccc......
+"""
+CORES_ITEM = {'c': '#14110f', 'm': '#8a5a2b', 'v': '#8fa9b5', 'b': '#ffffff'}
+
+
+def frasco(desenho, cor, cor_de_cima=None):
+    im = Image.new('RGBA', (16, 16))
+    d = ImageDraw.Draw(im)
+    for y, linha in enumerate(desenho.split()):
+        for x, letra in enumerate(linha):
+            liquido = cor_de_cima if cor_de_cima and y <= 10 else cor
+            if letra == 'L':
+                d.point((x, y), fill=liquido)
+            elif letra == 'S':
+                d.point((x, y), fill=tuple(round(c * 0.6) for c in ImageColor.getrgb(liquido)))
+            elif letra in CORES_ITEM:
+                d.point((x, y), fill=CORES_ITEM[letra])
+    return im
+
+
+def itens():
+    return {
+        'pocao_vida': frasco(FRASCO, '#d02c30'),
+        'pocao_mana': frasco(FRASCO, '#2f66e0'),
+        'pocao_mista': frasco(FRASCO, '#d02c30', '#2f66e0'),
+        'pocao_reviver': frasco(FRASCO, '#f0c030'),
+        'elixir_forca': frasco(VIDRO, '#ee7a1e'),
+        'elixir_pedra': frasco(VIDRO, '#9a958a'),
+        'elixir_arcano': frasco(VIDRO, '#9a52e0'),
+        'elixir_espirito': frasco(VIDRO, '#4fd6d0'),
+        'elixir_vigor': frasco(VIDRO, '#4cb83c'),
+    }
+
+
 if __name__ == '__main__':
     for classe, aparencias in HEROIS.items():
         for i, camadas in enumerate(aparencias):
@@ -954,6 +1024,6 @@ if __name__ == '__main__':
     for classe, camadas in AVANCADAS.items():
         for i in range(len(PELES)):
             salvar(heroi(camadas, i), f'herois/{classe}{i}')
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros())):
+    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')

@@ -1,4 +1,4 @@
-import { ELIXIRES } from '../engine/dados/balanceamento';
+import { ELIXIRES, EXPLORACAO } from '../engine/dados/balanceamento';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { CRIATURAS } from '../engine/dados/criaturas';
 import type {
@@ -12,6 +12,7 @@ import type {
   Habilidade,
   Item,
   Peca,
+  Pocao,
   Raridade,
   RegraAlvo,
 } from '../engine/types';
@@ -55,6 +56,7 @@ export const NOME_ITEM: Record<Item, string> = {
   pocao_vida: 'Poção de vida',
   pocao_reviver: 'Poção de reviver',
   pocao_mana: 'Poção de mana',
+  pocao_mista: 'Poção mista',
   elixir_forca: 'Elixir de força',
   elixir_pedra: 'Elixir de pedra',
   elixir_arcano: 'Elixir arcano',
@@ -125,6 +127,17 @@ export function horas(ms: number): string {
 const pct = (x: number): string => `${Math.round(Math.abs(x) * 100)}%`;
 const LISTA = new Intl.ListFormat('pt-BR');
 const turnos = (n: number): string => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
+
+const EFEITO_POCAO: Record<Pocao, string> = {
+  pocao_vida: `Devolve ${pct(EXPLORACAO.pocaoVida)} da vida de alguém de pé.`,
+  pocao_reviver: `Levanta quem caiu, com ${pct(EXPLORACAO.pocaoReviver)} da vida.`,
+  pocao_mana: `Devolve ${pct(EXPLORACAO.pocaoMana)} da mana de alguém de pé.`,
+  pocao_mista: `Devolve ${pct(EXPLORACAO.pocaoVida)} da vida e ${pct(EXPLORACAO.pocaoMana)} da mana de alguém de pé.`,
+};
+
+export const ehElixir = (item: Item): item is Elixir => item in ELIXIRES;
+
+export const efeitoDoItem = (item: Item): string => (ehElixir(item) ? efeitoDoElixir(item) : EFEITO_POCAO[item]);
 
 function descreverEfeito(efeito: Efeito): string {
   switch (efeito.tipo) {

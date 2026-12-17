@@ -15,7 +15,7 @@ import type {
 } from './types';
 
 /** Aumentar quando o formato do jogo salvo mudar, com a conversão em `conversao.ts`. */
-export const VERSAO_JOGO = 8;
+export const VERSAO_JOGO = 9;
 
 /** Quem vem antes fica na frente e apanha primeiro. */
 const LINHA: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'clerigo', 'mago'];
@@ -168,5 +168,11 @@ export function voltarACidade(jogo: EstadoJogo, semente: number, agora: number):
         ? { ...volta, grupo: [...volta.grupo, personagem] }
         : hospedar(volta, personagem, agora);
   }
+  // Quem caiu e foi deixado para trás volta ao lugar de antes na linha; quem entrou na torre fica no fim.
+  const lugar = (id: string): number => {
+    const i = jogo.grupo.findIndex((p) => p.id === id);
+    return i < 0 ? Infinity : i;
+  };
+  volta = { ...volta, grupo: [...volta.grupo].sort((a, b) => lugar(a.id) - lugar(b.id)) };
   return incursao.lutasVencidas > 0 ? renovarTaverna(volta, semente) : volta;
 }

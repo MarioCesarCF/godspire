@@ -11,8 +11,11 @@ import { Retrato, RetratoCriatura, RetratoInimigo } from './Retrato';
 const PAUSA_ACAO = 900;
 const PAUSA_CONSEQUENCIA = 500;
 const VELOCIDADES = [1, 2];
-/** Entre um aviso de nível e o próximo, quando vários sobem. */
-const NIVEL_MS = 300;
+/**
+ * Quanto cada aviso de nível fica na tela. Quando vários sobem, um aparece quando o anterior some: o letreiro é
+ * mais largo que a carta e, juntos, se cobririam. Igual à duração de `novo-nivel` em estilo.css.
+ */
+const NIVEL_MS = 900;
 
 const DESFECHO: Record<ResultadoCombate['vencedor'], string> = {
   aliado: 'Vitória',

@@ -79,6 +79,7 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       return `Achou uma peça ${NOME_QUALIDADE[a.peca.raridade]}: ${nomeDaPeca(a.peca)}.`;
     case 'usou_pocao':
       if (a.item === 'pocao_reviver') return `${nome(a.alvo)} está de pé outra vez.`;
+      if (a.item === 'pocao_mista') return `${nome(a.alvo)} bebeu a poção e tem ${a.pv} de vida e ${a.pm} de mana.`;
       return a.item === 'pocao_mana'
         ? `${nome(a.alvo)} bebeu a poção e tem ${a.pm} de mana.`
         : `${nome(a.alvo)} bebeu a poção e tem ${a.pv} de vida.`;

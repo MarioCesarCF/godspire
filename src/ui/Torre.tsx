@@ -142,7 +142,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   };
 
   const agir = (acao: AcaoIncursao): void => {
-    setMochila(false);
+    // Beber deixa a mochila aberta: dá para usar outra poção em seguida.
+    if (acao.tipo !== 'usar_pocao' && acao.tipo !== 'usar_elixir') setMochila(false);
     setPerigo(null);
     setSinal(null);
     const passo = agirNaTorre(jogo, acao);

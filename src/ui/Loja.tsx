@@ -1,16 +1,8 @@
 import { comprarItem, precoDoItem } from '../engine/cidade';
-import { ELIXIRES, EXPLORACAO, LIMITE_POR_INCURSAO, LOJA } from '../engine/dados/balanceamento';
+import { ELIXIRES, LIMITE_POR_INCURSAO, LOJA } from '../engine/dados/balanceamento';
 import type { Elixir, ItemDaLoja } from '../engine/types';
 import type { PropsAba } from './Cidade';
-import { NOME_ITEM, efeitoDoElixir } from './descricoes';
-
-const pct = (x: number): string => `${Math.round(x * 100)}%`;
-
-const EFEITO: Record<ItemDaLoja, string> = {
-  pocao_vida: `Devolve ${pct(EXPLORACAO.pocaoVida)} da vida de alguém de pé.`,
-  pocao_reviver: `Levanta quem caiu, com ${pct(EXPLORACAO.pocaoReviver)} da vida.`,
-  pocao_mana: `Devolve ${pct(EXPLORACAO.pocaoMana)} da mana de alguém de pé.`,
-};
+import { NOME_ITEM, efeitoDoItem } from './descricoes';
 
 export function Loja({ jogo, aoMudar }: PropsAba) {
   return (
@@ -26,7 +18,7 @@ export function Loja({ jogo, aoMudar }: PropsAba) {
             <li key={item}>
               <span>
                 <strong>{NOME_ITEM[item]}</strong>
-                <span className="suave">{EFEITO[item]}</span>
+                <span className="suave">{efeitoDoItem(item)}</span>
                 <span className="estoque">
                   Você tem {jogo.inventario[item]} e leva até {LIMITE_POR_INCURSAO[item]}.
                 </span>
@@ -43,29 +35,30 @@ export function Loja({ jogo, aoMudar }: PropsAba) {
           );
         })}
       </ul>
-      <Elixires jogo={jogo} />
+      <Achados jogo={jogo} />
     </section>
   );
 }
 
 /** Não se vendem: só se acham nos baús. Os guardados vão para a mochila ao entrar na torre. */
-function Elixires({ jogo }: Pick<PropsAba, 'jogo'>) {
-  const guardados = (Object.keys(ELIXIRES) as Elixir[]).filter((e) => jogo.inventario[e] > 0);
+function Achados({ jogo }: Pick<PropsAba, 'jogo'>) {
+  const achados: ('pocao_mista' | Elixir)[] = ['pocao_mista', ...(Object.keys(ELIXIRES) as Elixir[])];
+  const guardados = achados.filter((i) => jogo.inventario[i] > 0);
   return (
     <>
-      <h2>Elixires guardados</h2>
+      <h2>Achados guardados</h2>
       <p className="suave">Não estão à venda: só se acham nos baús da torre.</p>
       {guardados.length === 0 ? (
         <p>Nenhum por enquanto.</p>
       ) : (
         <ul className="habilidades">
-          {guardados.map((elixir) => (
-            <li key={elixir}>
+          {guardados.map((item) => (
+            <li key={item}>
               <span>
-                <strong>{NOME_ITEM[elixir]}</strong>
-                <span className="suave">{efeitoDoElixir(elixir)}</span>
+                <strong>{NOME_ITEM[item]}</strong>
+                <span className="suave">{efeitoDoItem(item)}</span>
                 <span className="estoque">
-                  Você tem {jogo.inventario[elixir]} e leva até {LIMITE_POR_INCURSAO[elixir]}.
+                  Você tem {jogo.inventario[item]} e leva até {LIMITE_POR_INCURSAO[item]}.
                 </span>
               </span>
             </li>

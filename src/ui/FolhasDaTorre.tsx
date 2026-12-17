@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ELIXIRES, GRUPO, TAVERNA } from '../engine/dados/balanceamento';
 import { atributosNaTorre } from '../engine/eventos';
-import type { AcaoIncursao, Elixir, EstadoIncursao, MembroIncursao, Pocao as TipoPocao } from '../engine/types';
+import type { AcaoIncursao, Elixir, EstadoIncursao, Item, MembroIncursao, Pocao as TipoPocao } from '../engine/types';
+import { desenho } from './arte';
 import { Carta } from './Carta';
-import { NOME_ITEM, efeitoDoElixir, horas } from './descricoes';
+import { NOME_ITEM, efeitoDoItem, ehElixir, horas } from './descricoes';
 import { Folha } from './Folha';
 import { FichaPeca } from './Pecas';
 
@@ -12,15 +13,41 @@ interface Props {
   aoAgir: (acao: AcaoIncursao) => void;
 }
 
+/** Ordem dos itens na grade. */
+const ITENS: Item[] = ['pocao_vida', 'pocao_mana', 'pocao_mista', 'pocao_reviver', ...(Object.keys(ELIXIRES) as Elixir[])];
+
 export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => void }) {
   const { grupo } = cena;
   const [saindo, setSaindo] = useState(false);
+  const [escolhido, setEscolhido] = useState<Item | null>(null);
+  // O elixir bebido segue na grade, marcado, enquanto vale.
+  const visiveis = ITENS.filter((i) => cena.inventario[i] > 0 || (ehElixir(i) && cena.buffs.includes(i)));
+  const aberto = escolhido && visiveis.includes(escolhido) ? escolhido : null;
   return (
     <Folha titulo="Mochila" aoFechar={aoFechar}>
-      <Pocao item="pocao_vida" cena={cena} aoAgir={aoAgir} />
-      <Pocao item="pocao_mana" cena={cena} aoAgir={aoAgir} />
-      <Pocao item="pocao_reviver" cena={cena} aoAgir={aoAgir} />
-      <Elixires cena={cena} aoAgir={aoAgir} />
+      {visiveis.length === 0 ? (
+        <p className="suave">Nenhuma poção nem elixir.</p>
+      ) : (
+        <ul className="itens">
+          {visiveis.map((item) => {
+            const valendo = ehElixir(item) && cena.buffs.includes(item);
+            return (
+              <li key={item}>
+                <button
+                  className={valendo ? 'item valendo' : 'item'}
+                  aria-pressed={aberto === item}
+                  aria-label={`${NOME_ITEM[item]}: ${cena.inventario[item]}${valendo ? ', valendo' : ''}`}
+                  onClick={() => setEscolhido(aberto === item ? null : item)}
+                >
+                  <img className="pixel" src={desenho(`itens/${item}`)} alt="" />
+                  {cena.inventario[item] > 0 && <span className="quantidade">{cena.inventario[item]}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {aberto && <DetalheDoItem item={aberto} cena={cena} aoAgir={aoAgir} />}
       {cena.pecas.length > 0 && (
         <section>
           <h3>Peças achadas</h3>
@@ -66,63 +93,49 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
 const USO: Record<TipoPocao, { alvo: (m: MembroIncursao, maximo: { pv: number; pm: number }) => boolean; verbo: string; ninguem: string }> = {
   pocao_vida: { alvo: (m, maximo) => m.pv > 0 && m.pv < maximo.pv, verbo: 'Curar', ninguem: 'Ninguém está ferido.' },
   pocao_mana: { alvo: (m, maximo) => m.pv > 0 && m.pm < maximo.pm, verbo: 'Dar mana a', ninguem: 'Todos estão com a mana cheia.' },
+  pocao_mista: {
+    alvo: (m, maximo) => m.pv > 0 && (m.pv < maximo.pv || m.pm < maximo.pm),
+    verbo: 'Dar a',
+    ninguem: 'Todos estão com vida e mana cheias.',
+  },
   pocao_reviver: { alvo: (m) => m.pv === 0, verbo: 'Reviver', ninguem: 'Ninguém está caído.' },
 };
 
-function Pocao({ item, cena, aoAgir }: Props & { item: TipoPocao }) {
-  const quantidade = cena.inventario[item];
-  const uso = USO[item];
-  const alvos = cena.grupo.filter((m) => uso.alvo(m, atributosNaTorre(cena, m.personagem)));
+/** O que o item faz e, embaixo, em quem usar: a poção pede o alvo; o elixir vale para o grupo todo. */
+function DetalheDoItem({ item, cena, aoAgir }: Props & { item: Item }) {
   return (
-    <section>
+    <section className="detalhe-item" aria-live="polite">
       <h3>
-        {NOME_ITEM[item]} <span className="suave">({quantidade})</span>
+        {NOME_ITEM[item]} <span className="suave">({cena.inventario[item]})</span>
       </h3>
-      {quantidade > 0 && alvos.length === 0 && (
-        <p className="suave">{uso.ninguem}</p>
-      )}
-      {quantidade > 0 && alvos.length > 0 && (
-        <div className="controles">
-          {alvos.map(({ personagem: p }) => (
-            <button key={p.id} onClick={() => aoAgir({ tipo: 'usar_pocao', item, alvo: p.id })}>
-              {uso.verbo} {p.nome}
-            </button>
-          ))}
-        </div>
+      <p className="suave">{efeitoDoItem(item)}</p>
+      {ehElixir(item) ? (
+        cena.buffs.includes(item) ? (
+          <p className="novidade">Valendo até sair da torre.</p>
+        ) : (
+          <button className="principal" onClick={() => aoAgir({ tipo: 'usar_elixir', item })}>
+            Beber
+          </button>
+        )
+      ) : (
+        <Alvos item={item} cena={cena} aoAgir={aoAgir} />
       )}
     </section>
   );
 }
 
-/** Os que estão na mochila ou já valendo. Beber vale para o grupo todo até sair da torre. */
-function Elixires({ cena, aoAgir }: Props) {
-  const visiveis = (Object.keys(ELIXIRES) as Elixir[]).filter(
-    (e) => cena.inventario[e] > 0 || cena.buffs.includes(e),
-  );
-  if (visiveis.length === 0) return null;
+function Alvos({ item, cena, aoAgir }: Props & { item: TipoPocao }) {
+  const uso = USO[item];
+  const alvos = cena.grupo.filter((m) => uso.alvo(m, atributosNaTorre(cena, m.personagem)));
+  if (alvos.length === 0) return <p className="suave">{uso.ninguem}</p>;
   return (
-    <section>
-      <h3>Elixires</h3>
-      <ul className="lista">
-        {visiveis.map((elixir) => {
-          const valendo = cena.buffs.includes(elixir);
-          return (
-            <li key={elixir}>
-              <span>
-                <strong>{NOME_ITEM[elixir]}</strong> <span className="suave">({cena.inventario[elixir]})</span>
-                <br />
-                <span className="suave">{efeitoDoElixir(elixir)}</span>
-              </span>
-              {valendo ? (
-                <span className="novidade">Valendo</span>
-              ) : (
-                <button onClick={() => aoAgir({ tipo: 'usar_elixir', item: elixir })}>Beber</button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <div className="controles">
+      {alvos.map(({ personagem: p }) => (
+        <button key={p.id} onClick={() => aoAgir({ tipo: 'usar_pocao', item, alvo: p.id })}>
+          {uso.verbo} {p.nome}
+        </button>
+      ))}
+    </div>
   );
 }
 

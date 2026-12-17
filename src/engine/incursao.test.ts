@@ -306,6 +306,22 @@ describe('poções', () => {
     expect(() => agir(comMembro(comMana, 0, { pv: 0 }), usar)).toThrow('revivido');
   });
 
+  it('poção mista cura vida e mana como as duas juntas; não serve com tudo cheio nem para caído', () => {
+    const e = comMembro(cenario([], [forte()]), 0, { pv: 10, pm: 0 });
+    const comMista = { ...e, inventario: { ...e.inventario, pocao_mista: 2 } };
+    const usar = { tipo: 'usar_pocao', item: 'pocao_mista', alvo: 'h' } as const;
+    const { estado } = agir(comMista, usar);
+    const maximo = atributosFinais(forte());
+    expect(estado.grupo[0]).toMatchObject({
+      pv: 10 + Math.round(maximo.pv * 0.5),
+      pm: Math.round(maximo.pm * 0.5),
+    });
+    expect(estado.inventario.pocao_mista).toBe(1);
+    expect(agir(comMembro(comMista, 0, { pv: maximo.pv }), usar).estado.grupo[0]?.pm).toBeGreaterThan(0);
+    expect(() => agir(comMembro(comMista, 0, { pv: maximo.pv, pm: maximo.pm }), usar)).toThrow('cheio');
+    expect(() => agir(comMembro(comMista, 0, { pv: 0 }), usar)).toThrow('revivido');
+  });
+
   it('poção de reviver não serve para quem está de pé', () => {
     expect(() => agir(comPocoes(10), { tipo: 'usar_pocao', item: 'pocao_reviver', alvo: 'h' })).toThrow('de pé');
   });

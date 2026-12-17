@@ -109,11 +109,14 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
   mas nunca derruba.
-- **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (12%), elixir (35%) e
-  equipamento (§10). As poções eram 40%, 12% e 15%: cederam lugar aos elixires, para o tanque curado e revivido à
+- **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (12%), poção mista (5%),
+  elixir (35%) e equipamento (§10). As poções eram 40%, 12% e 15%: cederam lugar aos elixires, para o tanque curado e revivido à
   base de poção não ser a única estratégia. O elixir subiu de 20% para 35% em 13/12, para aparecer mais.
 - **Decidido — poção de mana:** devolve 50% do PM de quem está de pé. Para o Guerreiro, o Arqueiro e o Ladino,
   que têm pouca mana e ficam sem habilidade depois de uma ou duas lutas.
+- **Decidido — poção mista** (17/12): devolve 50% da vida e 50% do PM de quem está de pé, o mesmo que a de vida e
+  a de mana juntas. Não se vende: só se acha nos baús, com chance menor.
+  Beber poção ou elixir não fecha a mochila, para dar outra em seguida.
 - **Decidido — elixires:** de força (Ataque), de pedra (Defesa), arcano (Magia), do espírito (Defesa mágica) e
   de vigor (Vida máxima). Cada um dá +10% ao grupo todo até ele sair da torre, pelo cristal ou derrota; o
   mesmo elixir não acumula. Só se acham nos baús: a loja não vende e não compra. O que sobra volta para a
@@ -276,7 +279,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   loop; assiste ao log (dano, buffs, debuffs) até o fim. Cartas com barras de PV e PM, velocidade 1×, 2× e pular.
 - **Proposto:** ordem de turno por AGI (quem é mais rápido age mais vezes).
 - **Decidido — linha:** o grupo tem ordem. O primeiro de pé é o alvo dos golpes no "inimigo da frente";
-  o jogador muda a ordem na cidade.
+  o jogador muda a ordem na cidade. Quem caiu e ficou para trás ao subir de andar volta ao lugar de antes na linha
+  quando o grupo chega à cidade; quem entrou no grupo na torre fica no fim.
 - **Decidido — veneno:** dano por turno, no início do turno da vítima.
 - **Decidido — preso** (Druida): o preso perde a próxima vez. O chefe (o primeiro inimigo do encontro de chefe)
   resiste, para não desmontar as lutas calibradas dos andares de chefe.
@@ -309,8 +313,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   para **reservar** 1 pessoa, que fica com o mesmo preço até o jogador desfazer.
 - **Decidido — casa:** onde moram os que não estão no grupo. 3 lugares por 3 andares de ouro; depois
   5, 7 e 9 lugares, por 5, 8 e 12.
-- **Decidido — loja:** poção de vida 0,2; poção de mana 0,3; poção de reviver 0,6. Estoque sem limite.
-- **Decidido — limite por incursão:** 5 poções de vida, 5 de mana, 2 de reviver e 1 elixir de cada tipo.
+- **Decidido — loja:** poção de vida 0,2; poção de mana 0,3; poção de reviver 0,6. Estoque sem limite. A poção
+  mista e os elixires não se vendem; os guardados aparecem na loja, em "Achados guardados".
+- **Decidido — limite por incursão:** 5 poções de vida, 5 de mana, 2 de reviver, 3 mistas e 1 elixir de cada tipo.
   O excesso fica na cidade sozinho; o que se acha na torre não conta. O ouro vai todo.
 - **A definir:** compra de habilidades.
 
@@ -381,7 +386,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   montados por `scripts/montar-arte.py`, que recusa os que o pacote lista como sem licença conhecida.
   A luta é uma cena só, com os dois lados no cenário do bioma. Inimigo, bioma ou classe novos precisam de
   desenho: `src/ui/arte.test.ts` cobra.
-- **Futuro:** a arma equipada aparecer no personagem; ícones de poções e peças.
+- **Decidido — mochila em grade** (17/12): poções e elixires viram ícones em pixel art (16 × 16, desenhados em
+  `montar-arte.py`: poção em frasco redondo, elixir em vidro comprido, cada um na sua cor; a mista é metade azul,
+  metade vermelha), com a quantidade no canto. Só aparece o que o grupo tem, mais o elixir valendo, marcado com
+  estrela. Um toque abre embaixo o nome, o efeito e os alvos (poção) ou "Beber" (elixir); outro toque fecha. Peças
+  achadas e o cristal de retorno seguem abaixo, como antes.
+- **Futuro:** a arma equipada aparecer no personagem; ícones de peças.
 - **Decidido — animações** (16/12, `planos/animacoes.md`): na luta, o valor do golpe ou da cura sobe e some sobre
   o retrato; o crítico vem maior, com "!" e tremida mais forte; o clarão de quem apanha ganha a cor do elemento
   (fogo laranja, gelo azul, raio amarelo, luz branca, veneno verde, inclusive o veneno por turno); quem cai tomba
@@ -393,8 +403,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   por ~3 s: pálpebras fecham a tela (0,8 s), "z z z" sobe sobre o herói no escuro (1,5 s) e a tela reabre (0,7 s)
   com as barras de vida e mana enchendo; um toque pula, e nada se faz durante o sono. Quem sobe de nível ganha, na
   tela de fim da luta, o letreiro "Novo nível!" no vão acima da carta, em pixel art (letra preta com contorno
-  dourado, desenhada em `montar-arte.py`) e sem cobrir o herói, um de cada vez a 0,3 s,
-  mesmo depois de "Pular" (a coroa sobre a carta foi testada e saiu: cobria o herói). Nas viagens, uma cena em pixel
+  dourado, desenhada em `montar-arte.py`) e sem cobrir o herói, mesmo depois de "Pular" (a coroa sobre a carta foi
+  testada e saiu: cobria o herói). Cada letreiro fica 0,9 s e some; com vários, o próximo só aparece quando o
+  anterior sumiu (17/12: a 0,3 s um do outro, ficavam juntos na tela e, mais largos que a carta, se cobriam). Nas viagens, uma cena em pixel
   art cobre a tela, a troca acontece por trás e a cena some (~1,3 s): estrada com a cidade ao fundo ("De volta à
   cidade", pelo cristal ou pela vitória), estrada com a torre ao fundo ("Andar N", ao entrar pela cidade) e escada
   de pedra dentro da torre ("Andar N", ao subir). A cidade é uma vila de telhados de alturas variadas atrás de um

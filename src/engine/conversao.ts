@@ -15,9 +15,12 @@ export type Conversao =
   | { problema: 'versao_nova' | 'ilegivel' };
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
-type InventarioV6 = Omit<Inventario, 'pocao_mana'> & { pergaminho_retorno: number };
-type IncursaoV7 = Omit<EstadoIncursao, 'entrada'>;
-type JogoV7 = Omit<EstadoJogo, 'incursao'> & { esperaAte: number | null; incursao: IncursaoV7 | null };
+type InventarioV8 = Omit<Inventario, 'pocao_mista'>;
+type IncursaoV8 = Omit<EstadoIncursao, 'inventario' | 'entrada'> & { inventario: InventarioV8; entrada: InventarioV8 };
+type JogoV8 = Omit<EstadoJogo, 'inventario' | 'incursao'> & { inventario: InventarioV8; incursao: IncursaoV8 | null };
+type InventarioV6 = Omit<InventarioV8, 'pocao_mana'> & { pergaminho_retorno: number };
+type IncursaoV7 = Omit<IncursaoV8, 'entrada'>;
+type JogoV7 = Omit<JogoV8, 'incursao'> & { esperaAte: number | null; incursao: IncursaoV7 | null };
 type IncursaoV6 = Omit<IncursaoV7, 'inventario'> & { inventario: InventarioV6 };
 type JogoV6 = Omit<JogoV7, 'inventario' | 'incursao'> & {
   inventario: InventarioV6;
@@ -42,13 +45,16 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 7) return { jogo: daVersao7(salvo as JogoV7) };
-    if (versao === 6) return { jogo: daVersao7(daVersao6(salvo as JogoV6)) };
-    if (versao === 5) return { jogo: daVersao7(daVersao6(daVersao5(salvo as JogoV5))) };
-    if (versao === 4) return { jogo: daVersao7(daVersao6(daVersao5(daVersao4(salvo as JogoV4)))) };
-    if (versao === 3) return { jogo: daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(salvo as JogoV4))))) };
+    if (versao === 8) return { jogo: daVersao8(salvo as JogoV8) };
+    if (versao === 7) return { jogo: daVersao8(daVersao7(salvo as JogoV7)) };
+    if (versao === 6) return { jogo: daVersao8(daVersao7(daVersao6(salvo as JogoV6))) };
+    if (versao === 5) return { jogo: daVersao8(daVersao7(daVersao6(daVersao5(salvo as JogoV5)))) };
+    if (versao === 4) return { jogo: daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(salvo as JogoV4))))) };
+    if (versao === 3) {
+      return { jogo: daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(salvo as JogoV4)))))) };
+    }
     const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
-    return { jogo: daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))) };
+    return { jogo: daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2))))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -104,7 +110,7 @@ const daVersao3 = (antigo: JogoV4): JogoV4 =>
 /** A versão 5 trouxe os elixires. */
 function daVersao4(antigo: JogoV4): JogoV5 {
   const comElixires = (i: InventarioV4): InventarioV6 => {
-    const { pocao_mana: _, ...vazio } = INVENTARIO_VAZIO;
+    const { pocao_mana: _, pocao_mista: __, ...vazio } = INVENTARIO_VAZIO;
     return { ...vazio, ...i };
   };
   const { incursao } = antigo;
@@ -131,7 +137,7 @@ const daVersao5 = (antigo: JogoV5): JogoV6 => ({
 
 /** A versão 7 trocou o pergaminho de retorno, agora um cristal grátis, pela poção de mana: um por uma. */
 function daVersao6(antigo: JogoV6): JogoV7 {
-  const semPergaminho = ({ pergaminho_retorno, ...resto }: InventarioV6): Inventario => ({
+  const semPergaminho = ({ pergaminho_retorno, ...resto }: InventarioV6): InventarioV8 => ({
     ...resto,
     pocao_mana: pergaminho_retorno,
   });
@@ -149,12 +155,28 @@ function daVersao6(antigo: JogoV6): JogoV7 {
  * de uma conta o que já carrega como trazido da cidade: a primeira derrota depois da troca não tira nada além
  * da parte do ouro.
  */
-function daVersao7({ esperaAte: _, ...antigo }: JogoV7): EstadoJogo {
+function daVersao7({ esperaAte: _, ...antigo }: JogoV7): JogoV8 {
   const { incursao } = antigo;
   return {
     ...antigo,
     versao: 8,
     incursao: incursao && { ...incursao, entrada: { ...incursao.inventario } },
+  };
+}
+
+/** A versão 9 trouxe a poção mista, que só se acha nos baús: começa zerada. */
+function daVersao8(antigo: JogoV8): EstadoJogo {
+  const comMista = (i: InventarioV8): Inventario => ({ ...i, pocao_mista: 0 });
+  const { incursao } = antigo;
+  return {
+    ...antigo,
+    versao: 9,
+    inventario: comMista(antigo.inventario),
+    incursao: incursao && {
+      ...incursao,
+      inventario: comMista(incursao.inventario),
+      entrada: comMista(incursao.entrada),
+    },
   };
 }
 

@@ -14,7 +14,7 @@ import type { EstadoJogo, Inventario } from './types';
 const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
-// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0 e 7147b36). Não editar à mão.
+// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36 e 52c6013). Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
   EstadoJogo
@@ -25,6 +25,7 @@ const SALVOS_V4 = ler(4) as Record<'cidade' | 'esperando' | 'noMeioDoAndar', Est
 const SALVOS_V5 = ler(5) as Record<'cidade' | 'esperando' | 'noMeioDoAndar' | 'comElixir', EstadoJogo>;
 const SALVOS_V6 = ler(6) as Record<keyof typeof SALVOS_V5, EstadoJogo>;
 const SALVOS_V7 = ler(7) as Record<'cidade' | 'noMeioDoAndar' | 'derrotado' | 'esperandoDerrota', EstadoJogo & { esperaAte: number | null }>;
+const SALVOS_V8 = ler(8) as Record<'cidade' | 'noMeioDoAndar' | 'terminada', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -32,12 +33,23 @@ const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).fil
 /** A versão 8 tirou a espera depois da derrota. */
 const semEspera = ({ esperaAte: _, ...resto }: EstadoJogo & { esperaAte?: unknown }): unknown => resto;
 
+/** A versão 9 trouxe a poção mista: tirada, sobra o salvo de antes. */
+function semMista(j: EstadoJogo): unknown {
+  const tirar = ({ pocao_mista: _, ...resto }: Inventario) => resto;
+  const { incursao } = j;
+  return {
+    ...j,
+    inventario: tirar(j.inventario),
+    incursao: incursao && { ...incursao, inventario: tirar(incursao.inventario), entrada: tirar(incursao.entrada) },
+  };
+}
+
 /**
  * Desfaz as trocas das versões 7 (pergaminho por poção de mana) e 8 (o que entrou na torre), para comparar com o
  * salvo antigo.
  */
 function comPergaminho(j: EstadoJogo): unknown {
-  const volta = ({ pocao_mana, ...resto }: Inventario) => ({ ...resto, pergaminho_retorno: pocao_mana });
+  const volta = ({ pocao_mana, pocao_mista: _, ...resto }: Inventario) => ({ ...resto, pergaminho_retorno: pocao_mana });
   const semEntrada = ({ entrada: _, ...resto }: NonNullable<EstadoJogo['incursao']>) => resto;
   return { ...j, inventario: volta(j.inventario), incursao: j.incursao && { ...semEntrada(j.incursao), inventario: volta(j.incursao.inventario) } };
 }
@@ -89,7 +101,7 @@ describe('converter da versão 1', () => {
     const j = convertido(SALVOS.incursaoTerminada);
     expect(j.incursao?.lutasVencidas).toBeGreaterThan(0);
     const volta = voltarACidade(j, 1, AGORA);
-    const { pocao_mana: _, ...vazio } = INVENTARIO_VAZIO;
+    const { pocao_mana: _, pocao_mista: __, ...vazio } = INVENTARIO_VAZIO;
     expect((comPergaminho(volta) as EstadoJogo).inventario).toEqual({
       ...vazio,
       ...SALVOS.incursaoTerminada.incursao?.inventario,
@@ -251,7 +263,7 @@ describe('converter da versão 6', () => {
     expect(salvo).toEqual(copia);
     const { incursao } = salvo;
     const naMochila = incursao && trocado(incursao.inventario as unknown as ComPergaminho);
-    expect(j).toEqual({
+    expect(semMista(j)).toEqual({
       ...(semEspera(salvo) as object),
       versao: VERSAO_JOGO,
       inventario: trocado(salvo.inventario as unknown as ComPergaminho),
@@ -275,7 +287,7 @@ describe('converter da versão 7', () => {
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
     const { incursao } = salvo;
-    expect(j).toEqual({
+    expect(semMista(j)).toEqual({
       ...(semEspera(salvo) as object),
       versao: VERSAO_JOGO,
       incursao: incursao && { ...incursao, entrada: incursao.inventario },
@@ -299,6 +311,38 @@ describe('converter da versão 7', () => {
     const volta = voltarACidade(agirNaTorre(convertido(salvo), { tipo: 'retornar' }).jogo, 1, AGORA);
     expect(volta.inventario.ouro).toBe(salvo.inventario.ouro + (salvo.incursao?.inventario.ouro ?? 0));
     expect(volta.pecas).toHaveLength(salvo.pecas.length + (salvo.incursao?.pecas.length ?? 0));
+  });
+});
+
+describe('converter da versão 8', () => {
+  it.each(Object.entries(SALVOS_V8))('%s: só acrescenta a poção mista, zerada', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(semMista(j)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    expect(j.inventario.pocao_mista).toBe(0);
+    if (j.incursao) expect(j.incursao).toMatchObject({ inventario: { pocao_mista: 0 }, entrada: { pocao_mista: 0 } });
+  });
+
+  it('no meio do andar, segue, bebe e volta pelo cristal com tudo', () => {
+    const salvo = SALVOS_V8.noMeioDoAndar;
+    let j = convertido(salvo);
+    const ferido = j.incursao?.grupo.find((m) => m.pv > 0);
+    if (!ferido || !j.incursao) throw new Error('salvo sem ninguém de pé');
+    j = { ...j, incursao: { ...j.incursao, inventario: { ...j.incursao.inventario, pocao_mista: 1 } } };
+    const alvo = { ...ferido, pv: 1, pm: 0 };
+    j = { ...j, incursao: { ...j.incursao!, grupo: j.incursao!.grupo.map((m) => (m === ferido ? alvo : m)) } };
+    j = agirNaTorre(j, { tipo: 'usar_pocao', item: 'pocao_mista', alvo: ferido.personagem.id }).jogo;
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
+    expect(volta.inventario.ouro).toBe(salvo.inventario.ouro + (salvo.incursao?.inventario.ouro ?? 0));
+    expect(volta.inventario.pocao_mista).toBe(0);
+  });
+
+  it('a incursão terminada volta à cidade', () => {
+    const salvo = SALVOS_V8.terminada;
+    expect(voltarACidade(convertido(salvo), 1, AGORA).inventario.pocao_vida).toBe(
+      salvo.inventario.pocao_vida + (salvo.incursao?.inventario.pocao_vida ?? 0),
+    );
   });
 });
 

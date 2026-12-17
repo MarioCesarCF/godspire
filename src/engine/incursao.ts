@@ -345,14 +345,14 @@ function usarPocao(
     throw new Error(m.pv === 0 ? 'Personagem caído precisa ser revivido' : 'Personagem está de pé');
   }
   const maximo = atributosNaTorre(e, m.personagem);
-  if (item === 'pocao_mana') {
-    if (m.pm >= maximo.pm) throw new Error('PM já está cheio');
-    m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * X.pocaoMana));
-  } else {
-    const fracao = item === 'pocao_vida' ? X.pocaoVida : X.pocaoReviver;
-    m.pv = Math.min(maximo.pv, m.pv + Math.round(maximo.pv * fracao));
-    m.perdaCobrada = false;
+  const vida = item === 'pocao_mista' || item === 'pocao_vida' ? X.pocaoVida : item === 'pocao_reviver' ? X.pocaoReviver : 0;
+  const mana = item === 'pocao_mista' || item === 'pocao_mana' ? X.pocaoMana : 0;
+  if ((vida === 0 || m.pv >= maximo.pv) && (mana === 0 || m.pm >= maximo.pm)) {
+    throw new Error('Já está tudo cheio');
   }
+  m.pv = Math.min(maximo.pv, m.pv + Math.round(maximo.pv * vida));
+  m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * mana));
+  if (vida > 0) m.perdaCobrada = false;
   e.inventario[item]--;
   saida.push({ tipo: 'usou_pocao', item, alvo, pv: m.pv, pm: m.pm });
 }

@@ -152,6 +152,21 @@ describe('torre', () => {
     expect(voltarACidade(j, 99, AGORA).pecas).toEqual([guardada, achada]);
   });
 
+  it('caídos deixados para trás voltam ao lugar de antes na linha; quem entrou na torre fica no fim', () => {
+    const base = jogo();
+    const [primeiro, segundo, terceiro] = base.grupo;
+    if (!primeiro || !segundo || !terceiro) throw new Error('grupo incompleto');
+    const j = naTorre(base, (e) => ({
+      grupo: e.grupo.slice(1, 2).flatMap((m) => [m, { ...m, personagem: heroi({ id: 'novo' }) }]),
+      naCidade: [
+        { personagem: terceiro, motivo: 'caido' },
+        { personagem: primeiro, motivo: 'caido' },
+      ],
+    }));
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 99, AGORA);
+    expect(volta.grupo.map((p) => p.id)).toEqual([primeiro.id, segundo.id, terceiro.id, 'novo']);
+  });
+
   it('na volta traz itens; caído retorna ao grupo e trocado espera na taverna', () => {
     const j = naTorre(jogo(), (e) => ({
       grupo: e.grupo.slice(0, 1),

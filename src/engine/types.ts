@@ -358,12 +358,13 @@ export interface Mapa {
 /** O que a loja vende. */
 export type ItemDaLoja = 'pocao_vida' | 'pocao_mana' | 'pocao_reviver';
 
-export type Pocao = ItemDaLoja;
+/** A mista não se vende: só se acha nos baús. */
+export type Pocao = ItemDaLoja | 'pocao_mista';
 
 /** Só se acha nos baús da torre; o efeito vale para o grupo todo até ele sair dela. */
 export type Elixir = 'elixir_forca' | 'elixir_pedra' | 'elixir_arcano' | 'elixir_espirito' | 'elixir_vigor';
 
-export type Item = ItemDaLoja | Elixir;
+export type Item = Pocao | Elixir;
 
 export type Inventario = Record<Item, number> & { ouro: number };
 

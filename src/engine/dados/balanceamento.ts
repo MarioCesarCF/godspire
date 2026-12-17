@@ -103,6 +103,7 @@ export const LIMITE_POR_INCURSAO: Record<Item, number> = {
   pocao_vida: 5,
   pocao_reviver: 2,
   pocao_mana: 5,
+  pocao_mista: 3,
   // Um de cada basta: o efeito dura a incursão inteira.
   elixir_forca: 1,
   elixir_pedra: 1,
@@ -125,6 +126,7 @@ export const INVENTARIO_VAZIO: Inventario = {
   pocao_vida: 0,
   pocao_reviver: 0,
   pocao_mana: 0,
+  pocao_mista: 0,
   elixir_forca: 0,
   elixir_pedra: 0,
   elixir_arcano: 0,
@@ -210,7 +212,8 @@ export const BAU = {
   ouroVariacao: 0.3,
   /** Aumento do ouro e das chances de item por ponto de SOR. */
   bonusPorSorte: 0.02,
-  chances: { pocao_vida: 0.3, pocao_reviver: 0.09, pocao_mana: 0.12 },
+  /** A mista cura o que a de vida e a de mana curam juntas: aparece menos. */
+  chances: { pocao_vida: 0.3, pocao_reviver: 0.09, pocao_mana: 0.12, pocao_mista: 0.05 },
   /** Um elixir, de tipo sorteado. */
   chanceElixir: 0.35,
   chanceMaxima: 0.95,
