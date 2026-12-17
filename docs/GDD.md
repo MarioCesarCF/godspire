@@ -436,7 +436,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   tela de fim da luta, o letreiro "Novo nível!" no vão acima da carta, em pixel art (letra preta com contorno
   dourado, desenhada em `montar-arte.py`) e sem cobrir o herói, mesmo depois de "Pular" (a coroa sobre a carta foi
   testada e saiu: cobria o herói). Cada letreiro fica 0,9 s e some; com vários, o próximo só aparece quando o
-  anterior sumiu (17/12: a 0,3 s um do outro, ficavam juntos na tela e, mais largos que a carta, se cobriam). Nas viagens, uma cena em pixel
+  anterior sumiu (17/12: a 0,3 s um do outro, ficavam juntos na tela e, mais largos que a carta, se cobriam). Com
+  "reduzir movimento", o letreiro não sobe nem brilha, só acende e apaga na mesma ordem. Nas viagens, uma cena em pixel
   art cobre a tela, a troca acontece por trás e a cena some (~1,3 s): estrada com a cidade ao fundo ("De volta à
   cidade", pelo cristal ou pela vitória), estrada com a torre ao fundo ("Andar N", ao entrar pela cidade) e escada
   de pedra dentro da torre ("Andar N", ao subir). A cidade é uma vila de telhados de alturas variadas atrás de um

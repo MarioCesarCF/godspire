@@ -122,7 +122,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
             className="novo-nivel pixel"
             src={desenho('letreiros/novo_nivel')}
             alt="Novo nível!"
-            style={{ animationDelay: `${novoNivel * NIVEL_MS}ms` }}
+            style={{ '--atraso': `${novoNivel * NIVEL_MS}ms` } as CSSProperties}
           />
         )}
         <span className="nome">{c.nome}</span>

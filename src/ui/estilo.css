@@ -1448,7 +1448,8 @@ button.abrir:active {
   margin-bottom: 3px;
   translate: -50%;
   pointer-events: none;
-  animation: novo-nivel 0.9s ease-out both;
+  /* O atraso vem do componente: com vários, cada um espera o anterior sumir. */
+  animation: novo-nivel 0.9s ease-out var(--atraso, 0s) both;
 }
 
 @keyframes novo-nivel {
@@ -1534,5 +1535,20 @@ button.abrir:active {
   ::backdrop {
     animation: none !important;
     transition: none !important;
+  }
+  /* Sem animação, os letreiros de nível ficariam todos na tela, um sobre o outro: aqui só acendem e apagam. */
+  .novo-nivel {
+    animation: novo-nivel-parado 0.9s var(--atraso, 0s) both !important;
+  }
+}
+
+@keyframes novo-nivel-parado {
+  from,
+  to {
+    opacity: 0;
+  }
+  20%,
+  80% {
+    opacity: 1;
   }
 }
