@@ -15,7 +15,7 @@ describe('atributosDaPeca', () => {
     ['raro', 'epico'],
     ['epico', 'lendario'],
   ] as const)('%s no máximo rende como %s', (menor, maior) => {
-    for (const tipo of ['arma_fisica', 'arma_magica', 'armadura'] as const) {
+    for (const tipo of ['arma_fisica', 'arma_magica', 'armadura_fisica', 'armadura_magica'] as const) {
       const melhorada = peca({ tipo, nivel: 10, raridade: menor, melhoria: maximo });
       expect(atributosDaPeca(melhorada)).toEqual(atributosDaPeca(peca({ tipo, nivel: 10, raridade: maior })));
     }
@@ -25,7 +25,8 @@ describe('atributosDaPeca', () => {
   it.each([
     ['arma_fisica', ['atq']],
     ['arma_magica', ['atm']],
-    ['armadura', ['def', 'defm']],
+    ['armadura_fisica', ['def', 'defm']],
+    ['armadura_magica', ['def', 'defm']],
   ] as const)('%s melhora a cada nível e a cada melhoria, em toda raridade', (tipo, atributos) => {
     for (const raridade of ['comum', 'raro', 'epico', 'lendario'] as Raridade[]) {
       for (let nivel = 1; nivel <= 20; nivel++) {
@@ -48,8 +49,21 @@ describe('sortearPeca', () => {
     const raridades = contar(pecas.map((p) => p.raridade));
     expect((raridades.comum ?? 0) / 4000).toBeCloseTo(0.6, 1);
     expect((raridades.lendario ?? 0) / 4000).toBeCloseTo(0.02, 1);
-    expect((contar(pecas.map((p) => p.tipo)).armadura ?? 0) / 4000).toBeCloseTo(0.5, 1);
+    const tipos = contar(pecas.map((p) => p.tipo));
+    expect((tipos.armadura_fisica ?? 0) / 4000).toBeCloseTo(0.3, 1);
+    expect((tipos.armadura_magica ?? 0) / 4000).toBeCloseTo(0.2, 1);
     expect(pecas.every((p) => p.nivel === 3 && p.melhoria === 0)).toBe(true);
+  });
+
+  it('a armadura tem o nome da faixa de andar; a arma, um sorteado', () => {
+    const armadura = (andar: number, tipo: 'armadura_fisica' | 'armadura_magica') =>
+      Array.from({ length: 200 }, (_, i) => sortearPeca(i, andar)).find((p) => p.tipo === tipo)?.nome;
+    expect([1, 30, 31, 60, 61, 100].map((a) => armadura(a, 'armadura_fisica'))).toEqual([
+      'Couraça de couro', 'Couraça de couro', 'Cota de malha', 'Cota de malha', 'Armadura completa', 'Armadura completa',
+    ]);
+    expect([30, 31, 61].map((a) => armadura(a, 'armadura_magica'))).toEqual(['Túnica', 'Manto reforçado', 'Manto arcano']);
+    const espadas = Array.from({ length: 200 }, (_, i) => sortearPeca(i, 90)).filter((p) => p.tipo === 'arma_fisica');
+    expect(new Set(espadas.map((p) => p.nome)).size).toBe(5);
   });
 
   it('respeita a raridade mínima', () => {

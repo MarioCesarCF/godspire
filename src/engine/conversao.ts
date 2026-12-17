@@ -7,7 +7,8 @@ import { ROSTOS, type Genero } from './dados/classes';
 import { ehLuta } from './exploracao';
 import { COMPANHEIROS, VERSAO_JOGO } from './jogo';
 import { criarRng, derivarSemente, sortear } from './rng';
-import type { EstadoIncursao, EstadoJogo, Inventario, Personagem } from './types';
+import { armaduraDe, nomeDaArmadura } from './equipamento';
+import type { EstadoIncursao, EstadoJogo, Inventario, Peca, Personagem, TipoArma, TipoArmadura } from './types';
 
 export type Conversao =
   | { jogo: EstadoJogo }
@@ -15,6 +16,9 @@ export type Conversao =
   | { problema: 'versao_nova' | 'ilegivel' };
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
+/** Na versão 9 o formato é o de hoje, mas a armadura tinha um tipo só e servia em todos. */
+type JogoV9 = EstadoJogo;
+type PecaV9 = Omit<Peca, 'tipo'> & { tipo: TipoArma | 'armadura' };
 type InventarioV8 = Omit<Inventario, 'pocao_mista'>;
 type IncursaoV8 = Omit<EstadoIncursao, 'inventario' | 'entrada'> & { inventario: InventarioV8; entrada: InventarioV8 };
 type JogoV8 = Omit<EstadoJogo, 'inventario' | 'incursao'> & { inventario: InventarioV8; incursao: IncursaoV8 | null };
@@ -45,16 +49,18 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 8) return { jogo: daVersao8(salvo as JogoV8) };
-    if (versao === 7) return { jogo: daVersao8(daVersao7(salvo as JogoV7)) };
-    if (versao === 6) return { jogo: daVersao8(daVersao7(daVersao6(salvo as JogoV6))) };
-    if (versao === 5) return { jogo: daVersao8(daVersao7(daVersao6(daVersao5(salvo as JogoV5)))) };
-    if (versao === 4) return { jogo: daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(salvo as JogoV4))))) };
-    if (versao === 3) {
-      return { jogo: daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(salvo as JogoV4)))))) };
-    }
-    const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
-    return { jogo: daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2))))))) };
+    const v9 = (): JogoV9 => {
+      if (versao === 9) return salvo as JogoV9;
+      if (versao === 8) return daVersao8(salvo as JogoV8);
+      if (versao === 7) return daVersao8(daVersao7(salvo as JogoV7));
+      if (versao === 6) return daVersao8(daVersao7(daVersao6(salvo as JogoV6)));
+      if (versao === 5) return daVersao8(daVersao7(daVersao6(daVersao5(salvo as JogoV5))));
+      if (versao === 4) return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(salvo as JogoV4)))));
+      if (versao === 3) return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(salvo as JogoV4))))));
+      const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
+      return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
+    };
+    return { jogo: daVersao9(v9()) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -165,7 +171,7 @@ function daVersao7({ esperaAte: _, ...antigo }: JogoV7): JogoV8 {
 }
 
 /** A versão 9 trouxe a poção mista, que só se acha nos baús: começa zerada. */
-function daVersao8(antigo: JogoV8): EstadoJogo {
+function daVersao8(antigo: JogoV8): JogoV9 {
   const comMista = (i: InventarioV8): Inventario => ({ ...i, pocao_mista: 0 });
   const { incursao } = antigo;
   return {
@@ -180,8 +186,38 @@ function daVersao8(antigo: JogoV8): EstadoJogo {
   };
 }
 
+/**
+ * A versão 10 separou a armadura em física e mágica, com o nome pela faixa de andar. A vestida fica do tipo de
+ * quem a veste, e ninguém perde a sua; a guardada vai pelo nome: o manto vira mágica, as outras, físicas.
+ */
+function daVersao9(antigo: JogoV9): EstadoJogo {
+  const armadura = (peca: Peca, tipo: (velha: PecaV9) => TipoArmadura): Peca => {
+    const velha = peca as unknown as PecaV9;
+    if (velha.tipo !== 'armadura') return peca;
+    const nova = tipo(velha);
+    return { ...peca, tipo: nova, nome: nomeDaArmadura(nova, peca.nivel) };
+  };
+  const guardada = (peca: Peca): Peca =>
+    armadura(peca, (velha) => (velha.nome === 'Manto reforçado' ? 'armadura_magica' : 'armadura_fisica'));
+  const comPecas = mudarTodos(antigo, (p) => ({
+    ...p,
+    armadura: p.armadura && armadura(p.armadura, () => armaduraDe(p)),
+  }));
+  const { incursao } = comPecas;
+  return {
+    ...comPecas,
+    versao: 10,
+    pecas: comPecas.pecas.map(guardada),
+    incursao: incursao && { ...incursao, pecas: incursao.pecas.map(guardada) },
+  };
+}
+
+type ComPersonagens = Pick<JogoV4, 'grupo' | 'reserva' | 'taverna'> & {
+  incursao: Pick<IncursaoV2, 'grupo' | 'naCidade' | 'convite'> | null;
+};
+
 /** Aplica a mudança em quem está no grupo, na casa, na taverna e na torre. */
-function mudarTodos(jogo: JogoV4, mudar: (p: Personagem) => Personagem): JogoV4 {
+function mudarTodos<J extends ComPersonagens>(jogo: J, mudar: (p: Personagem) => Personagem): J {
   const comPersonagem = <T extends { personagem: Personagem }>(x: T): T => ({
     ...x,
     personagem: mudar(x.personagem),

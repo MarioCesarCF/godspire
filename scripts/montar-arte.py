@@ -71,69 +71,100 @@ PELES = [1, 0.62, 1, 0.8, 0.48, 0.9]
 CABELOS = ['hair/boromir', 'hair/fem_yellow', 'hair/brown1', 'hair/aragorn', 'hair/fem_black', 'hair/fem_red']
 BARBA = {0}
 
-# Por classe, uma lista por aparência: do fundo para a frente. 'CORPO' e 'CABELO' marcam a ordem.
+# Por classe, uma lista por aparência: do fundo para a frente. 'CORPO' e 'CABELO' marcam a ordem. Quem começa
+# carrega pouco: faca nas classes físicas, maça pequena no Clérigo; a arma de verdade vem da Forja e dos baús.
 HEROIS = {
     'guerreiro': [
-        ['cloak/red', 'CORPO', 'boots/middle_gray', 'legs/leg_armour01', 'body/half_plate2', 'CABELO', 'hand1/long_sword_slant', 'hand2/shield_knight_rw'],
-        ['cloak/blue', 'CORPO', 'boots/middle_gray', 'legs/leg_armour02', 'body/half_plate', 'CABELO', 'hand1/broadsword', 'hand2/shield_knight_blue'],
-        ['CORPO', 'boots/middle_brown3', 'legs/leg_armour03', 'body/plate_black', 'head/fhelm_horn2', 'hand1/battleaxe'],
-        ['cloak/yellow', 'CORPO', 'boots/middle_gold', 'legs/leg_armour01', 'body/plate_and_cloth', 'head/helm_plume', 'hand1/heavy_sword', 'hand2/lshield_gold'],
-        ['cloak/red', 'CORPO', 'boots/middle_brown', 'legs/leg_armour00', 'body/leather_metal', 'CABELO', 'head/viking_gold', 'hand1/war_axe', 'hand2/shield_kite4'],
-        ['cloak/gray', 'CORPO', 'boots/middle_green', 'legs/leg_armour05', 'body/bplate_green', 'CABELO', 'hand1/spear2', 'hand2/lshield_green'],
+        ['cloak/red', 'CORPO', 'roupa/guerreiro', 'CABELO', 'hand1/knife', 'hand2/shield_knight_rw'],
+        ['cloak/blue', 'CORPO', 'roupa/guerreiro', 'CABELO', 'hand1/knife', 'hand2/shield_knight_blue'],
+        ['CORPO', 'roupa/guerreiro', 'hand1/knife'],
+        ['cloak/yellow', 'CORPO', 'roupa/guerreiro', 'hand1/knife', 'hand2/lshield_gold'],
+        ['cloak/red', 'CORPO', 'roupa/guerreiro', 'CABELO', 'hand1/knife', 'hand2/shield_kite4'],
+        ['cloak/gray', 'CORPO', 'roupa/guerreiro', 'CABELO', 'hand1/knife', 'hand2/lshield_green'],
     ],
     'ladino': [
-        ['cloak/black', 'CORPO', 'boots/short_brown2', 'legs/pants_black', 'body/leather_stud', 'CABELO', 'head/hood_black2', 'hand1/dagger'],
-        ['cloak/magenta', 'CORPO', 'boots/middle_purple', 'legs/pants_brown', 'body/susp_black', 'CABELO', 'hand1/dagger_slant2'],
-        ['cloak/gray', 'CORPO', 'boots/short_brown2', 'legs/pants_darkgreen', 'body/leather_heavy', 'head/hood_gray', 'hand1/short_sword_slant'],
-        ['CORPO', 'boots/middle_brown3', 'legs/pants_black', 'body/jacket_stud', 'CABELO', 'head/bandana_ybrown', 'hand1/scimitar'],
-        ['cloak/red', 'CORPO', 'boots/middle_brown3', 'legs/pants_black', 'body/shirt_black3', 'CABELO', 'head/hood_red', 'hand1/sword_thief'],
-        ['cloak/black', 'CORPO', 'boots/short_purple', 'legs/pants_brown', 'body/leather_jacket', 'CABELO', 'hand1/rapier'],
+        ['cloak/black', 'CORPO', 'roupa/ladino', 'CABELO', 'head/hood_black2', 'hand1/knife'],
+        ['cloak/magenta', 'CORPO', 'roupa/ladino', 'CABELO', 'hand1/knife'],
+        ['cloak/gray', 'CORPO', 'roupa/ladino', 'head/hood_gray', 'hand1/knife'],
+        ['CORPO', 'roupa/ladino', 'CABELO', 'head/bandana_ybrown', 'hand1/knife'],
+        ['cloak/red', 'CORPO', 'roupa/ladino', 'CABELO', 'head/hood_red', 'hand1/knife'],
+        ['cloak/black', 'CORPO', 'roupa/ladino', 'CABELO', 'hand1/knife'],
     ],
     'arqueiro': [
-        ['cloak/brown', 'CORPO', 'boots/middle_brown3', 'legs/pants_darkgreen', 'body/leather_green', 'CABELO', 'head/feather_green', 'hand1/great_bow'],
-        ['cloak/cyan', 'CORPO', 'boots/middle_ybrown', 'legs/pants_short_brown', 'body/green_susp', 'CABELO', 'hand1/bow_three'],
-        ['cloak/brown', 'CORPO', 'boots/middle_green', 'legs/pants_darkgreen', 'body/legolas', 'CABELO', 'hand1/bow_two'],
-        ['cloak/yellow', 'CORPO', 'boots/middle_brown3', 'legs/pants_brown', 'body/jacket2', 'head/feather_red', 'hand1/bow'],
-        ['cloak/gray', 'CORPO', 'boots/middle_brown2', 'legs/pants_darkgreen', 'body/shirt_vest', 'CABELO', 'head/hood_green', 'hand1/great_bow'],
-        ['cloak/red', 'CORPO', 'boots/middle_ybrown', 'legs/pants_short_brown', 'body/leather_heavy', 'CABELO', 'hand1/bow_three'],
+        ['cloak/brown', 'CORPO', 'roupa/arqueiro', 'CABELO', 'head/feather_green', 'hand1/knife'],
+        ['cloak/cyan', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/knife'],
+        ['cloak/brown', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/knife'],
+        ['cloak/yellow', 'CORPO', 'roupa/arqueiro', 'head/feather_red', 'hand1/knife'],
+        ['cloak/gray', 'CORPO', 'roupa/arqueiro', 'CABELO', 'head/hood_green', 'hand1/knife'],
+        ['cloak/red', 'CORPO', 'roupa/arqueiro', 'CABELO', 'hand1/knife'],
     ],
     'mago': [
-        ['CORPO', 'body/robe_blue', 'CABELO', 'head/wizard_blue', 'hand1/staff_ring_blue'],
-        ['CORPO', 'body/robe_purple', 'CABELO', 'head/wizard_purple', 'hand1/staff_mage'],
-        ['CORPO', 'body/robe_red', 'CABELO', 'head/wizard_red', 'hand1/staff_ruby'],
-        ['CORPO', 'body/gandalf_g', 'CABELO', 'head/gandalf', 'hand1/staff_mage_two'],
-        ['CORPO', 'body/robe_cyan', 'CABELO', 'hand1/staff_organic'],
-        ['CORPO', 'body/robe_black_gold', 'CABELO', 'head/wizard_blackgold', 'hand1/staff_fancy'],
+        ['CORPO', 'roupa/mago', 'CABELO', 'head/wizard_blue', 'hand1/staff_ring_blue'],
+        ['CORPO', 'roupa/mago', 'CABELO', 'head/wizard_purple', 'hand1/staff_mage'],
+        ['CORPO', 'roupa/mago', 'CABELO', 'head/wizard_red', 'hand1/staff_ruby'],
+        ['CORPO', 'roupa/mago', 'CABELO', 'head/gandalf', 'hand1/staff_mage_two'],
+        ['CORPO', 'roupa/mago', 'CABELO', 'hand1/staff_organic'],
+        ['CORPO', 'roupa/mago', 'CABELO', 'head/wizard_blackgold', 'hand1/staff_fancy'],
     ],
     'clerigo': [
-        ['CORPO', 'body/robe_white', 'CABELO', 'hand1/mace_two', 'hand2/lshield_louise'],
-        ['cloak/white', 'CORPO', 'body/monk_blue', 'CABELO', 'hand1/mace', 'hand2/shield_knight_blue'],
-        ['CORPO', 'body/robe_white_red', 'head/hood_white', 'hand1/morningstar', 'hand2/shield_kite3'],
-        ['cloak/yellow', 'CORPO', 'body/robe_white_green', 'CABELO', 'hand1/great_mace', 'hand2/lshield_gold'],
-        ['CORPO', 'body/robe_white_blue', 'CABELO', 'head/taiso_yellow', 'hand1/sceptre', 'hand2/buckler_round'],
-        ['cloak/red', 'CORPO', 'body/robe_white2', 'head/hood_white', 'hand1/mace2', 'hand2/shield_kite3'],
+        ['CORPO', 'roupa/clerigo', 'CABELO', 'hand1/mace', 'hand2/lshield_louise'],
+        ['cloak/white', 'CORPO', 'roupa/clerigo', 'CABELO', 'hand1/mace', 'hand2/shield_knight_blue'],
+        ['CORPO', 'roupa/clerigo', 'head/hood_white', 'hand1/mace', 'hand2/shield_kite3'],
+        ['cloak/yellow', 'CORPO', 'roupa/clerigo', 'CABELO', 'hand1/mace', 'hand2/lshield_gold'],
+        ['CORPO', 'roupa/clerigo', 'CABELO', 'head/taiso_yellow', 'hand1/mace', 'hand2/buckler_round'],
+        ['cloak/red', 'CORPO', 'roupa/clerigo', 'head/hood_white', 'hand1/mace', 'hand2/shield_kite3'],
     ],
 }
+
+
+# Roupa de quem não veste armadura, do pé ao corpo. Um tile entre parênteses vem tingido: (tile, matiz, saturação).
+ROUPAS = {
+    'guerreiro': ['boots/middle_brown3', 'legs/pants_short_brown', 'body/shirt_white1'],
+    'ladino': ['boots/middle_gray', 'legs/pants_black', 'body/shirt_black'],
+    'arqueiro': ['boots/middle_brown3', 'legs/pants_short_brown', ('body/shirt_white1', 100, 0.4)],
+    'mago': ['boots/middle_brown3', ('body/robe_white', 6, 0.5)],
+    'clerigo': ['boots/middle_brown3', ('body/robe_white', 205, 0.38)],
+    'cavaleiro': ['boots/middle_gray', 'legs/pants_short_brown', 'body/shirt_white3'],
+    'berserker': ['boots/middle_brown3', 'legs/pants_short_brown', 'body/animal_skin'],
+    'paladino': ['boots/middle_brown3', 'legs/pants_short_brown', 'body/shirt_white_yellow'],
+    'assassino': ['boots/middle_gray', 'legs/pants_black', 'body/shirt_black_and_cloth'],
+    'explorador': ['boots/middle_brown3', 'legs/pants_short_brown', 'body/shirt_vest'],
+    'bardo': ['boots/middle_brown3', 'legs/pants_black', 'body/vest_red'],
+    'atirador': ['boots/middle_brown3', 'legs/trouser_green', ('body/shirt_white1', 100, 0.4)],
+    'arqueiro_arcano': ['boots/middle_brown3', 'legs/pants_short_brown', ('body/shirt_white1', 175, 0.4)],
+    'domador': ['boots/middle_brown3', 'legs/pants_short_brown', 'body/leather2'],
+    'feiticeiro': ['boots/middle_brown3', ('body/robe_white', 355, 0.6)],
+    'bruxo': ['boots/middle_brown3', ('body/robe_white', 275, 0.4)],
+    'necromante': ['boots/middle_gray', ('body/robe_white', 0, 0, 0.35)],
+    'sacerdote': ['boots/middle_brown3', 'body/robe_white'],
+    'monge': ['boots/middle_brown3', 'legs/pants_short_brown', ('body/robe_white', 30, 0.45)],
+    'druida': ['boots/middle_brown3', ('body/robe_white', 115, 0.42)],
+}
+
+
+def tingir(tile, matiz, saturacao, luz=1):
+    """Os tons claros e sem cor do tile ganham a cor pedida; o contorno escuro fica."""
+    return trocar_cor(abrir(f'player/{tile}'), lambda h, s, v: s < 0.3 and v > 0.3, lambda h, s, v: (matiz, saturacao, v * luz))
 
 
 # Classes avançadas: uma roupa por classe; rosto, cabelo e a cor da capa ('CAPA') vêm da aparência.
 CAPAS = ['red', 'blue', 'brown', 'yellow', 'magenta', 'gray']
 AVANCADAS = {
-    'cavaleiro': ['CAPA', 'CORPO', 'boots/middle_gold', 'legs/leg_armour01', 'body/plate_and_cloth2', 'gloves/glove_gold', 'CABELO', 'hand1/long_sword_slant2', 'hand2/lshield_quartered'],
-    'berserker': ['CORPO', 'boots/middle_brown3', 'legs/pants_short_darkbrown', 'body/animal_skin', 'CABELO', 'head/horns3', 'hand1/axe_executioner2'],
-    'assassino': ['cloak/black', 'CORPO', 'boots/short_brown2', 'legs/pants_black', 'body/karate2', 'CABELO', 'head/band_red', 'hand1/katana_slant', 'hand2/misc/dagger'],
-    'explorador': ['CAPA', 'CORPO', 'boots/middle_brown3', 'legs/pants_brown', 'body/sam', 'CABELO', 'head/straw', 'hand1/whip2', 'hand2/misc/lantern'],
-    'atirador': ['CAPA', 'CORPO', 'boots/middle_brown', 'legs/pants_darkgreen', 'body/dragonarm_brown', 'CABELO', 'head/feather_yellow', 'hand1/artefact/krishna'],
-    'arqueiro_arcano': ['CAPA', 'CORPO', 'boots/mesh_blue', 'legs/pants_blue', 'body/robe_clouds', 'CABELO', 'head/band_blue', 'hand1/storm_bow', 'hand2/misc/light_blue'],
-    'feiticeiro': ['CAPA', 'CORPO', 'body/robe_red_gold', 'CABELO', 'head/crown_gold1', 'hand1/staff_ruby', 'hand2/misc/light_yellow'],
-    'bruxo': ['CORPO', 'body/robe_black_red', 'CABELO', 'head/horns2', 'hand1/staff_skull', 'hand2/misc/fire_green'],
-    'sacerdote': ['halo/halo_player', 'CAPA', 'CORPO', 'body/saruman', 'CABELO', 'hand1/artefact/mace_of_brilliance', 'hand2/misc/book_yellow'],
-    'monge': ['CORPO', 'boots/short_brown2', 'legs/pants_orange', 'body/karate', 'gloves/glove_grayfist', 'CABELO', 'head/band_yellow', 'hand1/quarterstaff_three'],
-    'paladino': ['CAPA', 'CORPO', 'boots/middle_gold', 'legs/leg_armour03', 'body/armour_blue_gold', 'gloves/glove_gold', 'CABELO', 'hand1/great_mace', 'hand2/shield_knight_gray'],
-    'bardo': ['CAPA', 'CORPO', 'boots/middle_purple', 'legs/pants_red', 'body/coat_red', 'CABELO', 'head/feather_red', 'hand2/misc/rapier'],
-    'domador': ['CAPA', 'CORPO', 'boots/middle_brown3', 'legs/pants_brown', 'body/leather_green', 'CABELO', 'head/bear', 'hand1/bow_two'],
-    'necromante': ['CORPO', 'body/robe_black_hood', 'hand1/scythe', 'hand2/misc/fire_dark'],
-    'druida': ['CAPA', 'CORPO', 'body/robe_green', 'CABELO', 'head/feather_green', 'hand1/staff_organic', 'hand2/misc/book_green'],
+    'cavaleiro': ['CAPA', 'CORPO', 'roupa/cavaleiro', 'CABELO', 'hand1/long_sword_slant2', 'hand2/lshield_quartered'],
+    'berserker': ['CORPO', 'roupa/berserker', 'CABELO', 'head/horns3', 'hand1/axe_executioner2'],
+    'assassino': ['cloak/black', 'CORPO', 'roupa/assassino', 'CABELO', 'head/band_red', 'hand1/katana_slant', 'hand2/misc/dagger'],
+    'explorador': ['CAPA', 'CORPO', 'roupa/explorador', 'CABELO', 'head/straw', 'hand1/whip2', 'hand2/misc/lantern'],
+    'atirador': ['CAPA', 'CORPO', 'roupa/atirador', 'CABELO', 'head/feather_yellow', 'hand1/artefact/krishna'],
+    'arqueiro_arcano': ['CAPA', 'CORPO', 'roupa/arqueiro_arcano', 'CABELO', 'head/band_blue', 'hand1/storm_bow', 'hand2/misc/light_blue'],
+    'feiticeiro': ['CAPA', 'CORPO', 'roupa/feiticeiro', 'CABELO', 'head/crown_gold1', 'hand1/staff_ruby', 'hand2/misc/light_yellow'],
+    'bruxo': ['CORPO', 'roupa/bruxo', 'CABELO', 'head/horns2', 'hand1/staff_skull', 'hand2/misc/fire_green'],
+    'sacerdote': ['halo/halo_player', 'CAPA', 'CORPO', 'roupa/sacerdote', 'CABELO', 'hand1/artefact/mace_of_brilliance', 'hand2/misc/book_yellow'],
+    'monge': ['CORPO', 'roupa/monge', 'CABELO', 'head/band_yellow', 'hand1/quarterstaff_three'],
+    'paladino': ['CAPA', 'CORPO', 'roupa/paladino', 'CABELO', 'hand1/great_mace', 'hand2/shield_knight_gray'],
+    'bardo': ['CAPA', 'CORPO', 'roupa/bardo', 'CABELO', 'head/feather_red', 'hand2/misc/rapier'],
+    'domador': ['CAPA', 'CORPO', 'roupa/domador', 'CABELO', 'head/bear', 'hand1/bow_two'],
+    'necromante': ['CORPO', 'roupa/necromante', 'hand1/scythe', 'hand2/misc/fire_dark'],
+    'druida': ['CAPA', 'CORPO', 'roupa/druida', 'CABELO', 'head/feather_green', 'hand1/staff_organic', 'hand2/misc/book_green'],
 }
 
 
@@ -145,6 +176,8 @@ def imagens_da_camada(c, i):
         return [abrir(f'player/{CABELOS[i]}')] + ([abrir('player/beard/pj')] if i in BARBA else [])
     if c == 'CAPA':
         return [abrir(f'player/cloak/{CAPAS[i]}')]
+    if c.startswith('roupa/'):
+        return [tingir(*t) if isinstance(t, tuple) else abrir(f'player/{t}') for t in ROUPAS[c.removeprefix('roupa/')]]
     return [abrir(f'player/{c}')]
 
 
@@ -154,7 +187,7 @@ def heroi(camadas, i):
 
 def partes_do_heroi(camadas, i):
     """Para trocar roupa e arma: o que fica atrás da roupa, a roupa, o que fica na frente e a arma da mão direita."""
-    roupa = next(c for c in camadas if c.startswith('body/'))
+    roupa = next(c for c in camadas if c.startswith('roupa/'))
     arma = next((c for c in camadas if c.startswith('hand1/')), None)
     meio = camadas.index(roupa)
     frente = [c for c in camadas[meio + 1:] if c != arma]
@@ -1037,15 +1070,20 @@ PECAS = {
     'varinha': 'item/wand/gem_glass',
     'orbe': 'item/misc/misc_crystal',
     'grimorio': 'item/book/dark_blue',
+    'couraca_de_couro': 'item/armour/leather_armour1',
     'cota_de_malha': 'item/armour/scale_mail1',
-    'gibao_de_couro': 'item/armour/leather_armour1',
-    'brigantina': 'item/armour/ring_mail1',
-    'manto_reforcado': 'item/armour/cloak3',
+    'armadura_completa': 'item/armour/plate1',
+    'tunica': 'item/armour/robe1',
+    'manto_reforcado': 'item/armour/robe2',
+    'manto_arcano': 'item/armour/robe_ego2',
 }
 
 
 def pecas():
-    return {nome: abrir(tile) for nome, tile in PECAS.items()}
+    icones = {nome: abrir(tile) for nome, tile in PECAS.items()}
+    # O manto arcano do boneco é preto com dourado: o ícone, azul no pacote, escurece igual.
+    icones['manto_arcano'] = trocar_cor(icones['manto_arcano'], lambda h, s, v: 190 < h < 260, lambda h, s, v: (230, 0.12, v * 0.4))
+    return icones
 
 
 # Arma equipada no boneco: o herói sem a arma da mão direita (`hand1`) e, por cima, a camada da arma, pelo nome da
@@ -1073,10 +1111,12 @@ def armas_na_mao():
 # Armadura equipada no boneco: a roupa (`body`) do herói dá lugar a esta, pelo nome da peça. Cada uma traz bota e
 # calça, para vestir o corpo todo: Mago e Clérigo andam de túnica, sem calça por baixo.
 ARMADURAS_NO_CORPO = {
+    'couraca_de_couro': ['boots/middle_brown3', 'legs/pants_short_brown', 'body/leather_short'],
     'cota_de_malha': ['boots/middle_gray', 'legs/leg_armour01', 'body/mesh_black'],
-    'gibao_de_couro': ['boots/middle_brown3', 'legs/pants_brown', 'body/leather_heavy'],
-    'brigantina': ['boots/middle_brown', 'legs/pants_black', 'body/leather_stud'],
+    'armadura_completa': ['boots/middle_gray', 'legs/leg_armour03', 'body/plate_black'],
+    'tunica': ['boots/middle_brown3', 'legs/pants_short_brown', 'body/robe_brown3'],
     'manto_reforcado': ['boots/middle_brown3', 'legs/pants_black', 'body/robe_gray2'],
+    'manto_arcano': ['boots/middle_brown3', 'legs/pants_black', 'body/robe_black_gold'],
 }
 
 
@@ -1110,7 +1150,7 @@ def montar_herois():
 
 def parte(tile):
     nome = tile.replace('/', '_')
-    salvar(abrir(f'player/{tile}'), f'herois/partes/{nome}')
+    salvar(heroi([tile], 0), f'herois/partes/{nome}')
     return nome
 
 

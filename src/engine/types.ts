@@ -160,7 +160,9 @@ export interface ClasseAvancada {
 
 /** A arma física serve a quem bate com Ataque; a mágica, a quem usa Magia. */
 export type TipoArma = 'arma_fisica' | 'arma_magica';
-export type TipoPeca = TipoArma | 'armadura';
+/** Segue a arma: quem usa a física veste a física. */
+export type TipoArmadura = 'armadura_fisica' | 'armadura_magica';
+export type TipoPeca = TipoArma | TipoArmadura;
 export type Espaco = 'arma' | 'armadura';
 
 export interface Peca {

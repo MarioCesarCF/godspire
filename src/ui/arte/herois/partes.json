@@ -1,482 +1,482 @@
 {
  "arqueiro0": {
-  "arma": "hand1_great_bow",
-  "roupa": "body_leather_green"
+  "arma": "hand1_knife",
+  "roupa": "roupa_arqueiro"
  },
  "arqueiro1": {
-  "arma": "hand1_bow_three",
-  "roupa": "body_green_susp"
+  "arma": "hand1_knife",
+  "roupa": "roupa_arqueiro"
  },
  "arqueiro2": {
-  "arma": "hand1_bow_two",
-  "roupa": "body_legolas"
+  "arma": "hand1_knife",
+  "roupa": "roupa_arqueiro"
  },
  "arqueiro3": {
-  "arma": "hand1_bow",
-  "roupa": "body_jacket2"
+  "arma": "hand1_knife",
+  "roupa": "roupa_arqueiro"
  },
  "arqueiro4": {
-  "arma": "hand1_great_bow",
-  "roupa": "body_shirt_vest"
+  "arma": "hand1_knife",
+  "roupa": "roupa_arqueiro"
  },
  "arqueiro5": {
-  "arma": "hand1_bow_three",
-  "roupa": "body_leather_heavy"
+  "arma": "hand1_knife",
+  "roupa": "roupa_arqueiro"
  },
  "arqueiro_arcano0": {
   "arma": "hand1_storm_bow",
-  "roupa": "body_robe_clouds"
+  "roupa": "roupa_arqueiro_arcano"
  },
  "arqueiro_arcano1": {
   "arma": "hand1_storm_bow",
-  "roupa": "body_robe_clouds"
+  "roupa": "roupa_arqueiro_arcano"
  },
  "arqueiro_arcano2": {
   "arma": "hand1_storm_bow",
-  "roupa": "body_robe_clouds"
+  "roupa": "roupa_arqueiro_arcano"
  },
  "arqueiro_arcano3": {
   "arma": "hand1_storm_bow",
-  "roupa": "body_robe_clouds"
+  "roupa": "roupa_arqueiro_arcano"
  },
  "arqueiro_arcano4": {
   "arma": "hand1_storm_bow",
-  "roupa": "body_robe_clouds"
+  "roupa": "roupa_arqueiro_arcano"
  },
  "arqueiro_arcano5": {
   "arma": "hand1_storm_bow",
-  "roupa": "body_robe_clouds"
+  "roupa": "roupa_arqueiro_arcano"
  },
  "assassino0": {
   "arma": "hand1_katana_slant",
-  "roupa": "body_karate2"
+  "roupa": "roupa_assassino"
  },
  "assassino1": {
   "arma": "hand1_katana_slant",
-  "roupa": "body_karate2"
+  "roupa": "roupa_assassino"
  },
  "assassino2": {
   "arma": "hand1_katana_slant",
-  "roupa": "body_karate2"
+  "roupa": "roupa_assassino"
  },
  "assassino3": {
   "arma": "hand1_katana_slant",
-  "roupa": "body_karate2"
+  "roupa": "roupa_assassino"
  },
  "assassino4": {
   "arma": "hand1_katana_slant",
-  "roupa": "body_karate2"
+  "roupa": "roupa_assassino"
  },
  "assassino5": {
   "arma": "hand1_katana_slant",
-  "roupa": "body_karate2"
+  "roupa": "roupa_assassino"
  },
  "atirador0": {
   "arma": "hand1_artefact_krishna",
-  "roupa": "body_dragonarm_brown"
+  "roupa": "roupa_atirador"
  },
  "atirador1": {
   "arma": "hand1_artefact_krishna",
-  "roupa": "body_dragonarm_brown"
+  "roupa": "roupa_atirador"
  },
  "atirador2": {
   "arma": "hand1_artefact_krishna",
-  "roupa": "body_dragonarm_brown"
+  "roupa": "roupa_atirador"
  },
  "atirador3": {
   "arma": "hand1_artefact_krishna",
-  "roupa": "body_dragonarm_brown"
+  "roupa": "roupa_atirador"
  },
  "atirador4": {
   "arma": "hand1_artefact_krishna",
-  "roupa": "body_dragonarm_brown"
+  "roupa": "roupa_atirador"
  },
  "atirador5": {
   "arma": "hand1_artefact_krishna",
-  "roupa": "body_dragonarm_brown"
+  "roupa": "roupa_atirador"
  },
  "bardo0": {
   "arma": null,
-  "roupa": "body_coat_red"
+  "roupa": "roupa_bardo"
  },
  "bardo1": {
   "arma": null,
-  "roupa": "body_coat_red"
+  "roupa": "roupa_bardo"
  },
  "bardo2": {
   "arma": null,
-  "roupa": "body_coat_red"
+  "roupa": "roupa_bardo"
  },
  "bardo3": {
   "arma": null,
-  "roupa": "body_coat_red"
+  "roupa": "roupa_bardo"
  },
  "bardo4": {
   "arma": null,
-  "roupa": "body_coat_red"
+  "roupa": "roupa_bardo"
  },
  "bardo5": {
   "arma": null,
-  "roupa": "body_coat_red"
+  "roupa": "roupa_bardo"
  },
  "berserker0": {
   "arma": "hand1_axe_executioner2",
-  "roupa": "body_animal_skin"
+  "roupa": "roupa_berserker"
  },
  "berserker1": {
   "arma": "hand1_axe_executioner2",
-  "roupa": "body_animal_skin"
+  "roupa": "roupa_berserker"
  },
  "berserker2": {
   "arma": "hand1_axe_executioner2",
-  "roupa": "body_animal_skin"
+  "roupa": "roupa_berserker"
  },
  "berserker3": {
   "arma": "hand1_axe_executioner2",
-  "roupa": "body_animal_skin"
+  "roupa": "roupa_berserker"
  },
  "berserker4": {
   "arma": "hand1_axe_executioner2",
-  "roupa": "body_animal_skin"
+  "roupa": "roupa_berserker"
  },
  "berserker5": {
   "arma": "hand1_axe_executioner2",
-  "roupa": "body_animal_skin"
+  "roupa": "roupa_berserker"
  },
  "bruxo0": {
   "arma": "hand1_staff_skull",
-  "roupa": "body_robe_black_red"
+  "roupa": "roupa_bruxo"
  },
  "bruxo1": {
   "arma": "hand1_staff_skull",
-  "roupa": "body_robe_black_red"
+  "roupa": "roupa_bruxo"
  },
  "bruxo2": {
   "arma": "hand1_staff_skull",
-  "roupa": "body_robe_black_red"
+  "roupa": "roupa_bruxo"
  },
  "bruxo3": {
   "arma": "hand1_staff_skull",
-  "roupa": "body_robe_black_red"
+  "roupa": "roupa_bruxo"
  },
  "bruxo4": {
   "arma": "hand1_staff_skull",
-  "roupa": "body_robe_black_red"
+  "roupa": "roupa_bruxo"
  },
  "bruxo5": {
   "arma": "hand1_staff_skull",
-  "roupa": "body_robe_black_red"
+  "roupa": "roupa_bruxo"
  },
  "cavaleiro0": {
   "arma": "hand1_long_sword_slant2",
-  "roupa": "body_plate_and_cloth2"
+  "roupa": "roupa_cavaleiro"
  },
  "cavaleiro1": {
   "arma": "hand1_long_sword_slant2",
-  "roupa": "body_plate_and_cloth2"
+  "roupa": "roupa_cavaleiro"
  },
  "cavaleiro2": {
   "arma": "hand1_long_sword_slant2",
-  "roupa": "body_plate_and_cloth2"
+  "roupa": "roupa_cavaleiro"
  },
  "cavaleiro3": {
   "arma": "hand1_long_sword_slant2",
-  "roupa": "body_plate_and_cloth2"
+  "roupa": "roupa_cavaleiro"
  },
  "cavaleiro4": {
   "arma": "hand1_long_sword_slant2",
-  "roupa": "body_plate_and_cloth2"
+  "roupa": "roupa_cavaleiro"
  },
  "cavaleiro5": {
   "arma": "hand1_long_sword_slant2",
-  "roupa": "body_plate_and_cloth2"
+  "roupa": "roupa_cavaleiro"
  },
  "clerigo0": {
-  "arma": "hand1_mace_two",
-  "roupa": "body_robe_white"
+  "arma": "hand1_mace",
+  "roupa": "roupa_clerigo"
  },
  "clerigo1": {
   "arma": "hand1_mace",
-  "roupa": "body_monk_blue"
+  "roupa": "roupa_clerigo"
  },
  "clerigo2": {
-  "arma": "hand1_morningstar",
-  "roupa": "body_robe_white_red"
+  "arma": "hand1_mace",
+  "roupa": "roupa_clerigo"
  },
  "clerigo3": {
-  "arma": "hand1_great_mace",
-  "roupa": "body_robe_white_green"
+  "arma": "hand1_mace",
+  "roupa": "roupa_clerigo"
  },
  "clerigo4": {
-  "arma": "hand1_sceptre",
-  "roupa": "body_robe_white_blue"
+  "arma": "hand1_mace",
+  "roupa": "roupa_clerigo"
  },
  "clerigo5": {
-  "arma": "hand1_mace2",
-  "roupa": "body_robe_white2"
+  "arma": "hand1_mace",
+  "roupa": "roupa_clerigo"
  },
  "domador0": {
   "arma": "hand1_bow_two",
-  "roupa": "body_leather_green"
+  "roupa": "roupa_domador"
  },
  "domador1": {
   "arma": "hand1_bow_two",
-  "roupa": "body_leather_green"
+  "roupa": "roupa_domador"
  },
  "domador2": {
   "arma": "hand1_bow_two",
-  "roupa": "body_leather_green"
+  "roupa": "roupa_domador"
  },
  "domador3": {
   "arma": "hand1_bow_two",
-  "roupa": "body_leather_green"
+  "roupa": "roupa_domador"
  },
  "domador4": {
   "arma": "hand1_bow_two",
-  "roupa": "body_leather_green"
+  "roupa": "roupa_domador"
  },
  "domador5": {
   "arma": "hand1_bow_two",
-  "roupa": "body_leather_green"
+  "roupa": "roupa_domador"
  },
  "druida0": {
   "arma": "hand1_staff_organic",
-  "roupa": "body_robe_green"
+  "roupa": "roupa_druida"
  },
  "druida1": {
   "arma": "hand1_staff_organic",
-  "roupa": "body_robe_green"
+  "roupa": "roupa_druida"
  },
  "druida2": {
   "arma": "hand1_staff_organic",
-  "roupa": "body_robe_green"
+  "roupa": "roupa_druida"
  },
  "druida3": {
   "arma": "hand1_staff_organic",
-  "roupa": "body_robe_green"
+  "roupa": "roupa_druida"
  },
  "druida4": {
   "arma": "hand1_staff_organic",
-  "roupa": "body_robe_green"
+  "roupa": "roupa_druida"
  },
  "druida5": {
   "arma": "hand1_staff_organic",
-  "roupa": "body_robe_green"
+  "roupa": "roupa_druida"
  },
  "explorador0": {
   "arma": "hand1_whip2",
-  "roupa": "body_sam"
+  "roupa": "roupa_explorador"
  },
  "explorador1": {
   "arma": "hand1_whip2",
-  "roupa": "body_sam"
+  "roupa": "roupa_explorador"
  },
  "explorador2": {
   "arma": "hand1_whip2",
-  "roupa": "body_sam"
+  "roupa": "roupa_explorador"
  },
  "explorador3": {
   "arma": "hand1_whip2",
-  "roupa": "body_sam"
+  "roupa": "roupa_explorador"
  },
  "explorador4": {
   "arma": "hand1_whip2",
-  "roupa": "body_sam"
+  "roupa": "roupa_explorador"
  },
  "explorador5": {
   "arma": "hand1_whip2",
-  "roupa": "body_sam"
+  "roupa": "roupa_explorador"
  },
  "feiticeiro0": {
   "arma": "hand1_staff_ruby",
-  "roupa": "body_robe_red_gold"
+  "roupa": "roupa_feiticeiro"
  },
  "feiticeiro1": {
   "arma": "hand1_staff_ruby",
-  "roupa": "body_robe_red_gold"
+  "roupa": "roupa_feiticeiro"
  },
  "feiticeiro2": {
   "arma": "hand1_staff_ruby",
-  "roupa": "body_robe_red_gold"
+  "roupa": "roupa_feiticeiro"
  },
  "feiticeiro3": {
   "arma": "hand1_staff_ruby",
-  "roupa": "body_robe_red_gold"
+  "roupa": "roupa_feiticeiro"
  },
  "feiticeiro4": {
   "arma": "hand1_staff_ruby",
-  "roupa": "body_robe_red_gold"
+  "roupa": "roupa_feiticeiro"
  },
  "feiticeiro5": {
   "arma": "hand1_staff_ruby",
-  "roupa": "body_robe_red_gold"
+  "roupa": "roupa_feiticeiro"
  },
  "guerreiro0": {
-  "arma": "hand1_long_sword_slant",
-  "roupa": "body_half_plate2"
+  "arma": "hand1_knife",
+  "roupa": "roupa_guerreiro"
  },
  "guerreiro1": {
-  "arma": "hand1_broadsword",
-  "roupa": "body_half_plate"
+  "arma": "hand1_knife",
+  "roupa": "roupa_guerreiro"
  },
  "guerreiro2": {
-  "arma": "hand1_battleaxe",
-  "roupa": "body_plate_black"
+  "arma": "hand1_knife",
+  "roupa": "roupa_guerreiro"
  },
  "guerreiro3": {
-  "arma": "hand1_heavy_sword",
-  "roupa": "body_plate_and_cloth"
+  "arma": "hand1_knife",
+  "roupa": "roupa_guerreiro"
  },
  "guerreiro4": {
-  "arma": "hand1_war_axe",
-  "roupa": "body_leather_metal"
+  "arma": "hand1_knife",
+  "roupa": "roupa_guerreiro"
  },
  "guerreiro5": {
-  "arma": "hand1_spear2",
-  "roupa": "body_bplate_green"
+  "arma": "hand1_knife",
+  "roupa": "roupa_guerreiro"
  },
  "ladino0": {
-  "arma": "hand1_dagger",
-  "roupa": "body_leather_stud"
+  "arma": "hand1_knife",
+  "roupa": "roupa_ladino"
  },
  "ladino1": {
-  "arma": "hand1_dagger_slant2",
-  "roupa": "body_susp_black"
+  "arma": "hand1_knife",
+  "roupa": "roupa_ladino"
  },
  "ladino2": {
-  "arma": "hand1_short_sword_slant",
-  "roupa": "body_leather_heavy"
+  "arma": "hand1_knife",
+  "roupa": "roupa_ladino"
  },
  "ladino3": {
-  "arma": "hand1_scimitar",
-  "roupa": "body_jacket_stud"
+  "arma": "hand1_knife",
+  "roupa": "roupa_ladino"
  },
  "ladino4": {
-  "arma": "hand1_sword_thief",
-  "roupa": "body_shirt_black3"
+  "arma": "hand1_knife",
+  "roupa": "roupa_ladino"
  },
  "ladino5": {
-  "arma": "hand1_rapier",
-  "roupa": "body_leather_jacket"
+  "arma": "hand1_knife",
+  "roupa": "roupa_ladino"
  },
  "mago0": {
   "arma": "hand1_staff_ring_blue",
-  "roupa": "body_robe_blue"
+  "roupa": "roupa_mago"
  },
  "mago1": {
   "arma": "hand1_staff_mage",
-  "roupa": "body_robe_purple"
+  "roupa": "roupa_mago"
  },
  "mago2": {
   "arma": "hand1_staff_ruby",
-  "roupa": "body_robe_red"
+  "roupa": "roupa_mago"
  },
  "mago3": {
   "arma": "hand1_staff_mage_two",
-  "roupa": "body_gandalf_g"
+  "roupa": "roupa_mago"
  },
  "mago4": {
   "arma": "hand1_staff_organic",
-  "roupa": "body_robe_cyan"
+  "roupa": "roupa_mago"
  },
  "mago5": {
   "arma": "hand1_staff_fancy",
-  "roupa": "body_robe_black_gold"
+  "roupa": "roupa_mago"
  },
  "monge0": {
   "arma": "hand1_quarterstaff_three",
-  "roupa": "body_karate"
+  "roupa": "roupa_monge"
  },
  "monge1": {
   "arma": "hand1_quarterstaff_three",
-  "roupa": "body_karate"
+  "roupa": "roupa_monge"
  },
  "monge2": {
   "arma": "hand1_quarterstaff_three",
-  "roupa": "body_karate"
+  "roupa": "roupa_monge"
  },
  "monge3": {
   "arma": "hand1_quarterstaff_three",
-  "roupa": "body_karate"
+  "roupa": "roupa_monge"
  },
  "monge4": {
   "arma": "hand1_quarterstaff_three",
-  "roupa": "body_karate"
+  "roupa": "roupa_monge"
  },
  "monge5": {
   "arma": "hand1_quarterstaff_three",
-  "roupa": "body_karate"
+  "roupa": "roupa_monge"
  },
  "necromante0": {
   "arma": "hand1_scythe",
-  "roupa": "body_robe_black_hood"
+  "roupa": "roupa_necromante"
  },
  "necromante1": {
   "arma": "hand1_scythe",
-  "roupa": "body_robe_black_hood"
+  "roupa": "roupa_necromante"
  },
  "necromante2": {
   "arma": "hand1_scythe",
-  "roupa": "body_robe_black_hood"
+  "roupa": "roupa_necromante"
  },
  "necromante3": {
   "arma": "hand1_scythe",
-  "roupa": "body_robe_black_hood"
+  "roupa": "roupa_necromante"
  },
  "necromante4": {
   "arma": "hand1_scythe",
-  "roupa": "body_robe_black_hood"
+  "roupa": "roupa_necromante"
  },
  "necromante5": {
   "arma": "hand1_scythe",
-  "roupa": "body_robe_black_hood"
+  "roupa": "roupa_necromante"
  },
  "paladino0": {
   "arma": "hand1_great_mace",
-  "roupa": "body_armour_blue_gold"
+  "roupa": "roupa_paladino"
  },
  "paladino1": {
   "arma": "hand1_great_mace",
-  "roupa": "body_armour_blue_gold"
+  "roupa": "roupa_paladino"
  },
  "paladino2": {
   "arma": "hand1_great_mace",
-  "roupa": "body_armour_blue_gold"
+  "roupa": "roupa_paladino"
  },
  "paladino3": {
   "arma": "hand1_great_mace",
-  "roupa": "body_armour_blue_gold"
+  "roupa": "roupa_paladino"
  },
  "paladino4": {
   "arma": "hand1_great_mace",
-  "roupa": "body_armour_blue_gold"
+  "roupa": "roupa_paladino"
  },
  "paladino5": {
   "arma": "hand1_great_mace",
-  "roupa": "body_armour_blue_gold"
+  "roupa": "roupa_paladino"
  },
  "sacerdote0": {
   "arma": "hand1_artefact_mace_of_brilliance",
-  "roupa": "body_saruman"
+  "roupa": "roupa_sacerdote"
  },
  "sacerdote1": {
   "arma": "hand1_artefact_mace_of_brilliance",
-  "roupa": "body_saruman"
+  "roupa": "roupa_sacerdote"
  },
  "sacerdote2": {
   "arma": "hand1_artefact_mace_of_brilliance",
-  "roupa": "body_saruman"
+  "roupa": "roupa_sacerdote"
  },
  "sacerdote3": {
   "arma": "hand1_artefact_mace_of_brilliance",
-  "roupa": "body_saruman"
+  "roupa": "roupa_sacerdote"
  },
  "sacerdote4": {
   "arma": "hand1_artefact_mace_of_brilliance",
-  "roupa": "body_saruman"
+  "roupa": "roupa_sacerdote"
  },
  "sacerdote5": {
   "arma": "hand1_artefact_mace_of_brilliance",
-  "roupa": "body_saruman"
+  "roupa": "roupa_sacerdote"
  }
 }

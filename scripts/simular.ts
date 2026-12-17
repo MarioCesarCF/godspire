@@ -32,7 +32,7 @@ import { biomaDoAndar } from '../src/engine/dados/biomas';
 import { CLASSES } from '../src/engine/dados/classes';
 import { EQUIPAMENTO } from '../src/engine/dados/equipamento';
 import { HABILIDADES } from '../src/engine/dados/habilidades';
-import { armaDe } from '../src/engine/equipamento';
+import { armaDe, armaduraDe } from '../src/engine/equipamento';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
@@ -132,7 +132,7 @@ function montarGrupo(c: Cenario, semente: number): Personagem[] {
       avancada: avancada(classe),
     }),
     arma: peca(armaDe({ classe, avancada: avancada(classe) })),
-    armadura: peca('armadura'),
+    armadura: peca(armaduraDe({ classe, avancada: avancada(classe) })),
   }));
 }
 

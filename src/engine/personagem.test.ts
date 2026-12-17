@@ -89,7 +89,7 @@ describe('peças', () => {
     ordemHabilidades: ['vigor'],
     passivas: ['vigor'],
     arma: peca({ nivel: 10 }),
-    armadura: peca({ id: 'q', tipo: 'armadura', nivel: 10 }),
+    armadura: peca({ id: 'q', tipo: 'armadura_fisica', nivel: 10 }),
   };
 
   it('somam aos atributos, e a luta parte dos mesmos números do mapa', () => {

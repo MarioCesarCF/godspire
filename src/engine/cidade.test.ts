@@ -178,8 +178,9 @@ describe('equipamento', () => {
   const espada = peca({ id: 'espada' });
   const machado = peca({ id: 'machado', nivel: 3 });
   const orbe = peca({ id: 'orbe', tipo: 'arma_magica', nome: 'Orbe' });
-  const manto = peca({ id: 'manto', tipo: 'armadura' });
-  const comPecas = (ouro?: number) => jogo({ pecas: [espada, machado, orbe, manto] }, ouro);
+  const manto = peca({ id: 'manto', tipo: 'armadura_magica', nome: 'Túnica' });
+  const couraca = peca({ id: 'couraca', tipo: 'armadura_fisica', nome: 'Couraça de couro' });
+  const comPecas = (ouro?: number) => jogo({ pecas: [espada, machado, orbe, manto, couraca] }, ouro);
   /** Todas as peças do jogo, estejam onde estiverem. */
   const todas = (j: EstadoJogo): string[] =>
     [
@@ -195,18 +196,20 @@ describe('equipamento', () => {
 
   it('vestir troca com a guardada, sem sumir nem duplicar', () => {
     const um = vestirPeca(comPecas(), 'principal', 'espada');
-    const dois = vestirPeca(vestirPeca(um, 'principal', 'machado'), 'principal', 'manto');
-    expect(principal(dois)).toMatchObject({ arma: machado, armadura: manto });
-    expect(dois.pecas.map((p) => p.id).sort()).toEqual(['espada', 'orbe']);
+    const dois = vestirPeca(vestirPeca(um, 'principal', 'machado'), 'principal', 'couraca');
+    expect(principal(dois)).toMatchObject({ arma: machado, armadura: couraca });
+    expect(dois.pecas.map((p) => p.id).sort()).toEqual(['espada', 'manto', 'orbe']);
     for (const j of [um, dois, tirarPeca(dois, 'principal', 'arma')]) expect(todas(j)).toEqual(existentes);
     expect(principal(tirarPeca(dois, 'principal', 'arma'))?.arma).toBeNull();
     expect(() => vestirPeca(dois, 'mago', 'machado')).toThrow('não está guardada');
   });
 
-  it('arma mágica não serve no Guerreiro, e a física não serve no Mago', () => {
+  it('arma e armadura mágicas não servem no Guerreiro, e as físicas não servem no Mago', () => {
     expect(() => vestirPeca(comPecas(), 'principal', 'orbe')).toThrow('não serve');
+    expect(() => vestirPeca(comPecas(), 'principal', 'manto')).toThrow('não serve');
     expect(() => vestirPeca(comPecas(), 'mago', 'espada')).toThrow('não serve');
-    expect(vestirPeca(comPecas(), 'mago', 'orbe').pecas).toHaveLength(3);
+    expect(() => vestirPeca(comPecas(), 'mago', 'couraca')).toThrow('não serve');
+    expect(vestirPeca(comPecas(), 'mago', 'orbe').pecas).toHaveLength(4);
   });
 
   it('melhora guardada ou vestida, até o máximo, cobrando cada vez', () => {
@@ -238,7 +241,7 @@ describe('equipamento', () => {
     expect(naCasa.reserva[0]).toMatchObject({ arma: orbe, armadura: manto });
     const naEspera = tirarDoGrupo(vestido, 'mago', AGORA);
     expect(naEspera.taverna.esperando[0]?.personagem).toMatchObject({ arma: null, armadura: null });
-    expect(naEspera.pecas).toHaveLength(4);
+    expect(naEspera.pecas).toHaveLength(5);
     for (const j of [naCasa, naEspera]) expect(todas(j)).toEqual(existentes);
   });
 
@@ -278,15 +281,15 @@ describe('classe avançada', () => {
     expect(() => trocarClasse(entrarNaTorre(com(), 20, 1).jogo, 'c', 'monge')).toThrow('na torre');
   });
 
-  it('a arma que deixa de servir volta para a cidade; a armadura fica', () => {
+  it('a arma e a armadura que deixam de servir voltam para a cidade', () => {
     const armado = {
       ...clerigo,
       arma: peca({ id: 'orbe', tipo: 'arma_magica' }),
-      armadura: peca({ id: 'manto', tipo: 'armadura' }),
+      armadura: peca({ id: 'manto', tipo: 'armadura_magica' }),
     };
     const monge = trocarClasse(com(armado), 'c', 'monge');
-    expect(monge.pecas.map((p) => p.id)).toEqual(['orbe']);
-    expect(dele(monge)).toMatchObject({ arma: null, armadura: { id: 'manto' } });
+    expect(monge.pecas.map((p) => p.id)).toEqual(['orbe', 'manto']);
+    expect(dele(monge)).toMatchObject({ arma: null, armadura: null });
     expect(trocarClasse(com(armado), 'c', 'sacerdote').pecas).toEqual([]);
     expect(() => vestirPeca(monge, 'c', 'orbe')).toThrow('não serve');
   });

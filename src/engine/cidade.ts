@@ -249,7 +249,7 @@ export function vestirPeca(jogo: EstadoJogo, id: string, idPeca: string): Estado
 export const precoDaTroca = (p: Personagem, recorde: number): number =>
   p.avancada ? emOuro(AVANCADA.preco, recorde) : 0;
 
-/** Tira da preparação o que ele deixa de conhecer; a arma que deixa de servir volta para a cidade. */
+/** Tira da preparação o que ele deixa de conhecer; a arma e a armadura que deixam de servir voltam para a cidade. */
 export function trocarClasse(jogo: EstadoJogo, id: string, avancada: AvancadaId): EstadoJogo {
   exigirCidade(jogo);
   const p = acharPersonagem(jogo, id);
@@ -259,7 +259,8 @@ export function trocarClasse(jogo: EstadoJogo, id: string, avancada: AvancadaId)
   if (p.avancada === avancada) throw new Error(`${p.nome} já é ${nome}`);
   const pago = pagar(jogo, precoDaTroca(p, jogo.recorde));
   const novo: Personagem = { ...p, avancada };
-  const livre = p.arma && !serveEm(p.arma, novo) ? tirarPeca(pago, id, 'arma') : pago;
+  const semArma = p.arma && !serveEm(p.arma, novo) ? tirarPeca(pago, id, 'arma') : pago;
+  const livre = p.armadura && !serveEm(p.armadura, novo) ? tirarPeca(semArma, id, 'armadura') : semArma;
   const conhecidas = new Set([ATAQUE_BASICO, ...repertorio(novo)]);
   return mudarPersonagem(livre, id, (atual) => ({
     ...atual,

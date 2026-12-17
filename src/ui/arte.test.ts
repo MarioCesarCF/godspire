@@ -46,9 +46,11 @@ describe('desenhos', () => {
     for (const nome of [...NOMES_PECA.arma_fisica, ...NOMES_PECA.arma_magica]) {
       expect(desenho(`armas/${nomeDeArquivo(nome)}`)).toBeTruthy();
     }
-    for (const nome of NOMES_PECA.armadura) expect(desenho(`armaduras/${nomeDeArquivo(nome)}`)).toBeTruthy();
+    for (const nome of [...NOMES_PECA.armadura_fisica, ...NOMES_PECA.armadura_magica]) {
+      expect(desenho(`armaduras/${nomeDeArquivo(nome)}`)).toBeTruthy();
+    }
     const arma = peca({ tipo: 'arma_fisica', nome: 'Espada' });
-    const armadura = peca({ tipo: 'armadura', nome: 'Brigantina' });
+    const armadura = peca({ tipo: 'armadura_fisica', nome: 'Cota de malha' });
     for (const classe of [...Object.keys(CLASSES), ...Object.keys(AVANCADAS)] as ClasseId[]) {
       for (let retrato = 0; retrato < RETRATOS_POR_CLASSE; retrato++) {
         // O Bardo não tem arma na mão direita: sem uma equipada, fica sem essa parte.

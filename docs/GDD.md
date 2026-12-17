@@ -322,7 +322,17 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 ### Equipamento
 
 - **Decidido — espaços:** uma arma e uma armadura por personagem. Arma física para Guerreiro, Ladino e
-  Arqueiro; mágica para Mago e Clérigo. A armadura serve em todos e dá vida e as duas defesas.
+  Arqueiro; mágica para Mago e Clérigo. A armadura segue a arma (17/12, `planos/armaduras-por-tipo.md`): física
+  para quem usa arma física (o Monge também), mágica para os outros. Os dois tipos dão o mesmo, vida e as duas
+  defesas; até então uma armadura servia em todos.
+- **Decidido — nomes:** a arma tem nome sorteado (Espada, Adaga, Arco, Machado, Lança; Cajado, Varinha, Orbe,
+  Grimório). A armadura tem o da faixa de andar em que foi achada, pelos biomas: até o 30, Couraça de couro ou
+  Túnica; do 31 ao 60, Cota de malha ou Manto reforçado; do 61 em diante, Armadura completa ou Manto arcano. O nome
+  não muda o que a peça dá: o andar já dá. Nos baús, 3 armaduras físicas para 2 mágicas, como as armas.
+- **Decidido — conversão das armaduras** (versão 10): a vestida passou a ser do tipo de quem a veste, para ninguém
+  perder a sua; a guardada foi pelo nome (Manto reforçado virou mágica; Cota de malha, Gibão de couro e Brigantina,
+  físicas); todas ganharam o nome da faixa. Trocar para uma avançada de outro tipo (Clérigo para Monge) devolve à
+  cidade a arma e a armadura que deixam de servir.
 - **Decidido — força:** valor fixo pelo nível da peça (andar em que foi achada) e pela raridade, sem
   habilidades. Para quem está no nível dela, uma arma Comum dá cerca de +6% de ataque e uma armadura
   Comum, +3% de vida e +8% das defesas; Lendária, o triplo. Contratados chegam sem peças.
@@ -400,11 +410,19 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   equipada, ele aparece sem ela e com a da peça na mão direita (uma camada por nome de arma, dos tiles do DCSS, em
   `montar-arte.py`). Orbe e grimório, que o pacote só tem para a mão esquerda, vão espelhados para a direita, para
   não brigar com o escudo do Clérigo. Vale na carta, na luta, na fileira e no mapa.
-- **Decidido — armadura equipada no boneco** (17/12): a roupa do herói dá lugar à da armadura (cota de malha, gibão
-  de couro, brigantina e manto reforçado, dos tiles do DCSS). Cada armadura traz bota e calça próprias e veste o
+- **Decidido — armadura equipada no boneco** (17/12): a roupa do herói dá lugar à da armadura (uma por nome, das
+  seis do §10, dos tiles do DCSS). Cada armadura traz bota e calça próprias e veste o
   corpo todo: sem isso, quem anda de túnica (Mago, Clérigo) ficava sem calça. Com qualquer peça equipada, o boneco se monta em
   partes: o que fica atrás da roupa, a roupa, o que fica na frente (cabelo, elmo, escudo) e a arma. Sem peça, segue
   o boneco inteiro de antes. As partes e o índice `herois/partes.json` saem de `montar-arte.py`.
+- **Decidido — roupa sem armadura** (17/12): sem peça, todo herói anda de roupa comum (bota, calça e camisa, ou
+  túnica), uma por classe, em vez das armaduras e elmos variados de antes: Guerreiro de camisa branca e calça
+  marrom, Ladino de preto, Arqueiro de verde-claro, Mago de túnica vermelho-clara, Clérigo de túnica azul-clara.
+  As avançadas variam a da classe de origem (Cavaleiro listrado, Assassino de preto e pano, Atirador de verde,
+  Feiticeiro de vermelho forte, Bruxo de lilás, Necromante de cinza, Sacerdote de branco, Monge de bege, Druida
+  de verde; o Berserker veste pele de bicho). Capa e chapéu seguem por aparência. Sem arma equipada, as classes
+  iniciais levam pouco: faca nas físicas, maça pequena no Clérigo, cajado no Mago; os escudos ficam, só de
+  enfeite. A Couraça de couro é um colete de couro vermelho fechado, e o Manto arcano, preto com dourado.
 - **Decidido — animações** (16/12, `planos/animacoes.md`): na luta, o valor do golpe ou da cura sobe e some sobre
   o retrato; o crítico vem maior, com "!" e tremida mais forte; o clarão de quem apanha ganha a cor do elemento
   (fogo laranja, gelo azul, raio amarelo, luz branca, veneno verde, inclusive o veneno por turno); quem cai tomba

@@ -9,12 +9,14 @@ import { INVENTARIO_VAZIO } from './dados/balanceamento';
 import { ENCONTROS } from './dados/encontros';
 import { VERSAO_JOGO, agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { fichaDeCombate } from './personagem';
-import type { EstadoJogo, Inventario } from './types';
+import { serveEm } from './equipamento';
+import type { EstadoJogo, Inventario, Peca } from './types';
 
 const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
-// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36 e 52c6013). Não editar à mão.
+// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013 e 3a6c7f2).
+// Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
   EstadoJogo
@@ -26,12 +28,23 @@ const SALVOS_V5 = ler(5) as Record<'cidade' | 'esperando' | 'noMeioDoAndar' | 'c
 const SALVOS_V6 = ler(6) as Record<keyof typeof SALVOS_V5, EstadoJogo>;
 const SALVOS_V7 = ler(7) as Record<'cidade' | 'noMeioDoAndar' | 'derrotado' | 'esperandoDerrota', EstadoJogo & { esperaAte: number | null }>;
 const SALVOS_V8 = ler(8) as Record<'cidade' | 'noMeioDoAndar' | 'terminada', EstadoJogo>;
+const SALVOS_V9 = ler(9) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
 
 /** A versão 8 tirou a espera depois da derrota. */
 const semEspera = ({ esperaAte: _, ...resto }: EstadoJogo & { esperaAte?: unknown }): unknown => resto;
+
+/** A versão 10 trocou tipo e nome das armaduras: aqui elas ficam iguais, para comparar o resto com o salvo. */
+const semTipoDeArmadura = (x: unknown): unknown =>
+  JSON.parse(
+    JSON.stringify(x, (_chave, valor: unknown) =>
+      valor && typeof valor === 'object' && String((valor as { tipo?: unknown }).tipo).startsWith('armadura')
+        ? { ...valor, tipo: 'armadura', nome: '' }
+        : valor,
+    ),
+  );
 
 /** A versão 9 trouxe a poção mista: tirada, sobra o salvo de antes. */
 function semMista(j: EstadoJogo): unknown {
@@ -164,7 +177,9 @@ describe('converter da versão 3', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(semAvancada(j)).toEqual({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO });
+    expect(semTipoDeArmadura(semAvancada(j))).toEqual(
+      semTipoDeArmadura({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO }),
+    );
     const { lista, reservada, esperando } = j.taverna;
     const todos = [
       ...j.grupo,
@@ -200,7 +215,9 @@ describe('converter da versão 4', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(semElixires(j)).toEqual({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO });
+    expect(semTipoDeArmadura(semElixires(j))).toEqual(
+      semTipoDeArmadura({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO }),
+    );
     expect(j.inventario.elixir_vigor).toBe(0);
     if (j.incursao) expect(j.incursao).toMatchObject({ buffs: [], inventario: { elixir_forca: 0 } });
   });
@@ -263,12 +280,14 @@ describe('converter da versão 6', () => {
     expect(salvo).toEqual(copia);
     const { incursao } = salvo;
     const naMochila = incursao && trocado(incursao.inventario as unknown as ComPergaminho);
-    expect(semMista(j)).toEqual({
-      ...(semEspera(salvo) as object),
-      versao: VERSAO_JOGO,
-      inventario: trocado(salvo.inventario as unknown as ComPergaminho),
-      incursao: incursao && { ...incursao, inventario: naMochila, entrada: naMochila },
-    });
+    expect(semTipoDeArmadura(semMista(j))).toEqual(
+      semTipoDeArmadura({
+        ...(semEspera(salvo) as object),
+        versao: VERSAO_JOGO,
+        inventario: trocado(salvo.inventario as unknown as ComPergaminho),
+        incursao: incursao && { ...incursao, inventario: naMochila, entrada: naMochila },
+      }),
+    );
   });
 
   it('no meio do andar, volta pelo cristal e guarda as poções de mana', () => {
@@ -287,11 +306,13 @@ describe('converter da versão 7', () => {
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
     const { incursao } = salvo;
-    expect(semMista(j)).toEqual({
-      ...(semEspera(salvo) as object),
-      versao: VERSAO_JOGO,
-      incursao: incursao && { ...incursao, entrada: incursao.inventario },
-    });
+    expect(semTipoDeArmadura(semMista(j))).toEqual(
+      semTipoDeArmadura({
+        ...(semEspera(salvo) as object),
+        versao: VERSAO_JOGO,
+        incursao: incursao && { ...incursao, entrada: incursao.inventario },
+      }),
+    );
   });
 
   it('quem esperava a torre reabrir já pode entrar', () => {
@@ -319,7 +340,7 @@ describe('converter da versão 8', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(semMista(j)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    expect(semTipoDeArmadura(semMista(j))).toEqual(semTipoDeArmadura({ ...salvo, versao: VERSAO_JOGO }));
     expect(j.inventario.pocao_mista).toBe(0);
     if (j.incursao) expect(j.incursao).toMatchObject({ inventario: { pocao_mista: 0 }, entrada: { pocao_mista: 0 } });
   });
@@ -343,6 +364,50 @@ describe('converter da versão 8', () => {
     expect(voltarACidade(convertido(salvo), 1, AGORA).inventario.pocao_vida).toBe(
       salvo.inventario.pocao_vida + (salvo.incursao?.inventario.pocao_vida ?? 0),
     );
+  });
+});
+
+describe('converter da versão 9', () => {
+  const armaduras = (j: EstadoJogo) =>
+    [...j.grupo, ...j.reserva].map((p) => ({ classe: p.classe, tipo: p.armadura?.tipo, nome: p.armadura?.nome }));
+  const resumo = (pecas: Peca[]) => pecas.map(({ id, tipo, nome }) => ({ id, tipo, nome }));
+
+  it.each(Object.entries(SALVOS_V9))('%s: armadura física ou mágica, com o nome da faixa', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(semTipoDeArmadura(j)).toEqual(semTipoDeArmadura({ ...salvo, versao: VERSAO_JOGO }));
+    expect(JSON.stringify(j)).not.toContain('"tipo":"armadura"');
+  });
+
+  it('ninguém perde a armadura vestida: ela fica do tipo de quem veste', () => {
+    const j = convertido(SALVOS_V9.cidade);
+    expect(armaduras(j)).toEqual([
+      // O Guerreiro vestia o manto do andar 12; o Clérigo e o Mago, cotas de malha dos andares 35 e 3.
+      { classe: 'guerreiro', tipo: 'armadura_fisica', nome: 'Couraça de couro' },
+      { classe: 'clerigo', tipo: 'armadura_magica', nome: 'Manto reforçado' },
+      { classe: 'mago', tipo: 'armadura_magica', nome: 'Túnica' },
+    ]);
+    for (const p of j.grupo) expect(p.armadura && serveEm(p.armadura, p)).toBe(true);
+  });
+
+  it('a guardada vai pelo nome: o manto vira mágica, as outras, físicas', () => {
+    expect(resumo(convertido(SALVOS_V9.cidade).pecas)).toEqual([
+      { id: 'a2', tipo: 'armadura_fisica', nome: 'Cota de malha' },
+      { id: 'a3', tipo: 'armadura_fisica', nome: 'Armadura completa' },
+      { id: 'a5', tipo: 'armadura_magica', nome: 'Manto arcano' },
+      { id: 'w1', tipo: 'arma_magica', nome: 'Orbe' },
+    ]);
+  });
+
+  it('no meio do andar, as achadas também mudam e voltam com o grupo', () => {
+    const j = convertido(SALVOS_V9.noMeioDoAndar);
+    expect(resumo(j.incursao?.pecas ?? [])).toEqual([
+      { id: 't1', tipo: 'armadura_fisica', nome: 'Couraça de couro' },
+      { id: 't2', tipo: 'armadura_magica', nome: 'Túnica' },
+    ]);
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
+    expect(volta.pecas.map((p) => p.id)).toEqual(['a2', 'a3', 'a5', 'w1', 't1', 't2']);
   });
 });
 

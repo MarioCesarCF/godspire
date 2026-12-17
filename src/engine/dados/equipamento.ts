@@ -1,14 +1,26 @@
 import type { Atributo, Raridade, TipoPeca } from '../types';
 
-/** Um nome é sorteado para cada peça; não muda o que ela dá. */
+/**
+ * O nome não muda o que a peça dá. A arma tem o nome sorteado; a armadura, o da faixa de andar em que foi achada
+ * (`FAIXAS_ARMADURA`), do mais fraco ao mais forte.
+ */
 export const NOMES_PECA: Record<TipoPeca, string[]> = {
   arma_fisica: ['Espada', 'Adaga', 'Arco', 'Machado', 'Lança'],
   arma_magica: ['Cajado', 'Varinha', 'Orbe', 'Grimório'],
-  armadura: ['Cota de malha', 'Gibão de couro', 'Brigantina', 'Manto reforçado'],
+  armadura_fisica: ['Couraça de couro', 'Cota de malha', 'Armadura completa'],
+  armadura_magica: ['Túnica', 'Manto reforçado', 'Manto arcano'],
 };
 
-/** Na proporção do que um grupo de 5 usa. */
-export const PESO_TIPO_PECA: Record<TipoPeca, number> = { arma_fisica: 3, arma_magica: 2, armadura: 5 };
+/** Último andar de cada nome de armadura, pelos biomas; acima do último, o mais forte. */
+export const FAIXAS_ARMADURA = [30, 60] as const;
+
+/** Na proporção do que um grupo de 5 usa: 3 de arma física para 2 de mágica, e o mesmo nas armaduras. */
+export const PESO_TIPO_PECA: Record<TipoPeca, number> = {
+  arma_fisica: 3,
+  arma_magica: 2,
+  armadura_fisica: 3,
+  armadura_magica: 2,
+};
 
 /**
  * O que uma peça Comum de nível 1 dá. Arma ≈ 6% do atributo de quem está no nível dela; armadura ≈ 3%
@@ -17,7 +29,9 @@ export const PESO_TIPO_PECA: Record<TipoPeca, number> = { arma_fisica: 3, arma_m
 export const ATRIBUTOS_PECA: Record<TipoPeca, Partial<Record<Atributo, number>>> = {
   arma_fisica: { atq: 1 },
   arma_magica: { atm: 1 },
-  armadura: { pv: 3, def: 1, defm: 1 },
+  // Os dois tipos dão o mesmo: a diferença é quem veste.
+  armadura_fisica: { pv: 3, def: 1, defm: 1 },
+  armadura_magica: { pv: 3, def: 1, defm: 1 },
 };
 
 export const EQUIPAMENTO = {
