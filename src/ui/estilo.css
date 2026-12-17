@@ -950,9 +950,9 @@ button.abrir:active {
   }
 }
 
-/* Dois quadros, como nos jogos antigos. */
+/* Dois quadros, como nos jogos antigos. Só o retrato: o letreiro de nível na carta tem animação própria. */
 .vivo,
-.arena .lutador:not(.caido) .pixel {
+.arena .lutador:not(.caido) .retrato {
   animation: respirar 1.1s steps(2, jump-none) infinite alternate;
 }
 
