@@ -105,6 +105,22 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   já revelado continua valendo, para ir longe. A câmera segue o grupo. Luta, armadilha,
   baú ou convite interrompem o gesto: para seguir, é preciso soltar e deslizar de novo. Um perigo que
   aparece não interrompe (no teste no celular parecia travamento); pisar nele pede confirmação.
+- **Decidido — joystick** (17/12): ao deslizar, aparece um anel onde o gesto se apoia e uma bolinha sob o
+  dedo; o anel é arrastado quando o dedo vai longe e some ao soltar. O toque num destino não mostra nada.
+  O grupo em fila atrás do principal foi testado no mapa e descartado; o grupo segue um token só.
+- **Decidido — faixa de controle** (17/12): o pé da tela da torre tem um lugar certo para andar, com o botão
+  de ação à esquerda (Descansar ou Subir, só quando dá para usar) e o joystick à direita. O anel fica apagado no
+  meio; encostar em qualquer ponto da metade direita vira o centro do gesto. Deslizar no mapa e tocar num
+  destino continuam valendo. Para caber, a mochila virou ícone no cabeçalho (desenho próprio
+  em `montar-arte.py`: o pacote só tem saco sem licença conhecida), o log virou uma linha sobre o mapa
+  (tocar abre as linhas guardadas) e as cartas do grupo perderam o nome.
+- **Decidido — interações na faixa** (17/12): as decisões do caminho aparecem no lugar do botão de ação, ao lado
+  do joystick, sem folha por cima do mapa. Perigo: quem está lá (ou o dano da armadilha) com "Ficar | Lutar" (ou
+  "Passar"); andar para outro lado também é ficar, e voltar na direção do perigo o mostra de novo. Convite com
+  lugar no grupo: a carta do aventureiro com "Recusar | Aceitar"; com o grupo cheio, escolher quem sai segue em
+  folha. A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo), com a última linha do log por cima
+  (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com o
+  joystick apagado. Mochila, cristal e fim da incursão seguem em folha.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
@@ -315,6 +331,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   5, 7 e 9 lugares, por 5, 8 e 12.
 - **Decidido — loja:** poção de vida 0,2; poção de mana 0,3; poção de reviver 0,6. Estoque sem limite. A poção
   mista e os elixires não se vendem; os guardados aparecem na loja, em "Achados guardados".
+  Desde 17/12 a loja usa a grade de ícones da mochila: cada item com a quantidade que o jogador tem e o preço
+  embaixo; tocar mostra o efeito, o limite por incursão e o botão de comprar.
 - **Decidido — limite por incursão:** 5 poções de vida, 5 de mana, 2 de reviver, 3 mistas e 1 elixir de cada tipo.
   O excesso fica na cidade sozinho; o que se acha na torre não conta. O ouro vai todo.
 - **A definir:** compra de habilidades.

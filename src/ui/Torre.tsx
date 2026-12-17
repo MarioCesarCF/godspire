@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EXPLORACAO } from '../engine/dados/balanceamento';
+import { EXPLORACAO, GRUPO } from '../engine/dados/balanceamento';
 import { ANDAR_DO_TOPO, biomaDoAndar } from '../engine/dados/biomas';
 import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
 import {
@@ -23,14 +23,16 @@ import type {
   MembroIncursao,
   Ponto,
 } from '../engine/types';
+import { desenho } from './arte';
 import { tocar as tocarSom, useMusica } from './audio';
 import { BotaoSom } from './BotaoSom';
-import { Barra, Moldura } from './Carta';
+import { Barra, Carta, Moldura } from './Carta';
 import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila } from './FolhasDaTorre';
 import { PASSO_MS } from './gesto';
+import { Joystick } from './Joystick';
 import { Mapa, type Sinal } from './Mapa';
 import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
@@ -123,6 +125,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [cabeceira, setCabeceira] = useState<{ left: number; top: number } | null>(null);
   const [velocidade, setVelocidade] = useState(1);
   const [mochila, setMochila] = useState(false);
+  /** A folha com as linhas guardadas do log. */
+  const [historico, setHistorico] = useState(false);
   const [perigo, setPerigo] = useState<{ evento: EventoMapa; destino: Ponto } | null>(null);
   const [passos, setPassos] = useState<Ponto[]>([]);
   /** O grupo parou no meio do gesto: só volta a andar depois que o dedo sair da tela. */
@@ -211,7 +215,7 @@ export function Torre({ jogo, aoMudar }: Props) {
 
   useEffect(() => {
     narracao.current?.scrollTo({ top: narracao.current.scrollHeight });
-  }, [linhas]);
+  }, [linhas, historico]);
 
   const tocar = (destino: Ponto): void => {
     if (emCurso || sono || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
@@ -230,32 +234,53 @@ export function Torre({ jogo, aoMudar }: Props) {
     } else agir({ tipo: 'mover', destino });
   };
 
-  // Com o dedo na tela, o grupo dá um passo de cada vez: dá para mudar de direção no meio.
+  // Com o dedo na tela, o grupo dá um passo de cada vez: dá para mudar de direção no meio. Andar com um perigo
+  // na faixa é o "ficar aqui": o aviso sai, e voltar na direção dele o mostra de novo.
   useEffect(() => {
-    if (emCurso || sono || perigo || mochila || cena.convite) return;
+    if (emCurso || sono || mochila || cena.convite) return;
     const destino = passos
       .map((p) => ({ x: cena.posicao.x + p.x, y: cena.posicao.y + p.y }))
       .find((p) => revelada(cena, p) && transitavel(cena, p));
-    if (destino) tocar(destino);
-  }, [passos, emCurso, sono, cena, perigo, mochila]);
+    if (!destino) return;
+    setPerigo(null);
+    tocar(destino);
+  }, [passos, emCurso, sono, cena, mochila]);
 
   const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
   // No sono, a música da torre baixa e depois volta de onde parou.
   useMusica(luta ? undefined : sono === 'dormindo' ? null : 'torre');
+  const parado = !emCurso && !sono;
+
+  const cabecalho = (
+    <header>
+      <h1>Andar {cena.andar}</h1>
+      {cena.temChave && <p className="novidade">Com a chave</p>}
+      <p className="ouro">{cena.inventario.ouro} de ouro</p>
+      <button className="botao-icone" aria-label="Mochila" onClick={() => setMochila(true)} disabled={!parado}>
+        <img className="pixel" src={desenho('itens/mochila')} alt="" width={32} height={32} />
+      </button>
+      <BotaoSom />
+    </header>
+  );
+
+  // A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo); os controles dela vão para a faixa.
   if (emCurso && luta) {
     return (
-      <Combate
-        key={luta.evento.id}
-        resultado={luta.resultado}
-        surpresa={luta.surpresa}
-        chefe={luta.evento.tipo === 'boss'}
-        grupo={cena.grupo.map((m) => m.personagem)}
-        bioma={biomaDoAndar(cena.andar).id}
-        niveis={luta.niveis}
-        velocidade={velocidade}
-        aoMudarVelocidade={setVelocidade}
-        aoTerminar={() => setEmCurso({ ...emCurso, lutas: outrasLutas })}
-      />
+      <main className="tela torre">
+        {cabecalho}
+        <Combate
+          key={luta.evento.id}
+          resultado={luta.resultado}
+          surpresa={luta.surpresa}
+          chefe={luta.evento.tipo === 'boss'}
+          grupo={cena.grupo.map((m) => m.personagem)}
+          bioma={biomaDoAndar(cena.andar).id}
+          niveis={luta.niveis}
+          velocidade={velocidade}
+          aoMudarVelocidade={setVelocidade}
+          aoTerminar={() => setEmCurso({ ...emCurso, lutas: outrasLutas })}
+        />
+      </main>
     );
   }
 
@@ -264,24 +289,20 @@ export function Torre({ jogo, aoMudar }: Props) {
   const aqui = cena.mapa.eventos.filter((ev) => mesmoPonto(ev.posicao, cena.posicao));
   const podeDescansar = aqui.some((ev) => ev.tipo === 'descanso' && !cena.resolvidos.includes(ev.id));
   const podeSubir = cena.temChave && aqui.some((ev) => ev.tipo === 'boss');
-  const parado = !emCurso && !sono;
+  // O convite cabe na faixa; com o grupo cheio, escolher quem sai pede a folha.
+  const conviteNaFaixa = parado && cena.convite && cena.grupo.length < GRUPO.maximo ? cena.convite : null;
 
   return (
     <main className="tela torre">
-      <header>
-        <h1>Andar {cena.andar}</h1>
-        {cena.temChave && <p className="novidade">Com a chave</p>}
-        <p className="ouro">{cena.inventario.ouro} de ouro</p>
-        <BotaoSom />
-      </header>
+      {cabecalho}
 
-      <Mapa cena={cena} principal={principal} sinal={sinal} aoTocar={tocar} aoDeslizar={deslizar} />
-
-      <ol className="narracao" role="log" aria-label="Acontecimentos" ref={narracao}>
-        {linhas.map((l, i) => (
-          <li key={i}>{l}</li>
-        ))}
-      </ol>
+      <div className="vista">
+        <Mapa cena={cena} principal={principal} sinal={sinal} aoTocar={tocar} aoDeslizar={deslizar} />
+        {/* Só a última linha, por cima do mapa; tocar abre as outras. */}
+        <button className="ultima-linha" aria-label="Ver os acontecimentos" onClick={() => setHistorico(true)}>
+          <span aria-live="polite">{linhas.at(-1)}</span>
+        </button>
+      </div>
 
       <ul className={sono === 'acordando' ? 'fileira acordando' : 'fileira'}>
         {cena.grupo.map((m) => (
@@ -289,38 +310,59 @@ export function Torre({ jogo, aoMudar }: Props) {
         ))}
       </ul>
 
-      <footer className="controles">
-        <button onClick={() => setMochila(true)} disabled={!parado}>
-          Mochila
-        </button>
-        {podeDescansar && (
-          <button className="principal" disabled={!parado} onClick={() => agir({ tipo: 'descansar' })}>
-            Descansar
-          </button>
-        )}
-        {podeSubir && (
-          <button
-            className="principal"
-            disabled={!parado}
-            onClick={() =>
-              cena.andar >= ANDAR_DO_TOPO
-                ? agir({ tipo: 'subir' })
-                : viajar({ tipo: 'andar', legenda: `Andar ${cena.andar + 1}` }, () => agir({ tipo: 'subir' }))
-            }
-          >
-            {cena.andar >= ANDAR_DO_TOPO ? 'Subir ao topo da torre' : `Subir ao andar ${cena.andar + 1}`}
-          </button>
-        )}
+      <footer className="comando">
+        <div className="acao">
+          {perigo ? (
+            <PerigoNaFaixa
+              evento={perigo.evento}
+              cena={cena}
+              aoFicar={() => setPerigo(null)}
+              aoSeguir={() => agir({ tipo: 'mover', destino: perigo.destino })}
+            />
+          ) : conviteNaFaixa ? (
+            <>
+              <Carta p={conviteNaFaixa} />
+              <div className="lado-a-lado">
+                <button onClick={() => agir({ tipo: 'responder_convite', aceitar: false })}>Recusar</button>
+                <button className="principal" onClick={() => agir({ tipo: 'responder_convite', aceitar: true })}>
+                  Aceitar
+                </button>
+              </div>
+            </>
+          ) : null}
+          {!perigo && podeDescansar && (
+            <button className="principal" disabled={!parado} onClick={() => agir({ tipo: 'descansar' })}>
+              Descansar
+            </button>
+          )}
+          {!perigo && podeSubir && (
+            <button
+              className="principal"
+              disabled={!parado}
+              onClick={() =>
+                cena.andar >= ANDAR_DO_TOPO
+                  ? agir({ tipo: 'subir' })
+                  : viajar({ tipo: 'andar', legenda: `Andar ${cena.andar + 1}` }, () => agir({ tipo: 'subir' }))
+              }
+            >
+              {cena.andar >= ANDAR_DO_TOPO ? 'Subir ao topo da torre' : `Subir ao andar ${cena.andar + 1}`}
+            </button>
+          )}
+        </div>
+        <Joystick aoDeslizar={deslizar} />
       </footer>
 
-      {perigo && (
-        <Perigo
-          evento={perigo.evento}
-          cena={cena}
-          aoFechar={() => setPerigo(null)}
-          aoSeguir={() => agir({ tipo: 'mover', destino: perigo.destino })}
-        />
+      {historico && (
+        <Folha titulo="Acontecimentos" aoFechar={() => setHistorico(false)}>
+          <ol className="narracao" role="log" ref={narracao}>
+            {linhas.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ol>
+          <button onClick={() => setHistorico(false)}>Fechar</button>
+        </Folha>
       )}
+
       {sono && (
         <button
           className={`sono ${sono}`}
@@ -339,7 +381,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         </button>
       )}
       {mochila && <Mochila cena={cena} aoAgir={agir} aoFechar={() => setMochila(false)} />}
-      {parado && cena.convite && <Convite cena={cena} aoAgir={agir} />}
+      {parado && cena.convite && !conviteNaFaixa && <Convite cena={cena} aoAgir={agir} />}
       {parado && cena.situacao !== 'explorando' && (
         <Folha titulo={TITULO_DO_FIM[cena.situacao === 'venceu' && !jogo.conquistou ? 'conquista' : cena.situacao]}>
           {cena.situacao === 'venceu' && !jogo.conquistou ? (
@@ -400,7 +442,7 @@ function Membro({ m, cena, sinal }: { m: MembroIncursao; cena: EstadoIncursao; s
           </span>
         ) : null}
       </span>
-      <span className="nome">{nome}</span>
+      {/* Sem o nome, para sobrar lugar para o joystick; as barras já dizem de quem são. */}
       <Barra tipo="pv" nome={`Vida de ${nome}`} valor={m.pv} maximo={maximo.pv} />
       <Barra tipo="pm" nome={`Mana de ${nome}`} valor={m.pm} maximo={maximo.pm} />
     </li>
@@ -410,31 +452,26 @@ function Membro({ m, cena, sinal }: { m: MembroIncursao; cena: EstadoIncursao; s
 interface PropsPerigo {
   evento: EventoMapa;
   cena: EstadoIncursao;
-  aoFechar: () => void;
+  aoFicar: () => void;
   aoSeguir: () => void;
 }
 
-/** Confirma antes de pisar num perigo que o jogador já vê. */
-function Perigo({ evento, cena, aoFechar, aoSeguir }: PropsPerigo) {
+/** Confirma, na faixa, antes de pisar num perigo que o jogador já vê. Andar para outro lado também é ficar. */
+function PerigoNaFaixa({ evento, cena, aoFicar, aoSeguir }: PropsPerigo) {
   const armadilha = evento.tipo === 'armadilha';
   return (
-    <Folha titulo={armadilha ? 'Armadilha no caminho' : 'Inimigos no caminho'} aoFechar={aoFechar}>
-      {armadilha ? (
-        <p>
-          Cada um perde até {Math.round(EXPLORACAO.danoArmadilha * 100)}% da vida, mas ninguém cai.
-        </p>
-      ) : (
-        <p>
-          {listarInimigos(cena, evento)}. A luta vai até o fim, sem fuga.
-          {evento.tipo === 'boss' && ' Vencer dá a chave do próximo andar.'}
-        </p>
-      )}
-      <div className="controles">
-        <button onClick={aoFechar}>Ficar aqui</button>
+    <>
+      <p className="aviso" aria-live="polite">
+        {armadilha
+          ? `Armadilha: cada um perde até ${Math.round(EXPLORACAO.danoArmadilha * 100)}% da vida, mas ninguém cai.`
+          : `${listarInimigos(cena, evento)}. ${evento.tipo === 'boss' ? 'Vencer dá a chave.' : 'Sem fuga.'}`}
+      </p>
+      <div className="lado-a-lado">
+        <button onClick={aoFicar}>Ficar</button>
         <button className="principal" onClick={aoSeguir}>
           {armadilha ? 'Passar' : 'Lutar'}
         </button>
       </div>
-    </Folha>
+    </>
   );
 }

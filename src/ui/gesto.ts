@@ -5,7 +5,7 @@ export const PASSO_MS = 170;
 /** Quanto o dedo anda, em px, até deixar de ser um toque. */
 export const FOLGA = 12;
 /** Distância máxima entre o dedo e o ponto de apoio: inverter a direção responde logo. */
-const ALCANCE = 40;
+export const ALCANCE = 40;
 /** O eixo menor só conta se tiver esta parte do maior; abaixo disso é tremor do dedo. */
 const PARTE_MINIMA = 0.4;
 

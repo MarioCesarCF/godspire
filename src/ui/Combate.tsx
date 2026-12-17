@@ -4,6 +4,8 @@ import type { Combatente, Personagem, Reacao, ResultadoCombate } from '../engine
 import { desenho } from './arte';
 import { calar, tocar, useMusica } from './audio';
 import { Barra, Moldura } from './Carta';
+import { Folha } from './Folha';
+import { Joystick } from './Joystick';
 import { reproduzir } from './reproducao';
 import { Retrato, RetratoCriatura, RetratoInimigo } from './Retrato';
 
@@ -22,6 +24,8 @@ const DESFECHO: Record<ResultadoCombate['vencedor'], string> = {
   inimigo: 'Derrota',
   empate: 'Empate',
 };
+
+const EMBOSCADA = 'Emboscada! Os inimigos atacam primeiro.';
 
 const NOME_REACAO: Record<Reacao, string> = { fraco: 'Ponto fraco', resistiu: 'Resistiu' };
 
@@ -44,6 +48,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
   const momentos = useMemo(() => reproduzir(resultado), [resultado]);
   /** -1 = antes da primeira ação. */
   const [atual, setAtual] = useState(-1);
+  const [logAberto, setLogAberto] = useState(false);
   const logRef = useRef<HTMLOListElement>(null);
   const ultimo = momentos.length - 1;
   const acabou = atual >= ultimo;
@@ -71,7 +76,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
-  }, [atual]);
+  }, [atual, logAberto]);
 
   const momento = momentos[atual];
   const estado = momento?.estado ?? resultado.inicio;
@@ -146,47 +151,66 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
     '--piso': `url("${desenho(`cenario/${bioma}/faixa_chao`)}")`,
   } as CSSProperties;
 
+  const ultimaLinha = momento?.linha ?? (surpresa ? EMBOSCADA : 'A luta começa.');
+
+  // Dentro da tela da torre: a arena no lugar do mapa, com a última linha do log por cima, e os controles na faixa
+  // ao lado do joystick, que fica apagado.
   return (
-    <main className="tela combate" style={{ '--velocidade': velocidade } as CSSProperties}>
-      <h1 className="so-leitor">Combate</h1>
-      <div className="arena" style={cenario}>
-        <ul className="fileira inimigos">{doLado('inimigo')}</ul>
-        <ul className="fileira">{doLado('aliado')}</ul>
+    <>
+      <h2 className="so-leitor">Combate</h2>
+      <div className="vista luta" style={{ '--velocidade': velocidade } as CSSProperties}>
+        <div className="arena" style={cenario}>
+          <ul className="fileira inimigos">{doLado('inimigo')}</ul>
+          <ul className="fileira">{doLado('aliado')}</ul>
+        </div>
+        <button className="ultima-linha" aria-label="Ver o que aconteceu na luta" onClick={() => setLogAberto(true)}>
+          <span aria-live="polite">{ultimaLinha}</span>
+        </button>
       </div>
-      <ol className="log" ref={logRef} tabIndex={0} aria-label="O que aconteceu na luta">
-        {surpresa && <li>Emboscada! Os inimigos atacam primeiro.</li>}
-        {momentos.slice(0, atual + 1).map((m, i) => (
-          <li key={i} className={m.consequencia ? 'consequencia' : undefined}>
-            {m.linha}
-          </li>
-        ))}
-      </ol>
-      <footer>
-        {acabou ? (
-          <>
-            <p className={`desfecho desfecho-${resultado.vencedor}`} role="status">
-              {DESFECHO[resultado.vencedor]}
-            </p>
-            <button className="principal" autoFocus onClick={aoTerminar}>
-              Continuar
-            </button>
-          </>
-        ) : (
-          <div className="controles">
-            {VELOCIDADES.map((v) => (
-              <button
-                key={v}
-                aria-pressed={velocidade === v}
-                aria-label={`Velocidade ${v}`}
-                onClick={() => aoMudarVelocidade(v)}
-              >
-                {v}×
+      <footer className="comando">
+        <div className="acao">
+          {acabou ? (
+            <>
+              <p className={`desfecho desfecho-${resultado.vencedor}`} role="status">
+                {DESFECHO[resultado.vencedor]}
+              </p>
+              <button className="principal" autoFocus onClick={aoTerminar}>
+                Continuar
               </button>
-            ))}
-            <button onClick={() => setAtual(ultimo)}>Pular</button>
-          </div>
-        )}
+            </>
+          ) : (
+            <>
+              <div className="lado-a-lado">
+                {VELOCIDADES.map((v) => (
+                  <button
+                    key={v}
+                    aria-pressed={velocidade === v}
+                    aria-label={`Velocidade ${v}`}
+                    onClick={() => aoMudarVelocidade(v)}
+                  >
+                    {v}×
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setAtual(ultimo)}>Pular</button>
+            </>
+          )}
+        </div>
+        <Joystick />
       </footer>
-    </main>
+      {logAberto && (
+        <Folha titulo="O que aconteceu na luta" aoFechar={() => setLogAberto(false)}>
+          <ol className="log" ref={logRef} tabIndex={0}>
+            {surpresa && <li>{EMBOSCADA}</li>}
+            {momentos.slice(0, atual + 1).map((m, i) => (
+              <li key={i} className={m.consequencia ? 'consequencia' : undefined}>
+                {m.linha}
+              </li>
+            ))}
+          </ol>
+          <button onClick={() => setLogAberto(false)}>Fechar</button>
+        </Folha>
+      )}
+    </>
   );
 }
