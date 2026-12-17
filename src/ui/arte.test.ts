@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { AVANCADAS } from '../engine/dados/avancadas';
 import { INVENTARIO_VAZIO } from '../engine/dados/balanceamento';
+import { NOMES_PECA } from '../engine/dados/equipamento';
 import { BIOMAS } from '../engine/dados/biomas';
 import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { desenho, variacoes } from './arte';
 import { ENFEITES } from './enfeites';
+import { arquivoDaPeca } from './Pecas';
 import { CENA } from './TelaDeViagem';
 
 describe('desenhos', () => {
@@ -31,6 +33,10 @@ describe('desenhos', () => {
     for (const item of Object.keys(INVENTARIO_VAZIO).filter((k) => k !== 'ouro')) {
       expect(desenho(`itens/${item}`)).toBeTruthy();
     }
+  });
+
+  it('todo nome de peça tem ícone', () => {
+    for (const nome of Object.values(NOMES_PECA).flat()) expect(desenho(arquivoDaPeca({ nome }))).toBeTruthy();
   });
 
   it('o aviso de nível tem letreiro', () => {

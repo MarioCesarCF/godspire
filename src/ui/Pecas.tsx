@@ -3,12 +3,22 @@ import { atributosDaPeca, espacoDe, serveEm } from '../engine/equipamento';
 import { atributosFinais } from '../engine/personagem';
 import type { Atributo, Espaco, Peca, Personagem } from '../engine/types';
 import { NOME_ATRIBUTO, NOME_QUALIDADE, listarAtributos, nomeDaPeca, numero } from './descricoes';
+import { desenho } from './arte';
 import { Folha } from './Folha';
 
-/** Nome, qualidade, nível e o que a peça dá. `children` vem abaixo. */
+/** Um desenho por nome: "Cota de malha" → `pecas/cota_de_malha`. */
+export const arquivoDaPeca = (peca: Pick<Peca, 'nome'>): string =>
+  `pecas/${peca.nome.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(' ', '_')}`;
+
+export function IconePeca({ peca }: { peca: Peca }) {
+  return <img className="pixel icone-peca" src={desenho(arquivoDaPeca(peca))} alt="" />;
+}
+
+/** Ícone, nome, qualidade, nível e o que a peça dá. `children` vem abaixo. */
 export function FichaPeca({ peca, children }: { peca: Peca; children?: ReactNode }) {
   return (
     <span className="peca">
+      <IconePeca peca={peca} />
       <strong className={`texto-${peca.raridade}`}>{nomeDaPeca(peca)}</strong>
       <span className="suave">
         Qualidade {NOME_QUALIDADE[peca.raridade]}, nível {peca.nivel}
@@ -16,6 +26,35 @@ export function FichaPeca({ peca, children }: { peca: Peca; children?: ReactNode
       <span>{listarAtributos(atributosDaPeca(peca))}</span>
       {children}
     </span>
+  );
+}
+
+/** Peças em quadrados, com a borda na cor da qualidade e a melhoria no canto. Um toque escolhe; outro solta. */
+export function GradeDePecas({
+  pecas,
+  escolhida,
+  aoEscolher,
+}: {
+  pecas: Peca[];
+  escolhida: string | null;
+  aoEscolher: (id: string | null) => void;
+}) {
+  return (
+    <ul className="itens">
+      {pecas.map((peca) => (
+        <li key={peca.id}>
+          <button
+            className={`item raridade-${peca.raridade}`}
+            aria-pressed={escolhida === peca.id}
+            aria-label={`${nomeDaPeca(peca)}, ${NOME_QUALIDADE[peca.raridade]}, nível ${peca.nivel}`}
+            onClick={() => aoEscolher(escolhida === peca.id ? null : peca.id)}
+          >
+            <IconePeca peca={peca} />
+            {peca.melhoria > 0 && <span className="quantidade">+{peca.melhoria}</span>}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 

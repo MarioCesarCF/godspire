@@ -5,7 +5,7 @@ import type { Peca } from '../engine/types';
 import type { PropsAba } from './Cidade';
 import { listarAtributos, nomeDaPeca } from './descricoes';
 import { Folha } from './Folha';
-import { FichaPeca, ordenarPecas } from './Pecas';
+import { FichaPeca, GradeDePecas, ordenarPecas } from './Pecas';
 
 /** Vender estas sem querer dói: a tela confirma antes. */
 const valiosa = (p: Peca): boolean =>
@@ -13,6 +13,7 @@ const valiosa = (p: Peca): boolean =>
 
 export function Forja({ jogo, aoMudar }: PropsAba) {
   const [vendendo, setVendendo] = useState<Peca | null>(null);
+  const [escolhida, setEscolhida] = useState<string | null>(null);
   const emUso = [...jogo.grupo, ...jogo.reserva].flatMap((p) =>
     [p.arma, p.armadura].flatMap((peca) => (peca ? [{ peca, dono: p.nome }] : [])),
   );
@@ -22,10 +23,11 @@ export function Forja({ jogo, aoMudar }: PropsAba) {
     aoMudar(venderPeca(jogo, peca.id), `Vendeu ${nomeDaPeca(peca)} por ${precoDeVenda(peca)} de ouro.`);
   };
 
-  const item = (peca: Peca, dono?: string) => {
+  /** O que se faz com a peça tocada na grade. */
+  const detalhe = (peca: Peca, dono?: string) => {
     const preco = precoDaMelhoria(peca);
     return (
-      <li key={peca.id}>
+      <div className="detalhe-item">
         <FichaPeca peca={peca}>
           {dono && <span className="suave">Com {dono}</span>}
           {preco !== null && (
@@ -56,9 +58,12 @@ export function Forja({ jogo, aoMudar }: PropsAba) {
             </button>
           )}
         </span>
-      </li>
+      </div>
     );
   };
+  const guardadas = ordenarPecas(jogo.pecas);
+  const tocadaGuardada = guardadas.find((x) => x.id === escolhida);
+  const tocadaEmUso = emUso.find((x) => x.peca.id === escolhida);
 
   if (emUso.length + jogo.pecas.length === 0) {
     return (
@@ -72,8 +77,11 @@ export function Forja({ jogo, aoMudar }: PropsAba) {
     <>
       <section>
         <h2>Guardadas</h2>
-        {jogo.pecas.length > 0 ? (
-          <ul className="lista pecas">{ordenarPecas(jogo.pecas).map((p) => item(p))}</ul>
+        {guardadas.length > 0 ? (
+          <>
+            <GradeDePecas pecas={guardadas} escolhida={escolhida} aoEscolher={setEscolhida} />
+            {tocadaGuardada && detalhe(tocadaGuardada)}
+          </>
         ) : (
           <p className="suave">Nenhuma. Para vender uma peça em uso, tire-a antes na aba Grupo.</p>
         )}
@@ -81,7 +89,8 @@ export function Forja({ jogo, aoMudar }: PropsAba) {
       {emUso.length > 0 && (
         <section>
           <h2>Em uso</h2>
-          <ul className="lista pecas">{emUso.map(({ peca, dono }) => item(peca, dono))}</ul>
+          <GradeDePecas pecas={emUso.map((x) => x.peca)} escolhida={escolhida} aoEscolher={setEscolhida} />
+          {tocadaEmUso && detalhe(tocadaEmUso.peca, tocadaEmUso.dono)}
         </section>
       )}
       {vendendo && (

@@ -6,7 +6,7 @@ import { desenho } from './arte';
 import { Carta } from './Carta';
 import { NOME_ITEM, efeitoDoItem, ehElixir, horas } from './descricoes';
 import { Folha } from './Folha';
-import { FichaPeca } from './Pecas';
+import { FichaPeca, GradeDePecas, ordenarPecas } from './Pecas';
 
 interface Props {
   cena: EstadoIncursao;
@@ -20,6 +20,8 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
   const { grupo } = cena;
   const [saindo, setSaindo] = useState(false);
   const [escolhido, setEscolhido] = useState<Item | null>(null);
+  const [pecaEscolhida, setPecaEscolhida] = useState<string | null>(null);
+  const peca = cena.pecas.find((x) => x.id === pecaEscolhida);
   // O elixir bebido segue na grade, marcado, enquanto vale.
   const visiveis = ITENS.filter((i) => cena.inventario[i] > 0 || (ehElixir(i) && cena.buffs.includes(i)));
   const aberto = escolhido && visiveis.includes(escolhido) ? escolhido : null;
@@ -52,13 +54,12 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
         <section>
           <h3>Peças achadas</h3>
           <p className="suave">Dá para usar depois de voltar à cidade.</p>
-          <ul className="lista">
-            {cena.pecas.map((peca) => (
-              <li key={peca.id}>
-                <FichaPeca peca={peca} />
-              </li>
-            ))}
-          </ul>
+          <GradeDePecas pecas={ordenarPecas(cena.pecas)} escolhida={pecaEscolhida} aoEscolher={setPecaEscolhida} />
+          {peca && (
+            <div className="detalhe-item">
+              <FichaPeca peca={peca} />
+            </div>
+          )}
         </section>
       )}
       <section>

@@ -1017,6 +1017,28 @@ def itens():
     }
 
 
+
+# Peças: um desenho por nome (NOMES_PECA, no motor), com o nome sem acento e espaço virando `_`.
+PECAS = {
+    'espada': 'item/weapon/long_sword1',
+    'adaga': 'item/weapon/dagger',
+    'arco': 'item/weapon/ranged/longbow1',
+    'machado': 'item/weapon/hand_axe1',
+    'lanca': 'item/weapon/spear1',
+    'cajado': 'item/staff/staff00',
+    'varinha': 'item/wand/gem_glass',
+    'orbe': 'item/misc/misc_crystal',
+    'grimorio': 'item/book/dark_blue',
+    'cota_de_malha': 'item/armour/scale_mail1',
+    'gibao_de_couro': 'item/armour/leather_armour1',
+    'brigantina': 'item/armour/ring_mail1',
+    'manto_reforcado': 'item/armour/cloak3',
+}
+
+
+def pecas():
+    return {nome: abrir(tile) for nome, tile in PECAS.items()}
+
 if __name__ == '__main__':
     for classe, aparencias in HEROIS.items():
         for i, camadas in enumerate(aparencias):
@@ -1024,6 +1046,6 @@ if __name__ == '__main__':
     for classe, camadas in AVANCADAS.items():
         for i in range(len(PELES)):
             salvar(heroi(camadas, i), f'herois/{classe}{i}')
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens())):
+    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')

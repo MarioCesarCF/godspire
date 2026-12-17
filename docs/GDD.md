@@ -391,7 +391,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   metade vermelha), com a quantidade no canto. Só aparece o que o grupo tem, mais o elixir valendo, marcado com
   estrela. Um toque abre embaixo o nome, o efeito e os alvos (poção) ou "Beber" (elixir); outro toque fecha. Peças
   achadas e o cristal de retorno seguem abaixo, como antes.
-- **Futuro:** a arma equipada aparecer no personagem; ícones de peças.
+- **Decidido — peças em ícones** (17/12): um desenho por nome de peça (13), dos tiles do DCSS, gerados em
+  `montar-arte.py`. A ficha da peça mostra o ícone ao lado do texto em todas as telas. Na mochila ("Peças achadas")
+  e na Forja ("Guardadas" e "Em uso"), as peças viram grade: borda na cor da qualidade e a melhoria (+N) no canto;
+  um toque abre a ficha embaixo e, na Forja, melhorar e vender. A troca de equipamento segue em lista, por causa da
+  comparação de atributos.
+- **Futuro:** a arma equipada aparecer no personagem.
 - **Decidido — animações** (16/12, `planos/animacoes.md`): na luta, o valor do golpe ou da cura sobe e some sobre
   o retrato; o crítico vem maior, com "!" e tremida mais forte; o clarão de quem apanha ganha a cor do elemento
   (fogo laranja, gelo azul, raio amarelo, luz branca, veneno verde, inclusive o veneno por turno); quem cai tomba

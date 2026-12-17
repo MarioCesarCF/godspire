@@ -522,15 +522,29 @@ button.comprar {
 
 .peca {
   display: grid;
-  gap: 2px;
+  grid-template-columns: 32px 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+.peca > :not(.icone-peca) {
+  grid-column: 2;
+}
+.peca > .icone-peca {
+  grid-row: 1 / span 3;
+}
+/* Tile de 32 × 32: só cresce por fator inteiro. */
+.icone-peca {
+  width: 32px;
+  max-width: none;
+}
+.item .icone-peca {
+  width: 64px;
+}
+.item[class*='raridade-'] {
+  border: 2px solid var(--cor);
 }
 
-.pecas > li {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--pedra-clara);
-}
-
-.pecas .acoes {
+.detalhe-item .acoes {
   padding-left: 0;
 }
 
@@ -1295,8 +1309,8 @@ button.abrir:active {
   text-shadow: 0 1px 0 var(--carvao), 0 0 3px var(--carvao);
 }
 .item[aria-pressed='true'] {
-  border-color: var(--ouro);
-  box-shadow: inset 0 0 0 1px var(--ouro);
+  outline: 2px solid var(--pergaminho);
+  outline-offset: 2px;
 }
 .item.valendo {
   border-color: var(--tocha);
