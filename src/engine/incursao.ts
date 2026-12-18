@@ -279,7 +279,7 @@ function fichaDoMembro(e: EstadoIncursao, m: MembroIncursao): FichaCombatente {
   return { ...ficha, pvAtual: m.pv, pmAtual: m.pm };
 }
 
-/** Quem sobe de nível também ganha o PV e o PM que o máximo aumentou. */
+/** Quem sobe de nível ganha o PV e o PM que o máximo aumentou e, de pé, recupera um pouco mais. */
 function receberXp(e: EstadoIncursao, quantidade: number, saida: Acontecimento[]): void {
   saida.push({ tipo: 'ganhou_xp', quantidade });
   const sobreviventes = vivos(e).map((m) => m.personagem.id);
@@ -287,13 +287,15 @@ function receberXp(e: EstadoIncursao, quantidade: number, saida: Acontecimento[]
   e.grupo.forEach((m, i) => {
     const novo = depois[i];
     if (!novo) return;
-    if (novo.nivel > m.personagem.nivel) {
-      const [antes, agora] = [atributosNaTorre(e, m.personagem), atributosNaTorre(e, novo)];
-      m.pv += agora.pv - antes.pv;
-      m.pm += agora.pm - antes.pm;
-      saida.push({ tipo: 'subiu_nivel', id: novo.id, nivel: novo.nivel });
-    }
+    const anterior = m.personagem;
     m.personagem = novo;
+    if (novo.nivel <= anterior.nivel) return;
+    const [antes, agora] = [atributosNaTorre(e, anterior), atributosNaTorre(e, novo)];
+    const dePe = m.pv > 0;
+    m.pv += agora.pv - antes.pv;
+    m.pm += agora.pm - antes.pm;
+    if (dePe) recuperar(e, m, X.recuperacaoAoSubirNivel);
+    saida.push({ tipo: 'subiu_nivel', id: novo.id, nivel: novo.nivel });
   });
 }
 
