@@ -31,7 +31,7 @@ import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila } from './FolhasDaTorre';
-import { PASSO_MS } from './gesto';
+import { destinoDoGesto, PASSO_MS } from './gesto';
 import { Joystick } from './Joystick';
 import { Mapa, type Sinal } from './Mapa';
 import { listarInimigos, narrar } from './mensagens';
@@ -238,9 +238,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   // na faixa é o "ficar aqui": o aviso sai, e voltar na direção dele o mostra de novo.
   useEffect(() => {
     if (emCurso || sono || mochila || cena.convite) return;
-    const destino = passos
-      .map((p) => ({ x: cena.posicao.x + p.x, y: cena.posicao.y + p.y }))
-      .find((p) => revelada(cena, p) && transitavel(cena, p));
+    const destino = destinoDoGesto(cena.posicao, passos, (p) => revelada(cena, p) && transitavel(cena, p));
     if (!destino) return;
     setPerigo(null);
     tocar(destino);

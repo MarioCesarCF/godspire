@@ -78,6 +78,8 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
   const andar = useRef<HTMLCanvasElement>(null);
   const escuridao = useRef<HTMLCanvasElement>(null);
   const apoio = useRef<Ponto | null>(null);
+  /** O passo preferido da última leitura, para a diagonal não virar zigue-zague. */
+  const rumo = useRef<Ponto>(undefined);
   /** O clique que o navegador manda ao fim de um arraste não é um toque. */
   const deslizou = useRef(false);
   /** O joystick que aparece ao deslizar no mapa. */
@@ -95,8 +97,9 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
   const aoMoverDedo = (ev: PointerEvent): void => {
     if (!apoio.current || !ev.isPrimary) return;
     const dedo = { x: ev.clientX, y: ev.clientY };
-    const passos = passosDoGesto(apoio.current, dedo);
+    const passos = passosDoGesto(apoio.current, dedo, rumo.current);
     if (passos.length > 0) {
+      rumo.current = passos[0];
       deslizou.current = true;
       apoio.current = seguirDedo(apoio.current, dedo);
       aoDeslizar(passos);
@@ -107,6 +110,7 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
   const aoSoltar = (ev: PointerEvent): void => {
     if (!ev.isPrimary) return;
     apoio.current = null;
+    rumo.current = undefined;
     esconderControle();
     aoDeslizar([]);
   };
@@ -156,6 +160,7 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
         // O gesto continua valendo se o dedo sair do mapa.
         ev.currentTarget.setPointerCapture(ev.pointerId);
         apoio.current = { x: ev.clientX, y: ev.clientY };
+        rumo.current = undefined;
         deslizou.current = false;
         aoDeslizar([]);
       }}

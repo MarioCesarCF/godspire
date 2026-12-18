@@ -797,7 +797,7 @@ button.abrir:active {
   flex: none;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
-  height: 124px;
+  height: 160px;
 }
 
 .acao {

@@ -35,6 +35,8 @@ export function Controle({ anel, hidden }: { anel: RefObject<HTMLDivElement | nu
 export function Joystick({ aoDeslizar }: { aoDeslizar?: (passos: Ponto[]) => void }) {
   const anel = useRef<HTMLDivElement>(null);
   const apoio = useRef<Ponto | null>(null);
+  /** O passo preferido da última leitura, para a diagonal não virar zigue-zague. */
+  const rumo = useRef<Ponto>(undefined);
   if (!aoDeslizar) {
     return (
       <div className="joystick desligado">
@@ -53,8 +55,9 @@ export function Joystick({ aoDeslizar }: { aoDeslizar?: (passos: Ponto[]) => voi
   const aoMover = (ev: PointerEvent): void => {
     if (!apoio.current || !ev.isPrimary) return;
     const dedo = { x: ev.clientX, y: ev.clientY };
-    const passos = passosDoGesto(apoio.current, dedo);
+    const passos = passosDoGesto(apoio.current, dedo, rumo.current);
     if (passos.length > 0) {
+      rumo.current = passos[0];
       apoio.current = seguirDedo(apoio.current, dedo);
       aoDeslizar(passos);
     }
@@ -63,6 +66,7 @@ export function Joystick({ aoDeslizar }: { aoDeslizar?: (passos: Ponto[]) => voi
   const aoSoltar = (ev: PointerEvent): void => {
     if (!ev.isPrimary) return;
     apoio.current = null;
+    rumo.current = undefined;
     voltarAoMeio();
     aoDeslizar([]);
   };
@@ -74,6 +78,7 @@ export function Joystick({ aoDeslizar }: { aoDeslizar?: (passos: Ponto[]) => voi
         if (!ev.isPrimary || ev.button !== 0) return;
         ev.currentTarget.setPointerCapture(ev.pointerId);
         apoio.current = { x: ev.clientX, y: ev.clientY };
+        rumo.current = undefined;
         anel.current?.classList.add('ativo');
         if (anel.current) posicionarControle(anel.current, ev.currentTarget, apoio.current, apoio.current);
         aoDeslizar([]);
