@@ -76,6 +76,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — recuperação** (14/12): 10% do PV e 5% do PM após cada vitória, e uma sala de descanso por andar,
   de uso único, que recupera tudo. Nenhuma das duas revive quem caiu. Eram 25% dos dois: com menos, o grupo
   depende das poções (as de mana mais ainda) e volta mais vezes à cidade.
+- **Decidido — cura ao subir de nível** (18/12): além do PV e do PM que o máximo cresceu, quem sobe de nível de pé
+  recupera 20% do PV e 10% do PM, o dobro do após a vitória. Quem caiu não volta: reviver segue pedindo a poção.
 - **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
   o nível `andar + 3`. Ex.: andar 1 até o nível 4; andar 10 até o nível 13. Impede farmar o começo.
   Sem outro teto: o nível máximo é 103. Era `andar + 5` até 13/12: com 5 níveis acima, quase todo andar alto
@@ -108,6 +110,11 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — joystick** (17/12): ao deslizar, aparece um anel onde o gesto se apoia e uma bolinha sob o
   dedo; o anel é arrastado quando o dedo vai longe e some ao soltar. O toque num destino não mostra nada.
   O grupo em fila atrás do principal foi testado no mapa e descartado; o grupo segue um token só.
+- **Decidido — ritmo do passo** (18/12): 250 ms por casa, 4 por segundo (eram 170; no teste, 200 ainda corria).
+  Andando num eixo, a diagonal segue reto: o outro eixo só toma a frente quando passa do atual em 1,5 vez, para o
+  dedo meio torto não virar zigue-zague. Rente a uma parede, com o dedo na diagonal, o grupo entra na primeira
+  abertura dela em vez de passar reto (no teste, o grupo passava da porta mesmo com o dedo para cima). A faixa de
+  controle cresceu de 124 para 160 px, para cima.
 - **Decidido — faixa de controle** (17/12): o pé da tela da torre tem um lugar certo para andar, com o botão
   de ação à esquerda (Descansar ou Subir, só quando dá para usar) e o joystick à direita. O anel fica apagado no
   meio; encostar em qualquer ponto da metade direita vira o centro do gesto. Deslizar no mapa e tocar num
@@ -123,6 +130,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   joystick apagado. Mochila, cristal e fim da incursão seguem em folha.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
+- **Decidido — emboscadas de 4 no meio da torre** (18/12): do andar 31 em diante toda emboscada tem 4 inimigos,
+  misturados (3 opções por bioma, uma só de repetidos). No teste e na simulação, a luta de 4 é a que mais aperta o
+  tanque: fora do chefe, quase todo o dano cai nele, e na emboscada todos batem antes de o grupo agir. Na simulação
+  calibrada (40 sementes, grupo esperado, peças Comuns) o andar fechado sem voltar caiu de ~45% para ~30% na média
+  dos andares 31 a 100; no teto de nível segue em 55–100% até o 90. Uma segunda emboscada por andar foi medida e
+  descartada: levava a média a ~17% e quase zerava do 81 em diante. Ferramenta: `scripts/quatro-inimigos.ts`
+  compara como o tanque termina cada encontro de um andar.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
   mas nunca derruba.
 - **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (12%), poção mista (5%),
@@ -317,6 +331,15 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — ritmo:** do andar 11 ao 40, cerca de 3 andares jogados por nível (medido: 2,5 a 3,2). Do 41 em
   diante, cerca de 2 (medido: 1,7 a 2,4).
 - **Futuro:** condições estilo gambit ("se aliado com PV < 30% → Curar").
+- **Proposto — dificuldade do fim da torre** (18/12): o conforto do meio vem da dupla tanque + curandeiro (fora do
+  chefe, quase todo o dano cai no tanque e uma cura dá conta). Para o fim, atacar essa dupla, nesta ordem:
+  1. Inimigos que escolhem o alvo: arqueiros e assassinos mirando quem tem menos PV ou quem cura.
+  2. Ferida: golpes que cortam a cura recebida por alguns turnos.
+  3. Inimigos de elite: de vez em quando um inimigo com um traço a mais (regenera, devolve dano, enfurece abaixo
+     da metade do PV).
+  4. Menos recursos: sala de descanso a cada 2 ou 3 andares em vez de em todo andar, e menos poções por incursão
+     nos andares altos. O descanso segue recuperando tudo quando existe.
+  Descartado por ora: inimigos que tiram mana (a mana já é gargalo e isso fortaleceria demais o Bardo).
 
 ## 10. Cidade
 
@@ -488,7 +511,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido:** a cidade tem cinco músicas, que se revezam a cada 5 minutos; a torre, a luta e o guardião da
   escada têm uma cada. A fanfarra do fim da luta para quando o jogador continua.
   Efeitos nos acontecimentos do mapa, em cada golpe da luta, nas compras e nos botões (`src/ui/sons.ts`).
-  Entrar na torre e subir de andar soam como passos na escada. Andar pelo mapa não faz som: seriam 6 por segundo.
+  Entrar na torre e subir de andar soam como passos na escada. Andar pelo mapa não faz som: seriam 4 por segundo.
 - **Decidido — descanso e nível** (16/12): o descanso toca uma cantiga de ninar sintetizada (8 notas descendo até
   o Sol grave, ~3 s) enquanto o grupo dorme, e a música da torre baixa e volta de onde parou. O som de subir de
   nível toca com o aviso "Novo nível!", no fim da luta, uma vez por personagem; no mapa ele não toca mais.

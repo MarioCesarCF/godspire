@@ -199,6 +199,8 @@ export const EXPLORACAO = {
   /** Depois de vencer uma luta; a mana volta menos, para as poções de mana pesarem. */
   recuperacaoAposLuta: { pv: 0.1, pm: 0.05 },
   recuperacaoCozinhar: { pv: 0.2, pm: 0.1 },
+  /** Quem sobe de nível, além do que o máximo cresceu; o dobro do após a luta. Não revive. */
+  recuperacaoAoSubirNivel: { pv: 0.2, pm: 0.1 },
   bonusDefFerreiro: 0.1,
   danoArmadilha: 0.15,
   pocaoVida: 0.5,

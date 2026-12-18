@@ -15,7 +15,8 @@ const sempre = (...inimigos: string[]): Encontro => ({ de: 10, ate: Infinity, in
 
 /**
  * O número de inimigos acompanha o grupo esperado: 3 personagens até o andar 4, 4 do 5 ao 9 e 5 a
- * partir do 10. Os grandes chefes estão em `BIOMAS`.
+ * partir do 10. Do andar 31 em diante toda emboscada tem 4 inimigos, com mistura: o tanque apanha de
+ * todos antes de agir. Os grandes chefes estão em `BIOMAS`.
  */
 export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
   goblins: {
@@ -84,8 +85,9 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
       sempre('homem_peixe', 'homem_peixe', 'agua_viva'),
     ],
     emboscada: [
-      sempre('homem_peixe', 'homem_peixe', 'homem_peixe'),
       sempre('agua_viva', 'agua_viva', 'agua_viva', 'agua_viva'),
+      sempre('homem_peixe', 'homem_peixe', 'agua_viva', 'agua_viva'),
+      sempre('caranguejo', 'homem_peixe', 'sereia', 'agua_viva'),
     ],
     boss: [sempre('tritao', 'homem_peixe', 'sereia'), sempre('tritao', 'caranguejo', 'agua_viva')],
   },
@@ -99,6 +101,7 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     emboscada: [
       sempre('vespa', 'vespa', 'vespa', 'vespa'),
       sempre('aranha', 'aranha', 'vespa', 'vespa'),
+      sempre('aranha', 'driade', 'vespa', 'vespa'),
     ],
     boss: [sempre('espinheiro', 'aranha', 'driade'), sempre('espinheiro', 'urso', 'vespa')],
   },
@@ -111,7 +114,8 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
     emboscada: [
       sempre('morcego_de_fogo', 'morcego_de_fogo', 'morcego_de_fogo', 'morcego_de_fogo'),
-      sempre('cao_infernal', 'cao_infernal', 'cao_infernal'),
+      sempre('cao_infernal', 'cao_infernal', 'morcego_de_fogo', 'morcego_de_fogo'),
+      sempre('salamandra', 'salamandra', 'cao_infernal', 'morcego_de_fogo'),
     ],
     boss: [sempre('gigante_de_fogo', 'cao_infernal', 'cao_infernal'), sempre('gigante_de_fogo', 'salamandra', 'morcego_de_fogo')],
   },
@@ -124,7 +128,8 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
     emboscada: [
       sempre('diabrete_de_ferro', 'diabrete_de_ferro', 'diabrete_de_ferro', 'diabrete_de_ferro'),
-      sempre('armadura_viva', 'armadura_viva', 'diabrete_de_ferro'),
+      sempre('armadura_viva', 'armadura_viva', 'diabrete_de_ferro', 'diabrete_de_ferro'),
+      sempre('guardiao_de_cristal', 'armadura_viva', 'diabrete_de_ferro', 'diabrete_de_ferro'),
     ],
     boss: [sempre('golem_eletrico', 'armadura_viva', 'guardiao_de_cristal'), sempre('golem_eletrico', 'diabrete_de_ferro', 'diabrete_de_ferro')],
   },
@@ -137,7 +142,8 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
     emboscada: [
       sempre('arqueiro_elfo', 'arqueiro_elfo', 'arqueiro_elfo', 'arqueiro_elfo'),
-      sempre('guerreiro_elfo', 'guerreiro_elfo', 'arqueiro_elfo'),
+      sempre('guerreiro_elfo', 'arqueiro_elfo', 'arqueiro_elfo', 'sacerdotisa_elfa'),
+      sempre('guerreiro_elfo', 'arqueiro_elfo', 'maga_elfa', 'arqueiro_elfo'),
     ],
     boss: [sempre('mestre_das_laminas', 'guerreiro_elfo', 'sacerdotisa_elfa'), sempre('mestre_das_laminas', 'arqueiro_elfo', 'maga_elfa')],
   },
@@ -150,7 +156,8 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
     emboscada: [
       sempre('diabrete_rubro', 'diabrete_rubro', 'diabrete_rubro', 'diabrete_rubro'),
-      sempre('carrasco', 'diabrete_rubro', 'diabrete_rubro'),
+      sempre('carrasco', 'diabrete_rubro', 'diabrete_rubro', 'diabrete_rubro'),
+      sempre('diabo_vermelho', 'diabo_vermelho', 'diabrete_rubro', 'diabrete_rubro'),
     ],
     boss: [sempre('demonio_das_chamas', 'diabo_vermelho', 'diabrete_rubro'), sempre('demonio_das_chamas', 'cavaleiro_infernal', 'carrasco')],
   },
@@ -163,7 +170,8 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
     emboscada: [
       sempre('querubim', 'querubim', 'querubim', 'querubim'),
-      sempre('touro_sagrado', 'touro_sagrado', 'querubim'),
+      sempre('touro_sagrado', 'touro_sagrado', 'querubim', 'querubim'),
+      sempre('sentinela', 'anjo', 'querubim', 'querubim'),
     ],
     boss: [sempre('serafim', 'sentinela', 'anjo'), sempre('serafim', 'touro_sagrado', 'querubim')],
   },

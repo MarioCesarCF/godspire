@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
-import { BALANCEAMENTO, ELIXIRES } from './dados/balanceamento';
+import { BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { atributosNaTorre } from './eventos';
 import { agir, iniciarIncursao } from './incursao';
@@ -123,6 +123,22 @@ describe('luta no mapa', () => {
     const { estado } = irAoFim(cenario([ev('luta')], [p, forte({ id: 'b' })]));
     expect(estado.grupo[0]?.personagem.nivel).toBe(4);
     expect(() => fichaDeCombate(estado.grupo[0]?.personagem ?? p)).not.toThrow();
+  });
+
+  it('subir de nível de pé recupera o dobro do após a luta', () => {
+    const base = heroi({ nivel: 3, raridade: 'lendario' });
+    const p = comXp(prepararPadrao({ ...base, ordemHabilidades: ['grito_de_guerra', 'vigor'] }), 519);
+    // Pela metade: longe do máximo e longe de cair na luta.
+    const metade = Math.round(atributosNaTorre(cenario([], [p]), p).pv / 2);
+    const inicial = comMembro(cenario([ev('luta')], [p, forte({ id: 'b' })]), 0, { pv: metade });
+    const pvDepois = () => irAoFim(inicial).estado.grupo[0]?.pv ?? 0;
+    const com = pvDepois();
+    vi.spyOn(EXPLORACAO, 'recuperacaoAoSubirNivel', 'get').mockReturnValue({ pv: 0, pm: 0 } as never);
+    const sem = pvDepois();
+    vi.restoreAllMocks();
+    expect(EXPLORACAO.recuperacaoAoSubirNivel.pv).toBe(2 * EXPLORACAO.recuperacaoAposLuta.pv);
+    expect(sem).toBeGreaterThan(0);
+    expect(com).toBeGreaterThan(sem);
   });
 
   it('empate afasta o grupo e mantém o inimigo', () => {
