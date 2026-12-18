@@ -26,6 +26,7 @@ import {
   revelada,
 } from './exploracao';
 import { ANDAR_DO_TOPO } from './dados/biomas';
+import { espacoDe, serveEm } from './equipamento';
 import { gerarMapa, indiceDe, mesmoPonto } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { derivarSemente } from './rng';
@@ -135,6 +136,18 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
       break;
     case 'descansar':
       descansar(e, acontecimentos);
+      break;
+    case 'preparar':
+      exigirDescanso(e);
+      preparar(membroDe(e, acao.id), acao.preparo);
+      break;
+    case 'vestir':
+      exigirDescanso(e);
+      vestir(e, membroDe(e, acao.id), acao.idPeca);
+      break;
+    case 'avancar_na_linha':
+      exigirDescanso(e);
+      avancarNaLinha(e, acao.id);
       break;
     case 'responder_convite':
       responderConvite(e, acao.aceitar, acao.substituir, acontecimentos);
@@ -383,6 +396,52 @@ function descansar(e: EstadoIncursao, saida: Acontecimento[]): void {
   e.descansado = true;
   e.resolvidos.push(lugar.id);
   saida.push({ tipo: 'recuperou', ...tudo });
+}
+
+/** Parado no descanso que já usou: o grupo pode mudar habilidades, ordem e peças. */
+export function podePreparar(e: EstadoIncursao): boolean {
+  return e.mapa.eventos.some(
+    (ev) => ev.tipo === 'descanso' && mesmoPonto(ev.posicao, e.posicao) && e.resolvidos.includes(ev.id),
+  );
+}
+
+function exigirDescanso(e: EstadoIncursao): void {
+  if (!podePreparar(e)) throw new Error('Só dá para preparar o grupo no descanso, depois de descansar');
+}
+
+function membroDe(e: EstadoIncursao, id: string): MembroIncursao {
+  const m = e.grupo.find((x) => x.personagem.id === id);
+  if (!m) throw new Error(`${id} não está no grupo`);
+  return m;
+}
+
+function preparar(m: MembroIncursao, preparo: Pick<Personagem, 'sequencia' | 'passivas'>): void {
+  const novo = { ...m.personagem, ...preparo };
+  fichaDeCombate(novo);
+  m.personagem = novo;
+}
+
+/** Como ao subir de nível, PV e PM acompanham o que o máximo mudou; quem está de pé não cai por isso. */
+function vestir(e: EstadoIncursao, m: MembroIncursao, idPeca: string): void {
+  const peca = e.pecas.find((x) => x.id === idPeca);
+  if (!peca) throw new Error(`${idPeca} não está na mochila`);
+  if (!serveEm(peca, m.personagem)) throw new Error(`${peca.nome} não serve em ${m.personagem.nome}`);
+  const espaco = espacoDe(peca);
+  const antes = atributosNaTorre(e, m.personagem);
+  const tirada = m.personagem[espaco];
+  e.pecas = [...e.pecas.filter((x) => x !== peca), ...(tirada ? [tirada] : [])];
+  m.personagem = { ...m.personagem, [espaco]: peca };
+  const agora = atributosNaTorre(e, m.personagem);
+  const dePe = m.pv > 0;
+  m.pv = Math.min(agora.pv, Math.max(dePe ? 1 : 0, m.pv + agora.pv - antes.pv));
+  m.pm = Math.min(agora.pm, Math.max(0, m.pm + agora.pm - antes.pm));
+}
+
+function avancarNaLinha(e: EstadoIncursao, id: string): void {
+  const i = e.grupo.findIndex((m) => m.personagem.id === id);
+  const [atual, daFrente] = [e.grupo[i], e.grupo[i - 1]];
+  if (!atual || !daFrente) return;
+  e.grupo.splice(i - 1, 2, atual, daFrente);
 }
 
 function responderConvite(

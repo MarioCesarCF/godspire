@@ -7,6 +7,7 @@ import { Carta } from './Carta';
 import { NOME_ITEM, efeitoDoItem, ehElixir, horas } from './descricoes';
 import { Folha } from './Folha';
 import { FichaPeca, GradeDePecas, ordenarPecas } from './Pecas';
+import { Preparacao } from './Preparacao';
 
 interface Props {
   cena: EstadoIncursao;
@@ -165,5 +166,47 @@ export function Convite({ cena, aoAgir }: Props) {
         Seguir sem {convite.nome}
       </button>
     </Folha>
+  );
+}
+
+/**
+ * No descanso já usado: a linha do grupo, com "Avançar", e a preparação de quem for tocado (sem a classe avançada,
+ * que é da cidade). As peças à escolha são as achadas nesta incursão.
+ */
+export function PrepararGrupo({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => void }) {
+  const [aberto, setAberto] = useState<string | null>(null);
+  const escolhido = cena.grupo.find((m) => m.personagem.id === aberto)?.personagem;
+  if (escolhido) {
+    return (
+      <Preparacao
+        p={escolhido}
+        guardadas={cena.pecas}
+        aoVestir={(idPeca) => aoAgir({ tipo: 'vestir', id: escolhido.id, idPeca })}
+        aoEquipar={(preparo) => aoAgir({ tipo: 'preparar', id: escolhido.id, preparo })}
+        aoFechar={() => setAberto(null)}
+      />
+    );
+  }
+  return (
+    <main className="tela preparo">
+      <button className="texto" onClick={aoFechar}>
+        Voltar ao mapa
+      </button>
+      <h1>Preparar o grupo</h1>
+      <p className="suave">Quem está no alto da lista vai na frente e apanha primeiro. Toque em alguém para mudar
+        habilidades e peças.</p>
+      <ol className="lista">
+        {cena.grupo.map((m, i) => (
+          <li key={m.personagem.id}>
+            <button className="abrir" onClick={() => setAberto(m.personagem.id)} aria-label={`Preparar ${m.personagem.nome}`}>
+              <Carta p={m.personagem} />
+            </button>
+            <span className="acoes">
+              {i > 0 && <button onClick={() => aoAgir({ tipo: 'avancar_na_linha', id: m.personagem.id })}>Avançar</button>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </main>
   );
 }

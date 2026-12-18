@@ -167,6 +167,14 @@ describe('torre', () => {
     expect(volta.grupo.map((p) => p.id)).toEqual([primeiro.id, segundo.id, terceiro.id, 'novo']);
   });
 
+  it('a ordem mudada no descanso vale na cidade', () => {
+    const base = jogo();
+    const ids = base.grupo.map((p) => p.id);
+    const j = naTorre(base, (e) => ({ grupo: [...e.grupo].reverse() }));
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 99, AGORA);
+    expect(volta.grupo.map((p) => p.id)).toEqual([...ids].reverse());
+  });
+
   it('na volta traz itens; caído retorna ao grupo e trocado espera na taverna', () => {
     const j = naTorre(jogo(), (e) => ({
       grupo: e.grupo.slice(0, 1),

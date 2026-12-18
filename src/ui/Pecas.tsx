@@ -77,10 +77,14 @@ interface Props {
   p: Personagem;
   guardadas: Peca[];
   aoVestir: (idPeca: string) => void;
-  aoTirar: (espaco: Espaco) => void;
+  /** Sem ele, a peça só é trocada. */
+  aoTirar?: (espaco: Espaco) => void;
+  /** No descanso da torre: as opções são as achadas nesta incursão. */
+  naMochila?: boolean;
 }
 
-export function Equipamento({ p, guardadas, aoVestir, aoTirar }: Props) {
+export function Equipamento({ p, guardadas, aoVestir, aoTirar, naMochila }: Props) {
+  const onde = naMochila ? 'na mochila' : 'guardada';
   const [escolhendo, setEscolhendo] = useState<Espaco | null>(null);
   const opcoesDe = (espaco: Espaco): Peca[] =>
     ordenarPecas(guardadas.filter((x) => espacoDe(x) === espaco && serveEm(x, p)));
@@ -88,6 +92,7 @@ export function Equipamento({ p, guardadas, aoVestir, aoTirar }: Props) {
   return (
     <section>
       <h2>Equipamento</h2>
+      {naMochila && <p className="suave">A peça que sair vai para a mochila: numa derrota, ela fica na torre.</p>}
       <ul className="habilidades">
         {ESPACOS.map(({ espaco, nome }) => {
           const atual = p[espaco];
@@ -100,7 +105,7 @@ export function Equipamento({ p, guardadas, aoVestir, aoTirar }: Props) {
                 <span>
                   <strong>{nome}</strong>
                   <span className="suave">
-                    {temOpcao ? 'Espaço vazio.' : `Nenhuma guardada que sirva em ${p.nome}.`}
+                    {temOpcao ? 'Espaço vazio.' : `Nenhuma ${onde} que sirva em ${p.nome}.`}
                   </span>
                 </span>
               )}
@@ -118,7 +123,7 @@ export function Equipamento({ p, guardadas, aoVestir, aoTirar }: Props) {
       </ul>
       {escolhendo && (
         <Folha titulo={escolhendo === 'arma' ? 'Escolher arma' : 'Escolher armadura'} aoFechar={() => setEscolhendo(null)}>
-          {opcoesDe(escolhendo).length === 0 && <p>Nenhuma outra guardada que sirva em {p.nome}.</p>}
+          {opcoesDe(escolhendo).length === 0 && <p>Nenhuma outra {onde} que sirva em {p.nome}.</p>}
           <ul className="habilidades">
             {opcoesDe(escolhendo).map((peca) => (
               <li key={peca.id}>
@@ -137,7 +142,7 @@ export function Equipamento({ p, guardadas, aoVestir, aoTirar }: Props) {
               </li>
             ))}
           </ul>
-          {p[escolhendo] && (
+          {aoTirar && p[escolhendo] && (
             <button
               onClick={() => {
                 aoTirar(escolhendo);

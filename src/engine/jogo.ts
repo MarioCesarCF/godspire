@@ -168,9 +168,13 @@ export function voltarACidade(jogo: EstadoJogo, semente: number, agora: number):
         ? { ...volta, grupo: [...volta.grupo, personagem] }
         : hospedar(volta, personagem, agora);
   }
-  // Quem caiu e foi deixado para trás volta ao lugar de antes na linha; quem entrou na torre fica no fim.
+  // Quem caiu e foi deixado para trás volta ao lugar de antes na linha; quem entrou na torre fica no fim. Entre os
+  // que voltam juntos, vale a ordem da torre: o descanso deixa mudá-la.
+  const naTorre = incursao.grupo.map((m) => m.personagem.id);
+  const fila = naTorre.filter((id) => jogo.grupo.some((p) => p.id === id));
+  const ordem = jogo.grupo.map((p) => (naTorre.includes(p.id) ? (fila.shift() ?? p.id) : p.id));
   const lugar = (id: string): number => {
-    const i = jogo.grupo.findIndex((p) => p.id === id);
+    const i = ordem.indexOf(id);
     return i < 0 ? Infinity : i;
   };
   volta = { ...volta, grupo: [...volta.grupo].sort((a, b) => lugar(a.id) - lugar(b.id)) };
