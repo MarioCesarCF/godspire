@@ -165,6 +165,8 @@ function descreverEfeito(efeito: Efeito): string {
       return `${efeito.valor >= 0 ? '+' : '−'}${pct(efeito.valor)} de ${NOME_ATRIBUTO[efeito.atributo]} por ${turnos(efeito.duracao)}`;
     case 'veneno':
       return `veneno de ${pct(efeito.poder)} ${efeito.natureza === 'fisico' ? 'do Ataque' : 'da Magia'} por ${turnos(efeito.duracao)}`;
+    case 'ferida':
+      return `fere: a cura recebida cai ${pct(efeito.corte)} por ${turnos(efeito.duracao)}`;
     case 'invocar': {
       const { nome, frente } = CRIATURAS[efeito.criatura];
       return `chama ${nome}, que luta ${frente ? 'na frente do grupo' : 'atrás do grupo'} e cresce com quem a chama; com ela de pé, recupera a vida dela`;

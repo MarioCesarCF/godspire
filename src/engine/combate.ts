@@ -125,6 +125,7 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
   // Modificadores contam turnos do próprio dono: expiram no início do turno dele.
   for (const m of ator.modificadores) m.turnosRestantes--;
   ator.modificadores = ator.modificadores.filter((m) => m.turnosRestantes > 0);
+  if (ator.ferida && --ator.ferida.turnosRestantes <= 0) delete ator.ferida;
 
   sofrerVenenos(ator, log);
   if (!vivo(ator)) return;
@@ -174,6 +175,7 @@ function cair(c: Combatente, log: EventoCombate[]): void {
   c.modificadores = [];
   c.venenos = [];
   delete c.preso;
+  delete c.ferida;
   log.push({ tipo: 'queda', alvo: c.id });
 }
 
@@ -292,7 +294,7 @@ function invocar(ator: Combatente, id: CriaturaId, cs: Combatente[], log: Evento
 }
 
 function recuperarPv(c: Combatente, bruto: number, log: EventoCombate[]): void {
-  const valor = Math.min(Math.round(bruto), c.base.pv - c.pv);
+  const valor = Math.min(Math.round(bruto * (1 - (c.ferida?.corte ?? 0))), c.base.pv - c.pv);
   c.pv += valor;
   log.push({ tipo: 'cura', alvo: c.id, valor, pvRestante: c.pv });
 }
@@ -350,6 +352,11 @@ function aplicarEfeito(
       log.push({ tipo: 'veneno', alvo: alvo.id, dano, duracao: efeito.duracao, ...(reacao && { reacao }) });
       return true;
     }
+    case 'ferida':
+      // Como no modificador, o +1 compensa o desconto no início do turno em que ela vence.
+      alvo.ferida = { corte: efeito.corte, turnosRestantes: efeito.duracao + 1 };
+      log.push({ tipo: 'ferida', alvo: alvo.id, corte: efeito.corte, duracao: efeito.duracao });
+      return true;
     case 'invocar':
       // Precisa da lista de combatentes: `agirTurno` trata antes de chegar aqui.
       throw new Error('invocar fora de agirTurno');

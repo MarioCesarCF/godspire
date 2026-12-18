@@ -356,7 +356,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   arqueiro_elfo: {
     nome: 'Arqueiro Elfo',
     atributos: { pv: 44, pm: 16, atq: 14, def: 6, atm: 3, defm: 6, agi: 12, per: 10, sor: 7 },
-    sequencia: ['tiro_certeiro', 'ataque', 'ataque', 'chuva_de_flechas'],
+    sequencia: ['flecha_cacadora', 'ataque', 'ataque', 'chuva_de_flechas'],
     fraqueza: 'veneno',
     resistencia: 'raio',
     xp: 11,
@@ -447,7 +447,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   anjo: {
     nome: 'Anjo',
     atributos: { pv: 55, pm: 30, atq: 14, def: 10, atm: 12, defm: 12, agi: 13, per: 10, sor: 8 },
-    sequencia: ['espada_de_luz', 'ataque', 'curar_inimigo'],
+    sequencia: ['lanca_celeste', 'ataque', 'curar_inimigo'],
     fraqueza: 'veneno',
     resistencia: 'luz',
     xp: 13,
@@ -463,7 +463,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   sentinela: {
     nome: 'Sentinela',
     atributos: { pv: 80, pm: 12, atq: 16, def: 15, atm: 4, defm: 12, agi: 7, per: 8, sor: 4 },
-    sequencia: ['ataque', 'golpe_pesado', 'ataque'],
+    sequencia: ['ataque', 'golpe_dilacerante', 'ataque'],
     fraqueza: 'raio',
     resistencia: 'luz',
     xp: 14,
