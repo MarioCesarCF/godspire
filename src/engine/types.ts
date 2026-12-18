@@ -408,7 +408,7 @@ export interface EstadoIncursao {
   inventario: Inventario;
   /** O que o grupo trouxe da cidade; na derrota, é o máximo que volta. */
   entrada: Inventario;
-  /** Achadas nesta incursão; só dá para equipar na cidade. */
+  /** Achadas nesta incursão; dá para vestir no descanso da torre ou na cidade. */
   pecas: Peca[];
   temChave: boolean;
   /** Bônus do Ferreiro: vale para a próxima luta. */
@@ -432,6 +432,11 @@ export type AcaoIncursao =
   | { tipo: 'usar_pocao'; item: Pocao; alvo: string }
   | { tipo: 'usar_elixir'; item: Elixir }
   | { tipo: 'descansar' }
+  /** As três abaixo só no descanso já usado, parado nele. */
+  | { tipo: 'preparar'; id: string; preparo: Pick<Personagem, 'sequencia' | 'passivas'> }
+  /** Veste uma peça achada nesta incursão; a que estava vai para a mochila. */
+  | { tipo: 'vestir'; id: string; idPeca: string }
+  | { tipo: 'avancar_na_linha'; id: string }
   | { tipo: 'responder_convite'; aceitar: boolean; substituir?: string }
   | { tipo: 'subir' }
   | { tipo: 'retornar' };

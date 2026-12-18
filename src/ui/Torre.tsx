@@ -12,6 +12,7 @@ import {
   revelada,
   transitavel,
 } from '../engine/exploracao';
+import { podePreparar } from '../engine/incursao';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
 import { indiceDe, mesmoPonto } from '../engine/mapa';
 import type {
@@ -30,7 +31,7 @@ import { Barra, Carta, Moldura } from './Carta';
 import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
-import { Convite, Mochila } from './FolhasDaTorre';
+import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
 import { destinoDoGesto, PASSO_MS } from './gesto';
 import { Joystick } from './Joystick';
 import { Mapa, type Sinal } from './Mapa';
@@ -125,6 +126,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [cabeceira, setCabeceira] = useState<{ left: number; top: number } | null>(null);
   const [velocidade, setVelocidade] = useState(1);
   const [mochila, setMochila] = useState(false);
+  /** A tela de preparar o grupo, no descanso já usado. */
+  const [preparando, setPreparando] = useState(false);
   /** A folha com as linhas guardadas do log. */
   const [historico, setHistorico] = useState(false);
   const [perigo, setPerigo] = useState<{ evento: EventoMapa; destino: Ponto } | null>(null);
@@ -282,6 +285,10 @@ export function Torre({ jogo, aoMudar }: Props) {
     );
   }
 
+  if (preparando && podePreparar(cena)) {
+    return <PrepararGrupo cena={cena} aoAgir={agir} aoFechar={() => setPreparando(false)} />;
+  }
+
   const principal = cena.grupo.find((m) => m.personagem.id === cena.idPrincipal)?.personagem;
   if (!principal) throw new Error('Grupo sem o principal');
   const aqui = cena.mapa.eventos.filter((ev) => mesmoPonto(ev.posicao, cena.posicao));
@@ -332,6 +339,9 @@ export function Torre({ jogo, aoMudar }: Props) {
             <button className="principal" disabled={!parado} onClick={() => agir({ tipo: 'descansar' })}>
               Descansar
             </button>
+          )}
+          {!perigo && parado && podePreparar(cena) && (
+            <button onClick={() => setPreparando(true)}>Preparar o grupo</button>
           )}
           {!perigo && podeSubir && (
             <button

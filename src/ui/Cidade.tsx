@@ -64,11 +64,13 @@ export function Cidade({ jogo, aoMudar, aoRecomecar }: Props) {
       <Preparacao
         p={escolhido}
         guardadas={jogo.pecas}
-        ouro={jogo.inventario.ouro}
-        recorde={jogo.recorde}
-        aoTrocarClasse={(avancada) => {
-          tocar('nivel');
-          aoMudar(trocarClasse(jogo, escolhido.id, avancada));
+        classe={{
+          ouro: jogo.inventario.ouro,
+          recorde: jogo.recorde,
+          aoTrocar: (avancada) => {
+            tocar('nivel');
+            aoMudar(trocarClasse(jogo, escolhido.id, avancada));
+          },
         }}
         aoVestir={(idPeca) => {
           tocar('equipar');

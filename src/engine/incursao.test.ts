@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
 import { BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
+import { armaDe } from './equipamento';
 import { atributosNaTorre } from './eventos';
 import { agir, iniciarIncursao } from './incursao';
 import { agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
@@ -286,6 +287,39 @@ describe('eventos do caminho', () => {
     expect(() => agir(estado, { tipo: 'descansar' })).toThrow('descansar');
     const luta = irAoFim(estado).acontecimentos.find((a) => a.tipo === 'luta');
     expect(luta?.resultado.combatentes[0]?.base.def).toBe(Math.round(cheio.def * 1.1));
+  });
+
+  describe('preparar o grupo no descanso', () => {
+    const descansado = () => {
+      const e = cenario([ev('descanso', 1)], [forte(), forte({ id: 'b' })]);
+      return agir(e, { tipo: 'descansar' }).estado;
+    };
+
+    it('só no descanso já usado, parado nele', () => {
+      const antes = cenario([ev('descanso', 1)], [forte()]);
+      expect(() => agir(antes, { tipo: 'avancar_na_linha', id: 'h' })).toThrow('descansar');
+      const longe = agir(descansado(), { tipo: 'mover', destino: fim }).estado;
+      expect(() => agir(longe, { tipo: 'avancar_na_linha', id: 'b' })).toThrow('descansar');
+    });
+
+    it('muda a ordem da linha e a preparação', () => {
+      const linha = agir(descansado(), { tipo: 'avancar_na_linha', id: 'b' }).estado;
+      expect(linha.grupo.map((m) => m.personagem.id)).toEqual(['b', 'h']);
+      const preparo = { sequencia: ['ataque'], passivas: [] };
+      const pronto = agir(linha, { tipo: 'preparar', id: 'h', preparo }).estado;
+      expect(pronto.grupo[1]?.personagem).toMatchObject(preparo);
+      expect(() => agir(linha, { tipo: 'preparar', id: 'h', preparo: { sequencia: ['inexistente'], passivas: [] } })).toThrow();
+    });
+
+    it('veste a peça achada e a tirada vai para a mochila', () => {
+      const e = descansado();
+      const vestida = e.grupo[0]?.personagem.arma ?? null;
+      const achada = { id: 'achada', tipo: armaDe(e.grupo[0]!.personagem), nome: 'Achada', nivel: 30, raridade: 'epico' as const, melhoria: 0 };
+      const { estado } = agir({ ...e, pecas: [achada] }, { tipo: 'vestir', id: 'h', idPeca: 'achada' });
+      expect(estado.grupo[0]?.personagem.arma).toEqual(achada);
+      expect(estado.pecas).toEqual(vestida ? [vestida] : []);
+      expect(() => agir(estado, { tipo: 'vestir', id: 'h', idPeca: 'achada' })).toThrow('mochila');
+    });
   });
 
   it('descanso não revive', () => {

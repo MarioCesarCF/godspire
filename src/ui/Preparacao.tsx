@@ -10,13 +10,13 @@ import { Equipamento } from './Pecas';
 
 interface Props {
   p: Personagem;
-  /** Peças guardadas na cidade. */
+  /** Peças guardadas na cidade, ou as achadas nesta incursão no descanso da torre. */
   guardadas: Peca[];
-  ouro: number;
-  recorde: number;
-  aoTrocarClasse: (avancada: AvancadaId) => void;
+  /** Só na cidade: trocar de classe custa ouro. */
+  classe?: { ouro: number; recorde: number; aoTrocar: (avancada: AvancadaId) => void };
   aoVestir: (idPeca: string) => void;
-  aoTirar: (espaco: Espaco) => void;
+  /** Só na cidade; na torre a peça só é trocada. */
+  aoTirar?: (espaco: Espaco) => void;
   aoEquipar: (preparo: Pick<Personagem, 'sequencia' | 'passivas'>) => void;
   aoFechar: () => void;
 }
@@ -27,7 +27,7 @@ const porTipo = (ids: string[], tipo: Habilidade['tipo']): Habilidade[] =>
     return h?.tipo === tipo ? [h] : [];
   });
 
-export function Preparacao({ p, guardadas, ouro, recorde, aoTrocarClasse, aoVestir, aoTirar, aoEquipar, aoFechar }: Props) {
+export function Preparacao({ p, guardadas, classe, aoVestir, aoTirar, aoEquipar, aoFechar }: Props) {
   const conhecidas = [...repertorio(p), ATAQUE_BASICO];
   const atributos = atributosFinais(p);
   const { sequencia, passivas } = p;
@@ -55,9 +55,9 @@ export function Preparacao({ p, guardadas, ouro, recorde, aoTrocarClasse, aoVest
         ))}
       </dl>
 
-      <ClasseAvancada p={p} ouro={ouro} recorde={recorde} aoTrocar={aoTrocarClasse} />
+      {classe && <ClasseAvancada p={p} ouro={classe.ouro} recorde={classe.recorde} aoTrocar={classe.aoTrocar} />}
 
-      <Equipamento p={p} guardadas={guardadas} aoVestir={aoVestir} aoTirar={aoTirar} />
+      <Equipamento p={p} guardadas={guardadas} aoVestir={aoVestir} aoTirar={aoTirar} naMochila={!classe} />
 
       <section>
         <h2>Ordem de ataque</h2>

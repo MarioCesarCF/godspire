@@ -76,9 +76,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — recuperação** (14/12): 10% do PV e 5% do PM após cada vitória, e uma sala de descanso por andar,
   de uso único, que recupera tudo. Nenhuma das duas revive quem caiu. Eram 25% dos dois: com menos, o grupo
   depende das poções (as de mana mais ainda) e volta mais vezes à cidade.
-- **Proposto — editar o grupo no descanso** (18/12): na sala de descanso, mudar habilidades (sequência e passivas)
-  e a ordem da linha, para preparar o grupo para o bioma (elemento da fraqueza) e reagir à ferida e aos golpes no
-  mais fraco. Equipamento só entre peças já na mochila. Trocar quem está no grupo não: a taverna é da cidade.
+- **Decidido — preparar o grupo no descanso** (18/12, `planos/descanso-editar.md`): depois de descansar, parado na
+  casa do descanso, o botão "Preparar o grupo" abre a ordem da linha e a preparação de cada um: sequência, passivas
+  e vestir uma peça achada nesta incursão. Serve para se ajustar ao bioma e reagir à ferida e aos golpes no mais
+  fraco. A peça que sai vai para a mochila e, numa derrota, fica na torre (a tela avisa). Sem tirar peça, sem
+  trocar classe avançada (custa ouro, é da cidade) e sem trocar quem está no grupo (a taverna é da cidade). Sair
+  da casa encerra a chance. A ordem deixada na torre vale na volta à cidade.
 - **Decidido — cura ao subir de nível** (18/12): além do PV e do PM que o máximo cresceu, quem sobe de nível de pé
   recupera 20% do PV e 10% do PM, o dobro do após a vitória. Quem caiu não volta: reviver segue pedindo a poção.
 - **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
@@ -312,7 +315,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   loop; assiste ao log (dano, buffs, debuffs) até o fim. Cartas com barras de PV e PM, velocidade 1×, 2× e pular.
 - **Proposto:** ordem de turno por AGI (quem é mais rápido age mais vezes).
 - **Decidido — linha:** o grupo tem ordem. O primeiro de pé é o alvo dos golpes no "inimigo da frente";
-  o jogador muda a ordem na cidade. Quem caiu e ficou para trás ao subir de andar volta ao lugar de antes na linha
+  o jogador muda a ordem na cidade e no descanso da torre. Quem caiu e ficou para trás ao subir de andar volta ao lugar de antes na linha
   quando o grupo chega à cidade; quem entrou no grupo na torre fica no fim.
 - **Decidido — veneno:** dano por turno, no início do turno da vítima.
 - **Decidido — preso** (Druida): o preso perde a próxima vez. O chefe (o primeiro inimigo do encontro de chefe)
