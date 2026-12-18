@@ -76,6 +76,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — recuperação** (14/12): 10% do PV e 5% do PM após cada vitória, e uma sala de descanso por andar,
   de uso único, que recupera tudo. Nenhuma das duas revive quem caiu. Eram 25% dos dois: com menos, o grupo
   depende das poções (as de mana mais ainda) e volta mais vezes à cidade.
+- **Proposto — editar o grupo no descanso** (18/12): na sala de descanso, mudar habilidades (sequência e passivas)
+  e a ordem da linha, para preparar o grupo para o bioma (elemento da fraqueza) e reagir à ferida e aos golpes no
+  mais fraco. Equipamento só entre peças já na mochila. Trocar quem está no grupo não: a taverna é da cidade.
 - **Decidido — cura ao subir de nível** (18/12): além do PV e do PM que o máximo cresceu, quem sobe de nível de pé
   recupera 20% do PV e 10% do PM, o dobro do após a vitória. Quem caiu não volta: reviver segue pedindo a poção.
 - **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
@@ -332,7 +335,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   diante, cerca de 2 (medido: 1,7 a 2,4).
 - **Futuro:** condições estilo gambit ("se aliado com PV < 30% → Curar").
 - **Proposto — dificuldade do fim da torre** (18/12): o conforto do meio vem da dupla tanque + curandeiro (fora do
-  chefe, quase todo o dano cai no tanque e uma cura dá conta). Para o fim, atacar essa dupla, nesta ordem:
+  chefe, quase todo o dano cai no tanque e uma cura dá conta). Para o fim, atacar essa dupla, nesta ordem
+  (1 e 2 decididos logo abaixo):
   1. Inimigos que escolhem o alvo: arqueiros e assassinos mirando quem tem menos PV ou quem cura.
   2. Ferida: golpes que cortam a cura recebida por alguns turnos.
   3. Inimigos de elite: de vez em quando um inimigo com um traço a mais (regenera, devolve dano, enfurece abaixo
@@ -340,6 +344,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   4. Menos recursos: sala de descanso a cada 2 ou 3 andares em vez de em todo andar, e menos poções por incursão
      nos andares altos. O descanso segue recuperando tudo quando existe.
   Descartado por ora: inimigos que tiram mana (a mana já é gargalo e isso fortaleceria demais o Bardo).
+- **Decidido — alvo no mais fraco e ferida** (18/12, `planos/fim-da-torre.md`): três inimigos do fim miram quem tem
+  menos PV agora: Arqueiro Elfo (Flecha Caçadora, 71–80), Carrasco (Decapitar, 81–90) e Anjo (Lança Celeste,
+  91–100). Ferida: −50% de toda cura recebida (absorção e cura por fração inclusas, reviver não) por 2 turnos da
+  vítima; reaplicar renova. Aplicam: Lâmina Infernal (Cavaleiro Infernal) e Golpe Dilacerante (Sentinela). Os Elfos
+  ficam só com o alvo, para as duas novidades não chegarem juntas. Medido (40 sementes, `--calibrar --de=71`):
+  grupo esperado de ~27% para ~22% na média do 71 ao 100; no teto de nível, 71–90 de 50–87% para 37–75%. Os golpes
+  no mais fraco começaram mais fortes (Flecha 1,6, Decapitar 1,8) e foram baixados: o 71 caía para 2,5%.
 
 ## 10. Cidade
 

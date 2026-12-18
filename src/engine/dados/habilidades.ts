@@ -28,6 +28,7 @@ const cura = (poder: number): Efeito => ({ tipo: 'cura', poder });
 const curaVida = (fracao: number): Efeito => ({ tipo: 'cura_vida', fracao });
 const mana = (fracao: number): Efeito => ({ tipo: 'mana', fracao });
 const invocar = (criatura: CriaturaId): Efeito => ({ tipo: 'invocar', criatura });
+const ferida = (corte: number, duracao: number): Efeito => ({ tipo: 'ferida', corte, duracao });
 
 type EfeitoPersistente = Extract<Efeito, { tipo: 'modificador' | 'veneno' }>;
 const mod = (atributo: AtributoModificavel, valor: number, duracao: number): EfeitoPersistente => ({
@@ -298,8 +299,12 @@ const DE_INIMIGOS: Habilidade[] = [
   ativa('maldicao_sombria', 'Maldição Sombria', 7, 'todos_inimigos', mod('atq', -0.15, 2), mod('def', -0.15, 2)),
   ativa('danca_das_laminas', 'Dança das Lâminas', 9, 'todos_inimigos', dano('fisico', 0.9)),
   ativa('cura_sombria', 'Cura Sombria', 12, 'todos_aliados', cura(0.6)),
-  ativa('decapitar', 'Decapitar', 6, 'primeiro_inimigo', dano('fisico', 1.8)),
-  ativa('lamina_infernal', 'Lâmina Infernal', 5, 'primeiro_inimigo', dano('magico', 1.3), mod('def', -0.15, 2)),
+  // Do fim da torre: alguns miram quem tem menos vida, outros cortam a cura (GDD §9, 18/12).
+  ativa('decapitar', 'Decapitar', 6, 'inimigo_menor_pv', dano('fisico', 1.2)),
+  ativa('lamina_infernal', 'Lâmina Infernal', 5, 'primeiro_inimigo', dano('magico', 1.3), mod('def', -0.15, 2), ferida(0.5, 2)),
+  ativa('flecha_cacadora', 'Flecha Caçadora', 5, 'inimigo_menor_pv', dano('fisico', 1.3)),
+  ativa('lanca_celeste', 'Lança Celeste', 5, 'inimigo_menor_pv', dano('magico', 1.6)),
+  ativa('golpe_dilacerante', 'Golpe Dilacerante', 5, 'primeiro_inimigo', dano('fisico', 1.6), ferida(0.5, 2)),
   ativa('chicote_de_fogo', 'Chicote de Fogo', 8, 'todos_inimigos', dano('fisico', 0.8)),
   ativa('chuva_infernal', 'Chuva Infernal', 10, 'todos_inimigos', dano('magico', 0.95)),
   ativa('espada_de_luz', 'Espada de Luz', 5, 'primeiro_inimigo', dano('magico', 1.3)),

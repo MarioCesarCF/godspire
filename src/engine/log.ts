@@ -42,6 +42,8 @@ export function formatarEvento(e: EventoCombate, nome: (id: string) => string): 
     }
     case 'veneno':
       return `  ${nome(e.alvo)} envenenado: ${e.dano} por turno, ${e.duracao} turnos${reacao(e)}`;
+    case 'ferida':
+      return `  ${nome(e.alvo)} ferido: cura −${Math.round(e.corte * 100)}% por ${e.duracao} turnos`;
     case 'dano_veneno':
       return `${nome(e.alvo)} sofre ${e.valor} de veneno (PV ${e.pvRestante})`;
     case 'queda':

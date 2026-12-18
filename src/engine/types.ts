@@ -75,7 +75,9 @@ export type Efeito =
   /** Dano por turno da vítima: fixado ao aplicar (ATQ ou ATM × poder), ignora defesa. */
   | { tipo: 'veneno'; natureza: Natureza; poder: number; duracao: number }
   /** Chama a criatura para o lado de quem invoca; com uma dele de pé, ela recupera a vida toda. */
-  | { tipo: 'invocar'; criatura: CriaturaId };
+  | { tipo: 'invocar'; criatura: CriaturaId }
+  /** Corta essa fração de toda cura que o alvo recebe, por `duracao` turnos dele. Reaplicar renova. */
+  | { tipo: 'ferida'; corte: number; duracao: number };
 
 export type CriaturaId = 'lobo' | 'urso' | 'esqueleto' | 'cavaleiro_morto' | 'espirito_do_bosque';
 
@@ -254,6 +256,8 @@ export interface Combatente {
   chefe?: true;
   /** Perde a próxima vez. */
   preso?: true;
+  /** Cura recebida cortada; conta como os modificadores. */
+  ferida?: { corte: number; turnosRestantes: number };
 }
 
 export type EventoCombate =
@@ -273,6 +277,7 @@ export type EventoCombate =
   | { tipo: 'modificador'; alvo: string; atributo: AtributoModificavel; valor: number; duracao: number }
   | { tipo: 'veneno'; alvo: string; dano: number; duracao: number; reacao?: Reacao }
   | { tipo: 'dano_veneno'; alvo: string; valor: number; pvRestante: number }
+  | { tipo: 'ferida'; alvo: string; corte: number; duracao: number }
   | { tipo: 'queda'; alvo: string }
   | { tipo: 'reviveu'; alvo: string; pvRestante: number }
   /** Preso: perde a próxima vez; o chefe resiste. */

@@ -498,3 +498,35 @@ describe('preso', () => {
     expect(log.some((e) => e.tipo === 'perdeu_vez')).toBe(false);
   });
 });
+
+describe('fim da torre', () => {
+  // O inimigo age primeiro e só golpeia o tanque; a curandeira só cura o mais ferido.
+  const lutar = (golpe: string) =>
+    executarCombate({
+      aliados: [
+        ficha('tanque', { pv: 1000, agi: 10 }),
+        ficha('curandeira', { pv: 1000, pm: 500, atm: 30, agi: 9 }, ['curar']),
+      ],
+      inimigos: [ficha('fera', { pv: 100000, pm: 500, atq: 60, agi: 20 }, [golpe])],
+      semente: 3,
+    });
+  const primeiraCura = (r: ResultadoCombate) => r.log.find((e) => e.tipo === 'cura' && e.alvo === 'tanque');
+
+  it('ferida corta a cura pela metade, com o mesmo golpe', () => {
+    const sem = primeiraCura(lutar('golpe_pesado'));
+    const com = primeiraCura(lutar('golpe_dilacerante'));
+    expect(sem?.tipo === 'cura' && com?.tipo === 'cura').toBe(true);
+    if (sem?.tipo !== 'cura' || com?.tipo !== 'cura') return;
+    expect(Math.abs(com.valor - sem.valor / 2)).toBeLessThanOrEqual(1);
+  });
+
+  it('a Flecha Caçadora mira quem tem menos PV, não o primeiro da linha', () => {
+    const r = executarCombate({
+      aliados: [ficha('tanque', { pv: 1000, def: 50 }), ficha('mago', { pv: 300 })],
+      inimigos: [ficha('arqueiro', { pv: 100000, atq: 30, agi: 20 }, ['flecha_cacadora'])],
+      semente: 1,
+    });
+    const golpes = r.log.filter((e) => e.tipo === 'dano' && e.alvo !== 'arqueiro');
+    expect(golpes[0]).toMatchObject({ alvo: 'mago' });
+  });
+});
