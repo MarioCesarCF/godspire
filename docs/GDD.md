@@ -108,32 +108,34 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — mapa:** grade de 32×32 com 8 a 12 salas e corredores. O grupo anda até uma casa já
   revelada, parando ao revelar algo. Se o jogador já escolheu passar por um perigo, só outro perigo
   novo interrompe.
-- **Decidido — controle:** deslizar o dedo em qualquer ponto do mapa faz o grupo andar naquela direção
-  enquanto o dedo estiver na tela (o toque sozinho incomodou no teste no celular). Tocar num destino
-  já revelado continua valendo, para ir longe. A câmera segue o grupo. Luta, armadilha,
-  baú ou convite interrompem o gesto: para seguir, é preciso soltar e deslizar de novo. Um perigo que
-  aparece não interrompe (no teste no celular parecia travamento); pisar nele pede confirmação.
-- **Decidido — joystick** (17/12): ao deslizar, aparece um anel onde o gesto se apoia e uma bolinha sob o
-  dedo; o anel é arrastado quando o dedo vai longe e some ao soltar. O toque num destino não mostra nada.
-  O grupo em fila atrás do principal foi testado no mapa e descartado; o grupo segue um token só.
+- **Decidido — controle: quatro setas** (20/12): anda-se só pelas setas em cruz na metade direita da faixa de
+  controle. Tocar numa seta anda uma casa; segurar anda seguido, uma casa por passo, e soltar para; deslizar o dedo
+  para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. O mapa não anda por toque nem por
+  deslizar (fica livre para olhar); no desktop, as setas do teclado também andam. A câmera segue o grupo. Luta,
+  armadilha, baú ou convite param o grupo: para seguir, é preciso soltar e tocar de novo. Um perigo que aparece não
+  para (no teste no celular parecia travamento); pisar nele pede confirmação. O grupo segue um token só (a fila
+  atrás do principal foi testada e descartada).
+- **Testado e descartado — joysticks** (17/12 a 20/12): o deslizar no mapa e o joystick flutuante da faixa (o anel
+  ia para onde o dedo encostava) não deram controle. O joystick de centro fixo no meio da faixa foi testado contra
+  as setas no celular: com o polegar 22° ou mais fora do eixo ele já pedia dois rumos e, rente a uma parede,
+  entrava sozinho na primeira abertura (subindo reto ao lado de uma passagem, o grupo foi puxado para ela), e no
+  vidro não dá para sentir onde fica o meio. As setas andaram reto com o dedo torto, pararam na parede e acertaram
+  a passagem com toques ou trocando de seta. Ficaram as setas.
 - **Decidido — ritmo do passo** (18/12): 250 ms por casa, 4 por segundo (eram 170; no teste, 200 ainda corria).
-  Andando num eixo, a diagonal segue reto: o outro eixo só toma a frente quando passa do atual em 1,5 vez, para o
-  dedo meio torto não virar zigue-zague. Rente a uma parede, com o dedo na diagonal, o grupo entra na primeira
-  abertura dela em vez de passar reto (no teste, o grupo passava da porta mesmo com o dedo para cima). A faixa de
-  controle cresceu de 124 para 160 px, para cima.
+  A faixa de controle cresceu de 124 para 160 px, para cima. (As regras de diagonal do deslizar saíram com as
+  setas.)
 - **Decidido — faixa de controle** (17/12): o pé da tela da torre tem um lugar certo para andar, com o botão
-  de ação à esquerda (Descansar ou Subir, só quando dá para usar) e o joystick à direita. O anel fica apagado no
-  meio; encostar em qualquer ponto da metade direita vira o centro do gesto. Deslizar no mapa e tocar num
-  destino continuam valendo. Para caber, a mochila virou ícone no cabeçalho (desenho próprio
+  de ação à esquerda (Descansar ou Subir, só quando dá para usar) e o controle de andar à direita (hoje as quatro
+  setas). Para caber, a mochila virou ícone no cabeçalho (desenho próprio
   em `montar-arte.py`: o pacote só tem saco sem licença conhecida), o log virou uma linha sobre o mapa
   (tocar abre as linhas guardadas) e as cartas do grupo perderam o nome.
 - **Decidido — interações na faixa** (17/12): as decisões do caminho aparecem no lugar do botão de ação, ao lado
-  do joystick, sem folha por cima do mapa. Perigo: quem está lá (ou o dano da armadilha) com "Ficar | Lutar" (ou
+  das setas, sem folha por cima do mapa. Perigo: quem está lá (ou o dano da armadilha) com "Ficar | Lutar" (ou
   "Passar"); andar para outro lado também é ficar, e voltar na direção do perigo o mostra de novo. Convite com
   lugar no grupo: a carta do aventureiro com "Recusar | Aceitar"; com o grupo cheio, escolher quem sai segue em
   folha. A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo), com a última linha do log por cima
-  (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com o
-  joystick apagado. Mochila, cristal e fim da incursão seguem em folha.
+  (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com as
+  setas apagadas. Mochila, cristal e fim da incursão seguem em folha.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — emboscadas de 4 no meio da torre** (18/12): do andar 31 em diante toda emboscada tem 4 inimigos,

@@ -5,7 +5,7 @@ import { desenho } from './arte';
 import { calar, tocar, useMusica } from './audio';
 import { Barra, Moldura } from './Carta';
 import { Folha } from './Folha';
-import { Joystick } from './Joystick';
+import { Setas } from './Setas';
 import { reproduzir } from './reproducao';
 import { Retrato, RetratoCriatura, RetratoInimigo } from './Retrato';
 
@@ -154,7 +154,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
   const ultimaLinha = momento?.linha ?? (surpresa ? EMBOSCADA : 'A luta começa.');
 
   // Dentro da tela da torre: a arena no lugar do mapa, com a última linha do log por cima, e os controles na faixa
-  // ao lado do joystick, que fica apagado.
+  // ao lado das setas, que ficam apagadas.
   return (
     <>
       <h2 className="so-leitor">Combate</h2>
@@ -196,7 +196,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
             </>
           )}
         </div>
-        <Joystick />
+        <Setas />
       </footer>
       {logAberto && (
         <Folha titulo="O que aconteceu na luta" aoFechar={() => setLogAberto(false)}>

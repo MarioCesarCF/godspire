@@ -791,7 +791,7 @@ button.abrir:active {
   white-space: nowrap;
 }
 
-/* O pé da tela: botão de ação à esquerda, joystick à direita. */
+/* O pé da tela: botão de ação à esquerda, setas à direita. */
 .comando {
   display: grid;
   flex: none;
@@ -805,15 +805,6 @@ button.abrir:active {
   flex-direction: column;
   justify-content: center;
   gap: 8px;
-}
-
-.joystick {
-  position: relative;
-  border-radius: 16px;
-  background: rgb(240 207 122 / 0.05);
-  touch-action: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 }
 
 /* Dois botões lado a lado na faixa: "Ficar | Lutar", "Recusar | Aceitar", "1× | 2×". */
@@ -868,21 +859,54 @@ button.abrir:active {
   max-height: 55dvh;
 }
 
-.joystick.desligado .controle {
+.setas.desligado {
   opacity: 0.2;
 }
 
-.joystick .controle {
-  top: calc(50% - var(--alcance));
-  left: calc(50% - var(--alcance));
-  opacity: 0.5;
+/* Quatro setas em cruz, no meio da metade direita. */
+.setas {
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  place-self: center;
+  width: 156px;
+  height: 156px;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-/* Tocado, o anel vai para o dedo: `translate` passa a contar do canto. */
-.joystick .controle.ativo {
-  top: calc(-1 * var(--alcance));
-  left: calc(-1 * var(--alcance));
-  opacity: 1;
+.seta {
+  display: grid;
+  place-items: center;
+  border: 2px solid rgb(240 207 122 / 0.45);
+  border-radius: 12px;
+  background: rgb(240 207 122 / 0.1);
+}
+
+.seta svg {
+  width: 60%;
+  fill: rgb(240 207 122 / 0.75);
+}
+
+.seta.premida {
+  background: rgb(240 207 122 / 0.35);
+  border-color: rgb(240 207 122 / 0.9);
+}
+
+.seta-cima {
+  grid-area: 1 / 2;
+}
+
+.seta-esquerda {
+  grid-area: 2 / 1;
+}
+
+.seta-direita {
+  grid-area: 2 / 3;
+}
+
+.seta-baixo {
+  grid-area: 3 / 2;
 }
 
 .torre > .fileira .lutador {
@@ -1057,27 +1081,6 @@ button.abrir:active {
 
 .passo {
   animation: passo var(--passo);
-}
-
-/* O joystick do deslizar: anel no apoio do gesto, bolinha sob o dedo; `translate` vem do mapa. */
-.controle {
-  position: absolute;
-  top: calc(-1 * var(--alcance));
-  left: calc(-1 * var(--alcance));
-  width: calc(2 * var(--alcance));
-  height: calc(2 * var(--alcance));
-  border: 2px solid rgb(240 207 122 / 0.55);
-  border-radius: 50%;
-  background: rgb(240 207 122 / 0.12);
-  pointer-events: none;
-}
-
-.controle > div {
-  position: absolute;
-  inset: calc(50% - 14px);
-  border-radius: 50%;
-  background: rgb(240 207 122 / 0.6);
-  box-shadow: 0 0 6px rgb(5 7 11 / 0.6);
 }
 
 @keyframes passo {

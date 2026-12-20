@@ -32,8 +32,8 @@ import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
-import { destinoDoGesto, PASSO_MS } from './gesto';
-import { Joystick } from './Joystick';
+import { PASSO_MS } from './gesto';
+import { Setas } from './Setas';
 import { Mapa, type Sinal } from './Mapa';
 import { listarInimigos, narrar } from './mensagens';
 import { Retrato } from './Retrato';
@@ -43,7 +43,7 @@ import { viajar } from './transicao';
 import { Vitoria } from './Vitoria';
 
 const LINHAS_GUARDADAS = 30;
-const DICA = 'Deslize o dedo no mapa para andar, ou toque no chão já revelado.';
+const DICA = 'Toque nas setas embaixo para andar; segure para seguir andando.';
 
 /** A luta e quem subiu de nível com o XP dela. */
 type Luta = Extract<Acontecimento, { tipo: 'luta' }> & { niveis: { id: string; nivel: number }[] };
@@ -84,12 +84,9 @@ function sinalDe(as: Acontecimento[], vez: number): Sinal | null {
   return as.some((a) => a.tipo === 'bau') ? { tipo: 'bau', vez } : null;
 }
 
-/** O que não para quem desliza. Perigo à vista também não: pisar nele já pede confirmação. */
+/** O que não para quem segura a seta. Perigo à vista também não: pisar nele já pede confirmação. */
 const SEM_PARAR: Acontecimento['tipo'][] = ['andou', 'revelou', 'armadilha_desarmada'];
 const interrompe = (a: Acontecimento): boolean => !SEM_PARAR.includes(a.tipo);
-
-const mesmosPassos = (a: Ponto[], b: Ponto[]): boolean =>
-  a.length === b.length && a.every((p, i) => p.x === b[i]?.x && p.y === b[i].y);
 
 /** A tocha anda junto: revela em volta da nova posição. */
 function darPasso(cena: EstadoIncursao, posicao: Ponto): EstadoIncursao {
@@ -131,21 +128,24 @@ export function Torre({ jogo, aoMudar }: Props) {
   /** A folha com as linhas guardadas do log. */
   const [historico, setHistorico] = useState(false);
   const [perigo, setPerigo] = useState<{ evento: EventoMapa; destino: Ponto } | null>(null);
-  const [passos, setPassos] = useState<Ponto[]>([]);
-  /** O grupo parou no meio do gesto: só volta a andar depois que o dedo sair da tela. */
+  /** A seta segurada. */
+  const [rumo, setRumo] = useState<Ponto | null>(null);
+  /** O grupo parou com a seta segurada: só volta a andar depois que o dedo sair dela. */
   const esperandoSoltar = useRef(false);
   /** Quando o passo atual termina. */
   const fimDoPasso = useRef(0);
   const narracao = useRef<HTMLOListElement>(null);
 
-  const deslizar = (novos: Ponto[]): void => {
-    if (novos.length === 0) esperandoSoltar.current = false;
-    else if (esperandoSoltar.current) return;
-    setPassos((antes) => (mesmosPassos(antes, novos) ? antes : novos));
+  const segurar = (novo: Ponto): void => {
+    if (!esperandoSoltar.current) setRumo(novo);
   };
-  const pararDeDeslizar = (): void => {
+  const soltar = (): void => {
+    esperandoSoltar.current = false;
+    setRumo(null);
+  };
+  const pararDeAndar = (): void => {
     esperandoSoltar.current = true;
-    setPassos([]);
+    setRumo(null);
   };
 
   const agir = (acao: AcaoIncursao): void => {
@@ -156,7 +156,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     const passo = agirNaTorre(jogo, acao);
     const depois = passo.jogo.incursao;
     if (!depois) return;
-    if (passo.acontecimentos.some(interrompe)) pararDeDeslizar();
+    if (passo.acontecimentos.some(interrompe)) pararDeAndar();
     aoMudar(passo.jogo);
     const contar = (as: Acontecimento[]): string[] => as.flatMap((a) => narrar(a, depois) ?? []);
     setEmCurso({
@@ -232,20 +232,20 @@ export function Torre({ jogo, aoMudar }: Props) {
       casaRuim &&
       eventosVisiveis(cena).find((ev) => ehPerigo(ev) && alcanca(ev, casaRuim));
     if (evento) {
-      pararDeDeslizar();
+      pararDeAndar();
       setPerigo({ evento, destino });
     } else agir({ tipo: 'mover', destino });
   };
 
-  // Com o dedo na tela, o grupo dá um passo de cada vez: dá para mudar de direção no meio. Andar com um perigo
+  // Com a seta segurada, o grupo dá um passo de cada vez: dá para trocar de seta no meio. Andar com um perigo
   // na faixa é o "ficar aqui": o aviso sai, e voltar na direção dele o mostra de novo.
   useEffect(() => {
-    if (emCurso || sono || mochila || cena.convite) return;
-    const destino = destinoDoGesto(cena.posicao, passos, (p) => revelada(cena, p) && transitavel(cena, p));
-    if (!destino) return;
+    if (!rumo || emCurso || sono || mochila || cena.convite) return;
+    const destino = { x: cena.posicao.x + rumo.x, y: cena.posicao.y + rumo.y };
+    if (!revelada(cena, destino) || !transitavel(cena, destino)) return;
     setPerigo(null);
     tocar(destino);
-  }, [passos, emCurso, sono, cena, mochila]);
+  }, [rumo, emCurso, sono, cena, mochila]);
 
   const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
   // No sono, a música da torre baixa e depois volta de onde parou.
@@ -302,7 +302,7 @@ export function Torre({ jogo, aoMudar }: Props) {
       {cabecalho}
 
       <div className="vista">
-        <Mapa cena={cena} principal={principal} sinal={sinal} aoTocar={tocar} aoDeslizar={deslizar} />
+        <Mapa cena={cena} principal={principal} sinal={sinal} aoAndar={tocar} />
         {/* Só a última linha, por cima do mapa; tocar abre as outras. */}
         <button className="ultima-linha" aria-label="Ver os acontecimentos" onClick={() => setHistorico(true)}>
           <span aria-live="polite">{linhas.at(-1)}</span>
@@ -357,7 +357,7 @@ export function Torre({ jogo, aoMudar }: Props) {
             </button>
           )}
         </div>
-        <Joystick aoDeslizar={deslizar} />
+        <Setas aoSegurar={segurar} aoSoltar={soltar} />
       </footer>
 
       {historico && (
@@ -450,7 +450,7 @@ function Membro({ m, cena, sinal }: { m: MembroIncursao; cena: EstadoIncursao; s
           </span>
         ) : null}
       </span>
-      {/* Sem o nome, para sobrar lugar para o joystick; as barras já dizem de quem são. */}
+      {/* Sem o nome, para sobrar lugar para as setas; as barras já dizem de quem são. */}
       <Barra tipo="pv" nome={`Vida de ${nome}`} valor={m.pv} maximo={maximo.pv} />
       <Barra tipo="pm" nome={`Mana de ${nome}`} valor={m.pm} maximo={maximo.pm} />
     </li>
