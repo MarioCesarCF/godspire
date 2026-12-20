@@ -15,8 +15,8 @@ import type { EstadoJogo, Inventario, Peca } from './types';
 const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
-// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2 e
-// 5f69596).
+// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
+// 5f69596 e 0f290d0).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -31,6 +31,7 @@ const SALVOS_V7 = ler(7) as Record<'cidade' | 'noMeioDoAndar' | 'derrotado' | 'e
 const SALVOS_V8 = ler(8) as Record<'cidade' | 'noMeioDoAndar' | 'terminada', EstadoJogo>;
 const SALVOS_V9 = ler(9) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
 const SALVOS_V10 = ler(10) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
+const SALVOS_V11 = ler(11) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -38,13 +39,21 @@ const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).fil
 /** A versão 8 tirou a espera depois da derrota. */
 const semEspera = ({ esperaAte: _, ...resto }: EstadoJogo & { esperaAte?: unknown }): unknown => resto;
 
+/** A versão 11 completou a sequência com espaços vazios: aqui eles saem, para comparar o resto com o salvo. */
+const semVazios = (x: unknown): unknown =>
+  JSON.parse(
+    JSON.stringify(x, (chave, valor: unknown) =>
+      chave === 'sequencia' && Array.isArray(valor) ? valor.filter((id) => id !== null) : valor,
+    ),
+  );
+
 /**
  * A versão 10 trocou tipo e nome das armaduras: aqui elas ficam iguais. A 11 deu `inimigos` à incursão: aqui ele
- * sai. Assim dá para comparar o resto com o salvo.
+ * sai. A 12 completou a sequência com vazios: aqui eles saem. Assim dá para comparar o resto com o salvo.
  */
 const semArmaduraNemInimigos = (x: unknown): unknown =>
   JSON.parse(
-    JSON.stringify(x, (chave, valor: unknown) =>
+    JSON.stringify(semVazios(x), (chave, valor: unknown) =>
       chave === 'inimigos'
         ? undefined
         : valor && typeof valor === 'object' && String((valor as { tipo?: unknown }).tipo).startsWith('armadura')
@@ -90,7 +99,7 @@ describe('converter da versão 1', () => {
     expect(j.taverna.lista).toHaveLength(4);
     const semNovidades = (ps: EstadoJogo['grupo']) =>
       ps.map((p) => ({ ...p, retrato: 0, avancada: null, arma: null, armadura: null }));
-    expect(semNovidades(j.grupo)).toEqual(semNovidades(salvo.grupo));
+    expect(semVazios(semNovidades(j.grupo))).toEqual(semNovidades(salvo.grupo));
     expect(j.grupo.every((p) => p.arma === null && p.armadura === null)).toBe(true);
     for (const p of [...j.grupo, ...j.reserva]) expect(() => fichaDeCombate(p)).not.toThrow();
     expect(JSON.parse(JSON.stringify(j))).toEqual(j);
@@ -148,7 +157,7 @@ describe('converter da versão 2', () => {
     expect(salvo).toEqual(copia);
     // Tirando os campos novos, sobra o salvo original.
     const semNovidades: unknown = JSON.parse(
-      JSON.stringify(comPergaminho(j), (chave, valor: unknown) =>
+      JSON.stringify(semVazios(comPergaminho(j)), (chave, valor: unknown) =>
         ['arma', 'armadura', 'pecas', 'avancada', 'inimigos', ...DA_VERSAO_5].includes(chave) ? undefined : valor,
       ),
     );
@@ -175,7 +184,7 @@ describe('converter da versão 2', () => {
 describe('converter da versão 3', () => {
   const semAvancada = (j: EstadoJogo): unknown =>
     JSON.parse(
-      JSON.stringify(comPergaminho(j), (chave, valor: unknown) =>
+      JSON.stringify(semVazios(comPergaminho(j)), (chave, valor: unknown) =>
         ['avancada', ...DA_VERSAO_5].includes(chave) ? undefined : valor,
       ),
     );
@@ -423,7 +432,7 @@ describe('converter da versão 10', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, incursao: salvo.incursao && { ...salvo.incursao, inimigos: {} } });
+    expect(semVazios(j)).toEqual({ ...salvo, versao: VERSAO_JOGO, incursao: salvo.incursao && { ...salvo.incursao, inimigos: {} } });
   });
 
   it('no meio do andar, os inimigos andam e o grupo volta pelo cristal', () => {
@@ -432,6 +441,49 @@ describe('converter da versão 10', () => {
     expect(Object.keys(parado.incursao?.inimigos ?? {}).length).toBeGreaterThan(0);
     const volta = voltarACidade(agirNaTorre(parado, { tipo: 'retornar' }).jogo, 1, AGORA);
     expect(volta.incursao).toBeNull();
+  });
+});
+
+describe('converter da versão 11', () => {
+  /** Todos os personagens do jogo: grupo, casa, taverna e torre. */
+  const todos = (j: EstadoJogo) => [
+    ...j.grupo,
+    ...j.reserva,
+    ...j.taverna.lista.map((x) => x.personagem),
+    ...(j.incursao?.grupo.map((m) => m.personagem) ?? []),
+  ];
+
+  it.each(Object.entries(SALVOS_V11))('%s: a sequência ganha os espaços vazios no fim, o resto fica', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(semVazios(j)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    for (const p of todos(j)) {
+      expect(p.sequencia).toHaveLength(4);
+      expect(() => fichaDeCombate(p)).not.toThrow();
+    }
+  });
+
+  it('cada habilidade fica na posição em que estava, e o vazio luta com Ataque', () => {
+    const j = convertido(SALVOS_V11.cidade);
+    expect(j.grupo.map((p) => p.sequencia)).toEqual([
+      ['postura_defensiva', 'ataque', 'golpe_pesado', null],
+      ['curar', 'luz_sagrada', 'curar', 'luz_sagrada'],
+      ['seta_magica', null, null, null],
+    ]);
+    expect(fichaDeCombate(j.grupo[2]!).sequencia).toEqual(['seta_magica', 'ataque', 'ataque', 'ataque']);
+  });
+
+  it('no meio do andar, o grupo na torre também muda e volta à cidade assim', () => {
+    const j = convertido(SALVOS_V11.noMeioDoAndar);
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
+    for (const p of volta.grupo) expect(p.sequencia).toHaveLength(4);
+  });
+
+  it('salvos mais antigos também chegam com os 4 espaços', () => {
+    for (const p of todos(convertido(SALVOS_V10.noMeioDoAndar))) expect(p.sequencia).toHaveLength(4);
+    for (const p of todos(convertido(SALVOS_V9.noMeioDoAndar))) expect(p.sequencia).toHaveLength(4);
+    for (const p of todos(convertido(SALVOS.comReserva))) expect(p.sequencia).toHaveLength(4);
   });
 });
 

@@ -15,6 +15,9 @@ export function heroi(dados: Partial<NovoPersonagem> = {}): Personagem {
   );
 }
 
+/** Os 4 espaços repetindo estas habilidades, como se a lista girasse em loop. */
+export const emLoop = (ids: string[]): string[] => Array.from({ length: 4 }, (_, i) => ids[i % ids.length] ?? 'ataque');
+
 export const peca = (dados: Partial<Peca> = {}): Peca => ({
   id: 'p',
   tipo: 'arma_fisica',

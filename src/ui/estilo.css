@@ -730,10 +730,19 @@ button.abrir:active {
 .sequencia .vazio {
   display: grid;
   place-items: center;
+  align-content: center;
   min-height: 44px;
   border: 1px dashed var(--aresta);
   border-radius: 3px;
   color: var(--nevoa);
+  line-height: 1.1;
+}
+
+.sequencia .vazio small {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.8;
 }
 
 .habilidades li {

@@ -265,7 +265,7 @@ export function trocarClasse(jogo: EstadoJogo, id: string, avancada: AvancadaId)
   return mudarPersonagem(livre, id, (atual) => ({
     ...atual,
     avancada,
-    sequencia: atual.sequencia.filter((h) => conhecidas.has(h)),
+    sequencia: atual.sequencia.map((h) => (h && conhecidas.has(h) ? h : null)),
     passivas: atual.passivas.filter((h) => conhecidas.has(h)),
   }));
 }

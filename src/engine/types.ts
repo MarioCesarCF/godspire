@@ -192,8 +192,8 @@ export interface Personagem {
   xp: number;
   /** Sorteada na criação e gravada: mudar o catálogo não altera quem já existe. */
   ordemHabilidades: string[];
-  /** Ativas equipadas, na ordem de uso. */
-  sequencia: string[];
+  /** Os 4 espaços de ativa, na ordem de uso; `null` = vazio, que luta com Ataque. */
+  sequencia: (string | null)[];
   /** Passivas equipadas. */
   passivas: string[];
   arma: Peca | null;

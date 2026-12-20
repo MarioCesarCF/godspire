@@ -254,6 +254,11 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 
 - **Decidido:** todas as habilidades aprendidas ficam num repertório; a sequência de combate tem
   4 espaços (pode repetir habilidade). O número não cresce com o nível.
+- **Decidido — espaços fixos:** cada espaço guarda a sua posição. Tirar uma habilidade deixa o espaço
+  vazio no lugar, sem puxar as de trás; adicionar ocupa o primeiro vazio. Espaço vazio luta com Ataque, e
+  a tela mostra "Ataque · vazio" nele. Personagem novo começa com as 2 iniciais e 2 vazios; trocar de
+  classe esvazia no lugar o que ele deixou de conhecer. Antes da versão 12 do salvo a lista se fechava e
+  quem tinha menos de 4 repetia as que tinha; na conversão as que faltavam viram vazio.
 - **Decidido — três tipos de habilidade:**
   - **Ativa:** entra na sequência de combate.
   - **Passiva:** sempre ligada; aumenta atributo, muda o tipo do dano ou dá chance de um efeito.
