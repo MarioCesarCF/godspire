@@ -8,6 +8,7 @@ import { ehLuta } from './exploracao';
 import { COMPANHEIROS, VERSAO_JOGO } from './jogo';
 import { criarRng, derivarSemente, sortear } from './rng';
 import { armaduraDe, nomeDaArmadura } from './equipamento';
+import { espacosAtivos } from './personagem';
 import type { EstadoIncursao, EstadoJogo, Inventario, Peca, Personagem, TipoArma, TipoArmadura } from './types';
 
 export type Conversao =
@@ -16,8 +17,10 @@ export type Conversao =
   | { problema: 'versao_nova' | 'ilegivel' };
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
-/** Na versão 9 o formato é o de hoje, mas a armadura tinha um tipo só e servia em todos. */
-type JogoV9 = EstadoJogo;
+/** Na versão 10 o formato é o de hoje, mas a sequência se fechava ao tirar e podia ter menos de 4. */
+type JogoV10 = EstadoJogo;
+/** Na versão 9, além disso, a armadura tinha um tipo só e servia em todos. */
+type JogoV9 = JogoV10;
 type PecaV9 = Omit<Peca, 'tipo'> & { tipo: TipoArma | 'armadura' };
 type InventarioV8 = Omit<Inventario, 'pocao_mista'>;
 type IncursaoV8 = Omit<EstadoIncursao, 'inventario' | 'entrada'> & { inventario: InventarioV8; entrada: InventarioV8 };
@@ -49,6 +52,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
+    if (versao === 10) return { jogo: daVersao10(salvo as JogoV10) };
     const v9 = (): JogoV9 => {
       if (versao === 9) return salvo as JogoV9;
       if (versao === 8) return daVersao8(salvo as JogoV8);
@@ -60,7 +64,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
       const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
       return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
     };
-    return { jogo: daVersao9(v9()) };
+    return { jogo: daVersao10(daVersao9(v9())) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -190,7 +194,7 @@ function daVersao8(antigo: JogoV8): JogoV9 {
  * A versão 10 separou a armadura em física e mágica, com o nome pela faixa de andar. A vestida fica do tipo de
  * quem a veste, e ninguém perde a sua; a guardada vai pelo nome: o manto vira mágica, as outras, físicas.
  */
-function daVersao9(antigo: JogoV9): EstadoJogo {
+function daVersao9(antigo: JogoV9): JogoV10 {
   const armadura = (peca: Peca, tipo: (velha: PecaV9) => TipoArmadura): Peca => {
     const velha = peca as unknown as PecaV9;
     if (velha.tipo !== 'armadura') return peca;
@@ -209,6 +213,14 @@ function daVersao9(antigo: JogoV9): EstadoJogo {
     versao: 10,
     pecas: comPecas.pecas.map(guardada),
     incursao: incursao && { ...incursao, pecas: incursao.pecas.map(guardada) },
+  };
+}
+
+/** A versão 11 fixou os 4 espaços de ativa: o que faltava vira vazio, que luta com Ataque. */
+function daVersao10(antigo: JogoV10): EstadoJogo {
+  return {
+    ...mudarTodos(antigo, (p) => ({ ...p, sequencia: espacosAtivos(p.sequencia.filter((id) => id !== null)) })),
+    versao: 11,
   };
 }
 

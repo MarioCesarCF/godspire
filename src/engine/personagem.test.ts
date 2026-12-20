@@ -68,12 +68,22 @@ describe('fichaDeCombate', () => {
     expect(ficha.passivas).toEqual(['vigor', 'lamina_encantada']);
   });
 
+  it('espaço vazio luta com Ataque, no mesmo lugar', () => {
+    const ficha = fichaDeCombate({ ...completo, sequencia: [null, 'investida', null, 'golpe_pesado'] });
+    expect(ficha.sequencia).toEqual(['ataque', 'investida', 'ataque', 'golpe_pesado']);
+  });
+
+  it('personagem novo começa com as iniciais e o resto vazio', () => {
+    expect(novo('comum', 1).sequencia).toEqual([...CLASSES.guerreiro.habilidadesIniciais, null, null]);
+  });
+
   it.each([
-    ['mais de 4 ativas', { sequencia: Array<string>(5).fill('ataque') }, 'no máximo 4'],
+    ['mais de 4 espaços', { sequencia: Array<string>(5).fill('ataque') }, 'tem 4 espaços'],
+    ['menos de 4 espaços', { sequencia: ['ataque'] }, 'tem 4 espaços'],
     ['mais de 2 passivas', { passivas: ['vigor', 'lamina_encantada', 'ferreiro'] }, 'no máximo 2'],
     ['passiva repetida', { passivas: ['vigor', 'vigor'] }, 'repetida'],
-    ['habilidade de outra classe', { sequencia: ['curar'] }, 'não conhece'],
-    ['utilitária na sequência', { sequencia: ['ferreiro'] }, 'não é ativa'],
+    ['habilidade de outra classe', { sequencia: ['curar', null, null, null] }, 'não conhece'],
+    ['utilitária na sequência', { sequencia: [null, 'ferreiro', null, null] }, 'não é ativa'],
   ])('recusa %s', (_caso, preparo, mensagem) => {
     expect(() => fichaDeCombate({ ...completo, ...preparo })).toThrow(mensagem);
   });

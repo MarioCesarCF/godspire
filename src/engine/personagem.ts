@@ -39,7 +39,7 @@ export function criarPersonagem(novo: NovoPersonagem): Personagem {
     nivel: novo.nivel ?? 1,
     xp: 0,
     ordemHabilidades: ordemDeAprendizado(criarRng(novo.semente), novo.classe),
-    sequencia: [...classe.habilidadesIniciais],
+    sequencia: espacosAtivos(classe.habilidadesIniciais),
     passivas: [],
     arma: null,
     armadura: null,
@@ -105,13 +105,18 @@ export function atributosFinais(p: Personagem): Atributos {
   );
 }
 
+/** Os espaços de ativa com estas habilidades no começo e o resto vazio. */
+export function espacosAtivos(ids: readonly string[]): (string | null)[] {
+  return Array.from({ length: ESPACOS.ativas }, (_, i) => ids[i] ?? null);
+}
+
 /** Equipa as primeiras ativas e passivas aprendidas, para quem chega sem preparação. */
 export function prepararPadrao(p: Personagem): Personagem {
   const doTipo = (tipo: string): string[] =>
     repertorio(p).filter((id) => HABILIDADES[id]?.tipo === tipo);
   return {
     ...p,
-    sequencia: doTipo('ativa').slice(0, ESPACOS.ativas),
+    sequencia: espacosAtivos(doTipo('ativa').slice(0, ESPACOS.ativas)),
     passivas: doTipo('passiva').slice(0, ESPACOS.passivas),
   };
 }
@@ -136,14 +141,14 @@ export function fichaDeCombate(p: Personagem): FichaCombatente {
     id: p.id,
     nome: p.nome,
     atributos: atributosComPecas(p),
-    sequencia: [...p.sequencia],
+    sequencia: p.sequencia.map((id) => id ?? ATAQUE_BASICO),
     passivas: [...p.passivas],
   };
 }
 
 function validarPreparacao(p: Personagem): void {
-  if (p.sequencia.length > ESPACOS.ativas) {
-    throw new Error(`${p.nome}: no máximo ${ESPACOS.ativas} habilidades ativas`);
+  if (p.sequencia.length !== ESPACOS.ativas) {
+    throw new Error(`${p.nome}: a sequência tem ${ESPACOS.ativas} espaços`);
   }
   if (p.passivas.length > ESPACOS.passivas) {
     throw new Error(`${p.nome}: no máximo ${ESPACOS.passivas} passivas`);
@@ -152,12 +157,13 @@ function validarPreparacao(p: Personagem): void {
     throw new Error(`${p.nome}: passiva repetida`);
   }
   const conhecidas = new Set([ATAQUE_BASICO, ...repertorio(p)]);
-  for (const id of [...p.sequencia, ...p.passivas]) {
+  const ativas = p.sequencia.filter((id) => id !== null);
+  for (const id of [...ativas, ...p.passivas]) {
     if (!conhecidas.has(id)) throw new Error(`${p.nome} não conhece a habilidade ${id}`);
   }
   for (const peca of [p.arma, p.armadura]) {
     if (peca && !serveEm(peca, p)) throw new Error(`${peca.nome} não serve em ${p.nome}`);
   }
-  for (const id of p.sequencia) habilidade(id, 'ativa');
+  for (const id of ativas) habilidade(id, 'ativa');
   for (const id of p.passivas) habilidade(id, 'passiva');
 }

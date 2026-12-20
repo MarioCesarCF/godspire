@@ -12,7 +12,7 @@
  */
 import { formatarLog } from '../src/engine/log';
 import { iniciarIncursao } from '../src/engine/incursao';
-import { criarPersonagem, prepararPadrao, repertorio } from '../src/engine/personagem';
+import { criarPersonagem, espacosAtivos, prepararPadrao, repertorio } from '../src/engine/personagem';
 import type {
   AvancadaId,
   ClasseId,
@@ -73,6 +73,8 @@ interface Cenario {
   inventario?: Partial<Inventario>;
 }
 
+const emUso = (p: Personagem): string[] => p.sequencia.filter((id) => id !== null);
+
 /** Quem foi promovido usa primeiro o que aprendeu na classe nova, da mais recente para a mais antiga. */
 function comNovidades(p: Personagem): Personagem {
   if (!p.avancada) return p;
@@ -83,7 +85,7 @@ function comNovidades(p: Personagem): Personagem {
       .reverse();
   return {
     ...p,
-    sequencia: [...novas('ativa'), ...p.sequencia].slice(0, ESPACOS.ativas),
+    sequencia: espacosAtivos([...novas('ativa'), ...emUso(p)].slice(0, ESPACOS.ativas)),
     passivas: [...new Set([...novas('passiva'), ...p.passivas])].slice(0, ESPACOS.passivas),
   };
 }
@@ -98,7 +100,7 @@ function preparar(c: Cenario, p: Personagem): Personagem {
       e.tipo === 'veneno' ? elemento === 'veneno' : e.tipo === 'dano' && e.elemento === elemento);
   };
   // As que já estavam na frente continuam antes das outras do mesmo peso.
-  const ativas = [...new Set([...padrao.sequencia, ...repertorio(p)])].filter(
+  const ativas = [...new Set([...emUso(padrao), ...repertorio(p)])].filter(
     (id) => HABILIDADES[id]?.tipo === 'ativa' && !tem(id, resistencia),
   );
   // Quem cura continua curando primeiro.
@@ -108,7 +110,7 @@ function preparar(c: Cenario, p: Personagem): Personagem {
     return tem(id, fraqueza) ? 1 : 2;
   };
   const ordem = [...ativas].sort((a, b) => peso(a) - peso(b));
-  return { ...padrao, sequencia: ordem.slice(0, ESPACOS.ativas) };
+  return { ...padrao, sequencia: espacosAtivos(ordem.slice(0, ESPACOS.ativas)) };
 }
 
 function montarGrupo(c: Cenario, semente: number): Personagem[] {

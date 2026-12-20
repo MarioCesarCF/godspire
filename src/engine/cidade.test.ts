@@ -298,10 +298,11 @@ describe('classe avançada', () => {
     const sacerdote = trocarClasse(com({ ...clerigo, nivel: 35 }, 9999), 'c', 'sacerdote');
     const preparado = {
       ...sacerdote,
-      grupo: sacerdote.grupo.map((p) => ({ ...p, sequencia: ['cura_maior', 'curar', 'ataque'], passivas: ['graca'] })),
+      grupo: sacerdote.grupo.map((p) => ({ ...p, sequencia: ['cura_maior', 'curar', 'ataque', null], passivas: ['graca'] })),
     };
     const monge = dele(trocarClasse(preparado, 'c', 'monge'));
-    expect(monge).toMatchObject({ sequencia: ['curar', 'ataque'], passivas: [] });
+    // Sai do lugar só a que ele deixou de conhecer; as outras não andam.
+    expect(monge).toMatchObject({ sequencia: [null, 'curar', 'ataque', null], passivas: [] });
     expect(() => fichaDeCombate(monge ?? clerigo)).not.toThrow();
   });
 });
