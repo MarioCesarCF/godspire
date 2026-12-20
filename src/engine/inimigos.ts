@@ -1,0 +1,126 @@
+/** Inimigos que andam pelo andar: rondam a origem e, do andar 51 em diante, alguns perseguem o grupo. */
+import { EXPLORACAO } from './dados/balanceamento';
+import { ehLuta, encostam, posicaoDe, temLinhaDeVisao, transitavel } from './exploracao';
+import { distancia, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
+import { criarRng, derivarSemente } from './rng';
+import type { EstadoIncursao, EventoMapa, InimigoNoMapa, Ponto } from './types';
+
+const I = EXPLORACAO.inimigos;
+
+/** Anda sozinho: o guardião da escada não sai do lugar, e a emboscada espera escondida. */
+export function anda(e: EstadoIncursao, ev: EventoMapa): boolean {
+  if (!ehLuta(ev) || ev.tipo === 'boss' || e.resolvidos.includes(ev.id)) return false;
+  return ev.tipo === 'luta' || e.conhecidos.includes(ev.id);
+}
+
+/** Vai atrás do grupo quando o vê de perto. Sorteado pela semente, sempre o mesmo para o mesmo andar. */
+export function persegue(e: EstadoIncursao, ev: EventoMapa): boolean {
+  if (ev.tipo !== 'luta' || e.andar < I.andarPerseguicao) return false;
+  return criarRng(derivarSemente(e.semente, e.andar, ev.id, 'persegue')).chance(I.fracaoPerseguidores);
+}
+
+/** Quem ainda não se mexeu está na origem, com o primeiro passo sorteado para não andarem juntos. */
+function inimigoDe(e: EstadoIncursao, ev: EventoMapa): InimigoNoMapa {
+  const guardado = e.inimigos[ev.id];
+  if (guardado) return guardado;
+  const rng = criarRng(derivarSemente(e.semente, e.andar, ev.id, 'primeiro passo'));
+  return { posicao: ev.posicao, espera: rng.entre(0, I.ritmoRondaMs), perseguindo: false, passos: 0 };
+}
+
+/** Quanto falta para o próximo inimigo dar um passo; `undefined` se nenhum anda. */
+export function proximoPasso(e: EstadoIncursao): number | undefined {
+  const esperas = e.mapa.eventos.filter((ev) => anda(e, ev)).map((ev) => inimigoDe(e, ev).espera);
+  return esperas.length > 0 ? Math.max(0, Math.min(...esperas)) : undefined;
+}
+
+/**
+ * Passa `ms` no relógio dos inimigos, um passo de cada vez na ordem em que acontecem. Para no primeiro que encosta
+ * no grupo e o devolve: o resto do tempo fica para depois da luta.
+ */
+export function avancarTempo(e: EstadoIncursao, ms: number): EventoMapa | undefined {
+  const andantes = e.mapa.eventos.filter((ev) => anda(e, ev));
+  for (const ev of andantes) e.inimigos[ev.id] = inimigoDe(e, ev);
+  let restante = ms;
+  for (;;) {
+    let primeiro: EventoMapa | undefined;
+    for (const ev of andantes) {
+      if (!primeiro || (e.inimigos[ev.id]?.espera ?? 0) < (e.inimigos[primeiro.id]?.espera ?? 0)) primeiro = ev;
+    }
+    const proximo = primeiro && e.inimigos[primeiro.id];
+    if (!primeiro || !proximo || proximo.espera > restante) break;
+    const passou = proximo.espera;
+    restante -= passou;
+    for (const ev of andantes) {
+      const i = e.inimigos[ev.id];
+      if (i) i.espera -= passou;
+    }
+    darPasso(e, primeiro, proximo);
+    if (encostam(proximo.posicao, e.posicao)) return primeiro;
+  }
+  for (const ev of andantes) {
+    const i = e.inimigos[ev.id];
+    if (i) i.espera -= restante;
+  }
+  return undefined;
+}
+
+/** Depois de um empate: volta para a origem e demora a andar de novo. */
+export function voltarAOrigem(e: EstadoIncursao, ev: EventoMapa): void {
+  const i = inimigoDe(e, ev);
+  e.inimigos[ev.id] = { ...i, posicao: ev.posicao, perseguindo: false, espera: I.esperaAposEmpateMs };
+}
+
+function darPasso(e: EstadoIncursao, ev: EventoMapa, i: InimigoNoMapa): void {
+  const rng = criarRng(derivarSemente(e.semente, e.andar, ev.id, 'passo', i.passos));
+  i.passos++;
+  const livre = casaLivre(e, ev);
+  if (persegue(e, ev)) {
+    const longe = distancia(i.posicao, e.posicao);
+    if (i.perseguindo && longe > I.distanciaLargar) i.perseguindo = false;
+    else if (!i.perseguindo && longe <= I.distanciaPerceber && temLinhaDeVisao(e, i.posicao, e.posicao)) {
+      i.perseguindo = true;
+    }
+  }
+  if (i.perseguindo) {
+    i.posicao = rumo(e, i.posicao, e.posicao, livre) ?? i.posicao;
+    i.espera = I.ritmoPerseguicaoMs;
+    return;
+  }
+  i.espera = I.ritmoRondaMs * rng.entre(I.variacaoMin, I.variacaoMax);
+  if (distancia(i.posicao, ev.posicao) > I.raioRonda) {
+    i.posicao = rumo(e, i.posicao, ev.posicao, livre) ?? i.posicao;
+    return;
+  }
+  if (rng.chance(I.chancePausa)) return;
+  const [para] = rng.embaralhar(
+    vizinhos(e.mapa.lado, i.posicao).filter((p) => livre(p) && distancia(p, ev.posicao) <= I.raioRonda),
+  );
+  if (para) i.posicao = para;
+}
+
+/** Chão sem o grupo, sem outro inimigo e sem outro evento em aberto. */
+function casaLivre(e: EstadoIncursao, quem: EventoMapa): (p: Ponto) => boolean {
+  const ocupadas = e.mapa.eventos
+    .filter((ev) => ev.id !== quem.id && !e.resolvidos.includes(ev.id))
+    .map((ev) => posicaoDe(e, ev));
+  return (p) => transitavel(e, p) && !mesmoPonto(p, e.posicao) && !ocupadas.some((o) => mesmoPonto(o, p));
+}
+
+/** Primeira casa do caminho mais curto até `alvo` (que pode estar ocupado); `undefined` se não há caminho. */
+function rumo(e: EstadoIncursao, de: Ponto, alvo: Ponto, livre: (p: Ponto) => boolean): Ponto | undefined {
+  if (mesmoPonto(de, alvo)) return undefined;
+  const { lado } = e.mapa;
+  const fim = indiceDe(lado, alvo);
+  const anterior = new Map([[indiceDe(lado, de), -1]]);
+  for (const atual of anterior.keys()) {
+    if (atual === fim) break;
+    for (const v of vizinhos(lado, pontoDe(lado, atual))) {
+      const i = indiceDe(lado, v);
+      if (!anterior.has(i) && (i === fim || livre(v))) anterior.set(i, atual);
+    }
+  }
+  if (!anterior.has(fim)) return undefined;
+  let passo = fim;
+  while ((anterior.get(passo) ?? -1) !== indiceDe(lado, de)) passo = anterior.get(passo) ?? -1;
+  return passo === fim && !livre(alvo) ? undefined : pontoDe(lado, passo);
+}

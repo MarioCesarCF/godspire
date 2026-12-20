@@ -2,17 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { EXPLORACAO, GRUPO } from '../engine/dados/balanceamento';
 import { ANDAR_DO_TOPO, biomaDoAndar } from '../engine/dados/biomas';
 import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
-import {
-  alcanca,
-  caminho,
-  casasIluminadas,
-  ehPerigo,
-  eventosVisiveis,
-  perigosoPara,
-  revelada,
-  transitavel,
-} from '../engine/exploracao';
+import { alcanca, caminho, casasIluminadas, eventosVisiveis, revelada, transitavel } from '../engine/exploracao';
 import { podePreparar } from '../engine/incursao';
+import { proximoPasso } from '../engine/inimigos';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
 import { indiceDe, mesmoPonto } from '../engine/mapa';
 import type {
@@ -20,7 +12,6 @@ import type {
   Acontecimento,
   EstadoIncursao,
   EstadoJogo,
-  EventoMapa,
   MembroIncursao,
   Ponto,
 } from '../engine/types';
@@ -35,7 +26,7 @@ import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
 import { destinoDoGesto, PASSO_MS } from './gesto';
 import { Joystick } from './Joystick';
 import { Mapa, type Sinal } from './Mapa';
-import { listarInimigos, narrar } from './mensagens';
+import { narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
 import { sonsDosAcontecimentos, type NomeEfeito } from './sons';
@@ -53,6 +44,8 @@ type Sono = 'dormindo' | 'acordando';
 /** Fechando (0,8 s) e no escuro (1,5 s); depois, abrindo. */
 const DORMIR_MS = 2300;
 const ACORDAR_MS = 700;
+/** Com a aba escondida o relógio dos inimigos para; na volta, não passa mais que isto de uma vez. */
+const MAIOR_ESPERA_MS = 1000;
 
 /** O XP só vem de luta vencida: cada `subiu_nivel` é da luta que veio antes dele. */
 function lutasDe(as: Acontecimento[]): Luta[] {
@@ -66,7 +59,8 @@ function lutasDe(as: Acontecimento[]): Luta[] {
 
 /** O que o motor já decidiu e ainda está sendo mostrado. */
 interface EmCurso {
-  rota: Ponto[];
+  /** Cada casa do caminho, com os inimigos como ficaram nela. */
+  rota: { casa: Ponto; inimigos: EstadoIncursao['inimigos'] }[];
   lutas: Luta[];
   depois: EstadoIncursao;
   linhas: string[];
@@ -84,16 +78,16 @@ function sinalDe(as: Acontecimento[], vez: number): Sinal | null {
   return as.some((a) => a.tipo === 'bau') ? { tipo: 'bau', vez } : null;
 }
 
-/** O que não para quem desliza. Perigo à vista também não: pisar nele já pede confirmação. */
+/** O que não para quem desliza. Armadilha à vista também não: pisar nela já pede confirmação. */
 const SEM_PARAR: Acontecimento['tipo'][] = ['andou', 'revelou', 'armadilha_desarmada'];
 const interrompe = (a: Acontecimento): boolean => !SEM_PARAR.includes(a.tipo);
 
 const mesmosPassos = (a: Ponto[], b: Ponto[]): boolean =>
   a.length === b.length && a.every((p, i) => p.x === b[i]?.x && p.y === b[i].y);
 
-/** A tocha anda junto: revela em volta da nova posição. */
-function darPasso(cena: EstadoIncursao, posicao: Ponto): EstadoIncursao {
-  const nova = { ...cena, posicao, reveladas: [...cena.reveladas] };
+/** A tocha anda junto: revela em volta da nova posição. Os inimigos também deram seu passo. */
+function darPasso(cena: EstadoIncursao, { casa, inimigos }: EmCurso['rota'][number]): EstadoIncursao {
+  const nova = { ...cena, posicao: casa, inimigos, reveladas: [...cena.reveladas] };
   for (const p of casasIluminadas(nova, raioDaTocha(nova))) {
     nova.reveladas[indiceDe(nova.mapa.lado, p)] = true;
   }
@@ -117,6 +111,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   if (!atual) throw new Error('Torre sem incursão');
   // O jogo já está salvo no estado final; a cena o alcança conforme a animação anda.
   const [cena, setCena] = useState(atual);
+  /** O jogo de agora, com os passos dos inimigos que o relógio deu e ainda não foram gravados. */
+  const vivo = useRef(jogo);
   const [emCurso, setEmCurso] = useState<EmCurso | null>(null);
   const [linhas, setLinhas] = useState<string[]>([nomeDoAndar(atual.andar), DICA]);
   const [perdas, setPerdas] = useState<string[]>([]);
@@ -130,7 +126,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [preparando, setPreparando] = useState(false);
   /** A folha com as linhas guardadas do log. */
   const [historico, setHistorico] = useState(false);
-  const [perigo, setPerigo] = useState<{ evento: EventoMapa; destino: Ponto } | null>(null);
+  /** Armadilha no caminho, esperando "Ficar | Passar". */
+  const [perigo, setPerigo] = useState<{ destino: Ponto } | null>(null);
   const [passos, setPassos] = useState<Ponto[]>([]);
   /** O grupo parou no meio do gesto: só volta a andar depois que o dedo sair da tela. */
   const esperandoSoltar = useRef(false);
@@ -153,14 +150,21 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (acao.tipo !== 'usar_pocao' && acao.tipo !== 'usar_elixir') setMochila(false);
     setPerigo(null);
     setSinal(null);
-    const passo = agirNaTorre(jogo, acao);
+    mostrar(agirNaTorre(vivo.current, acao), acao);
+  };
+
+  /** Grava o que o motor decidiu e começa a mostrar. */
+  const mostrar = (passo: ReturnType<typeof agirNaTorre>, acao: AcaoIncursao): void => {
     const depois = passo.jogo.incursao;
     if (!depois) return;
     if (passo.acontecimentos.some(interrompe)) pararDeDeslizar();
+    vivo.current = passo.jogo;
     aoMudar(passo.jogo);
     const contar = (as: Acontecimento[]): string[] => as.flatMap((a) => narrar(a, depois) ?? []);
     setEmCurso({
-      rota: passo.acontecimentos.flatMap((a) => (a.tipo === 'andou' ? a.caminho : [])),
+      rota: passo.acontecimentos.flatMap((a) =>
+        a.tipo === 'andou' ? a.caminho.map((casa, i) => ({ casa, inimigos: a.inimigos[i] ?? depois.inimigos })) : [],
+      ),
       lutas: lutasDe(passo.acontecimentos),
       depois,
       linhas: contar(passo.acontecimentos),
@@ -169,6 +173,26 @@ export function Torre({ jogo, aoMudar }: Props) {
       sinal: sinalDe(passo.acontecimentos, Date.now()),
       sono: acao.tipo === 'descansar',
     });
+  };
+
+  /**
+   * O relógio dos inimigos com o grupo parado. Só passos não gravam: a próxima ação do jogador grava junto. Quem
+   * encosta no grupo começa a luta como qualquer ação.
+   */
+  const esperar = (ms: number): void => {
+    const acao: AcaoIncursao = { tipo: 'esperar', ms };
+    const passo = agirNaTorre(vivo.current, acao);
+    const depois = passo.jogo.incursao;
+    if (!depois) return;
+    if (passo.acontecimentos.some(interrompe)) {
+      setPerigo(null);
+      mostrar(passo, acao);
+      return;
+    }
+    vivo.current = passo.jogo;
+    setCena(depois);
+    const linhas = passo.acontecimentos.flatMap((a) => narrar(a, depois) ?? []);
+    if (linhas.length > 0) setLinhas((antes) => [...antes, ...linhas].slice(-LINHAS_GUARDADAS));
   };
 
   const concluir = (feito: EmCurso): void => {
@@ -227,17 +251,17 @@ export function Torre({ jogo, aoMudar }: Props) {
       setLinhas((antes) => (antes.at(-1) === DICA ? antes : [...antes, DICA]));
       return;
     }
-    const casaRuim = rota.find(perigosoPara(cena));
-    const evento =
-      casaRuim &&
-      eventosVisiveis(cena).find((ev) => ehPerigo(ev) && alcanca(ev, casaRuim));
+    // Inimigo não pergunta: encostar já é a luta.
+    const evento = eventosVisiveis(cena).find(
+      (ev) => ev.tipo === 'armadilha' && rota.some((p) => alcanca(cena, ev, p)),
+    );
     if (evento) {
       pararDeDeslizar();
-      setPerigo({ evento, destino });
+      setPerigo({ destino });
     } else agir({ tipo: 'mover', destino });
   };
 
-  // Com o dedo na tela, o grupo dá um passo de cada vez: dá para mudar de direção no meio. Andar com um perigo
+  // Com o dedo na tela, o grupo dá um passo de cada vez: dá para mudar de direção no meio. Andar com uma armadilha
   // na faixa é o "ficar aqui": o aviso sai, e voltar na direção dele o mostra de novo.
   useEffect(() => {
     if (emCurso || sono || mochila || cena.convite) return;
@@ -251,6 +275,21 @@ export function Torre({ jogo, aoMudar }: Props) {
   // No sono, a música da torre baixa e depois volta de onde parou.
   useMusica(luta ? undefined : sono === 'dormindo' ? null : 'torre');
   const parado = !emCurso && !sono;
+
+  // Os inimigos andam sozinhos com o grupo parado; com uma folha aberta, o tempo para.
+  const relogioAndando = parado && !mochila && !preparando && !historico && !cena.convite && cena.situacao === 'explorando';
+  useEffect(() => {
+    const incursao = vivo.current.incursao;
+    if (!relogioAndando || !incursao) return;
+    const falta = proximoPasso(incursao);
+    if (falta === undefined) return;
+    const inicio = performance.now();
+    const relogio = setTimeout(
+      () => esperar(Math.min(performance.now() - inicio, MAIOR_ESPERA_MS)),
+      Math.max(falta, 16),
+    );
+    return () => clearTimeout(relogio);
+  }, [relogioAndando, cena]);
 
   const cabecalho = (
     <header>
@@ -319,8 +358,6 @@ export function Torre({ jogo, aoMudar }: Props) {
         <div className="acao">
           {perigo ? (
             <PerigoNaFaixa
-              evento={perigo.evento}
-              cena={cena}
               aoFicar={() => setPerigo(null)}
               aoSeguir={() => agir({ tipo: 'mover', destino: perigo.destino })}
             />
@@ -458,26 +495,21 @@ function Membro({ m, cena, sinal }: { m: MembroIncursao; cena: EstadoIncursao; s
 }
 
 interface PropsPerigo {
-  evento: EventoMapa;
-  cena: EstadoIncursao;
   aoFicar: () => void;
   aoSeguir: () => void;
 }
 
-/** Confirma, na faixa, antes de pisar num perigo que o jogador já vê. Andar para outro lado também é ficar. */
-function PerigoNaFaixa({ evento, cena, aoFicar, aoSeguir }: PropsPerigo) {
-  const armadilha = evento.tipo === 'armadilha';
+/** Confirma, na faixa, antes de pisar numa armadilha que o jogador já vê. Andar para outro lado também é ficar. */
+function PerigoNaFaixa({ aoFicar, aoSeguir }: PropsPerigo) {
   return (
     <>
       <p className="aviso" aria-live="polite">
-        {armadilha
-          ? `Armadilha: cada um perde até ${Math.round(EXPLORACAO.danoArmadilha * 100)}% da vida, mas ninguém cai.`
-          : `${listarInimigos(cena, evento)}. ${evento.tipo === 'boss' ? 'Vencer dá a chave.' : 'Sem fuga.'}`}
+        {`Armadilha: cada um perde até ${Math.round(EXPLORACAO.danoArmadilha * 100)}% da vida, mas ninguém cai.`}
       </p>
       <div className="lado-a-lado">
         <button onClick={aoFicar}>Ficar</button>
         <button className="principal" onClick={aoSeguir}>
-          {armadilha ? 'Passar' : 'Lutar'}
+          Passar
         </button>
       </div>
     </>

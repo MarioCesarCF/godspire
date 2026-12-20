@@ -417,6 +417,8 @@ export interface EstadoIncursao {
   buffs: Elixir[];
   /** Aventureiro esperando resposta. */
   convite: Personagem | null;
+  /** Inimigos que já se mexeram neste andar, por id do evento; quem não está aqui segue na origem. */
+  inimigos: Record<string, InimigoNoMapa>;
   /** Na incursão inteira; a taverna só renova se houve alguma. */
   lutasVencidas: number;
   /** Quem deixou o grupo e espera na cidade. */
@@ -424,11 +426,23 @@ export interface EstadoIncursao {
   situacao: 'explorando' | Desfecho;
 }
 
+/** Um inimigo que anda pelo andar. A origem é a casa do evento. */
+export interface InimigoNoMapa {
+  posicao: Ponto;
+  /** Quanto falta, em ms, para o próximo passo. */
+  espera: number;
+  perseguindo: boolean;
+  /** Passos já dados: cada um tem sua semente. */
+  passos: number;
+}
+
 /** Como a incursão terminou. `venceu`: derrotou o boss do topo e subiu. */
 export type Desfecho = 'saiu' | 'derrotado' | 'venceu';
 
 export type AcaoIncursao =
   | { tipo: 'mover'; destino: Ponto }
+  /** O tempo passa com o grupo parado: os inimigos andam. */
+  | { tipo: 'esperar'; ms: number }
   | { tipo: 'usar_pocao'; item: Pocao; alvo: string }
   | { tipo: 'usar_elixir'; item: Elixir }
   | { tipo: 'descansar' }
@@ -442,7 +456,8 @@ export type AcaoIncursao =
   | { tipo: 'retornar' };
 
 export type Acontecimento =
-  | { tipo: 'andou'; caminho: Ponto[] }
+  /** `inimigos`: como ficaram depois de cada casa do caminho, para animar junto. */
+  | { tipo: 'andou'; caminho: Ponto[]; inimigos: Record<string, InimigoNoMapa>[] }
   | { tipo: 'revelou'; evento: EventoMapa }
   | { tipo: 'luta'; evento: EventoMapa; surpresa: boolean; resultado: ResultadoCombate }
   | { tipo: 'ganhou_xp'; quantidade: number }
