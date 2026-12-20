@@ -17,9 +17,11 @@ const ev = (tipo: TipoEventoMapa, x = 4): EventoMapa => ({ id: `${tipo}-1`, tipo
 /** Forte o bastante para vencer qualquer luta do andar 1. */
 const forte = (dados: Parameters<typeof heroi>[0] = {}): Personagem => heroi({ nivel: 30, ...dados });
 
+/** Os inimigos ficam parados: aqui o que conta é o grupo chegar até eles. Os que andam estão em `inimigos.test`. */
 function cenario(eventos: EventoMapa[], grupo: Personagem[] = [forte()]): EstadoIncursao {
   const e = tudoRevelado(incursaoEm(mapaDe(SALA, inicio, eventos), grupo));
-  return { ...e, conhecidos: eventos.map((v) => v.id) };
+  const parados = eventos.map((v) => [v.id, { posicao: v.posicao, espera: 1e9, perseguindo: false, passos: 0 }]);
+  return { ...e, conhecidos: eventos.map((v) => v.id), inimigos: Object.fromEntries(parados) };
 }
 /** Altera um membro do grupo pelo índice. */
 function comMembro(e: EstadoIncursao, i: number, muda: Partial<EstadoIncursao['grupo'][number]>) {

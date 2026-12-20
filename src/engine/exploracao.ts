@@ -1,5 +1,5 @@
 import { EXPLORACAO as X } from './dados/balanceamento';
-import { CHAO, PORTA_SECRETA, distancia, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
+import { CHAO, PORTA_SECRETA, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
 import type { EstadoIncursao, EventoMapa, Ponto, TipoEventoMapa } from './types';
 
 const LUTAS: TipoEventoMapa[] = ['luta', 'emboscada', 'boss'];
@@ -26,11 +26,19 @@ export function transitavel(e: EstadoIncursao, p: Ponto): boolean {
 export const revelada = (e: EstadoIncursao, p: Ponto): boolean =>
   e.reveladas[indiceDe(e.mapa.lado, p)] === true;
 
-/** O evento dispara com o grupo nesta casa? Inimigos alcançam as casas vizinhas. */
-export function alcanca(evento: EventoMapa, p: Ponto): boolean {
-  return ehLuta(evento)
-    ? distancia(evento.posicao, p) <= X.alcanceInimigo
-    : mesmoPonto(evento.posicao, p);
+/** Onde o evento está agora: o inimigo anda; o resto fica na casa do evento. */
+export function posicaoDe(e: EstadoIncursao, evento: EventoMapa): Ponto {
+  return (ehLuta(evento) && e.inimigos[evento.id]?.posicao) || evento.posicao;
+}
+
+/** Mesma casa ou vizinha em cruz: na diagonal não se encostam. */
+export const encostam = (a: Ponto, b: Ponto): boolean =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= X.alcanceInimigo;
+
+/** O evento dispara com o grupo nesta casa? Encostar no inimigo já começa a luta. */
+export function alcanca(e: EstadoIncursao, evento: EventoMapa, p: Ponto): boolean {
+  const onde = posicaoDe(e, evento);
+  return ehLuta(evento) ? encostam(onde, p) : mesmoPonto(onde, p);
 }
 
 /** Casas que a tocha ilumina: dentro do raio e sem parede no caminho. */
@@ -46,7 +54,7 @@ export function casasIluminadas(e: EstadoIncursao, raio: number): Ponto[] {
 }
 
 /** Linha de Bresenham; só as casas intermediárias bloqueiam, então a parede em si é vista. */
-function temLinhaDeVisao(e: EstadoIncursao, de: Ponto, ate: Ponto): boolean {
+export function temLinhaDeVisao(e: EstadoIncursao, de: Ponto, ate: Ponto): boolean {
   const dx = Math.abs(ate.x - de.x);
   const dy = -Math.abs(ate.y - de.y);
   const p = { ...de };
@@ -93,9 +101,9 @@ export const ehPerigo = (ev: EventoMapa): boolean => ehLuta(ev) || ev.tipo === '
 /** Casas onde um inimigo ou armadilha que o jogador já vê dispararia. */
 export function perigosoPara(e: EstadoIncursao, destino?: Ponto): (p: Ponto) => boolean {
   const perigos = eventosVisiveis(e).filter(
-    (ev) => ehPerigo(ev) && !(destino !== undefined && alcanca(ev, destino)),
+    (ev) => ehPerigo(ev) && !(destino !== undefined && alcanca(e, ev, destino)),
   );
-  return (p) => perigos.some((ev) => alcanca(ev, p));
+  return (p) => perigos.some((ev) => alcanca(e, ev, p));
 }
 
 /**

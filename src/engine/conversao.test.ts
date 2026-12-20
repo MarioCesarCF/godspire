@@ -15,7 +15,8 @@ import type { EstadoJogo, Inventario, Peca } from './types';
 const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
-// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013 e 3a6c7f2).
+// Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2 e
+// 5f69596).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -29,6 +30,7 @@ const SALVOS_V6 = ler(6) as Record<keyof typeof SALVOS_V5, EstadoJogo>;
 const SALVOS_V7 = ler(7) as Record<'cidade' | 'noMeioDoAndar' | 'derrotado' | 'esperandoDerrota', EstadoJogo & { esperaAte: number | null }>;
 const SALVOS_V8 = ler(8) as Record<'cidade' | 'noMeioDoAndar' | 'terminada', EstadoJogo>;
 const SALVOS_V9 = ler(9) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
+const SALVOS_V10 = ler(10) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -36,13 +38,18 @@ const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).fil
 /** A versão 8 tirou a espera depois da derrota. */
 const semEspera = ({ esperaAte: _, ...resto }: EstadoJogo & { esperaAte?: unknown }): unknown => resto;
 
-/** A versão 10 trocou tipo e nome das armaduras: aqui elas ficam iguais, para comparar o resto com o salvo. */
-const semTipoDeArmadura = (x: unknown): unknown =>
+/**
+ * A versão 10 trocou tipo e nome das armaduras: aqui elas ficam iguais. A 11 deu `inimigos` à incursão: aqui ele
+ * sai. Assim dá para comparar o resto com o salvo.
+ */
+const semArmaduraNemInimigos = (x: unknown): unknown =>
   JSON.parse(
-    JSON.stringify(x, (_chave, valor: unknown) =>
-      valor && typeof valor === 'object' && String((valor as { tipo?: unknown }).tipo).startsWith('armadura')
-        ? { ...valor, tipo: 'armadura', nome: '' }
-        : valor,
+    JSON.stringify(x, (chave, valor: unknown) =>
+      chave === 'inimigos'
+        ? undefined
+        : valor && typeof valor === 'object' && String((valor as { tipo?: unknown }).tipo).startsWith('armadura')
+          ? { ...valor, tipo: 'armadura', nome: '' }
+          : valor,
     ),
   );
 
@@ -142,7 +149,7 @@ describe('converter da versão 2', () => {
     // Tirando os campos novos, sobra o salvo original.
     const semNovidades: unknown = JSON.parse(
       JSON.stringify(comPergaminho(j), (chave, valor: unknown) =>
-        ['arma', 'armadura', 'pecas', 'avancada', ...DA_VERSAO_5].includes(chave) ? undefined : valor,
+        ['arma', 'armadura', 'pecas', 'avancada', 'inimigos', ...DA_VERSAO_5].includes(chave) ? undefined : valor,
       ),
     );
     expect(semNovidades).toEqual({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO });
@@ -177,8 +184,8 @@ describe('converter da versão 3', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(semTipoDeArmadura(semAvancada(j))).toEqual(
-      semTipoDeArmadura({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO }),
+    expect(semArmaduraNemInimigos(semAvancada(j))).toEqual(
+      semArmaduraNemInimigos({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO }),
     );
     const { lista, reservada, esperando } = j.taverna;
     const todos = [
@@ -215,8 +222,8 @@ describe('converter da versão 4', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(semTipoDeArmadura(semElixires(j))).toEqual(
-      semTipoDeArmadura({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO }),
+    expect(semArmaduraNemInimigos(semElixires(j))).toEqual(
+      semArmaduraNemInimigos({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO }),
     );
     expect(j.inventario.elixir_vigor).toBe(0);
     if (j.incursao) expect(j.incursao).toMatchObject({ buffs: [], inventario: { elixir_forca: 0 } });
@@ -280,8 +287,8 @@ describe('converter da versão 6', () => {
     expect(salvo).toEqual(copia);
     const { incursao } = salvo;
     const naMochila = incursao && trocado(incursao.inventario as unknown as ComPergaminho);
-    expect(semTipoDeArmadura(semMista(j))).toEqual(
-      semTipoDeArmadura({
+    expect(semArmaduraNemInimigos(semMista(j))).toEqual(
+      semArmaduraNemInimigos({
         ...(semEspera(salvo) as object),
         versao: VERSAO_JOGO,
         inventario: trocado(salvo.inventario as unknown as ComPergaminho),
@@ -306,8 +313,8 @@ describe('converter da versão 7', () => {
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
     const { incursao } = salvo;
-    expect(semTipoDeArmadura(semMista(j))).toEqual(
-      semTipoDeArmadura({
+    expect(semArmaduraNemInimigos(semMista(j))).toEqual(
+      semArmaduraNemInimigos({
         ...(semEspera(salvo) as object),
         versao: VERSAO_JOGO,
         incursao: incursao && { ...incursao, entrada: incursao.inventario },
@@ -340,7 +347,7 @@ describe('converter da versão 8', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(semTipoDeArmadura(semMista(j))).toEqual(semTipoDeArmadura({ ...salvo, versao: VERSAO_JOGO }));
+    expect(semArmaduraNemInimigos(semMista(j))).toEqual(semArmaduraNemInimigos({ ...salvo, versao: VERSAO_JOGO }));
     expect(j.inventario.pocao_mista).toBe(0);
     if (j.incursao) expect(j.incursao).toMatchObject({ inventario: { pocao_mista: 0 }, entrada: { pocao_mista: 0 } });
   });
@@ -376,7 +383,7 @@ describe('converter da versão 9', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(semTipoDeArmadura(j)).toEqual(semTipoDeArmadura({ ...salvo, versao: VERSAO_JOGO }));
+    expect(semArmaduraNemInimigos(j)).toEqual(semArmaduraNemInimigos({ ...salvo, versao: VERSAO_JOGO }));
     expect(JSON.stringify(j)).not.toContain('"tipo":"armadura"');
   });
 
@@ -408,6 +415,23 @@ describe('converter da versão 9', () => {
     ]);
     const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
     expect(volta.pecas.map((p) => p.id)).toEqual(['a2', 'a3', 'a5', 'w1', 't1', 't2']);
+  });
+});
+
+describe('converter da versão 10', () => {
+  it.each(Object.entries(SALVOS_V10))('%s: os inimigos começam na origem', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, incursao: salvo.incursao && { ...salvo.incursao, inimigos: {} } });
+  });
+
+  it('no meio do andar, os inimigos andam e o grupo volta pelo cristal', () => {
+    const j = convertido(SALVOS_V10.noMeioDoAndar);
+    const parado = agirNaTorre(j, { tipo: 'esperar', ms: 3000 }).jogo;
+    expect(Object.keys(parado.incursao?.inimigos ?? {}).length).toBeGreaterThan(0);
+    const volta = voltarACidade(agirNaTorre(parado, { tipo: 'retornar' }).jogo, 1, AGORA);
+    expect(volta.incursao).toBeNull();
   });
 });
 

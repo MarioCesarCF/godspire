@@ -1089,27 +1089,9 @@ button.abrir:active {
   }
 }
 
-/* Dois passeios curtos por volta, com pausa em cada ponta; as variáveis vêm de `ronda`, no mapa. */
-.ronda {
-  animation: rondar 24s ease-in-out infinite;
-}
-
-@keyframes rondar {
-  0%,
-  15%,
-  50%,
-  65%,
-  100% {
-    transform: translate(0, 0);
-  }
-  25%,
-  40% {
-    transform: translate(var(--x1), var(--y1));
-  }
-  75%,
-  90% {
-    transform: translate(var(--x2), var(--y2));
-  }
+/* O inimigo desliza de casa em casa; a posição vem do motor, a cada passo dele. */
+.andante {
+  transition: transform 0.3s linear;
 }
 
 /* Dois quadros, como nos jogos antigos. Só o retrato: o letreiro de nível na carta tem animação própria. */
