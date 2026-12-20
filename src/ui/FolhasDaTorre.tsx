@@ -141,7 +141,7 @@ function Alvos({ item, cena, aoAgir }: Props & { item: TipoPocao }) {
   );
 }
 
-/** Com o grupo cheio: escolher quem sai não cabe na faixa do joystick, que cuida do convite com lugar. */
+/** Com o grupo cheio: escolher quem sai não cabe na faixa das setas, que cuida do convite com lugar. */
 export function Convite({ cena, aoAgir }: Props) {
   const { convite, grupo, idPrincipal } = cena;
   if (!convite) return null;
