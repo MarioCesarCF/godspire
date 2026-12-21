@@ -1,6 +1,6 @@
 # forja-encantar — Encantamentos de peças na Forja
 
-**Estado:** `planejado` · 2026-12-21
+**Estado:** `verificado` · 2026-12-21
 <estados: em grill → planejado → implementado → verificado>
 
 ## Pedido
@@ -52,16 +52,16 @@ bônus de atributo entra em `atributosDaPeca` e vale em tudo que já lê peças.
 
 ## Execução
 
-1. [ ] `src/engine/salvos-teste/versao-12.json` — salvo gravado pelo motor da v12 (antes de qualquer mudança).
-2. [ ] `src/engine/types.ts` — `Encantamento` (atributo | elemento), `Peca.encantamento`, `FichaCombatente.elementoArma`.
-3. [ ] `src/engine/dados/balanceamento.ts` — `ENCANTAMENTO` (andar, preços, bases, faixas, fração elemental, chance).
-4. [ ] `src/engine/equipamento.ts` — `sortearEncantamento`, `precoDeEncantar`, soma do atributo em `atributosDaPeca`.
-5. [ ] `src/engine/cidade.ts` — `encantarPeca` (trava de andar, ouro, guardada ou com dono).
-6. [ ] `src/engine/personagem.ts` + `src/engine/combate.ts` — `elementoArma` na ficha e o extra em `aplicarDano`.
-7. [ ] `src/engine/jogo.ts` + `src/engine/conversao.ts` — v13 e `daVersao12`.
-8. [ ] `src/ui/Forja.tsx`, `src/ui/Pecas.tsx`, `src/ui/descricoes.ts`, `src/ui/estilo.css` — botões, ficha, confirmação.
-9. [ ] Testes: `equipamento.test.ts`, `cidade.test.ts`, `combate.test.ts`, `conversao.test.ts`.
-10. [ ] `docs/GDD.md` — seção de equipamento/Forja.
+1. [x] `src/engine/salvos-teste/versao-12.json` — salvo gravado pelo motor da v12 (antes de qualquer mudança).
+2. [x] `src/engine/types.ts` — `Encantamento` (atributo | elemento), `Peca.encantamento`, `FichaCombatente.elementoArma`.
+3. [x] `src/engine/dados/balanceamento.ts` — `ENCANTAMENTO` (andar, preços, bases, faixas, fração elemental, chance).
+4. [x] `src/engine/equipamento.ts` — `sortearEncantamento`, `precoDeEncantar`, soma do atributo em `atributosDaPeca`.
+5. [x] `src/engine/cidade.ts` — `encantarPeca` (trava de andar, ouro, guardada ou com dono).
+6. [x] `src/engine/personagem.ts` + `src/engine/combate.ts` — `elementoArma` na ficha e o extra em `aplicarDano`.
+7. [x] `src/engine/jogo.ts` + `src/engine/conversao.ts` — v13 e `daVersao12`.
+8. [x] `src/ui/Forja.tsx`, `src/ui/Pecas.tsx`, `src/ui/descricoes.ts`, `src/ui/estilo.css` — botões, ficha, confirmação.
+9. [x] Testes: `equipamento.test.ts`, `cidade.test.ts`, `combate.test.ts`, `conversao.test.ts`.
+10. [x] `docs/GDD.md` — seção de equipamento/Forja.
 
 ## Verificação
 
