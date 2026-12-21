@@ -98,12 +98,12 @@ function darPasso(e: EstadoIncursao, ev: EventoMapa, i: InimigoNoMapa): void {
   if (para) i.posicao = para;
 }
 
-/** Chão sem o grupo, sem outro inimigo e sem outro evento em aberto. */
+/** Chão sem outro inimigo e sem outro evento em aberto; a casa do grupo vale: entrar nela é o contato. */
 function casaLivre(e: EstadoIncursao, quem: EventoMapa): (p: Ponto) => boolean {
   const ocupadas = e.mapa.eventos
     .filter((ev) => ev.id !== quem.id && !e.resolvidos.includes(ev.id))
     .map((ev) => posicaoDe(e, ev));
-  return (p) => transitavel(e, p) && !mesmoPonto(p, e.posicao) && !ocupadas.some((o) => mesmoPonto(o, p));
+  return (p) => transitavel(e, p) && !ocupadas.some((o) => mesmoPonto(o, p));
 }
 
 /** Primeira casa do caminho mais curto até `alvo` (que pode estar ocupado); `undefined` se não há caminho. */

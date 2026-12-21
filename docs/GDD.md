@@ -108,8 +108,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — mapa:** grade de 32×32 com 8 a 12 salas e corredores. O grupo anda até uma casa já
   revelada, parando ao revelar algo. Se o jogador já escolheu passar por um perigo, só outro perigo
   novo interrompe.
-- **Decidido — encontro por contato** (20/12): a luta começa quando grupo e inimigo se encostam, na mesma casa ou
-  numa vizinha em cruz (na diagonal não encostam), sem perguntar. Vale dos dois lados: o inimigo que anda até o
+- **Decidido — encontro por contato** (20/12): a luta começa quando grupo e inimigo se encontram, **na mesma casa**
+  (corrigido em 21/12: a vizinha em cruz parecia luta à distância), sem perguntar. Vale dos dois lados: o inimigo que anda até o
   grupo parado também começa a luta. Era uma área de 8 casas em volta do inimigo, com "Ficar | Lutar" ao pisar
   nela. A armadilha continua perguntando. Tocar num destino ainda desvia dos inimigos à vista quando há outro
   caminho.

@@ -69,7 +69,7 @@ describe('mover', () => {
   it('a caminho de uma luta escolhida, um achado inofensivo não interrompe', () => {
     const { estado, acontecimentos } = irAoFim(comLutaConhecida(ev('bau', 1)));
     expect(acontecimentos.map((a) => a.tipo).slice(0, 3)).toEqual(['andou', 'revelou', 'luta']);
-    expect(estado.posicao).toEqual({ x: 5, y: 1 });
+    expect(estado.posicao).toEqual({ x: 6, y: 1 });
   });
 
   it('a caminho de uma luta escolhida, outro perigo interrompe', () => {
@@ -90,7 +90,7 @@ describe('luta no mapa', () => {
     const p = heroi({ nivel: 3, raridade: 'lendario' });
     const e = comMembro(cenario([ev('luta')], [p, forte({ id: 'b' })]), 0, { pm: 0 });
     const { estado, acontecimentos } = irAoFim(e);
-    expect(estado.posicao).toEqual({ x: 3, y: 1 });
+    expect(estado.posicao).toEqual({ x: 4, y: 1 });
     expect(acontecimentos.map((a) => a.tipo)).toEqual(['andou', 'luta', 'ganhou_xp', 'recuperou']);
     expect(estado.grupo[0]?.personagem.xp).toBeGreaterThan(0);
     expect(estado.grupo[0]?.pm).toBe(Math.round(atributosFinais(p).pm * 0.05));
@@ -151,7 +151,7 @@ describe('luta no mapa', () => {
     vi.restoreAllMocks();
     const luta = acontecimentos.find((a) => a.tipo === 'luta');
     expect(luta?.resultado.vencedor).toBe('empate');
-    expect(estado).toMatchObject({ situacao: 'explorando', posicao: { x: 2, y: 1 }, resolvidos: [] });
+    expect(estado).toMatchObject({ situacao: 'explorando', posicao: { x: 3, y: 1 }, resolvidos: [] });
     expect(estado.empates).toEqual({ 'luta-1': 1 });
   });
 });
@@ -204,8 +204,10 @@ describe('chave e escada', () => {
   it('vencer o boss dá a chave, e subir abre um andar novo', () => {
     const { estado } = irAoFim(cenario([ev('boss')]));
     expect(estado.temChave).toBe(true);
-    expect(() => agir(estado, { tipo: 'subir' })).toThrow('sala do boss');
-    const naEscada = agir(estado, { tipo: 'mover', destino: { x: 4, y: 1 } }).estado;
+    // Venceu em cima da escada; longe dela, não sobe.
+    const longe = agir(estado, { tipo: 'mover', destino: fim }).estado;
+    expect(() => agir(longe, { tipo: 'subir' })).toThrow('sala do boss');
+    const naEscada = agir(longe, { tipo: 'mover', destino: { x: 4, y: 1 } }).estado;
     const acima = agir(naEscada, { tipo: 'subir' }).estado;
     expect(acima).toMatchObject({ andar: 2, recorde: 2, temChave: false, resolvidos: [] });
     expect(acima.posicao).toEqual(acima.mapa.entrada);

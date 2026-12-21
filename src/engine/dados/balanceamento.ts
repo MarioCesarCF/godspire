@@ -187,8 +187,8 @@ export const EXPLORACAO = {
   raioBatedor: 1,
   /** Olhos de Lince multiplica o raio, já com o Batedor. */
   multiplicadorOlhosDeLince: 2,
-  /** A luta começa quando grupo e inimigo se encostam: mesma casa ou vizinha em cruz (diagonal não encosta). */
-  alcanceInimigo: 1,
+  /** A luta começa quando grupo e inimigo se encontram na mesma casa (0): vizinho não é contato, parece distância. */
+  alcanceInimigo: 0,
   /** Quanto o grupo leva para andar uma casa; os inimigos andam no mesmo relógio. */
   passoGrupoMs: 250,
 
