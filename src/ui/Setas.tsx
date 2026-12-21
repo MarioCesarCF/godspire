@@ -1,0 +1,75 @@
+import { useRef, type PointerEvent } from 'react';
+import type { Ponto } from '../engine/types';
+
+const RUMOS: { nome: string; passo: Ponto; giro: number }[] = [
+  { nome: 'cima', passo: { x: 0, y: -1 }, giro: 0 },
+  { nome: 'direita', passo: { x: 1, y: 0 }, giro: 90 },
+  { nome: 'baixo', passo: { x: 0, y: 1 }, giro: 180 },
+  { nome: 'esquerda', passo: { x: -1, y: 0 }, giro: 270 },
+];
+
+interface Props {
+  /** A seta sob o dedo. Sem ele (na luta), as setas ficam apagadas. */
+  aoSegurar?: (passo: Ponto) => void;
+  /** O dedo encostou ou saiu: um grupo parado no meio só volta a andar depois disso. */
+  aoSoltar?: () => void;
+}
+
+/**
+ * Quatro setas em cruz na faixa: tocar anda uma casa, segurar anda seguido, e deslizar o dedo para outra seta troca
+ * o rumo sem soltar. No meio da cruz o rumo não muda. Um único ponteiro para a cruz toda, e não um por botão, para
+ * a troca de seta funcionar sem soltar.
+ */
+export function Setas({ aoSegurar, aoSoltar }: Props) {
+  const area = useRef<HTMLDivElement>(null);
+  const segurando = useRef(false);
+  const rumo = useRef<string | null>(null);
+
+  const marcar = (nome: string | null): void => {
+    area.current?.querySelectorAll('[data-rumo]').forEach((seta) => {
+      seta.classList.toggle('premida', seta.getAttribute('data-rumo') === nome);
+    });
+  };
+  const ler = (ev: PointerEvent): void => {
+    const alvo = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-rumo]');
+    const escolhido = alvo && area.current?.contains(alvo) && RUMOS.find((r) => r.nome === alvo.getAttribute('data-rumo'));
+    if (!escolhido || escolhido.nome === rumo.current) return;
+    rumo.current = escolhido.nome;
+    marcar(escolhido.nome);
+    aoSegurar?.(escolhido.passo);
+  };
+  const soltar = (ev: PointerEvent): void => {
+    if (!ev.isPrimary || !segurando.current) return;
+    segurando.current = false;
+    rumo.current = null;
+    marcar(null);
+    aoSoltar?.();
+  };
+
+  return (
+    <div
+      ref={area}
+      className={aoSegurar ? 'setas' : 'setas desligado'}
+      onPointerDown={(ev) => {
+        if (!aoSegurar || !ev.isPrimary || ev.button !== 0) return;
+        ev.currentTarget.setPointerCapture(ev.pointerId);
+        segurando.current = true;
+        rumo.current = null;
+        aoSoltar?.();
+        ler(ev);
+      }}
+      onPointerMove={(ev) => ev.isPrimary && segurando.current && ler(ev)}
+      onPointerUp={soltar}
+      onPointerCancel={soltar}
+      onContextMenu={(ev) => ev.preventDefault()}
+    >
+      {RUMOS.map((r) => (
+        <div key={r.nome} className={`seta seta-${r.nome}`} data-rumo={r.nome} aria-hidden="true">
+          <svg viewBox="-10 -10 20 20" style={{ rotate: `${r.giro}deg` }}>
+            <path d="M0 -6 L7 4 L-7 4 Z" />
+          </svg>
+        </div>
+      ))}
+    </div>
+  );
+}

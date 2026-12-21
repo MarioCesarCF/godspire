@@ -23,8 +23,10 @@ import {
   ehSegredo,
   eventosVisiveis,
   perigosoPara,
+  posicaoDe,
   revelada,
 } from './exploracao';
+import { avancarTempo, voltarAOrigem } from './inimigos';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { espacoDe, serveEm } from './equipamento';
 import { gerarMapa, indiceDe, mesmoPonto } from './mapa';
@@ -106,6 +108,7 @@ function andarNovo(semente: number, andar: number, tamanhoGrupo: number) {
     empates: {},
     temChave: false,
     convite: null,
+    inimigos: {},
   };
 }
 
@@ -127,6 +130,10 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
   switch (acao.tipo) {
     case 'mover':
       mover(e, acao.destino, acontecimentos);
+      break;
+    case 'esperar':
+      if (!(acao.ms >= 0) || !Number.isFinite(acao.ms)) throw new Error('Tempo inválido');
+      passarTempo(e, acao.ms, e.posicao, acontecimentos);
       break;
     case 'usar_pocao':
       usarPocao(e, acao.item, acao.alvo, acontecimentos);
@@ -168,15 +175,36 @@ function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void 
   // Quem já escolheu enfrentar um perigo só para no meio se aparecer outro perigo.
   const decidido = rota.some(perigosoPara(e));
   const andado: Ponto[] = [];
-  saida.push({ tipo: 'andou', caminho: andado });
+  const inimigos: EstadoIncursao['inimigos'][] = [];
+  saida.push({ tipo: 'andou', caminho: andado, inimigos });
   for (const casa of rota) {
     const casaAnterior = e.posicao;
     e.posicao = casa;
     andado.push(casa);
     const novos = iluminar(e, saida);
-    const disparou = dispararEventos(e, casaAnterior, saida);
+    let disparou = dispararEventos(e, casaAnterior, saida);
+    // Enquanto o grupo dá o passo, os inimigos também andam.
+    if (!disparou && e.situacao === 'explorando') {
+      const depois = passarTempo(e, X.passoGrupoMs, casaAnterior, saida);
+      disparou = depois.disparou;
+      novos.push(...depois.novos);
+    }
+    inimigos.push(structuredClone(e.inimigos));
     if (disparou || novos.some((ev) => !decidido || ehPerigo(ev))) return;
   }
+}
+
+/** Os inimigos andam; o que encosta no grupo começa a luta. A tocha mostra quem entrou na luz. */
+function passarTempo(
+  e: EstadoIncursao,
+  ms: number,
+  casaAnterior: Ponto,
+  saida: Acontecimento[],
+): { disparou: boolean; novos: EventoMapa[] } {
+  const encostou = avancarTempo(e, ms);
+  const novos = iluminar(e, saida);
+  if (encostou) lutar(e, encostou, casaAnterior, saida);
+  return { disparou: encostou !== undefined, novos };
 }
 
 /** Revela o que a tocha alcança e testa a PER nos segredos. Devolve o que apareceu de novo. */
@@ -189,7 +217,7 @@ function iluminar(e: EstadoIncursao, saida: Acontecimento[]): EventoMapa[] {
   const novos: EventoMapa[] = [];
   for (const evento of e.mapa.eventos) {
     if (e.conhecidos.includes(evento.id) || e.resolvidos.includes(evento.id)) continue;
-    if (!iluminadas.has(indiceDe(e.mapa.lado, evento.posicao))) continue;
+    if (!iluminadas.has(indiceDe(e.mapa.lado, posicaoDe(e, evento)))) continue;
     if (ehSegredo(evento)) {
       if (e.testados.includes(evento.id)) continue;
       e.testados.push(evento.id);
@@ -210,7 +238,7 @@ function iluminar(e: EstadoIncursao, saida: Acontecimento[]): EventoMapa[] {
 function dispararEventos(e: EstadoIncursao, casaAnterior: Ponto, saida: Acontecimento[]): boolean {
   let disparou = false;
   for (const evento of e.mapa.eventos) {
-    if (e.resolvidos.includes(evento.id) || !alcanca(evento, e.posicao)) continue;
+    if (e.resolvidos.includes(evento.id) || !alcanca(e, evento, e.posicao)) continue;
     if (ehLuta(evento)) {
       disparou = true;
       // Derrota encerra a incursão; empate afasta o grupo da casa.
@@ -264,6 +292,7 @@ function lutar(
     e.empates[evento.id] = empates + 1;
     if (!e.conhecidos.includes(evento.id)) e.conhecidos.push(evento.id);
     e.posicao = casaAnterior;
+    voltarAOrigem(e, evento);
   } else {
     e.lutasVencidas++;
     e.resolvidos.push(evento.id);

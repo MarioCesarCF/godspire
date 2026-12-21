@@ -187,8 +187,32 @@ export const EXPLORACAO = {
   raioBatedor: 1,
   /** Olhos de Lince multiplica o raio, já com o Batedor. */
   multiplicadorOlhosDeLince: 2,
-  /** Distância em que inimigos percebem o grupo. */
+  /** A luta começa quando grupo e inimigo se encostam: mesma casa ou vizinha em cruz (diagonal não encosta). */
   alcanceInimigo: 1,
+  /** Quanto o grupo leva para andar uma casa; os inimigos andam no mesmo relógio. */
+  passoGrupoMs: 250,
+
+  /** Inimigos andam sozinhos, em tempo real. O guardião da escada fica parado; a emboscada, até ser achada. */
+  inimigos: {
+    /** Rondando: uma casa a cada `ritmoRondaMs × [variacaoMin, variacaoMax)`, às vezes parando no lugar. */
+    ritmoRondaMs: 700,
+    variacaoMin: 0.7,
+    variacaoMax: 1.3,
+    chancePausa: 0.3,
+    /** Casas que se afasta da origem rondando, contando diagonal. */
+    raioRonda: 2,
+    /** Perseguindo, mais lento que o grupo: dá para fugir. */
+    ritmoPerseguicaoMs: 350,
+    /** A partir deste andar, `fracaoPerseguidores` das lutas comuns perseguem. */
+    andarPerseguicao: 51,
+    fracaoPerseguidores: 1 / 3,
+    /** Começa a perseguir com o grupo à vista até esta distância, contando diagonal. */
+    distanciaPerceber: 2,
+    /** Desiste quando o grupo passa desta distância e volta para a origem. */
+    distanciaLargar: 4,
+    /** Depois de um empate, volta para a origem e espera antes de andar de novo. */
+    esperaAposEmpateMs: 2000,
+  },
 
   /** Chance de notar um segredo: `base + PER × porPonto`, até o máximo. */
   percepcaoBase: 0.25,

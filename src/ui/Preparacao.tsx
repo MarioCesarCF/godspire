@@ -31,7 +31,9 @@ export function Preparacao({ p, guardadas, classe, aoVestir, aoTirar, aoEquipar,
   const conhecidas = [...repertorio(p), ATAQUE_BASICO];
   const atributos = atributosFinais(p);
   const { sequencia, passivas } = p;
-  const cheia = sequencia.length >= ESPACOS.ativas;
+  const vazio = sequencia.indexOf(null);
+  const naPosicao = (i: number, id: string | null) =>
+    aoEquipar({ sequencia: sequencia.map((s, j) => (j === i ? id : s)), passivas });
   const utilitarias = porTipo(conhecidas, 'utilitaria');
   const listaPassivas = porTipo(conhecidas, 'passiva');
 
@@ -62,26 +64,24 @@ export function Preparacao({ p, guardadas, classe, aoVestir, aoTirar, aoEquipar,
       <section>
         <h2>Ordem de ataque</h2>
         <p className="suave">
-          Na luta, {p.nome} repete esta ordem até o fim. Toque numa habilidade para tirá-la.
+          Na luta, {p.nome} repete esta ordem até o fim. Toque numa habilidade para tirá-la; o espaço fica
+          vazio e, até receber outra, ataca com {HABILIDADES[ATAQUE_BASICO]?.nome}.
         </p>
         <ol className="sequencia">
-          {Array.from({ length: ESPACOS.ativas }, (_, i) => {
-            const id = sequencia[i];
-            return (
-              <li key={i}>
-                {id ? (
-                  <button
-                    onClick={() => aoEquipar({ sequencia: sequencia.filter((_s, j) => j !== i), passivas })}
-                    aria-label={`Tirar ${HABILIDADES[id]?.nome} da posição ${i + 1}`}
-                  >
-                    {HABILIDADES[id]?.nome}
-                  </button>
-                ) : (
-                  <span className="vazio">Vazio</span>
-                )}
-              </li>
-            );
-          })}
+          {sequencia.map((id, i) => (
+            <li key={i}>
+              {id ? (
+                <button onClick={() => naPosicao(i, null)} aria-label={`Tirar ${HABILIDADES[id]?.nome} da posição ${i + 1}`}>
+                  {HABILIDADES[id]?.nome}
+                </button>
+              ) : (
+                <span className="vazio" aria-label={`Posição ${i + 1} vazia: ataca com ${HABILIDADES[ATAQUE_BASICO]?.nome}`}>
+                  {HABILIDADES[ATAQUE_BASICO]?.nome}
+                  <small>vazio</small>
+                </span>
+              )}
+            </li>
+          ))}
         </ol>
         <ul className="habilidades">
           {porTipo(conhecidas, 'ativa').map((h) => (
@@ -92,9 +92,9 @@ export function Preparacao({ p, guardadas, classe, aoVestir, aoTirar, aoEquipar,
                 <span className="suave">{descrever(h)}</span>
               </span>
               <button
-                disabled={cheia}
+                disabled={vazio < 0}
                 aria-label={`Adicionar ${h.nome}`}
-                onClick={() => aoEquipar({ sequencia: [...sequencia, h.id], passivas })}
+                onClick={() => naPosicao(vazio, h.id)}
               >
                 Adicionar
               </button>
@@ -162,5 +162,6 @@ export function temHabilidadeSemUso(p: Personagem): boolean {
   const ids = repertorio(p);
   const livre = (tipo: 'ativa' | 'passiva', usadas: string[], espacos: number): boolean =>
     usadas.length < espacos && porTipo(ids, tipo).some((h) => !usadas.includes(h.id));
-  return livre('ativa', p.sequencia, ESPACOS.ativas) || livre('passiva', p.passivas, ESPACOS.passivas);
+  const ativas = p.sequencia.filter((id) => id !== null);
+  return livre('ativa', ativas, ESPACOS.ativas) || livre('passiva', p.passivas, ESPACOS.passivas);
 }

@@ -51,9 +51,10 @@ describe('novoJogo', () => {
 describe('na cidade', () => {
   it('equipa só o que o personagem conhece', () => {
     const { habilidadesIniciais: iniciais } = CLASSES.guerreiro;
-    const j = equipar(jogo(), 'principal', { sequencia: [...iniciais].reverse(), passivas: [] });
-    expect(j.grupo[0]?.sequencia).toEqual([...iniciais].reverse());
-    expect(() => equipar(j, 'principal', { sequencia: ['curar'], passivas: [] })).toThrow('não conhece');
+    const sequencia = [null, ...[...iniciais].reverse(), null];
+    const j = equipar(jogo(), 'principal', { sequencia, passivas: [] });
+    expect(j.grupo[0]?.sequencia).toEqual(sequencia);
+    expect(() => equipar(j, 'principal', { sequencia: ['curar', null, null, null], passivas: [] })).toThrow('não conhece');
   });
 
   it('muda a ordem da linha', () => {

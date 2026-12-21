@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
+import { emLoop, heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
 import { BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { armaDe } from './equipamento';
@@ -17,9 +17,11 @@ const ev = (tipo: TipoEventoMapa, x = 4): EventoMapa => ({ id: `${tipo}-1`, tipo
 /** Forte o bastante para vencer qualquer luta do andar 1. */
 const forte = (dados: Parameters<typeof heroi>[0] = {}): Personagem => heroi({ nivel: 30, ...dados });
 
+/** Os inimigos ficam parados: aqui o que conta é o grupo chegar até eles. Os que andam estão em `inimigos.test`. */
 function cenario(eventos: EventoMapa[], grupo: Personagem[] = [forte()]): EstadoIncursao {
   const e = tudoRevelado(incursaoEm(mapaDe(SALA, inicio, eventos), grupo));
-  return { ...e, conhecidos: eventos.map((v) => v.id) };
+  const parados = eventos.map((v) => [v.id, { posicao: v.posicao, espera: 1e9, perseguindo: false, passos: 0 }]);
+  return { ...e, conhecidos: eventos.map((v) => v.id), inimigos: Object.fromEntries(parados) };
 }
 /** Altera um membro do grupo pelo índice. */
 function comMembro(e: EstadoIncursao, i: number, muda: Partial<EstadoIncursao['grupo'][number]>) {
@@ -97,7 +99,7 @@ describe('luta no mapa', () => {
 
   it('Cozinhar dobra a recuperação', () => {
     const base = { classe: 'clerigo', nivel: 30 } as const;
-    const p = { ...forte(base), ordemHabilidades: ['cozinhar'], sequencia: ['luz_sagrada'], passivas: [] };
+    const p = { ...forte(base), ordemHabilidades: ['cozinhar'], sequencia: emLoop(['luz_sagrada']), passivas: [] };
     expect(irAoFim(cenario([ev('luta')], [p])).acontecimentos).toContainEqual({ tipo: 'recuperou', pv: 0.2, pm: 0.1 });
   });
 
@@ -279,7 +281,7 @@ describe('eventos do caminho', () => {
   });
 
   it('descanso recupera tudo, uma vez, e ativa o Ferreiro na luta seguinte', () => {
-    const ferreiro = { ...forte(), ordemHabilidades: ['ferreiro'], sequencia: ['ataque'], passivas: [] };
+    const ferreiro = { ...forte(), ordemHabilidades: ['ferreiro'], sequencia: emLoop(['ataque']), passivas: [] };
     const e = comMembro(cenario([ev('descanso', 1), ev('luta')], [ferreiro]), 0, { pv: 1, pm: 0 });
     const { estado } = agir(e, { tipo: 'descansar' });
     const cheio = atributosFinais(ferreiro);
@@ -305,10 +307,11 @@ describe('eventos do caminho', () => {
     it('muda a ordem da linha e a preparação', () => {
       const linha = agir(descansado(), { tipo: 'avancar_na_linha', id: 'b' }).estado;
       expect(linha.grupo.map((m) => m.personagem.id)).toEqual(['b', 'h']);
-      const preparo = { sequencia: ['ataque'], passivas: [] };
+      const preparo = { sequencia: ['ataque', null, null, 'ataque'], passivas: [] };
       const pronto = agir(linha, { tipo: 'preparar', id: 'h', preparo }).estado;
       expect(pronto.grupo[1]?.personagem).toMatchObject(preparo);
-      expect(() => agir(linha, { tipo: 'preparar', id: 'h', preparo: { sequencia: ['inexistente'], passivas: [] } })).toThrow();
+      expect(() => agir(linha, { tipo: 'preparar', id: 'h', preparo: { sequencia: ['inexistente', null, null, null], passivas: [] } })).toThrow();
+      expect(() => agir(linha, { tipo: 'preparar', id: 'h', preparo: { sequencia: ['ataque'], passivas: [] } })).toThrow('4 espaços');
     });
 
     it('veste a peça achada e a tirada vai para a mochila', () => {

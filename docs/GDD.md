@@ -108,32 +108,50 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — mapa:** grade de 32×32 com 8 a 12 salas e corredores. O grupo anda até uma casa já
   revelada, parando ao revelar algo. Se o jogador já escolheu passar por um perigo, só outro perigo
   novo interrompe.
-- **Decidido — controle:** deslizar o dedo em qualquer ponto do mapa faz o grupo andar naquela direção
-  enquanto o dedo estiver na tela (o toque sozinho incomodou no teste no celular). Tocar num destino
-  já revelado continua valendo, para ir longe. A câmera segue o grupo. Luta, armadilha,
-  baú ou convite interrompem o gesto: para seguir, é preciso soltar e deslizar de novo. Um perigo que
-  aparece não interrompe (no teste no celular parecia travamento); pisar nele pede confirmação.
-- **Decidido — joystick** (17/12): ao deslizar, aparece um anel onde o gesto se apoia e uma bolinha sob o
-  dedo; o anel é arrastado quando o dedo vai longe e some ao soltar. O toque num destino não mostra nada.
-  O grupo em fila atrás do principal foi testado no mapa e descartado; o grupo segue um token só.
+- **Decidido — encontro por contato** (20/12): a luta começa quando grupo e inimigo se encostam, na mesma casa ou
+  numa vizinha em cruz (na diagonal não encostam), sem perguntar. Vale dos dois lados: o inimigo que anda até o
+  grupo parado também começa a luta. Era uma área de 8 casas em volta do inimigo, com "Ficar | Lutar" ao pisar
+  nela. A armadilha continua perguntando. Tocar num destino ainda desvia dos inimigos à vista quando há outro
+  caminho.
+- **Decidido — inimigos que andam** (20/12): andam de verdade, em tempo real, também com o grupo parado; o relógio
+  para em luta, mochila, folhas e sono. Rondando, uma casa a cada ~0,7 s (sorteado entre 70% e 130%, às vezes
+  parando no lugar), sem passar de 2 casas da origem. Não entram em casa de outro evento. O guardião da escada fica
+  parado; a emboscada espera escondida e, achada, ronda como as outras. No empate, o grupo volta uma casa e o
+  inimigo, à origem. Ritmos e distâncias em `EXPLORACAO.inimigos`.
+- **Decidido — perseguição** (20/12): do andar 51 em diante, ~1 em cada 3 lutas comuns (sorteado pela semente,
+  sempre o mesmo no mesmo andar) vai atrás do grupo que vê a até 2 casas, contando diagonal. Perseguindo, anda uma
+  casa a cada 0,35 s, mais devagar que o grupo (0,25 s): dá para fugir. Com o grupo a mais de 4 casas, larga e
+  volta para a origem.
+- **Decidido — controle: quatro setas** (20/12): anda-se só pelas setas em cruz na metade direita da faixa de
+  controle. Tocar numa seta anda uma casa; segurar anda seguido, uma casa por passo, e soltar para; deslizar o dedo
+  para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. O mapa não anda por toque nem por
+  deslizar (fica livre para olhar); no desktop, as setas do teclado também andam. A câmera segue o grupo. Luta,
+  armadilha, baú ou convite param o grupo: para seguir, é preciso soltar e tocar de novo. Um perigo que aparece não
+  para (no teste no celular parecia travamento); pisar numa armadilha pede confirmação, e encostar num inimigo já
+  é a luta. O grupo segue um token só (a fila
+  atrás do principal foi testada e descartada).
+- **Testado e descartado — joysticks** (17/12 a 20/12): o deslizar no mapa e o joystick flutuante da faixa (o anel
+  ia para onde o dedo encostava) não deram controle. O joystick de centro fixo no meio da faixa foi testado contra
+  as setas no celular: com o polegar 22° ou mais fora do eixo ele já pedia dois rumos e, rente a uma parede,
+  entrava sozinho na primeira abertura (subindo reto ao lado de uma passagem, o grupo foi puxado para ela), e no
+  vidro não dá para sentir onde fica o meio. As setas andaram reto com o dedo torto, pararam na parede e acertaram
+  a passagem com toques ou trocando de seta. Ficaram as setas.
 - **Decidido — ritmo do passo** (18/12): 250 ms por casa, 4 por segundo (eram 170; no teste, 200 ainda corria).
-  Andando num eixo, a diagonal segue reto: o outro eixo só toma a frente quando passa do atual em 1,5 vez, para o
-  dedo meio torto não virar zigue-zague. Rente a uma parede, com o dedo na diagonal, o grupo entra na primeira
-  abertura dela em vez de passar reto (no teste, o grupo passava da porta mesmo com o dedo para cima). A faixa de
-  controle cresceu de 124 para 160 px, para cima.
+  A faixa de controle cresceu de 124 para 160 px, para cima. (As regras de diagonal do deslizar saíram com as
+  setas.)
 - **Decidido — faixa de controle** (17/12): o pé da tela da torre tem um lugar certo para andar, com o botão
-  de ação à esquerda (Descansar ou Subir, só quando dá para usar) e o joystick à direita. O anel fica apagado no
-  meio; encostar em qualquer ponto da metade direita vira o centro do gesto. Deslizar no mapa e tocar num
-  destino continuam valendo. Para caber, a mochila virou ícone no cabeçalho (desenho próprio
+  de ação à esquerda (Descansar ou Subir, só quando dá para usar) e o controle de andar à direita (hoje as quatro
+  setas). Para caber, a mochila virou ícone no cabeçalho (desenho próprio
   em `montar-arte.py`: o pacote só tem saco sem licença conhecida), o log virou uma linha sobre o mapa
   (tocar abre as linhas guardadas) e as cartas do grupo perderam o nome.
 - **Decidido — interações na faixa** (17/12): as decisões do caminho aparecem no lugar do botão de ação, ao lado
-  do joystick, sem folha por cima do mapa. Perigo: quem está lá (ou o dano da armadilha) com "Ficar | Lutar" (ou
-  "Passar"); andar para outro lado também é ficar, e voltar na direção do perigo o mostra de novo. Convite com
+  das setas, sem folha por cima do mapa. Armadilha: o dano com "Ficar | Passar" (o "Ficar | Lutar" dos inimigos
+  saiu com o encontro por contato); andar para outro lado também é ficar, e voltar na direção do perigo o mostra
+  de novo. Convite com
   lugar no grupo: a carta do aventureiro com "Recusar | Aceitar"; com o grupo cheio, escolher quem sai segue em
   folha. A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo), com a última linha do log por cima
-  (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com o
-  joystick apagado. Mochila, cristal e fim da incursão seguem em folha.
+  (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com as
+  setas apagadas. Mochila, cristal e fim da incursão seguem em folha.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — emboscadas de 4 no meio da torre** (18/12): do andar 31 em diante toda emboscada tem 4 inimigos,
@@ -236,6 +254,11 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 
 - **Decidido:** todas as habilidades aprendidas ficam num repertório; a sequência de combate tem
   4 espaços (pode repetir habilidade). O número não cresce com o nível.
+- **Decidido — espaços fixos:** cada espaço guarda a sua posição. Tirar uma habilidade deixa o espaço
+  vazio no lugar, sem puxar as de trás; adicionar ocupa o primeiro vazio. Espaço vazio luta com Ataque, e
+  a tela mostra "Ataque · vazio" nele. Personagem novo começa com as 2 iniciais e 2 vazios; trocar de
+  classe esvazia no lugar o que ele deixou de conhecer. Antes da versão 12 do salvo a lista se fechava e
+  quem tinha menos de 4 repetia as que tinha; na conversão as que faltavam viram vazio.
 - **Decidido — três tipos de habilidade:**
   - **Ativa:** entra na sequência de combate.
   - **Passiva:** sempre ligada; aumenta atributo, muda o tipo do dano ou dá chance de um efeito.
@@ -500,9 +523,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   um castelo. Na derrota não há cena: a folha do fim já basta, e a volta é direta (a tela preta com "Você foi
   derrotado!" foi testada e saiu). As cenas são desenhos próprios em `montar-arte.py`; a íris e o clarão da View
   Transitions API foram testados e saíram, por estranhos.
-- **Decidido — no mapa** (14/12): os inimigos rondam devagar, cada um no seu ritmo, indo a uma casa vizinha e
-  voltando; só às vizinhas, que já são a área em que atacam, para o desenho não mentir sobre o perigo. O guardião
-  da escada fica parado. É só visual: a luta continua presa à casa do evento. O aventureiro perdido é um
+- **Decidido — no mapa** (20/12): o inimigo aparece onde está e desliza de casa em casa a cada passo (ver §5,
+  inimigos que andam). Substitui a ronda só visual de 14/12, em que a luta ficava presa à casa do evento. O aventureiro perdido é um
   viajante de capuz, sem arma, com lanterna e um balão de dúvida (desenho próprio em `montar-arte.py`): o de
   antes, armado, parecia inimigo.
 - **Decidido — enfeites:** rachaduras, teias, caixas, ossos, estalactites e outros, próprios de cada bioma

@@ -1,14 +1,12 @@
-import { useLayoutEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
-import { casasIluminadas, ehLuta, eventosVisiveis, transitavel } from '../engine/exploracao';
-import { mesmoPonto, vizinhos } from '../engine/mapa';
-import { criarRng, derivarSemente } from '../engine/rng';
+import { casasIluminadas, ehLuta, eventosVisiveis, posicaoDe } from '../engine/exploracao';
+import { mesmoPonto } from '../engine/mapa';
 import type { EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/types';
 import { desenho } from './arte';
 import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
-import { PASSO_MS, passosDoGesto, seguirDedo } from './gesto';
-import { Controle, posicionarControle } from './Joystick';
+import { PASSO_MS } from './gesto';
 import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
 
 /** Lado de cada casa, em px. */
@@ -35,30 +33,11 @@ function Marca({ em, href, className }: { em: Ponto; href: string; className?: s
   );
 }
 
-/**
- * Os inimigos rondam devagar: vão a uma casa vizinha, voltam e vão a outra. Só às vizinhas, que já são a área em
- * que eles atacam, para o desenho não mentir sobre onde está o perigo. O guardião da escada não sai do lugar.
- */
-function ronda(cena: EstadoIncursao, ev: EventoMapa): CSSProperties | undefined {
-  if (ev.tipo === 'boss') return undefined;
-  // O grupo nunca para numa casa vizinha de inimigo: chegar nela já começa a luta.
-  const livres = vizinhos(cena.mapa.lado, ev.posicao).filter(
-    (p) => transitavel(cena, p) && !cena.mapa.eventos.some((outro) => mesmoPonto(outro.posicao, p)),
-  );
-  const rng = criarRng(derivarSemente(cena.semente, cena.andar, ev.id, 'ronda'));
-  const [a, b = a] = rng.embaralhar(livres);
-  if (!a || !b) return undefined;
-  const ida = (p: Ponto, eixo: 'x' | 'y'): string => `${(p[eixo] - ev.posicao[eixo]) * CASA}px`;
-  const duracao = rng.entre(18, 30);
-  return {
-    '--x1': ida(a, 'x'),
-    '--y1': ida(a, 'y'),
-    '--x2': ida(b, 'x'),
-    '--y2': ida(b, 'y'),
-    animationDuration: `${duracao.toFixed(1)}s`,
-    // Cada um num ponto da volta, para não andarem juntos.
-    animationDelay: `${(-rng.proximo() * duracao).toFixed(1)}s`,
-  } as CSSProperties;
+/** O inimigo anda pelo mapa: a marca fica na casa do evento e desliza até onde ele está agora. */
+function deslocamento(cena: EstadoIncursao, ev: EventoMapa): CSSProperties | undefined {
+  const agora = posicaoDe(cena, ev);
+  if (mesmoPonto(agora, ev.posicao)) return undefined;
+  return { transform: `translate(${(agora.x - ev.posicao.x) * CASA}px, ${(agora.y - ev.posicao.y) * CASA}px)` };
 }
 
 /** O que o herói e as cartas do grupo animam quando o passo termina; `vez` recomeça a animação. */
@@ -69,51 +48,13 @@ interface Props {
   principal: Personagem;
   /** Armadilha: clarão vermelho e tremida; baú: brilho dourado e pulo. */
   sinal: Sinal | null;
-  aoTocar: (p: Ponto) => void;
-  /** Passos que o dedo pede, o preferido primeiro; vazio quando o gesto começa ou termina. */
-  aoDeslizar: (passos: Ponto[]) => void;
+  /** As setas do teclado; no celular, anda-se só pelo controle da faixa. */
+  aoAndar: (p: Ponto) => void;
 }
 
-export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
+export function Mapa({ cena, principal, sinal, aoAndar }: Props) {
   const andar = useRef<HTMLCanvasElement>(null);
   const escuridao = useRef<HTMLCanvasElement>(null);
-  const apoio = useRef<Ponto | null>(null);
-  /** O passo preferido da última leitura, para a diagonal não virar zigue-zague. */
-  const rumo = useRef<Ponto>(undefined);
-  /** O clique que o navegador manda ao fim de um arraste não é um toque. */
-  const deslizou = useRef(false);
-  /** O joystick que aparece ao deslizar no mapa. */
-  const controle = useRef<HTMLDivElement>(null);
-
-  const mostrarControle = (mapa: Element, centro: Ponto, dedo: Ponto): void => {
-    if (!controle.current) return;
-    posicionarControle(controle.current, mapa, centro, dedo);
-    controle.current.hidden = false;
-  };
-  const esconderControle = (): void => {
-    if (controle.current) controle.current.hidden = true;
-  };
-
-  const aoMoverDedo = (ev: PointerEvent): void => {
-    if (!apoio.current || !ev.isPrimary) return;
-    const dedo = { x: ev.clientX, y: ev.clientY };
-    const passos = passosDoGesto(apoio.current, dedo, rumo.current);
-    if (passos.length > 0) {
-      rumo.current = passos[0];
-      deslizou.current = true;
-      apoio.current = seguirDedo(apoio.current, dedo);
-      aoDeslizar(passos);
-    }
-    // Só aparece quando o toque vira deslizar; depois, acompanha o dedo até ele sair.
-    if (deslizou.current) mostrarControle(ev.currentTarget, apoio.current, dedo);
-  };
-  const aoSoltar = (ev: PointerEvent): void => {
-    if (!ev.isPrimary) return;
-    apoio.current = null;
-    rumo.current = undefined;
-    esconderControle();
-    aoDeslizar([]);
-  };
 
   const { lado } = cena.mapa;
   const tamanho = lado * CASA;
@@ -147,33 +88,13 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
       className={`mapa bioma-${bioma}`}
       style={{ '--passo': `${PASSO_MS}ms` } as CSSProperties}
       role="application"
-      aria-label="Mapa do andar. Deslize o dedo para andar, toque numa casa já revelada ou use as setas do teclado."
+      aria-label="Mapa do andar. Use as setas do teclado ou o controle embaixo para andar."
       tabIndex={0}
       onKeyDown={(ev) => {
         const passo = SETAS[ev.key];
         if (!passo) return;
         ev.preventDefault();
-        aoTocar({ x: cena.posicao.x + passo.x, y: cena.posicao.y + passo.y });
-      }}
-      onPointerDown={(ev) => {
-        if (!ev.isPrimary || ev.button !== 0) return;
-        // O gesto continua valendo se o dedo sair do mapa.
-        ev.currentTarget.setPointerCapture(ev.pointerId);
-        apoio.current = { x: ev.clientX, y: ev.clientY };
-        rumo.current = undefined;
-        deslizou.current = false;
-        aoDeslizar([]);
-      }}
-      onPointerMove={aoMoverDedo}
-      onPointerUp={aoSoltar}
-      onPointerCancel={aoSoltar}
-      onClick={(ev) => {
-        const r = andar.current?.getBoundingClientRect();
-        if (!r || deslizou.current) return;
-        aoTocar({
-          x: Math.floor((ev.clientX - r.left) / CASA),
-          y: Math.floor((ev.clientY - r.top) / CASA),
-        });
+        aoAndar({ x: cena.posicao.x + passo.x, y: cena.posicao.y + passo.y });
       }}
     >
       <div className="camada" style={camera}>
@@ -194,9 +115,8 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
             if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
             const chave = inimigosDoEvento(cena, ev)[0] ?? '';
             const { x, y } = ev.posicao;
-            const passeio = ronda(cena, ev);
             return (
-              <g key={ev.id} className={passeio && 'ronda'} style={passeio}>
+              <g key={ev.id} className="andante" style={deslocamento(cena, ev)}>
                 <ellipse
                   className={ev.tipo === 'boss' ? 'inimigo boss' : 'inimigo'}
                   cx={(x + 0.5) * CASA}
@@ -222,7 +142,6 @@ export function Mapa({ cena, principal, sinal, aoTocar, aoDeslizar }: Props) {
           {sinal && <circle className="clarao" r={CASA * 0.6} />}
         </g>
       </svg>
-      <Controle anel={controle} hidden />
     </div>
   );
 }

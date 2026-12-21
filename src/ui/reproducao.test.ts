@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heroi } from '../engine/cenario-teste';
+import { emLoop, heroi } from '../engine/cenario-teste';
 import { executarCombate } from '../engine/combate';
 import { inimigo } from '../engine/dados/inimigos';
 import { fichaDeCombate } from '../engine/personagem';
@@ -13,7 +13,7 @@ describe('reproduzir', () => {
     let levantadas = 0;
     for (let semente = 1; semente <= 60; semente++) {
       const de = (classe: ClasseId, avancada: AvancadaId, sequencia: string[]) => ({
-        ...fichaDeCombate({ ...heroi({ id: avancada, nome: avancada, classe, nivel: 50, semente }), avancada, sequencia }),
+        ...fichaDeCombate({ ...heroi({ id: avancada, nome: avancada, classe, nivel: 50, semente }), avancada, sequencia: emLoop(sequencia) }),
         pvAtual: 80,
       });
       const r = executarCombate({
@@ -31,7 +31,7 @@ describe('reproduzir', () => {
     let sacrificios = 0;
     for (let semente = 1; semente <= 60; semente++) {
       const druida = {
-        ...fichaDeCombate({ ...heroi({ id: 'druida', nome: 'Druida', classe: 'clerigo', nivel: 50, semente }), avancada: 'druida', sequencia: ['chamar_espirito'] }),
+        ...fichaDeCombate({ ...heroi({ id: 'druida', nome: 'Druida', classe: 'clerigo', nivel: 50, semente }), avancada: 'druida', sequencia: emLoop(['chamar_espirito']) }),
         pvAtual: 400,
       };
       const frente = { ...fichaDeCombate(heroi({ id: 'frente', nome: 'Frente', classe: 'guerreiro', nivel: 50, semente })), pvAtual: 60 };
@@ -52,7 +52,7 @@ describe('reproduzir', () => {
     const vistos = { fogo: 0, veneno: 0, semElemento: 0, critico: 0, esquiva: 0, cura: 0 };
     for (let semente = 1; semente <= 40; semente++) {
       const de = (classe: ClasseId, sequencia: string[]) => ({
-        ...fichaDeCombate({ ...heroi({ id: classe, nome: classe, classe, nivel: 20, semente }), sequencia }),
+        ...fichaDeCombate({ ...heroi({ id: classe, nome: classe, classe, nivel: 20, semente }), sequencia: emLoop(sequencia) }),
         pvAtual: 60,
       });
       const r = executarCombate({
