@@ -1457,6 +1457,17 @@ button.abrir:active {
   font-size: 0.9rem;
   text-shadow: 0 1px 0 var(--carvao), 0 0 3px var(--carvao);
 }
+.item .encantada {
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  color: var(--tocha);
+  font-size: 0.9rem;
+  text-shadow: 0 1px 0 var(--carvao), 0 0 3px var(--carvao);
+}
+.encantamento {
+  color: var(--tocha);
+}
 .item[aria-pressed='true'] {
   outline: 2px solid var(--pergaminho);
   outline-offset: 2px;

@@ -2,7 +2,15 @@
 import { sortearAventureiro } from './aventureiros';
 import { AVANCADAS } from './dados/avancadas';
 import { ATAQUE_BASICO, AVANCADA, CASA, GRUPO, LOJA, TAVERNA, ouroDoAndar } from './dados/balanceamento';
-import { espacoDe, precoDaMelhoria, precoDeVenda, serveEm } from './equipamento';
+import {
+  encantamentoLiberado,
+  espacoDe,
+  precoDaMelhoria,
+  precoDeEncantar,
+  precoDeVenda,
+  serveEm,
+  sortearEncantamento,
+} from './equipamento';
 import { repertorio } from './personagem';
 import { derivarSemente } from './rng';
 import type { AvancadaId, EstadoJogo, Espaco, ItemDaLoja, Oferta, Peca, Personagem, Taverna } from './types';
@@ -270,21 +278,41 @@ export function trocarClasse(jogo: EstadoJogo, id: string, avancada: AvancadaId)
   }));
 }
 
+const donoDaPeca = (jogo: EstadoJogo, idPeca: string): Personagem | undefined =>
+  [...jogo.grupo, ...jogo.reserva].find((p) => p.arma?.id === idPeca || p.armadura?.id === idPeca);
+
+/** A peça guardada ou com alguém. */
+function acharPeca(jogo: EstadoJogo, idPeca: string): Peca {
+  const dono = donoDaPeca(jogo, idPeca);
+  const peca = [...jogo.pecas, dono?.arma, dono?.armadura].find((x) => x?.id === idPeca);
+  if (!peca) throw new Error(`${idPeca} não existe`);
+  return peca;
+}
+
+/** Troca a peça onde ela estiver. */
+function mudarPeca(jogo: EstadoJogo, idPeca: string, mudar: (peca: Peca) => Peca): EstadoJogo {
+  const peca = acharPeca(jogo, idPeca);
+  const dono = donoDaPeca(jogo, idPeca);
+  const nova = mudar(peca);
+  return dono
+    ? mudarPersonagem(jogo, dono.id, (p) => ({ ...p, [espacoDe(peca)]: nova }))
+    : { ...jogo, pecas: jogo.pecas.map((x) => (x === peca ? nova : x)) };
+}
+
 /** Melhora a peça onde ela estiver: guardada ou com alguém. */
 export function melhorarPeca(jogo: EstadoJogo, idPeca: string): EstadoJogo {
   exigirCidade(jogo);
-  const dono = [...jogo.grupo, ...jogo.reserva].find(
-    (p) => p.arma?.id === idPeca || p.armadura?.id === idPeca,
-  );
-  const peca = [...jogo.pecas, dono?.arma, dono?.armadura].find((x) => x?.id === idPeca);
-  if (!peca) throw new Error(`${idPeca} não existe`);
-  const preco = precoDaMelhoria(peca);
+  const preco = precoDaMelhoria(acharPeca(jogo, idPeca));
   if (preco === null) throw new Error('A peça já está no máximo');
-  const pago = pagar(jogo, preco);
-  const melhor: Peca = { ...peca, melhoria: peca.melhoria + 1 };
-  return dono
-    ? mudarPersonagem(pago, dono.id, (p) => ({ ...p, [espacoDe(peca)]: melhor }))
-    : { ...pago, pecas: pago.pecas.map((x) => (x === peca ? melhor : x)) };
+  return mudarPeca(pagar(jogo, preco), idPeca, (peca) => ({ ...peca, melhoria: peca.melhoria + 1 }));
+}
+
+/** Sorteia o encantamento da peça, onde ela estiver; se já tinha um, é substituído. Só a partir do andar 50. */
+export function encantarPeca(jogo: EstadoJogo, idPeca: string): EstadoJogo {
+  exigirCidade(jogo);
+  if (!encantamentoLiberado(jogo.recorde)) throw new Error('Encantar só a partir do andar 50');
+  const peca = acharPeca(jogo, idPeca);
+  return mudarPeca(pagar(jogo, precoDeEncantar(peca)), idPeca, (x) => ({ ...x, encantamento: sortearEncantamento(x) }));
 }
 
 /** Só vende peça guardada; a que está com alguém precisa ser tirada antes. */

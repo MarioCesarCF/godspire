@@ -143,6 +143,9 @@ export function fichaDeCombate(p: Personagem): FichaCombatente {
     atributos: atributosComPecas(p),
     sequencia: p.sequencia.map((id) => id ?? ATAQUE_BASICO),
     passivas: [...p.passivas],
+    ...(p.arma?.encantamento?.tipo === 'elemental' && {
+      elementoArma: { elemento: p.arma.encantamento.elemento, fracao: p.arma.encantamento.fracao },
+    }),
   };
 }
 

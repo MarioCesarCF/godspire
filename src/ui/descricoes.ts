@@ -8,7 +8,9 @@ import type {
   Bonus,
   ClasseId,
   Efeito,
+  Elemento,
   Elixir,
+  Encantamento,
   Habilidade,
   Item,
   Peca,
@@ -44,7 +46,22 @@ export const NOME_QUALIDADE: Record<Raridade, string> = {
   lendario: 'lendária',
 };
 
-export const nomeDaPeca = (p: Peca): string => (p.melhoria > 0 ? `${p.nome} +${p.melhoria}` : p.nome);
+export const nomeDaPeca = (p: Peca): string =>
+  `${p.nome}${p.melhoria > 0 ? ` +${p.melhoria}` : ''}${p.encantamento ? ' ✦' : ''}`;
+
+export const NOME_ELEMENTO: Record<Elemento, string> = {
+  fogo: 'fogo',
+  gelo: 'gelo',
+  raio: 'raio',
+  luz: 'luz',
+  veneno: 'veneno',
+};
+
+/** "+2,4 de Agilidade" ou "+20% do dano em fogo". */
+export const descreverEncantamento = (e: Encantamento): string =>
+  e.tipo === 'atributo'
+    ? `+${numero(e.valor)} de ${NOME_ATRIBUTO[e.atributo]}`
+    : `+${Math.round(e.fracao * 100)}% do dano em ${NOME_ELEMENTO[e.elemento]}`;
 
 export const numero = (x: number): string => x.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 

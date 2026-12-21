@@ -25,7 +25,7 @@ const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 
 function grupo(semente: number): Personagem[] {
   return CLASSES_DO_GRUPO.map((classe, i) => {
     const avancada = andar > AVANCADA.nivel ? PROMOCAO[classe] : null;
-    const peca = (tipo: TipoPeca): Peca => ({ id: tipo, nome: tipo, tipo, nivel: andar, raridade: 'comum', melhoria: 0 });
+    const peca = (tipo: TipoPeca): Peca => ({ id: tipo, nome: tipo, tipo, nivel: andar, raridade: 'comum', melhoria: 0, encantamento: null });
     const p = prepararPadrao({
       ...criarPersonagem({ id: `${classe}${i}`, nome: CLASSES[classe].nome, classe, raridade: i === 0 ? 'epico' : 'comum', nivel: andar + acima, semente: semente * 10 + i }),
       avancada,

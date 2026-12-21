@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { trocarClasse } from './cidade';
+import { encantarPeca, trocarClasse } from './cidade';
 import { converter } from './conversao';
 import { NOMES } from './dados/aventureiros';
 import { avancadasDe } from './dados/avancadas';
@@ -9,14 +9,14 @@ import { INVENTARIO_VAZIO } from './dados/balanceamento';
 import { ENCONTROS } from './dados/encontros';
 import { VERSAO_JOGO, agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { fichaDeCombate } from './personagem';
-import { serveEm } from './equipamento';
+import { atributosDaPeca, serveEm } from './equipamento';
 import type { EstadoJogo, Inventario, Peca } from './types';
 
 const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
 // Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
-// 5f69596 e 0f290d0).
+// 5f69596, 0f290d0 e 3ae37b5).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -32,6 +32,7 @@ const SALVOS_V8 = ler(8) as Record<'cidade' | 'noMeioDoAndar' | 'terminada', Est
 const SALVOS_V9 = ler(9) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
 const SALVOS_V10 = ler(10) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
 const SALVOS_V11 = ler(11) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V12 = ler(12) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -39,11 +40,11 @@ const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).fil
 /** A versão 8 tirou a espera depois da derrota. */
 const semEspera = ({ esperaAte: _, ...resto }: EstadoJogo & { esperaAte?: unknown }): unknown => resto;
 
-/** A versão 11 completou a sequência com espaços vazios: aqui eles saem, para comparar o resto com o salvo. */
+/** A versão 11 completou a sequência com espaços vazios, e a 13 deu `encantamento` às peças: aqui saem, para comparar o resto com o salvo. */
 const semVazios = (x: unknown): unknown =>
   JSON.parse(
     JSON.stringify(x, (chave, valor: unknown) =>
-      chave === 'sequencia' && Array.isArray(valor) ? valor.filter((id) => id !== null) : valor,
+      chave === 'encantamento' ? undefined : chave === 'sequencia' && Array.isArray(valor) ? valor.filter((id) => id !== null) : valor,
     ),
   );
 
@@ -441,6 +442,51 @@ describe('converter da versão 10', () => {
     expect(Object.keys(parado.incursao?.inimigos ?? {}).length).toBeGreaterThan(0);
     const volta = voltarACidade(agirNaTorre(parado, { tipo: 'retornar' }).jogo, 1, AGORA);
     expect(volta.incursao).toBeNull();
+  });
+});
+
+describe('converter da versão 12', () => {
+  /** Peças em todos os lugares: guardadas, vestidas e as achadas na torre. */
+  const pecasDe = (j: EstadoJogo) => [
+    ...j.pecas,
+    ...[...j.grupo, ...j.reserva, ...(j.incursao?.grupo.map((m) => m.personagem) ?? [])].flatMap((p) => [p.arma, p.armadura]),
+    ...(j.incursao?.pecas ?? []),
+  ].filter((x) => x !== null);
+  const semEncantamento = (x: unknown): unknown =>
+    JSON.parse(JSON.stringify(x, (chave, valor: unknown) => (chave === 'encantamento' ? undefined : valor)));
+
+  it.each(Object.entries(SALVOS_V12))('%s: toda peça ganha encantamento vazio, o resto fica', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(semEncantamento(j)).toEqual(semEncantamento({ ...salvo, versao: VERSAO_JOGO }));
+    expect(pecasDe(j).length).toBeGreaterThan(0);
+    for (const peca of pecasDe(j)) expect(peca.encantamento).toBeNull();
+    for (const p of j.grupo) expect(() => fichaDeCombate(p)).not.toThrow();
+  });
+
+  it('o salvo da versão 12 tem peças vestidas e guardadas, e as de antes valem o mesmo', () => {
+    const j = convertido(SALVOS_V12.cidade);
+    expect(j.pecas.length).toBeGreaterThan(0);
+    expect(j.grupo.some((p) => p.arma && p.armadura)).toBe(true);
+    for (const peca of pecasDe(j)) {
+      expect(atributosDaPeca(peca)).toEqual(atributosDaPeca({ ...peca, encantamento: null }));
+    }
+  });
+
+  it('salvos mais antigos também chegam com peças sem encantamento, e dá para encantar depois', () => {
+    for (const salvo of [SALVOS_V11.cidade, SALVOS_V10.cidade, SALVOS_V9.cidade, SALVOS_V5.cidade]) {
+      for (const peca of pecasDe(convertido(salvo))) expect(peca.encantamento).toBeNull();
+    }
+    const j = convertido(SALVOS_V12.cidade);
+    const guardada = j.pecas[0]!;
+    expect(encantarPeca(j, guardada.id).pecas.find((x) => x.id === guardada.id)?.encantamento).not.toBeNull();
+  });
+
+  it('no meio do andar, o grupo na torre volta à cidade com as peças', () => {
+    const j = convertido(SALVOS_V12.noMeioDoAndar);
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
+    for (const peca of pecasDe(volta)) expect(peca.encantamento).toBeNull();
   });
 });
 

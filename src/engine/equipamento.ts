@@ -1,10 +1,10 @@
-import { RARIDADES, ouroDoAndar } from './dados/balanceamento';
+import { ENCANTAMENTO, RARIDADES, ouroDoAndar } from './dados/balanceamento';
 import { CLASSES } from './dados/classes';
 import { AVANCADAS } from './dados/avancadas';
 import { ATRIBUTOS_PECA, EQUIPAMENTO as Q, FAIXAS_ARMADURA, NOMES_PECA, PESO_TIPO_PECA } from './dados/equipamento';
 import { sortearRaridade } from './raridade';
-import { criarRng, sortear, sortearPorPeso } from './rng';
-import type { Atributo, Espaco, Peca, Personagem, Raridade, TipoArma, TipoArmadura, TipoPeca } from './types';
+import { criarRng, derivarSemente, sortear, sortearPorPeso } from './rng';
+import type { Atributo, Encantamento, Espaco, Peca, Personagem, Raridade, TipoArma, TipoArmadura, TipoPeca } from './types';
 
 export function sortearPeca(semente: number, nivel: number, minimo?: Raridade): Peca {
   const rng = criarRng(semente);
@@ -16,6 +16,7 @@ export function sortearPeca(semente: number, nivel: number, minimo?: Raridade): 
     nivel,
     raridade: sortearRaridade(rng, minimo),
     melhoria: 0,
+    encantamento: null,
   };
 }
 
@@ -47,7 +48,12 @@ export function atributosDaPeca(peca: Peca): Partial<Record<Atributo, number>> {
   for (const a of Object.keys(outros) as (keyof typeof outros)[]) {
     total[a] = umaCasa((outros[a] ?? 0) * fator);
   }
-  return pv === undefined ? total : { pv: Math.round(pv * fator), ...total };
+  const base = pv === undefined ? total : { pv: Math.round(pv * fator), ...total };
+  const { encantamento } = peca;
+  if (encantamento?.tipo !== 'atributo') return base;
+  const { atributo, valor } = encantamento;
+  const soma = (base[atributo] ?? 0) + valor;
+  return { ...base, [atributo]: atributo === 'pv' ? Math.round(soma) : umaCasa(soma) };
 }
 
 export const umaCasa = (x: number): number => Math.round(x * 10) / 10;
@@ -69,3 +75,36 @@ export function precoDaMelhoria(peca: Peca): number | null {
 
 export const precoDeVenda = (peca: Peca): number =>
   Math.round(Q.venda[peca.raridade] * ouroDoAndar(peca.nivel));
+
+// Encantamento
+
+/** A peça é encantável a partir deste recorde. */
+export const encantamentoLiberado = (recorde: number): boolean => recorde >= ENCANTAMENTO.andarMinimo;
+
+/** Refazer sai mais caro que o primeiro. */
+export function precoDeEncantar(peca: Peca): number {
+  const fator = peca.encantamento ? ENCANTAMENTO.fatorRefazer : 1;
+  return Math.round(ENCANTAMENTO.preco[peca.raridade] * fator * ouroDoAndar(peca.nivel));
+}
+
+/**
+ * O próximo encantamento da peça: sempre o mesmo para a mesma peça e o mesmo número de tentativas, e outro a cada
+ * vez que ela é encantada de novo.
+ */
+export function sortearEncantamento(peca: Peca): Encantamento {
+  const rolagens = (peca.encantamento?.rolagens ?? 0) + 1;
+  const rng = criarRng(derivarSemente(peca.id, 'encantamento', rolagens));
+  if (!ehArmadura(peca.tipo) && rng.chance(ENCANTAMENTO.chanceElemental)) {
+    const [min, max] = ENCANTAMENTO.fracaoElemental[peca.raridade];
+    const fracao = Math.round(rng.entre(min, max) * 100) / 100;
+    return { tipo: 'elemental', elemento: sortear(rng, ENCANTAMENTO.elementos), fracao, rolagens };
+  }
+  const atributo = sortear(rng, ENCANTAMENTO.atributos[peca.tipo]);
+  const [menos, mais] = ENCANTAMENTO.faixaDeSorte;
+  const cru =
+    ENCANTAMENTO.base[atributo] *
+    (1 + Q.crescimento * (peca.nivel - 1)) *
+    Q.fatorRaridade[peca.raridade] *
+    rng.entre(menos, mais);
+  return { tipo: 'atributo', atributo, valor: atributo === 'pv' ? Math.max(1, Math.round(cru)) : Math.max(0.1, umaCasa(cru)), rolagens };
+}

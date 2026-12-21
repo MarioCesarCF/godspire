@@ -17,8 +17,10 @@ export type Conversao =
   | { problema: 'versao_nova' | 'ilegivel' };
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
-/** Na versão 11 o formato é o de hoje, mas a sequência se fechava ao tirar e podia ter menos de 4. */
-type JogoV11 = EstadoJogo;
+/** Na versão 12 o formato é o de hoje, mas as peças não tinham `encantamento`. */
+type JogoV12 = EstadoJogo;
+/** Na versão 11 o formato é o da 12, mas a sequência se fechava ao tirar e podia ter menos de 4. */
+type JogoV11 = JogoV12;
 /** Na versão 10, os inimigos ainda não andavam: a incursão não tinha `inimigos`. */
 type IncursaoV10 = Omit<EstadoIncursao, 'inimigos'>;
 type JogoV10 = Omit<EstadoJogo, 'incursao'> & { incursao: IncursaoV10 | null };
@@ -55,8 +57,9 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 11) return { jogo: daVersao11(salvo as JogoV11) };
-    if (versao === 10) return { jogo: daVersao11(daVersao10(salvo as JogoV10)) };
+    if (versao === 12) return { jogo: daVersao12(salvo as JogoV12) };
+    if (versao === 11) return { jogo: daVersao12(daVersao11(salvo as JogoV11)) };
+    if (versao === 10) return { jogo: daVersao12(daVersao11(daVersao10(salvo as JogoV10))) };
     const v9 = (): JogoV9 => {
       if (versao === 9) return salvo as JogoV9;
       if (versao === 8) return daVersao8(salvo as JogoV8);
@@ -68,7 +71,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
       const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
       return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
     };
-    return { jogo: daVersao11(daVersao10(daVersao9(v9()))) };
+    return { jogo: daVersao12(daVersao11(daVersao10(daVersao9(v9())))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -227,10 +230,27 @@ function daVersao10(antigo: JogoV10): JogoV11 {
 }
 
 /** A versão 12 fixou os 4 espaços de ativa: o que faltava vira vazio, que luta com Ataque. */
-function daVersao11(antigo: JogoV11): EstadoJogo {
+function daVersao11(antigo: JogoV11): JogoV12 {
   return {
     ...mudarTodos(antigo, (p) => ({ ...p, sequencia: espacosAtivos(p.sequencia.filter((id) => id !== null)) })),
     versao: 12,
+  };
+}
+
+/** A versão 13 trouxe o encantamento das peças: todas as que existem chegam sem ele. */
+function daVersao12(antigo: JogoV12): EstadoJogo {
+  const sem = (peca: Peca): Peca => ({ ...peca, encantamento: null });
+  const comPecas = mudarTodos(antigo, (p) => ({
+    ...p,
+    arma: p.arma && sem(p.arma),
+    armadura: p.armadura && sem(p.armadura),
+  }));
+  const { incursao } = comPecas;
+  return {
+    ...comPecas,
+    versao: 13,
+    pecas: comPecas.pecas.map(sem),
+    incursao: incursao && { ...incursao, pecas: incursao.pecas.map(sem) },
   };
 }
 
