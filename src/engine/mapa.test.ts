@@ -39,6 +39,13 @@ describe('gerarMapa', () => {
     }
   });
 
+  it('do andar 70 em diante só um andar a cada três tem descanso', () => {
+    const tem = (andar: number): boolean =>
+      gerarMapa(7, andar).eventos.some((e) => e.tipo === 'descanso');
+    expect([69, 70, 71, 72, 99, 100].map(tem)).toEqual([true, false, false, true, true, false]);
+    expect([60, 61, 62].every(tem)).toBe(true);
+  });
+
   it('tudo, menos o baú secreto, é alcançável sem porta secreta', () => {
     for (const m of MAPAS) {
       const semPorta = alcance(m, false);

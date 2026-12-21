@@ -8,7 +8,7 @@ export function xpParaProximoNivel(nivel: number): number {
 
 /** Nível em que um personagem para de ganhar XP no andar. */
 export function nivelLimite(andar: number): number {
-  return andar + P.margemNivelAndar;
+  return Math.min(andar + P.margemNivelAndar, P.nivelMaximo);
 }
 
 /** Soma XP e sobe de nível. Ao atingir o limite do andar, o excedente é descartado. */

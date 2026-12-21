@@ -20,7 +20,8 @@ describe('ganharXp', () => {
   it.each([
     [1, 4],
     [10, 13],
-    [100, 103],
+    [97, 100],
+    [100, 100],
   ])('no andar %i para no nível %i e descarta o excedente', (andar, limite) => {
     expect(ganharXp(heroi(limite - 1), 1e9, andar)).toMatchObject({ nivel: limite, xp: 0 });
   });

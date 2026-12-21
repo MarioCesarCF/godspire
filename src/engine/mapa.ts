@@ -52,7 +52,7 @@ export function gerarMapa(semente: number, andar: number, garantirAventureiro = 
     casas: grade.map((linha) => linha.join('')),
     salas: salaSecreta ? [...salas, salaSecreta.sala] : salas,
     entrada,
-    eventos: posicionarEventos(grade, salas, salaSecreta, entrada, garantirAventureiro, rng),
+    eventos: posicionarEventos(grade, salas, salaSecreta, entrada, garantirAventureiro, rng, andar),
   };
 }
 
@@ -195,6 +195,7 @@ function posicionarEventos(
   entrada: Ponto,
   garantirAventureiro: boolean,
   rng: Rng,
+  andar: number,
 ): EventoMapa[] {
   const eventos: EventoMapa[] = [];
   const ocupadas = new Set([indiceDe(LADO, entrada)]);
@@ -216,7 +217,8 @@ function posicionarEventos(
 
   // Uma sala para o descanso, outras para as lutas: o descanso nunca fica guardado.
   const [salaDescanso, ...livres] = rng.embaralhar(outras);
-  if (salaDescanso) por('descanso', [centro(salaDescanso)]);
+  const andarSemDescanso = andar >= M.descansoRaroDesde && andar % M.descansoUmACada !== 0;
+  if (salaDescanso && !andarSemDescanso) por('descanso', [centro(salaDescanso)]);
   for (const sala of livres.slice(0, M.lutas)) por('luta', casasDaSala(sala, 1));
 
   const comuns = outras.flatMap((s) => casasDaSala(s));

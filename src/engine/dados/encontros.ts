@@ -12,6 +12,10 @@ type TipoLuta = Extract<TipoEventoMapa, 'luta' | 'emboscada' | 'boss'>;
 
 /** Do andar 10 em diante o grupo esperado é sempre de 5: o encontro serve em qualquer andar do bioma. */
 const sempre = (...inimigos: string[]): Encontro => ({ de: 10, ate: Infinity, inimigos });
+/** Reta final da torre: só entra do andar 80 em diante, onde mais inimigos cortam a cura (`ferida`). */
+const reta = (...inimigos: string[]): Encontro => ({ de: 80, ate: Infinity, inimigos });
+/** Guardião da escada com um inimigo a mais, do andar 70 em diante: 1 em cada 3 guardiões do bioma. */
+const guardiaoReforcado = (...inimigos: string[]): Encontro => ({ de: 70, ate: Infinity, inimigos });
 
 /**
  * O número de inimigos acompanha o grupo esperado: 3 personagens até o andar 4, 4 do 5 ao 9 e 5 a
@@ -145,7 +149,11 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
       sempre('guerreiro_elfo', 'arqueiro_elfo', 'arqueiro_elfo', 'sacerdotisa_elfa'),
       sempre('guerreiro_elfo', 'arqueiro_elfo', 'maga_elfa', 'arqueiro_elfo'),
     ],
-    boss: [sempre('mestre_das_laminas', 'guerreiro_elfo', 'sacerdotisa_elfa'), sempre('mestre_das_laminas', 'arqueiro_elfo', 'maga_elfa')],
+    boss: [
+      sempre('mestre_das_laminas', 'guerreiro_elfo', 'sacerdotisa_elfa'),
+      sempre('mestre_das_laminas', 'arqueiro_elfo', 'maga_elfa'),
+      guardiaoReforcado('mestre_das_laminas', 'guerreiro_elfo', 'arqueiro_elfo', 'sacerdotisa_elfa'),
+    ],
   },
   abismo: {
     luta: [
@@ -153,13 +161,20 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
       sempre('carrasco', 'cavaleiro_infernal', 'diabrete_rubro'),
       sempre('cavaleiro_infernal', 'diabo_vermelho', 'diabrete_rubro', 'diabrete_rubro'),
       sempre('carrasco', 'diabo_vermelho', 'cavaleiro_infernal'),
+      reta('cavaleiro_infernal', 'cavaleiro_infernal', 'diabo_vermelho'),
+      reta('carrasco', 'cavaleiro_infernal', 'cavaleiro_infernal', 'diabrete_rubro'),
     ],
     emboscada: [
       sempre('diabrete_rubro', 'diabrete_rubro', 'diabrete_rubro', 'diabrete_rubro'),
       sempre('carrasco', 'diabrete_rubro', 'diabrete_rubro', 'diabrete_rubro'),
       sempre('diabo_vermelho', 'diabo_vermelho', 'diabrete_rubro', 'diabrete_rubro'),
+      reta('cavaleiro_infernal', 'cavaleiro_infernal', 'diabrete_rubro', 'diabrete_rubro'),
     ],
-    boss: [sempre('demonio_das_chamas', 'diabo_vermelho', 'diabrete_rubro'), sempre('demonio_das_chamas', 'cavaleiro_infernal', 'carrasco')],
+    boss: [
+      sempre('demonio_das_chamas', 'diabo_vermelho', 'diabrete_rubro'),
+      sempre('demonio_das_chamas', 'cavaleiro_infernal', 'carrasco'),
+      guardiaoReforcado('demonio_das_chamas', 'cavaleiro_infernal', 'cavaleiro_infernal', 'diabo_vermelho'),
+    ],
   },
   deuses: {
     luta: [
@@ -167,12 +182,19 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
       sempre('anjo', 'anjo', 'querubim'),
       sempre('touro_sagrado', 'querubim', 'querubim'),
       sempre('sentinela', 'sentinela', 'querubim', 'anjo'),
+      reta('sentinela', 'sentinela', 'anjo'),
+      reta('sentinela', 'sentinela', 'sentinela', 'querubim'),
     ],
     emboscada: [
       sempre('querubim', 'querubim', 'querubim', 'querubim'),
       sempre('touro_sagrado', 'touro_sagrado', 'querubim', 'querubim'),
       sempre('sentinela', 'anjo', 'querubim', 'querubim'),
+      reta('sentinela', 'sentinela', 'querubim', 'querubim'),
     ],
-    boss: [sempre('serafim', 'sentinela', 'anjo'), sempre('serafim', 'touro_sagrado', 'querubim')],
+    boss: [
+      sempre('serafim', 'sentinela', 'anjo'),
+      sempre('serafim', 'touro_sagrado', 'querubim'),
+      guardiaoReforcado('serafim', 'sentinela', 'sentinela', 'anjo'),
+    ],
   },
 };

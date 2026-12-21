@@ -53,6 +53,8 @@ export const PROGRESSAO = {
   xpExpoente: 1.5,
   /** Um personagem para de ganhar XP num andar ao atingir `andar + margemNivelAndar`. */
   margemNivelAndar: 3,
+  /** Teto de nível: a torre tem 100 andares, e passar disso não muda nada. */
+  nivelMaximo: 100,
   /** Perda na morte: `xp × andar / andarPerdaTotal`. */
   andarPerdaTotal: 100,
 } as const;
@@ -179,6 +181,9 @@ export const MAPA = {
   armadilhas: 2,
   baus: 2,
   chanceAventureiro: 0.2,
+  /** Do andar `descansoRaroDesde` em diante só tem sala de descanso em 1 andar a cada `descansoUmACada`. */
+  descansoRaroDesde: 70,
+  descansoUmACada: 3,
 } as const;
 
 export const EXPLORACAO = {

@@ -86,7 +86,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   recupera 20% do PV e 10% do PM, o dobro do após a vitória. Quem caiu não volta: reviver segue pedindo a poção.
 - **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
   o nível `andar + 3`. Ex.: andar 1 até o nível 4; andar 10 até o nível 13. Impede farmar o começo.
-  Sem outro teto: o nível máximo é 103. Era `andar + 5` até 13/12: com 5 níveis acima, quase todo andar alto
+  Teto de nível: 100 (21/12; antes o máximo era 103, o que não ficou bom). Era `andar + 5` até 13/12: com 5 níveis acima, quase todo andar alto
   passava de 93%; com 3, de 78% a 100%. Ninguém perde nível com a mudança.
 - **Decidido — divisão do XP:** cada sobrevivente da luta recebe o valor cheio, sem dividir pelo
   grupo. Quem terminou caído não ganha.
@@ -377,6 +377,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   ficam só com o alvo, para as duas novidades não chegarem juntas. Medido (40 sementes, `--calibrar --de=71`):
   grupo esperado de ~27% para ~22% na média do 71 ao 100; no teto de nível, 71–90 de 50–87% para 37–75%. Os golpes
   no mais fraco começaram mais fortes (Flecha 1,6, Decapitar 1,8) e foram baixados: o 71 caía para 2,5%.
+- **Decidido — fim da torre mais duro** (21/12):
+  a partir do andar 70 a sala de descanso só aparece em 1 andar a cada 3 (andares múltiplos de 3; `MAPA.descansoRaroDesde`
+  e `descansoUmACada`); se ficar difícil demais, passar para 2 a cada 3. Do 80 em diante há mais lutas e emboscadas com
+  Cavaleiro Infernal (81–90) e Sentinela (91–100), os que aplicam ferida. Do 70 ao 99, 1 em cada 3 guardiões da escada
+  tem 4 inimigos em vez de 3 (os grandes chefes dos andares 70, 80, 90 e 100 não mudam). Ainda não medido: o jogador
+  automático de `scripts/simular.ts` está preso no andar 71 desde o movimento em tempo real.
 
 ## 10. Cidade
 
