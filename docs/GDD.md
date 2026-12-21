@@ -428,6 +428,15 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — Forja:** melhora de +1 a +5, sem falha e sem desgaste. Uma +5 rende como a raridade
   seguinte (a Lendária anda no passo da Épica), e custa 1,15 andar de ouro somando as cinco, no nível
   da peça.
+- **Decidido — encantamento** (`planos/forja-encantar.md`): a partir do recorde 50, a Forja sorteia um encantamento
+  para a peça, um só, com semente (a peça e o número da tentativa; nunca `Math.random`). Na arma, 30% das vezes é
+  dano elemental (fogo, gelo, raio, luz ou veneno): cada golpe causa um extra de 10–30% do dano (pela
+  raridade), com a reação do elemento (×1,5 na fraqueza do inimigo, ×0,5 na resistência). No resto, é um bônus de
+  atributo: arma física atq, agi, sor ou per; mágica atm, pm, agi, sor ou per; armadura pv, def, defm, agi ou per,
+  no valor de uma peça Comum de nível 1 × nível × raridade × sorte de 0,8 a 1,2. Custa 0,5 (Comum), 0,8, 1,2 ou 2
+  (Lendária) andar de ouro no nível da peça; encantar de novo custa 1,5× e **substitui** o anterior, depois de
+  confirmar. Não mexe no +N e não muda o preço de venda; a peça encantada pede confirmação ao vender. Não existe
+  desmonte. Salvo: versão 13 (toda peça ganha `encantamento: null`).
 - **Decidido — venda:** só de peças guardadas: Comum 0,1 andar de ouro no nível da peça, Rara 0,25,
   Épica 0,6, Lendária 2. O gasto em melhorias não volta. Poções não se vendem: o preço da loja sobe com
   o recorde, e guardar para vender depois daria lucro.

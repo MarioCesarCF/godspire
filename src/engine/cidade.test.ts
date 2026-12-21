@@ -10,6 +10,7 @@ import {
   desfazerReserva,
   dispensar,
   dispensarDaTaverna,
+  encantarPeca,
   melhorarPeca,
   precoDaTroca,
   precoDoItem,
@@ -25,7 +26,7 @@ import {
 } from './cidade';
 import { AVANCADA, CASA, GRUPO, TAVERNA, ouroDoAndar } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
-import { precoDaMelhoria, precoDeVenda } from './equipamento';
+import { precoDaMelhoria, precoDeEncantar, precoDeVenda } from './equipamento';
 import { entrarNaTorre, novoJogo } from './jogo';
 import { fichaDeCombate } from './personagem';
 import type { EstadoJogo } from './types';
@@ -304,5 +305,51 @@ describe('classe avançada', () => {
     // Sai do lugar só a que ele deixou de conhecer; as outras não andam.
     expect(monge).toMatchObject({ sequencia: [null, 'curar', 'ataque', null], passivas: [] });
     expect(() => fichaDeCombate(monge ?? clerigo)).not.toThrow();
+  });
+});
+
+describe('encantar peça', () => {
+  const espada = peca({ id: 'espada', nivel: 30, raridade: 'raro' });
+  const base = (muda: Partial<EstadoJogo> = {}, ouro?: number) => jogo({ recorde: 50, pecas: [espada], ...muda }, ouro);
+
+  it('só a partir do andar 50 do recorde', () => {
+    expect(() => encantarPeca(base({ recorde: 49 }), 'espada')).toThrow('andar 50');
+    expect(encantarPeca(base(), 'espada').pecas[0]?.encantamento).not.toBeNull();
+  });
+
+  it('cobra o preço e dá o mesmo resultado para o mesmo jogo', () => {
+    const j = base();
+    const a = encantarPeca(j, 'espada');
+    expect(a.inventario.ouro).toBe(j.inventario.ouro - precoDeEncantar(espada));
+    expect(encantarPeca(j, 'espada')).toEqual(a);
+    expect(j.pecas[0]?.encantamento).toBeNull();
+  });
+
+  it('falta de ouro não muda nada', () => {
+    expect(() => encantarPeca(base({}, precoDeEncantar(espada) - 1), 'espada')).toThrow('Falta ouro');
+  });
+
+  it('refazer substitui, cobra mais e conta a tentativa; o +N continua', () => {
+    const uma = encantarPeca(base({ pecas: [{ ...espada, melhoria: 3 }] }), 'espada');
+    const duas = encantarPeca(uma, 'espada');
+    expect(uma.pecas[0]?.encantamento?.rolagens).toBe(1);
+    expect(duas.pecas[0]?.encantamento?.rolagens).toBe(2);
+    expect(duas.pecas[0]?.melhoria).toBe(3);
+    expect(uma.inventario.ouro - duas.inventario.ouro).toBe(precoDeEncantar(uma.pecas[0]!));
+    expect(melhorarPeca(duas, 'espada').pecas[0]?.encantamento).toEqual(duas.pecas[0]?.encantamento);
+  });
+
+  it('encanta a peça vestida e ela chega à ficha de combate', () => {
+    const vestida = vestirPeca(base(), 'principal', 'espada');
+    const j = encantarPeca(vestida, 'espada');
+    const arma = j.grupo.find((p) => p.id === 'principal')?.arma;
+    expect(arma?.encantamento).not.toBeNull();
+    expect(j.pecas).toHaveLength(0);
+  });
+
+  it('não encanta o que não existe e não vale com o grupo na torre', () => {
+    expect(() => encantarPeca(base(), 'nada')).toThrow('não existe');
+    const naTorre = entrarNaTorre(base(), 1, 5).jogo;
+    expect(() => encantarPeca(naTorre, 'espada')).toThrow('torre');
   });
 });

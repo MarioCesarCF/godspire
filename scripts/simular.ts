@@ -117,7 +117,7 @@ function montarGrupo(c: Cenario, semente: number): Personagem[] {
   const classes = c.classes ?? CLASSES_DO_GRUPO.slice(0, c.tamanho ?? tamanhoEsperado(c.andar));
   const raridade = c.raridade ?? ((i) => (i === 0 ? 'epico' : 'comum'));
   const peca = (tipo: TipoPeca): Peca | null =>
-    c.pecas ? { ...c.pecas, id: tipo, nome: tipo, tipo, nivel: c.andar } : null;
+    c.pecas ? { ...c.pecas, id: tipo, nome: tipo, tipo, nivel: c.andar, encantamento: null } : null;
   const nivel = c.andar + (c.bonusNivel ?? 0);
   const avancada = (classe: ClasseId): AvancadaId | null =>
     c.promocao !== null && c.andar > AVANCADA.nivel ? (c.promocao?.[classe] ?? PROMOCAO[classe]) : null;

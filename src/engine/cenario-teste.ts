@@ -25,6 +25,7 @@ export const peca = (dados: Partial<Peca> = {}): Peca => ({
   nivel: 1,
   raridade: 'comum',
   melhoria: 0,
+  encantamento: null,
   ...dados,
 });
 

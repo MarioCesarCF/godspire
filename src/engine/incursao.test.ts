@@ -317,7 +317,7 @@ describe('eventos do caminho', () => {
     it('veste a peça achada e a tirada vai para a mochila', () => {
       const e = descansado();
       const vestida = e.grupo[0]?.personagem.arma ?? null;
-      const achada = { id: 'achada', tipo: armaDe(e.grupo[0]!.personagem), nome: 'Achada', nivel: 30, raridade: 'epico' as const, melhoria: 0 };
+      const achada = { id: 'achada', tipo: armaDe(e.grupo[0]!.personagem), nome: 'Achada', nivel: 30, raridade: 'epico' as const, melhoria: 0, encantamento: null };
       const { estado } = agir({ ...e, pecas: [achada] }, { tipo: 'vestir', id: 'h', idPeca: 'achada' });
       expect(estado.grupo[0]?.personagem.arma).toEqual(achada);
       expect(estado.pecas).toEqual(vestida ? [vestida] : []);

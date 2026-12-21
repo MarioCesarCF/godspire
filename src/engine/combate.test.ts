@@ -530,3 +530,41 @@ describe('fim da torre', () => {
     expect(golpes[0]).toMatchObject({ alvo: 'mago' });
   });
 });
+
+describe('arma com dano elemental', () => {
+  const golpes = (arma?: FichaCombatente['elementoArma'], alvo: Partial<FichaCombatente> = {}) => {
+    const r = executarCombate({
+      aliados: [{ ...ficha('heroi', { atq: 40 }), ...(arma && { elementoArma: arma }) }],
+      inimigos: [{ ...ficha('alvo', { pv: 5000, agi: 1 }), ...alvo }],
+      semente: 11,
+    });
+    return r.log.filter((e): e is Extract<EventoCombate, { tipo: 'dano' }> => e.tipo === 'dano' && e.alvo === 'alvo');
+  };
+
+  it('soma uma fração do golpe, sem mudar o resto do combate', () => {
+    const sem = golpes();
+    const com = golpes({ elemento: 'fogo', fracao: 0.2 });
+    expect(com.length).toBeGreaterThan(2);
+    for (let i = 0; i < 3; i++) {
+      const [a, b] = [sem[i]!, com[i]!];
+      expect(b.critico).toBe(a.critico);
+      expect(b.valor).toBeGreaterThan(a.valor);
+      expect(b.valor).toBeLessThanOrEqual(Math.round(a.valor * 1.2) + 1);
+    }
+  });
+
+  it('dobra no que é fraco ao elemento e encolhe no que resiste', () => {
+    const neutro = golpes({ elemento: 'fogo', fracao: 0.3 })[0]!.valor;
+    const fraco = golpes({ elemento: 'fogo', fracao: 0.3 }, { fraqueza: 'fogo' })[0]!.valor;
+    const resiste = golpes({ elemento: 'fogo', fracao: 0.3 }, { resistencia: 'fogo' })[0]!.valor;
+    const puro = golpes()[0]!.valor;
+    expect(fraco).toBeGreaterThan(neutro);
+    expect(resiste).toBeLessThan(neutro);
+    expect(resiste).toBeGreaterThan(puro);
+  });
+
+  it('é determinístico', () => {
+    const a = golpes({ elemento: 'gelo', fracao: 0.15 });
+    expect(a).toEqual(golpes({ elemento: 'gelo', fracao: 0.15 }));
+  });
+});

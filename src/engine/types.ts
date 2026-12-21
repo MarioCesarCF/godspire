@@ -176,7 +176,15 @@ export interface Peca {
   raridade: Raridade;
   /** Quantas vezes foi melhorada na Forja. */
   melhoria: number;
+  /** Um só, sorteado na Forja; encantar de novo substitui. */
+  encantamento: Encantamento | null;
 }
+
+/** `rolagens`: quantas vezes a peça já foi encantada; entra na semente do próximo sorteio. */
+export type Encantamento =
+  | { tipo: 'atributo'; atributo: Atributo; valor: number; rolagens: number }
+  /** `fracao`: quanto do dano de cada golpe vem a mais, no elemento. Só nas armas. */
+  | { tipo: 'elemental'; elemento: Elemento; fracao: number; rolagens: number };
 
 export interface Personagem {
   id: string;
@@ -209,6 +217,8 @@ export interface FichaCombatente {
   sequencia: string[];
   /** Ids das passivas equipadas. */
   passivas?: string[];
+  /** Encantamento elemental da arma: cada golpe causa um extra neste elemento. */
+  elementoArma?: { elemento: Elemento; fracao: number };
   /** Só os inimigos têm. */
   fraqueza?: Elemento;
   resistencia?: Elemento;
@@ -247,6 +257,7 @@ export interface Combatente {
   modificadores: Modificador[];
   venenos: Veneno[];
   passivas: HabilidadePassiva[];
+  elementoArma?: { elemento: Elemento; fracao: number };
   fraqueza?: Elemento;
   resistencia?: Elemento;
   /** Só das criaturas: id de quem invocou. */

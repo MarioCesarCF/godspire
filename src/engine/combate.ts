@@ -72,6 +72,7 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
     modificadores: [],
     venenos: [],
     passivas,
+    ...(ficha.elementoArma && { elementoArma: ficha.elementoArma }),
     ...(ficha.fraqueza && { fraqueza: ficha.fraqueza }),
     ...(ficha.resistencia && { resistencia: ficha.resistencia }),
     ...(ficha.chefe && { chefe: ficha.chefe }),
@@ -410,7 +411,8 @@ function aplicarDano(
     (critico ? B.multiplicadorCritico + bonusDe(ator, 'dano_critico') : 1) *
     multiplicadorDe(reacao, ator) *
     (1 + bonusDe(alvo, 'dano_recebido'));
-  const valor = Math.max(B.danoMinimo, Math.round(bruto));
+  const extra = danoElementalDaArma(ator, alvo, bruto / multiplicadorDe(reacao, ator));
+  const valor = Math.max(B.danoMinimo, Math.round(bruto + extra));
 
   const tirado = Math.min(valor, alvo.pv);
   alvo.pv -= tirado;
@@ -428,6 +430,16 @@ function aplicarDano(
   const absorve = (efeito.absorve ?? 0) + bonusDe(ator, 'absorcao');
   if (absorve > 0 && ator.pv < ator.base.pv) recuperarPv(ator, tirado * absorve, log);
   return true;
+}
+
+/**
+ * O extra da arma encantada: uma fração do golpe sem a reação do elemento do próprio golpe, com a reação do
+ * elemento da arma (fraqueza e resistência do alvo).
+ */
+function danoElementalDaArma(ator: Combatente, alvo: Combatente, golpe: number): number {
+  if (!ator.elementoArma) return 0;
+  const { elemento, fracao } = ator.elementoArma;
+  return golpe * fracao * multiplicadorDe(reacaoAo(alvo, elemento), ator);
 }
 
 function aplicarPassivasAoAcertar(

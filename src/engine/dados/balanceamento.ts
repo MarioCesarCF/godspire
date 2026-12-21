@@ -1,4 +1,4 @@
-import type { Atributo, Atributos, Elixir, Inventario, Item, ItemDaLoja, Raridade } from '../types';
+import type { Atributo, Atributos, Elixir, Elemento, Inventario, Item, ItemDaLoja, Raridade, TipoPeca } from '../types';
 
 /** Números de balanceamento do combate. Ajustar pelo simulador (`npm run simular`). */
 export const BALANCEAMENTO = {
@@ -255,3 +255,34 @@ export const BAU = {
 } as const;
 
 export const ATAQUE_BASICO = 'ataque';
+
+/** Encantamento de peças na Forja (GDD §10): um sorteio, que se pode refazer pagando. */
+export const ENCANTAMENTO = {
+  /** Recorde mínimo do jogador. */
+  andarMinimo: 50,
+  /** Em andares de ouro no nível da peça. */
+  preco: { comum: 0.5, raro: 0.8, epico: 1.2, lendario: 2 } satisfies Record<Raridade, number>,
+  /** Refazer custa o preço vezes isto. */
+  fatorRefazer: 1.5,
+  /** Só das armas: o resto é bônus de atributo. */
+  chanceElemental: 0.3,
+  elementos: ['fogo', 'gelo', 'raio', 'luz', 'veneno'] satisfies Elemento[],
+  /** Quais atributos cada peça pode ganhar. */
+  atributos: {
+    arma_fisica: ['atq', 'agi', 'sor', 'per'],
+    arma_magica: ['atm', 'pm', 'agi', 'sor', 'per'],
+    armadura_fisica: ['pv', 'def', 'defm', 'agi', 'per'],
+    armadura_magica: ['pv', 'def', 'defm', 'agi', 'per'],
+  } satisfies Record<TipoPeca, Atributo[]>,
+  /** O que um encantamento Comum de nível 1 dá, antes da sorte. */
+  base: { pv: 3, pm: 2, atq: 1, atm: 1, def: 1, defm: 1, agi: 1, per: 1, sor: 1 } satisfies Record<Atributo, number>,
+  /** O valor sai da base vezes um número sorteado nesta faixa. */
+  faixaDeSorte: [0.8, 1.2],
+  /** Fração do dano do golpe somada no elemento, sorteada na faixa da raridade. */
+  fracaoElemental: {
+    comum: [0.1, 0.15],
+    raro: [0.12, 0.2],
+    epico: [0.15, 0.25],
+    lendario: [0.2, 0.3],
+  } satisfies Record<Raridade, [number, number]>,
+} as const;

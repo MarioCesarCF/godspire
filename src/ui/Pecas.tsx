@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { atributosDaPeca, espacoDe, serveEm } from '../engine/equipamento';
 import { atributosFinais } from '../engine/personagem';
 import type { Atributo, Espaco, Peca, Personagem } from '../engine/types';
-import { NOME_ATRIBUTO, NOME_QUALIDADE, listarAtributos, nomeDaPeca, numero } from './descricoes';
+import { NOME_ATRIBUTO, NOME_QUALIDADE, descreverEncantamento, listarAtributos, nomeDaPeca, numero } from './descricoes';
 import { desenho, nomeDeArquivo } from './arte';
 import { Folha } from './Folha';
 
@@ -23,6 +23,9 @@ export function FichaPeca({ peca, children }: { peca: Peca; children?: ReactNode
         Qualidade {NOME_QUALIDADE[peca.raridade]}, nível {peca.nivel}
       </span>
       <span>{listarAtributos(atributosDaPeca(peca))}</span>
+      {peca.encantamento && (
+        <span className="encantamento">Encantada: {descreverEncantamento(peca.encantamento)}</span>
+      )}
       {children}
     </span>
   );
@@ -49,6 +52,7 @@ export function GradeDePecas({
             onClick={() => aoEscolher(escolhida === peca.id ? null : peca.id)}
           >
             <IconePeca peca={peca} />
+            {peca.encantamento && <span className="encantada" aria-hidden>✦</span>}
             {peca.melhoria > 0 && <span className="quantidade">+{peca.melhoria}</span>}
           </button>
         </li>
