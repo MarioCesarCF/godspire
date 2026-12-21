@@ -47,30 +47,32 @@ describe('contato', () => {
   const luta = evento('luta', { x: 4, y: 4 });
   const comLutaParada = (grupo: Ponto) => ({ ...cenario(SALA, grupo, [luta]), inimigos: { 'luta-1': parado(luta.posicao) } });
 
-  it('encostar em cruz começa a luta, sem perguntar', () => {
-    const r = agir(comLutaParada({ x: 4, y: 1 }), { tipo: 'mover', destino: { x: 4, y: 3 } });
+  it('só pisar na casa do inimigo começa a luta, sem perguntar', () => {
+    const r = agir(comLutaParada({ x: 4, y: 1 }), { tipo: 'mover', destino: { x: 4, y: 4 } });
     expect(lutou(r)).toBe(true);
-    expect(r.estado.posicao).toEqual({ x: 4, y: 3 });
+    expect(r.estado.posicao).toEqual({ x: 4, y: 4 });
   });
 
-  it('na diagonal não encosta', () => {
-    const r = agir(comLutaParada({ x: 1, y: 1 }), { tipo: 'mover', destino: { x: 3, y: 3 } });
-    expect(lutou(r)).toBe(false);
-    expect(r.estado.posicao).toEqual({ x: 3, y: 3 });
+  it('ao lado, em cruz ou na diagonal, ainda não é contato', () => {
+    for (const destino of [{ x: 4, y: 3 }, { x: 3, y: 3 }]) {
+      const r = agir(comLutaParada({ x: 4, y: 1 }), { tipo: 'mover', destino });
+      expect(lutou(r)).toBe(false);
+      expect(r.estado.posicao).toEqual(destino);
+    }
   });
 
   it('o inimigo que anda até o grupo parado também começa a luta', () => {
-    // Corredor de uma casa: a ronda só vai para os lados, e a casa ao lado do grupo está a 2 da origem.
-    const e = cenario(CORREDOR, { x: 2, y: 1 }, [evento('luta', { x: 5, y: 1 })]);
+    // Corredor de uma casa: a ronda só vai para os lados, e a casa do grupo está a 2 da origem.
+    const e = cenario(CORREDOR, { x: 3, y: 1 }, [evento('luta', { x: 5, y: 1 })]);
     expect(esperando(e, 30_000).lutou).toBe(true);
   });
 
   it('a luta segue a posição de agora, não a casa do evento', () => {
     const luta = evento('luta', { x: 6, y: 1 });
     const e = { ...cenario(CORREDOR, { x: 1, y: 1 }, [luta]), inimigos: { 'luta-1': parado({ x: 4, y: 1 }) } };
-    const r = agir(e, { tipo: 'mover', destino: { x: 3, y: 1 } });
+    const r = agir(e, { tipo: 'mover', destino: { x: 4, y: 1 } });
     expect(lutou(r)).toBe(true);
-    expect(r.estado.posicao).toEqual({ x: 3, y: 1 });
+    expect(r.estado.posicao).toEqual({ x: 4, y: 1 });
   });
 });
 

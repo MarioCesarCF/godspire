@@ -10,6 +10,7 @@ import { ENCONTROS } from './dados/encontros';
 import { VERSAO_JOGO, agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { fichaDeCombate } from './personagem';
 import { atributosDaPeca, serveEm } from './equipamento';
+import { posicaoDe } from './exploracao';
 import type { EstadoJogo, Inventario, Peca } from './types';
 
 const ler = (versao: number): unknown =>
@@ -246,8 +247,9 @@ describe('converter da versão 4', () => {
     if (!luta || !j.incursao) throw new Error('salvo sem luta pela frente');
     j = { ...j, incursao: { ...j.incursao, reveladas: j.incursao.reveladas.map(() => true) } };
     let lutou = false;
-    for (let i = 0; i < 5 && !lutou && j.incursao?.situacao === 'explorando'; i++) {
-      const passo = agirNaTorre(j, { tipo: 'mover', destino: luta.posicao });
+    // O inimigo anda: persegue-se onde ele está agora.
+    for (let i = 0; i < 20 && !lutou && j.incursao?.situacao === 'explorando'; i++) {
+      const passo = agirNaTorre(j, { tipo: 'mover', destino: posicaoDe(j.incursao, luta) });
       j = passo.jogo;
       lutou = passo.acontecimentos.some((a) => a.tipo === 'luta');
     }
@@ -575,8 +577,8 @@ describe('salvo de antes dos biomas', () => {
     };
     const lutas = [];
     // As armadilhas do caminho interrompem a caminhada.
-    for (let i = 0; i < 5 && lutas.length === 0; i++) {
-      const passo = agirNaTorre(acima, { tipo: 'mover', destino: luta.posicao });
+    for (let i = 0; i < 20 && lutas.length === 0 && acima.incursao; i++) {
+      const passo = agirNaTorre(acima, { tipo: 'mover', destino: posicaoDe(acima.incursao, luta) });
       acima = passo.jogo;
       lutas.push(...passo.acontecimentos.filter((a) => a.tipo === 'luta'));
     }

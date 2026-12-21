@@ -27,7 +27,7 @@ Dado externo: nenhum · Nível: leve (muda `EstadoIncursao`: `VERSAO_JOGO` 11)
 | # | Pergunta | Decisão |
 |---|---|---|
 | Q1 | Quando o inimigo anda | Em tempo real, também com o grupo parado; para em luta, mochila, folhas e sono. O engine recebe o tempo passado |
-| Q2 | O que é encostar | Mesma casa ou vizinha em cruz; diagonal não encosta. Sai o "Ficar \| Lutar" dos inimigos |
+| Q2 | O que é encostar | ~~Mesma casa ou vizinha em cruz~~ → só a mesma casa (21/12: a vizinha parecia distância); o inimigo entra na casa do grupo. Sai o "Ficar \| Lutar" dos inimigos |
 | Q3 | Velocidade | Rondando: 1 casa a cada ~0,7 s (sorteado em volta disso, com pausas), até 2 casas da origem. Perseguindo: 1 casa a cada 0,35 s |
 | Q4 | Perseguição | Do andar 51, ~1/3 das lutas comuns (sorteado pela semente). Começa com o grupo a ≤ 2 casas contando diagonal e à vista; larga quando passa de 4 e volta à origem |
 

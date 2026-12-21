@@ -376,48 +376,45 @@ def contornar(im, cor=CONTORNO):
     return im
 
 def aventureiro():
-    """Viajante de capuz, sem arma, com a lanterna acesa e um balão de dúvida: alguém perdido, não um inimigo."""
+    """Viajante de manto e capuz marrons, barbado, com a mochila nas costas e a bolsa no cinto: alguém perdido, não um inimigo."""
     im, d = tela()
-    capa, sombra, luz = '#3f7a4a', '#2c5634', '#5f9e66'
-    # Mochila e o rolo de dormir, atrás do ombro.
-    d.rectangle((5, 15, 9, 24), fill='#6b4423')
-    d.rectangle((5, 18, 9, 18), fill='#4a2e17')
-    d.rectangle((4, 13, 10, 15), fill='#c9b48a')
-    d.point((7, 14), fill='#a8936a')
-    # Capa.
-    d.polygon([(10, 15), (18, 15), (21, 28), (7, 28)], fill=capa)
-    d.polygon([(10, 15), (12, 15), (10, 28), (7, 28)], fill=sombra)
-    d.line([(17, 16), (19, 27)], fill=luz)
-    # Túnica e cinto.
-    d.polygon([(13, 17), (15, 17), (16, 27), (12, 27)], fill='#8a5a2c')
-    d.line([(11, 22), (17, 22)], fill='#5e3c1c')
-    d.point((14, 22), fill='#e0b040')
+    manto, sombra, luz = '#6b5a45', '#4a3e30', '#85735a'
+    tunica, tunica_sombra = '#b08650', '#8a6a3c'
+    pele, barba = '#e0a878', '#3a2818'
+    # Mochila e rolo de dormir, aparecendo atrás do manto, à esquerda.
+    d.rectangle((4, 13, 9, 24), fill='#8a5a2c')
+    d.rectangle((4, 13, 5, 24), fill='#6b4423')
+    d.rectangle((3, 10, 9, 12), fill='#c9b48a')
+    d.line([(3, 11), (9, 11)], fill='#a8936a')
     # Botas.
-    d.rectangle((10, 28, 12, 30), fill='#4a3020')
-    d.rectangle((15, 28, 17, 30), fill='#4a3020')
-    # Capuz e rosto.
-    d.ellipse((9, 6, 19, 17), fill=capa)
-    d.ellipse((9, 6, 13, 16), fill=sombra)
-    d.ellipse((11, 9, 17, 16), fill='#e0a878')
-    d.line([(11, 10), (17, 10)], fill=sombra)
-    d.line([(12, 15), (16, 15)], fill='#c08858')
-    d.point((13, 12), fill=CONTORNO)
-    d.point((15, 12), fill=CONTORNO)
-    d.point((14, 14), fill='#b07050')
-    # Braço com a lanterna.
-    d.rectangle((18, 17, 20, 20), fill=capa)
-    d.rectangle((20, 19, 21, 20), fill='#e0a878')
-    d.line([(22, 20), (22, 21)], fill='#8a8a90')
-    d.rectangle((20, 22, 24, 27), fill='#6a6a70')
-    d.rectangle((21, 23, 23, 26), fill='#f0c040')
-    d.rectangle((22, 24, 22, 25), fill='#fff3b8')
-    # Balão com a dúvida.
-    d.ellipse((21, 0, 31, 10), fill='#f4efe0')
-    d.polygon([(23, 8), (25, 9), (21, 13)], fill='#f4efe0')
-    for y, linha in enumerate(['.qq.', 'q..q', '...q', '..q.', '..q.', '....', '..q.']):
-        for x, letra in enumerate(linha):
-            if letra == 'q':
-                d.point((24 + x, 2 + y), fill='#2a2320')
+    d.rectangle((10, 27, 13, 30), fill='#5a3a1e')
+    d.rectangle((15, 27, 18, 30), fill='#5a3a1e')
+    d.rectangle((10, 27, 13, 27), fill='#3a2818')
+    d.rectangle((15, 27, 18, 27), fill='#3a2818')
+    # Manto: do capuz até quase os pés, aberto na frente para mostrar a túnica.
+    d.polygon([(9, 14), (19, 14), (22, 28), (6, 28)], fill=manto)
+    d.polygon([(9, 14), (11, 14), (9, 28), (6, 28)], fill=sombra)
+    d.line([(19, 15), (21, 27)], fill=luz)
+    # Túnica clara por baixo, cinto e bolsa.
+    d.polygon([(12, 15), (16, 15), (17, 27), (11, 27)], fill=tunica)
+    d.rectangle((12, 15, 12, 27), fill=tunica_sombra)
+    d.line([(11, 22), (17, 22)], fill='#4a2e17')
+    d.point((14, 22), fill='#e0b040')
+    d.rectangle((16, 22, 18, 25), fill='#6b4423')
+    d.point((17, 23), fill='#e0b040')
+    # Mãos saindo do manto.
+    d.rectangle((9, 20, 10, 21), fill=pele)
+    d.rectangle((18, 20, 19, 20), fill=pele)
+    # Capuz, rosto e barba.
+    d.ellipse((8, 3, 20, 16), fill=manto)
+    d.ellipse((8, 3, 12, 15), fill=sombra)
+    d.ellipse((10, 7, 18, 15), fill='#2c241a')
+    d.rectangle((11, 8, 17, 13), fill=pele)
+    d.line([(11, 8), (17, 8)], fill=sombra)
+    d.point((12, 10), fill=CONTORNO)
+    d.point((16, 10), fill=CONTORNO)
+    d.rectangle((11, 12, 17, 14), fill=barba)
+    d.line([(13, 12), (15, 12)], fill=pele)
     return contornar(im)
 
 

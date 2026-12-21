@@ -31,7 +31,7 @@ export function posicaoDe(e: EstadoIncursao, evento: EventoMapa): Ponto {
   return (ehLuta(evento) && e.inimigos[evento.id]?.posicao) || evento.posicao;
 }
 
-/** Mesma casa ou vizinha em cruz: na diagonal não se encostam. */
+/** Grupo e inimigo se encontram: dentro do alcance (hoje, a mesma casa). */
 export const encostam = (a: Ponto, b: Ponto): boolean =>
   Math.abs(a.x - b.x) + Math.abs(a.y - b.y) <= X.alcanceInimigo;
 
