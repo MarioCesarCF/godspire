@@ -1,4 +1,4 @@
-import type { Atributo, Atributos, Elixir, Elemento, Inventario, Item, ItemDaLoja, Raridade, TipoPeca } from '../types';
+import type { Atributo, Atributos, BiomaId, Elixir, Elemento, Inventario, Item, ItemDaLoja, Raridade, TipoPeca } from '../types';
 
 /** Números de balanceamento do combate. Ajustar pelo simulador (`npm run simular`). */
 export const BALANCEAMENTO = {
@@ -185,6 +185,8 @@ export const MAPA = {
   chanceSalaSecreta: 0.5,
   lutas: 4,
   emboscadas: 1,
+  /** Deste andar em diante há uma emboscada a mais. */
+  emboscadaExtraDesde: 51,
   armadilhas: 2,
   baus: 2,
   chanceAventureiro: 0.2,
@@ -230,6 +232,8 @@ export const EXPLORACAO = {
   percepcaoBase: 0.25,
   percepcaoPorPonto: 0.02,
   percepcaoMaxima: 0.95,
+  /** Teto só para notar emboscadas, do andar `desde` em diante: sem ele, quem tem Arqueiro ou Ladino nunca é surpreendido. */
+  percepcaoDeEmboscada: { desde: 51, maxima: 0.75 },
   bonusLuzArcana: 0.25,
 
   /** Depois de vencer uma luta; a mana volta menos, para as poções de mana pesarem. */
@@ -242,6 +246,24 @@ export const EXPLORACAO = {
   pocaoVida: 0.5,
   pocaoMana: 0.5,
   pocaoReviver: 0.5,
+} as const;
+
+/** Monstros de biomas acima que descem a torre atrás do grupo, uma vez por bioma. */
+export const INVASORES = {
+  /** `chancePorAndar` se soma a cada andar do bioma pisado sem eles. */
+  porBioma: {
+    vulcao: { chancePorAndar: 0.02, biomasAcima: 1, reforco: 1 },
+    cidadela: { chancePorAndar: 0.03, biomasAcima: 1, reforco: 1.1 },
+    elfos: { chancePorAndar: 0.04, biomasAcima: 1, reforco: 1 },
+    abismo: { chancePorAndar: 0.05, biomasAcima: 1, reforco: 1 },
+    // Acima não há ninguém: vem o Reflexo, a cópia do próprio grupo.
+    deuses: { chancePorAndar: 0.06, biomasAcima: 0, reforco: 1 },
+  } as Partial<Record<BiomaId, { chancePorAndar: number; biomasAcima: number; reforco: number }>>,
+  /** Tempo para o grupo se preparar antes de eles saírem da escada. */
+  esperaInicialMs: 8000,
+  /** Uma casa a cada tanto: mais lentos que o grupo, mas nunca desistem. */
+  ritmoMs: 350,
+  minimoPeca: 'epico',
 } as const;
 
 export const BAU = {

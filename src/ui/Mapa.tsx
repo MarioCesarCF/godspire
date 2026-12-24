@@ -113,18 +113,22 @@ export function Mapa({ cena, principal, sinal, aoAndar }: Props) {
           {escada && <Marca em={escada.posicao} href={desenho('objetos/escada')} />}
           {eventosVisiveis(cena).map((ev) => {
             if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
-            const chave = inimigosDoEvento(cena, ev)[0] ?? '';
+            // O Reflexo não tem inimigos na lista: aparece como o próprio herói.
+            const chave = inimigosDoEvento(cena, ev)[0];
+            const desenhos = chave ? [desenhoDoInimigo(chave)] : desenhosDoHeroi(principal);
             const { x, y } = ev.posicao;
             return (
               <g key={ev.id} className="andante" style={deslocamento(cena, ev)}>
                 <ellipse
-                  className={ev.tipo === 'boss' ? 'inimigo boss' : 'inimigo'}
+                  className={ev.tipo === 'boss' || ev.tipo === 'invasores' ? `inimigo ${ev.tipo}` : 'inimigo'}
                   cx={(x + 0.5) * CASA}
                   cy={(y + 0.84) * CASA}
                   rx={CASA * 0.46}
                   ry={CASA * 0.2}
                 />
-                <Marca em={ev.posicao} href={desenhoDoInimigo(chave)} className="vivo" />
+                {desenhos.map((href) => (
+                  <Marca key={href} em={ev.posicao} href={href} className={chave ? 'vivo' : 'vivo reflexo'} />
+                ))}
               </g>
             );
           })}

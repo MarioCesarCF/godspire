@@ -97,6 +97,10 @@ legend {
   color: var(--ouro);
 }
 
+.perseguido {
+  color: #c9a2ff;
+}
+
 .so-leitor {
   position: absolute;
   width: 1px;
@@ -1039,6 +1043,16 @@ button.abrir:active {
 .inimigo.boss {
   fill: rgb(240 207 122 / 0.4);
   stroke: var(--ouro);
+}
+.inimigo.invasores {
+  fill: rgb(150 90 220 / 0.55);
+  stroke: #c9a2ff;
+}
+
+/* O Reflexo: o próprio grupo, em cores de espelho. */
+image.reflexo,
+.reflexo .retrato {
+  filter: grayscale(0.7) sepia(1) hue-rotate(215deg) saturate(2.2) brightness(0.8);
 }
 
 /* Armadilha e baú no herói do mapa; o dano aparece nas cartas do grupo. */

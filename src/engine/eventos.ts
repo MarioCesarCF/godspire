@@ -1,10 +1,12 @@
 import { sortearAventureiro } from './aventureiros';
-import { BAU, ELIXIRES, INVENTARIO_VAZIO, EXPLORACAO as X } from './dados/balanceamento';
+import { BAU, ELIXIRES, INVASORES, INVENTARIO_VAZIO, EXPLORACAO as X } from './dados/balanceamento';
 import { biomaDoAndar, ehAndarDeGrandeChefe } from './dados/biomas';
 import { ENCONTROS } from './dados/encontros';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { inimigo, xpDoInimigo } from './dados/inimigos';
 import { sortearPeca } from './equipamento';
+import { ehLuta } from './exploracao';
+import { origemDosInvasores } from './invasores';
 import { atributosFinais, repertorio } from './personagem';
 import { criarRng, derivarSemente, sortear, type Rng } from './rng';
 import type {
@@ -58,7 +60,8 @@ export function chancePercepcao(e: EstadoIncursao, evento: EventoMapa): number {
   const bonus =
     evento.tipo === 'porta_secreta' && temUtilitaria(e, 'luz_arcana') ? X.bonusLuzArcana : 0;
   const chance = X.percepcaoBase + melhorDoGrupo(e, 'per') * X.percepcaoPorPonto + bonus;
-  return Math.min(X.percepcaoMaxima, chance);
+  const { desde, maxima } = X.percepcaoDeEmboscada;
+  return Math.min(evento.tipo === 'emboscada' && e.andar >= desde ? maxima : X.percepcaoMaxima, chance);
 }
 
 export function percebe(e: EstadoIncursao, evento: EventoMapa): boolean {
@@ -68,12 +71,22 @@ export function percebe(e: EstadoIncursao, evento: EventoMapa): boolean {
 const ehGrandeChefe = (e: EstadoIncursao, evento: EventoMapa): boolean =>
   evento.tipo === 'boss' && ehAndarDeGrandeChefe(e.andar);
 
-/** Chaves dos inimigos do evento. */
+/** O andar que dá o nível dos inimigos do evento: o dos invasores é o de onde eles vieram. */
+export const andarDosInimigos = (e: EstadoIncursao, evento: EventoMapa): number =>
+  (evento.tipo === 'invasores' && origemDosInvasores(e.andar)) || e.andar;
+
+export const ehReflexo = (e: EstadoIncursao, evento: EventoMapa): boolean =>
+  evento.tipo === 'invasores' && origemDosInvasores(e.andar) === null;
+
+/** Chaves dos inimigos do evento; o Reflexo não tem, porque sai do próprio grupo. */
 export function inimigosDoEvento(e: EstadoIncursao, evento: EventoMapa): string[] {
-  const bioma = biomaDoAndar(e.andar);
+  if (ehReflexo(e, evento)) return [];
+  const andar = andarDosInimigos(e, evento);
+  const bioma = biomaDoAndar(andar);
   if (ehGrandeChefe(e, evento)) return bioma.grandeChefe;
-  if (evento.tipo !== 'luta' && evento.tipo !== 'emboscada' && evento.tipo !== 'boss') return [];
-  const opcoes = ENCONTROS[bioma.id][evento.tipo].filter((o) => e.andar >= o.de && e.andar <= o.ate);
+  if (!ehLuta(evento)) return [];
+  const tipo = evento.tipo === 'luta' || evento.tipo === 'boss' ? evento.tipo : 'emboscada';
+  const opcoes = ENCONTROS[bioma.id][tipo].filter((o) => andar >= o.de && andar <= o.ate);
   const escolhido = rngDoEvento(e, evento, 'encontro').embaralhar(opcoes)[0];
   if (!escolhido) throw new Error(`Sem encontro de ${evento.tipo} para o andar ${e.andar}`);
   return escolhido.inimigos;
@@ -92,6 +105,19 @@ export function fichasDosInimigos(chaves: string[], andar: number): FichaCombate
 
 export const xpDoEncontro = (chaves: string[], andar: number): number =>
   chaves.reduce((total, chave) => total + xpDoInimigo(chave, andar), 0);
+
+/** O Reflexo vale o que vale o guardião da escada. */
+export function xpDosInimigos(e: EstadoIncursao, evento: EventoMapa): number {
+  const andar = andarDosInimigos(e, evento);
+  const chaves = ehReflexo(e, evento)
+    ? (ENCONTROS[biomaDoAndar(andar).id].boss[0]?.inimigos ?? [])
+    : inimigosDoEvento(e, evento);
+  return xpDoEncontro(chaves, andar);
+}
+
+/** O que os invasores deixam: peça do nível de onde vieram. */
+export const pecaDosInvasores = (e: EstadoIncursao, evento: EventoMapa): Peca =>
+  sortearPeca(derivarSemente(e.semente, e.andar, evento.id, 'peca'), andarDosInimigos(e, evento), INVASORES.minimoPeca);
 
 const ehBauSecreto = (evento: EventoMapa): boolean => evento.id.startsWith('bau_secreto');
 

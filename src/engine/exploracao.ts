@@ -2,7 +2,7 @@ import { EXPLORACAO as X } from './dados/balanceamento';
 import { CHAO, PORTA_SECRETA, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
 import type { EstadoIncursao, EventoMapa, Ponto, TipoEventoMapa } from './types';
 
-const LUTAS: TipoEventoMapa[] = ['luta', 'emboscada', 'boss'];
+const LUTAS: TipoEventoMapa[] = ['luta', 'emboscada', 'boss', 'invasores'];
 const SEGREDOS: TipoEventoMapa[] = ['emboscada', 'armadilha', 'porta_secreta'];
 
 export const ehLuta = (e: EventoMapa): boolean => LUTAS.includes(e.tipo);

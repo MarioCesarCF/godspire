@@ -17,19 +17,22 @@ export type Conversao =
   | { problema: 'versao_nova' | 'ilegivel' };
 
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
-/** Na versão 12 o formato é o de hoje, mas as peças não tinham `encantamento`. */
-type JogoV12 = EstadoJogo;
+/** Na versão 13, ninguém descia a torre atrás do grupo: não havia `invasoes`. */
+type IncursaoV13 = Omit<EstadoIncursao, 'invasoes'>;
+type JogoV13 = Omit<EstadoJogo, 'invasoes' | 'incursao'> & { incursao: IncursaoV13 | null };
+/** Na versão 12 o formato é o da 13, mas as peças não tinham `encantamento`. */
+type JogoV12 = JogoV13;
 /** Na versão 11 o formato é o da 12, mas a sequência se fechava ao tirar e podia ter menos de 4. */
 type JogoV11 = JogoV12;
 /** Na versão 10, os inimigos ainda não andavam: a incursão não tinha `inimigos`. */
-type IncursaoV10 = Omit<EstadoIncursao, 'inimigos'>;
-type JogoV10 = Omit<EstadoJogo, 'incursao'> & { incursao: IncursaoV10 | null };
+type IncursaoV10 = Omit<IncursaoV13, 'inimigos'>;
+type JogoV10 = Omit<JogoV13, 'incursao'> & { incursao: IncursaoV10 | null };
 /** Na versão 9 o formato é o da 10, mas a armadura tinha um tipo só e servia em todos. */
 type JogoV9 = JogoV10;
 type PecaV9 = Omit<Peca, 'tipo'> & { tipo: TipoArma | 'armadura' };
 type InventarioV8 = Omit<Inventario, 'pocao_mista'>;
-type IncursaoV8 = Omit<EstadoIncursao, 'inventario' | 'entrada'> & { inventario: InventarioV8; entrada: InventarioV8 };
-type JogoV8 = Omit<EstadoJogo, 'inventario' | 'incursao'> & { inventario: InventarioV8; incursao: IncursaoV8 | null };
+type IncursaoV8 = Omit<IncursaoV13, 'inventario' | 'entrada'> & { inventario: InventarioV8; entrada: InventarioV8 };
+type JogoV8 = Omit<JogoV13, 'inventario' | 'incursao'> & { inventario: InventarioV8; incursao: IncursaoV8 | null };
 type InventarioV6 = Omit<InventarioV8, 'pocao_mana'> & { pergaminho_retorno: number };
 type IncursaoV7 = Omit<IncursaoV8, 'entrada'>;
 type JogoV7 = Omit<JogoV8, 'incursao'> & { esperaAte: number | null; incursao: IncursaoV7 | null };
@@ -40,7 +43,7 @@ type JogoV6 = Omit<JogoV7, 'inventario' | 'incursao'> & {
 };
 type JogoV5 = Omit<JogoV6, 'conquistou'>;
 type InventarioV4 = Pick<InventarioV6, 'ouro' | 'pocao_vida' | 'pocao_reviver' | 'pergaminho_retorno'>;
-type IncursaoV4 = Omit<EstadoIncursao, 'inventario' | 'buffs'> & { inventario: InventarioV4 };
+type IncursaoV4 = Omit<IncursaoV13, 'inventario' | 'buffs'> & { inventario: InventarioV4 };
 type JogoV4 = Omit<JogoV5, 'inventario' | 'incursao'> & {
   inventario: InventarioV4;
   incursao: IncursaoV4 | null;
@@ -57,9 +60,10 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 12) return { jogo: daVersao12(salvo as JogoV12) };
-    if (versao === 11) return { jogo: daVersao12(daVersao11(salvo as JogoV11)) };
-    if (versao === 10) return { jogo: daVersao12(daVersao11(daVersao10(salvo as JogoV10))) };
+    if (versao === 13) return { jogo: daVersao13(salvo as JogoV13) };
+    if (versao === 12) return { jogo: daVersao13(daVersao12(salvo as JogoV12)) };
+    if (versao === 11) return { jogo: daVersao13(daVersao12(daVersao11(salvo as JogoV11))) };
+    if (versao === 10) return { jogo: daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10)))) };
     const v9 = (): JogoV9 => {
       if (versao === 9) return salvo as JogoV9;
       if (versao === 8) return daVersao8(salvo as JogoV8);
@@ -71,7 +75,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
       const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
       return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
     };
-    return { jogo: daVersao12(daVersao11(daVersao10(daVersao9(v9())))) };
+    return { jogo: daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9()))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -238,7 +242,7 @@ function daVersao11(antigo: JogoV11): JogoV12 {
 }
 
 /** A versão 13 trouxe o encantamento das peças: todas as que existem chegam sem ele. */
-function daVersao12(antigo: JogoV12): EstadoJogo {
+function daVersao12(antigo: JogoV12): JogoV13 {
   const sem = (peca: Peca): Peca => ({ ...peca, encantamento: null });
   const comPecas = mudarTodos(antigo, (p) => ({
     ...p,
@@ -252,6 +256,12 @@ function daVersao12(antigo: JogoV12): EstadoJogo {
     pecas: comPecas.pecas.map(sem),
     incursao: incursao && { ...incursao, pecas: incursao.pecas.map(sem) },
   };
+}
+
+/** A versão 14 trouxe os invasores: a contagem começa agora, e no andar em curso eles não vêm. */
+function daVersao13(antigo: JogoV13): EstadoJogo {
+  const { incursao } = antigo;
+  return { ...antigo, versao: 14, invasoes: {}, incursao: incursao && { ...incursao, invasoes: {} } };
 }
 
 type ComPersonagens = Pick<JogoV4, 'grupo' | 'reserva' | 'taverna'> & {

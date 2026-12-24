@@ -17,7 +17,7 @@ const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
 // Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
-// 5f69596, 0f290d0 e 3ae37b5).
+// 5f69596, 0f290d0, 3ae37b5 e 950f9d7).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -34,6 +34,7 @@ const SALVOS_V9 = ler(9) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
 const SALVOS_V10 = ler(10) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
 const SALVOS_V11 = ler(11) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V12 = ler(12) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V13 = ler(13) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -41,11 +42,11 @@ const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).fil
 /** A versão 8 tirou a espera depois da derrota. */
 const semEspera = ({ esperaAte: _, ...resto }: EstadoJogo & { esperaAte?: unknown }): unknown => resto;
 
-/** A versão 11 completou a sequência com espaços vazios, e a 13 deu `encantamento` às peças: aqui saem, para comparar o resto com o salvo. */
+/** A versão 11 completou a sequência com espaços vazios, a 13 deu `encantamento` às peças e a 14, `invasoes`: aqui saem, para comparar o resto com o salvo. */
 const semVazios = (x: unknown): unknown =>
   JSON.parse(
     JSON.stringify(x, (chave, valor: unknown) =>
-      chave === 'encantamento' ? undefined : chave === 'sequencia' && Array.isArray(valor) ? valor.filter((id) => id !== null) : valor,
+      ['encantamento', 'invasoes'].includes(chave) ? undefined : chave === 'sequencia' && Array.isArray(valor) ? valor.filter((id) => id !== null) : valor,
     ),
   );
 
@@ -455,7 +456,7 @@ describe('converter da versão 12', () => {
     ...(j.incursao?.pecas ?? []),
   ].filter((x) => x !== null);
   const semEncantamento = (x: unknown): unknown =>
-    JSON.parse(JSON.stringify(x, (chave, valor: unknown) => (chave === 'encantamento' ? undefined : valor)));
+    JSON.parse(JSON.stringify(x, (chave, valor: unknown) => (['encantamento', 'invasoes'].includes(chave) ? undefined : valor)));
 
   it.each(Object.entries(SALVOS_V12))('%s: toda peça ganha encantamento vazio, o resto fica', (_nome, salvo) => {
     const copia = structuredClone(salvo);
@@ -489,6 +490,35 @@ describe('converter da versão 12', () => {
     const j = convertido(SALVOS_V12.noMeioDoAndar);
     const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
     for (const peca of pecasDe(volta)) expect(peca.encantamento).toBeNull();
+  });
+});
+
+describe('converter da versão 13', () => {
+  it.each(Object.entries(SALVOS_V13))('%s: só acrescenta a contagem dos invasores, vazia', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(j).toEqual({
+      ...salvo,
+      versao: VERSAO_JOGO,
+      invasoes: {},
+      incursao: salvo.incursao && { ...salvo.incursao, invasoes: {} },
+    });
+    for (const p of j.grupo) expect(() => fichaDeCombate(p)).not.toThrow();
+  });
+
+  it('no meio do andar 63, segue, volta à cidade e na próxima entrada já conta', () => {
+    const j = convertido(SALVOS_V13.noMeioDoAndar);
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
+    expect(volta.invasoes).toEqual({});
+    expect(entrarNaTorre(volta, 63, 2).jogo.invasoes.cidadela).toBeDefined();
+  });
+
+  it('salvos mais antigos também chegam com a contagem', () => {
+    for (const salvo of [SALVOS.noMeioDoAndar, SALVOS_V5.noMeioDoAndar, SALVOS_V12.noMeioDoAndar]) {
+      const j = convertido(salvo);
+      expect([j.invasoes, j.incursao?.invasoes]).toEqual([{}, {}]);
+    }
   });
 });
 

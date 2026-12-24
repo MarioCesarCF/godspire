@@ -52,6 +52,15 @@ describe('percepção', () => {
     expect(raioDaTocha(explorador(50))).toBe(X.raioTocha * X.multiplicadorOlhosDeLince);
   });
 
+  it('do andar 51 em diante, notar emboscada tem teto menor; Olhos de Lince segue notando todas', () => {
+    const arqueiro = heroi({ classe: 'arqueiro', nivel: 60 });
+    expect(chancePercepcao(com(arqueiro, 50), ev('emboscada'))).toBe(X.percepcaoMaxima);
+    expect(chancePercepcao(com(arqueiro, 51), ev('emboscada'))).toBe(0.75);
+    expect(chancePercepcao(com(arqueiro, 51), ev('armadilha'))).toBe(X.percepcaoMaxima);
+    const lince = { ...heroi({ classe: 'ladino', nivel: 60 }), avancada: 'explorador' as const };
+    expect(chancePercepcao(com(lince, 51), ev('emboscada'))).toBe(1);
+  });
+
   it('Batedor soma uma casa, e Olhos de Lince dobra o raio já com ela', () => {
     const batedor = { ...heroi({ classe: 'arqueiro', id: 'b', nivel: 30 }), ordemHabilidades: ['batedor'] };
     const lince = { ...heroi({ classe: 'ladino', nivel: 50 }), ordemHabilidades: [], avancada: 'explorador' as const };

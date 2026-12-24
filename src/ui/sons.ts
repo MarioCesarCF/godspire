@@ -57,6 +57,8 @@ function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
     case 'revelou':
       if (a.evento.tipo === 'porta_secreta') return 'porta_secreta';
       return ehPerigo(a.evento) ? 'alerta' : null;
+    case 'invasao':
+      return 'alerta';
     // `subiu_nivel` não soa aqui: o som do nível toca com o aviso, no fim da luta.
     case 'recuperou':
       return a.pv === 1 ? 'descanso' : null;

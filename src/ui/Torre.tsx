@@ -5,6 +5,7 @@ import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
 import { alcanca, caminho, casasIluminadas, eventosVisiveis, revelada, transitavel } from '../engine/exploracao';
 import { podePreparar } from '../engine/incursao';
 import { proximoPasso } from '../engine/inimigos';
+import { biomaDosInvasores } from '../engine/invasores';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
 import { indiceDe, mesmoPonto } from '../engine/mapa';
 import type {
@@ -26,7 +27,7 @@ import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
 import { PASSO_MS } from './gesto';
 import { Setas } from './Setas';
 import { Mapa, type Sinal } from './Mapa';
-import { narrar } from './mensagens';
+import { avisoDeInvasao, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
 import { sonsDosAcontecimentos, type NomeEfeito } from './sons';
@@ -82,6 +83,10 @@ function sinalDe(as: Acontecimento[], vez: number): Sinal | null {
 const SEM_PARAR: Acontecimento['tipo'][] = ['andou', 'revelou', 'armadilha_desarmada'];
 const interrompe = (a: Acontecimento): boolean => !SEM_PARAR.includes(a.tipo);
 
+/** Os invasores estão no andar e ainda não foram vencidos. */
+const cacando = (e: EstadoIncursao): boolean =>
+  e.mapa.eventos.some((ev) => ev.tipo === 'invasores' && !e.resolvidos.includes(ev.id));
+
 /** A tocha anda junto: revela em volta da nova posição. Os inimigos também deram seu passo. */
 function darPasso(cena: EstadoIncursao, { casa, inimigos }: EmCurso['rota'][number]): EstadoIncursao {
   const nova = { ...cena, posicao: casa, inimigos, reveladas: [...cena.reveladas] };
@@ -111,7 +116,11 @@ export function Torre({ jogo, aoMudar }: Props) {
   /** O jogo de agora, com os passos dos inimigos que o relógio deu e ainda não foram gravados. */
   const vivo = useRef(jogo);
   const [emCurso, setEmCurso] = useState<EmCurso | null>(null);
-  const [linhas, setLinhas] = useState<string[]>([nomeDoAndar(atual.andar), DICA]);
+  const [linhas, setLinhas] = useState<string[]>([
+    nomeDoAndar(atual.andar),
+    DICA,
+    ...(cacando(atual) ? [avisoDeInvasao(biomaDosInvasores(atual.andar))] : []),
+  ]);
   const [perdas, setPerdas] = useState<string[]>([]);
   const [sinal, setSinal] = useState<Sinal | null>(null);
   const [sono, setSono] = useState<Sono | null>(null);
@@ -295,6 +304,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     <header>
       <h1>Andar {cena.andar}</h1>
       {cena.temChave && <p className="novidade">Com a chave</p>}
+      {cacando(cena) && <p className="perseguido">Caçados</p>}
       <p className="ouro">{cena.inventario.ouro} de ouro</p>
       <button className="botao-icone" aria-label="Mochila" onClick={() => setMochila(true)} disabled={!parado}>
         <img className="pixel" src={desenho('itens/mochila')} alt="" width={32} height={32} />
@@ -312,7 +322,7 @@ export function Torre({ jogo, aoMudar }: Props) {
           key={luta.evento.id}
           resultado={luta.resultado}
           surpresa={luta.surpresa}
-          chefe={luta.evento.tipo === 'boss'}
+          chefe={luta.evento.tipo === 'boss' || luta.evento.tipo === 'invasores'}
           grupo={cena.grupo.map((m) => m.personagem)}
           bioma={biomaDoAndar(cena.andar).id}
           niveis={luta.niveis}

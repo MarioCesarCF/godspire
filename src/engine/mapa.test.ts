@@ -46,6 +46,14 @@ describe('gerarMapa', () => {
     expect([60, 61, 62].every(tem)).toBe(true);
   });
 
+  it('do andar 51 em diante há duas emboscadas', () => {
+    for (let semente = 1; semente <= 100; semente++) {
+      const quantas = (andar: number): number =>
+        gerarMapa(semente, andar).eventos.filter((e) => e.tipo === 'emboscada').length;
+      expect([1, 50, 51, 100].map(quantas)).toEqual([1, 1, 2, 2]);
+    }
+  });
+
   it('tudo, menos o baú secreto, é alcançável sem porta secreta', () => {
     for (const m of MAPAS) {
       const semPorta = alcance(m, false);

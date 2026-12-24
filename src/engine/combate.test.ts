@@ -433,6 +433,14 @@ describe('invocação', () => {
     expect(pv(['pacto_sombrio'])).toBeGreaterThan(pv());
   });
 
+  it('vale para os dois lados: o inimigo que sobra só com a criatura perdeu', () => {
+    // O espírito fica atrás de quem o chamou: o golpe pega o dono primeiro.
+    const dono = ficha('d', { pv: 1, agi: 50 }, ['chamar_espirito']);
+    const r = executarCombate({ aliados: [ficha('a', { atq: 500, per: 100 })], inimigos: [dono], semente: 1 });
+    expect(r.vencedor).toBe('aliado');
+    expect(r.combatentes.find((c) => c.criatura)?.pv).toBeGreaterThan(0);
+  });
+
   it('com o grupo todo caído é derrota, mesmo com a criatura de pé', () => {
     const r = executarCombate({
       // O espírito fica atrás: o golpe no da frente derruba o dono, e ele continua de pé.

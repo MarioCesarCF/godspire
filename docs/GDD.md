@@ -161,6 +161,24 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   dos andares 31 a 100; no teto de nível segue em 55–100% até o 90. Uma segunda emboscada por andar foi medida e
   descartada: levava a média a ~17% e quase zerava do 81 em diante. Ferramenta: `scripts/quatro-inimigos.ts`
   compara como o tanque termina cada encontro de um andar.
+- **Decidido — duas emboscadas do 51 em diante** (24/12): são 2 por andar (`MAPA.emboscadaExtraDesde`), e a chance de
+  notá-las vai no máximo a 75% (`EXPLORACAO.percepcaoDeEmboscada`; armadilha e porta secreta seguem em 95%). Com um
+  Arqueiro ou Ladino, só 1 em 20 pegava o grupo de surpresa. Olhos de Lince segue notando todas. Revê o descarte de
+  18/12: jogando, um grupo com 3 Lendários quase não perde depois do 20. Medido (40 sementes, andares
+  55/61/63/65/75/85/95): grupo forte 8 níveis abaixo, com poções, 50/68/68/75/95/25/58%; com os 5 elixires,
+  88/98/98/100/100/65/92%; grupo esperado com poções, 72/32/55/95/18/12/0%.
+- **Decidido — monstros que descem a torre** (24/12, `planos/monstros-que-descem.md`): do 51 ao 90, um bando de 4 do bioma
+  de cima, no nível de lá (10 andares acima), desce pela escada e caça o grupo. A chance se soma a cada andar pisado no
+  bioma sem eles: 2% no 6º bioma, 3% no 7º, 4% no 8º e 5% no 9º (69, 84, 93 e 97% em 10 andares). Vêm **uma vez por
+  bioma, para sempre**, com qualquer fim. Um aviso na entrada, 8 s de folga e uma casa a cada 0,35 s, contra 0,25 s do
+  grupo: não desistem, mas dá para fugir pelo cristal ou subir. Quem vence ganha uma peça Épica ou melhor do nível deles.
+  Os Elfos, que descem ao 7º bioma, vêm com +10% de vida e ataque, porque só o nível não bastava. Tudo em `INVASORES`; passar para dois
+  biomas acima é mudar `biomasAcima` (medido: do 63 ao 69, 0–13% de vitória).
+- **Decidido — o Reflexo** (24/12): no 10º bioma, onde não há nada acima, os deuses mandam uma cópia do grupo: quem está de
+  pé, com as mesmas peças, habilidades, elixires, vida e mana do momento. Soma 6% por andar. É parelho para qualquer grupo.
+- **Medido** (40 sementes, invasores forçados no andar): derrotas do grupo forte 8 níveis abaixo, com poções, nas lutas contra
+  eles: 55% no 55, 70% no 63, 54% no 67, 33% no 75, 51% no 85; com os 5 elixires, 25, 25, 0, 0 e 25%. Grupo esperado: 48, 98,
+  90, 75 e 63%. Reflexo (92, 95 e 99): 36 a 53% para todos.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
   mas nunca derruba.
 - **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (12%), poção mista (5%),
@@ -387,8 +405,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   a partir do andar 70 a sala de descanso só aparece em 1 andar a cada 3 (andares múltiplos de 3; `MAPA.descansoRaroDesde`
   e `descansoUmACada`); se ficar difícil demais, passar para 2 a cada 3. Do 80 em diante há mais lutas e emboscadas com
   Cavaleiro Infernal (81–90) e Sentinela (91–100), os que aplicam ferida. Do 70 ao 99, 1 em cada 3 guardiões da escada
-  tem 4 inimigos em vez de 3 (os grandes chefes dos andares 70, 80, 90 e 100 não mudam). Ainda não medido: o jogador
-  automático de `scripts/simular.ts` está preso no andar 71 desde o movimento em tempo real.
+  tem 4 inimigos em vez de 3 (os grandes chefes dos andares 70, 80, 90 e 100 não mudam). O jogador
+  automático de `scripts/simular.ts`, que travava desde o movimento em tempo real, voltou a funcionar em 24/12.
 
 ## 10. Cidade
 
@@ -468,8 +486,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   a tela só espelha os lados. O motor continua igual. Sem servidor não há onde os jogadores se
   encontrarem: o GitHub Pages é estático. Fila ao vivo (Supabase Realtime) fica para depois. Com poucos
   jogadores ela esvazia, e o assíncrono sempre acha adversário.
-  - **Ajustes no motor antes:** a regra de vitória vale igual para os dois lados (hoje só o grupo do
-    jogador perde quando sobram apenas criaturas invocadas). O empate na ordem de turnos deixa de
+  - **Ajustes no motor antes:** a regra de vitória já vale igual para os dois lados (feito com o Reflexo). O empate na ordem de turnos deixa de
     favorecer sempre o lado `aliados`.
   - **Em aberto:** valor de X; somar o equipamento ao critério de pareamento (raridade pesa tanto
     quanto nível); recompensa e ranking de PvP. Com recompensa ou ranking, o retrato do grupo é

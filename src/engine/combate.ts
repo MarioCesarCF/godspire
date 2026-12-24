@@ -105,10 +105,10 @@ function intervaloAcao(agi: number): number {
 
 const vivo = (c: Combatente): boolean => c.pv > 0;
 
-/** A criatura ajuda, mas não segura a luta sozinha: sem personagem de pé, o grupo perdeu. */
+/** A criatura ajuda, mas não segura a luta sozinha: o lado sem ninguém de pé além delas perdeu. */
 function verificarVencedor(cs: Combatente[]): Lado | null {
   if (!cs.some((c) => c.lado === 'aliado' && !c.invocador && vivo(c))) return 'inimigo';
-  if (!cs.some((c) => c.lado === 'inimigo' && vivo(c))) return 'aliado';
+  if (!cs.some((c) => c.lado === 'inimigo' && !c.invocador && vivo(c))) return 'aliado';
   return null;
 }
 

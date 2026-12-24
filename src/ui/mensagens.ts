@@ -1,6 +1,7 @@
+import { BIOMAS } from '../engine/dados/biomas';
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { inimigosDoEvento } from '../engine/eventos';
-import type { Acontecimento, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
+import type { Acontecimento, BiomaId, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
 import { NOME_ITEM, NOME_QUALIDADE, efeitoDoElixir, nomeDaPeca, nomeDoAndar } from './descricoes';
 
 const ACHADO: Record<TipoEventoMapa, string> = {
@@ -12,7 +13,14 @@ const ACHADO: Record<TipoEventoMapa, string> = {
   descanso: 'Um lugar seguro para descansar.',
   aventureiro: 'Alguém perdido na torre.',
   porta_secreta: 'Uma porta secreta!',
+  invasores: 'Eles acharam o grupo!',
 };
+
+/** O começo tem de caber na faixa de uma linha por cima do mapa. */
+export const avisoDeInvasao = (origem: BiomaId | null): string =>
+  origem
+    ? `Um bando caça o grupo! Desceu a torre: ${BIOMAS.find((b) => b.id === origem)?.nome}.`
+    : 'O Reflexo caça o grupo! Os deuses mandaram uma cópia de vocês.';
 
 const juntar = (itens: string[]): string =>
   itens.length < 2 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}`;
@@ -95,5 +103,7 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       return 'A chave do próximo andar é sua. A escada fica onde o guardião estava.';
     case 'subiu_andar':
       return nomeDoAndar(a.andar);
+    case 'invasao':
+      return avisoDeInvasao(a.origem);
   }
 }

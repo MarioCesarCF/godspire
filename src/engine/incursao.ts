@@ -1,18 +1,21 @@
 import { executarCombate } from './combate';
 import { DERROTA, ELIXIRES, EXPLORACAO as X, GRUPO, INVENTARIO_VAZIO, tamanhoEsperado } from './dados/balanceamento';
 import {
+  andarDosInimigos,
   atributosNaTorre,
   aventureiroDoEvento,
   conteudoDoBau,
+  ehReflexo,
   fichasDosInimigos,
   inimigosDoEvento,
   pecaDoBau,
   pecaDoBoss,
+  pecaDosInvasores,
   percebe,
   raioDaTocha,
   temUtilitaria,
   vivos,
-  xpDoEncontro,
+  xpDosInimigos,
 } from './eventos';
 import {
   alcanca,
@@ -29,6 +32,7 @@ import {
 import { avancarTempo, voltarAOrigem } from './inimigos';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { espacoDe, serveEm } from './equipamento';
+import { biomaDosInvasores, chamarInvasores, reflexoDe, reforcar } from './invasores';
 import { gerarMapa, indiceDe, mesmoPonto } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { derivarSemente } from './rng';
@@ -40,6 +44,7 @@ import type {
   EstadoIncursao,
   EventoMapa,
   FichaCombatente,
+  Invasoes,
   Inventario,
   MembroIncursao,
   MotivoSaida,
@@ -58,6 +63,7 @@ export interface NovaIncursao {
   grupo: Personagem[];
   idPrincipal: string;
   inventario?: Partial<Inventario>;
+  invasoes?: Invasoes;
 }
 
 export interface Passo {
@@ -75,7 +81,7 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
   const estado: EstadoIncursao = {
     semente: nova.semente,
     recorde: Math.max(nova.recorde, nova.andar),
-    ...andarNovo(nova.semente, nova.andar, nova.grupo.length),
+    ...andarNovo(nova.semente, nova.andar, nova.grupo.length, nova.invasoes ?? {}),
     grupo: nova.grupo.map(membroCheio),
     idPrincipal: nova.idPrincipal,
     inventario,
@@ -89,17 +95,19 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
   };
   const acontecimentos: Acontecimento[] = [];
   iluminar(estado, acontecimentos);
+  avisarInvasao(estado, acontecimentos);
   return { estado, acontecimentos };
 }
 
 /** Tudo o que recomeça a cada andar. */
-function andarNovo(semente: number, andar: number, tamanhoGrupo: number) {
+function andarNovo(semente: number, andar: number, tamanhoGrupo: number, antes: Invasoes) {
   const reforco =
     GRUPO.andaresComReforco.some((a) => a === andar) && tamanhoGrupo < tamanhoEsperado(andar + 1);
-  const mapa = gerarMapa(semente, andar, reforco);
+  const { mapa, invasoes } = chamarInvasores(semente, andar, antes, gerarMapa(semente, andar, reforco));
   return {
     andar,
     mapa,
+    invasoes,
     posicao: mapa.entrada,
     reveladas: Array<boolean>(mapa.lado ** 2).fill(false),
     conhecidos: [],
@@ -110,6 +118,11 @@ function andarNovo(semente: number, andar: number, tamanhoGrupo: number) {
     convite: null,
     inimigos: {},
   };
+}
+
+function avisarInvasao(e: EstadoIncursao, saida: Acontecimento[]): void {
+  if (!e.mapa.eventos.some((ev) => ev.tipo === 'invasores')) return;
+  saida.push({ tipo: 'invasao', origem: biomaDosInvasores(e.andar) });
 }
 
 function membroCheio(personagem: Personagem): MembroIncursao {
@@ -265,16 +278,13 @@ function lutar(
   casaAnterior: Ponto,
   saida: Acontecimento[],
 ): 'aliado' | 'inimigo' | 'empate' {
-  const chaves = inimigosDoEvento(e, evento);
   const surpresa = evento.tipo === 'emboscada' && !e.conhecidos.includes(evento.id);
   const empates = e.empates[evento.id] ?? 0;
   const lutadores = vivos(e);
+  const aliados = lutadores.map((m) => fichaDoMembro(e, m));
   const resultado = executarCombate({
-    aliados: lutadores.map((m) => fichaDoMembro(e, m)),
-    // O primeiro do encontro de chefe é o chefe.
-    inimigos: fichasDosInimigos(chaves, e.andar).map((f, i) =>
-      evento.tipo === 'boss' && i === 0 ? { ...f, chefe: true as const } : f,
-    ),
+    aliados,
+    inimigos: ehReflexo(e, evento) ? aliados.map(reflexoDe) : fichasDoEvento(e, evento),
     semente: derivarSemente(e.semente, e.andar, evento.id, 'luta', empates),
     inimigosPrimeiro: surpresa,
   });
@@ -296,7 +306,7 @@ function lutar(
   } else {
     e.lutasVencidas++;
     e.resolvidos.push(evento.id);
-    receberXp(e, xpDoEncontro(chaves, e.andar), saida);
+    receberXp(e, xpDosInimigos(e, evento), saida);
     const fracao = temUtilitaria(e, 'cozinhar') ? X.recuperacaoCozinhar : X.recuperacaoAposLuta;
     for (const m of vivos(e)) recuperar(e, m, fracao);
     saida.push({ tipo: 'recuperou', ...fracao });
@@ -305,8 +315,16 @@ function lutar(
       saida.push({ tipo: 'chave' });
       guardarPeca(e, pecaDoBoss(e, evento), saida);
     }
+    if (evento.tipo === 'invasores') guardarPeca(e, pecaDosInvasores(e, evento), saida);
   }
   return resultado.vencedor;
+}
+
+function fichasDoEvento(e: EstadoIncursao, evento: EventoMapa): FichaCombatente[] {
+  const fichas = fichasDosInimigos(inimigosDoEvento(e, evento), andarDosInimigos(e, evento));
+  if (evento.tipo === 'invasores') return fichas.map((f) => reforcar(f, e.andar));
+  // O primeiro do encontro de chefe é o chefe.
+  return fichas.map((f, i) => (evento.tipo === 'boss' && i === 0 ? { ...f, chefe: true as const } : f));
 }
 
 function fichaDoMembro(e: EstadoIncursao, m: MembroIncursao): FichaCombatente {
@@ -532,10 +550,11 @@ function subir(e: EstadoIncursao, saida: Acontecimento[]): void {
     if (m.personagem.id === e.idPrincipal) cobrarQueda(e, m, saida);
     else mandarParaCidade(e, i, 'caido', saida);
   }
-  Object.assign(e, andarNovo(e.semente, e.andar + 1, e.grupo.length));
+  Object.assign(e, andarNovo(e.semente, e.andar + 1, e.grupo.length, e.invasoes));
   e.recorde = Math.max(e.recorde, e.andar);
   saida.push({ tipo: 'subiu_andar', andar: e.andar });
   iluminar(e, saida);
+  avisarInvasao(e, saida);
 }
 
 /** O cristal de retorno é de todo grupo e não se gasta. */

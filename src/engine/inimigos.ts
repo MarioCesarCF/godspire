@@ -1,5 +1,5 @@
 /** Inimigos que andam pelo andar: rondam a origem e, do andar 51 em diante, alguns perseguem o grupo. */
-import { EXPLORACAO } from './dados/balanceamento';
+import { EXPLORACAO, INVASORES } from './dados/balanceamento';
 import { ehLuta, encostam, posicaoDe, temLinhaDeVisao, transitavel } from './exploracao';
 import { distancia, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
 import { criarRng, derivarSemente } from './rng';
@@ -10,7 +10,7 @@ const I = EXPLORACAO.inimigos;
 /** Anda sozinho: o guardião da escada não sai do lugar, e a emboscada espera escondida. */
 export function anda(e: EstadoIncursao, ev: EventoMapa): boolean {
   if (!ehLuta(ev) || ev.tipo === 'boss' || e.resolvidos.includes(ev.id)) return false;
-  return ev.tipo === 'luta' || e.conhecidos.includes(ev.id);
+  return ev.tipo === 'luta' || ev.tipo === 'invasores' || e.conhecidos.includes(ev.id);
 }
 
 /** Vai atrás do grupo quando o vê de perto. Sorteado pela semente, sempre o mesmo para o mesmo andar. */
@@ -23,6 +23,9 @@ export function persegue(e: EstadoIncursao, ev: EventoMapa): boolean {
 function inimigoDe(e: EstadoIncursao, ev: EventoMapa): InimigoNoMapa {
   const guardado = e.inimigos[ev.id];
   if (guardado) return guardado;
+  if (ev.tipo === 'invasores') {
+    return { posicao: ev.posicao, espera: INVASORES.esperaInicialMs, perseguindo: true, passos: 0 };
+  }
   const rng = criarRng(derivarSemente(e.semente, e.andar, ev.id, 'primeiro passo'));
   return { posicao: ev.posicao, espera: rng.entre(0, I.ritmoRondaMs), perseguindo: false, passos: 0 };
 }
@@ -71,6 +74,13 @@ export function voltarAOrigem(e: EstadoIncursao, ev: EventoMapa): void {
 }
 
 function darPasso(e: EstadoIncursao, ev: EventoMapa, i: InimigoNoMapa): void {
+  if (ev.tipo === 'invasores') {
+    // Passam por tudo o que há no caminho: uma armadilha no corredor não os segura.
+    i.passos++;
+    i.posicao = rumo(e, i.posicao, e.posicao, (p) => transitavel(e, p)) ?? i.posicao;
+    i.espera = INVASORES.ritmoMs;
+    return;
+  }
   const rng = criarRng(derivarSemente(e.semente, e.andar, ev.id, 'passo', i.passos));
   i.passos++;
   const livre = casaLivre(e, ev);

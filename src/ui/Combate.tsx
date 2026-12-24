@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CRIATURAS } from '../engine/dados/criaturas';
+import { PREFIXO_REFLEXO } from '../engine/invasores';
 import type { Combatente, Personagem, Reacao, ResultadoCombate } from '../engine/types';
 import { desenho } from './arte';
 import { calar, tocar, useMusica } from './audio';
@@ -86,7 +87,8 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
     const recursos = estado[i] ?? (c.criatura ? undefined : c);
     if (!recursos || (c.criatura && recursos.pv === 0)) return [];
     const { pv, pm } = recursos;
-    const p = grupo.find((g) => g.id === c.id);
+    const reflexo = !c.criatura && c.id.startsWith(PREFIXO_REFLEXO);
+    const p = grupo.find((g) => g.id === (reflexo ? c.id.slice(PREFIXO_REFLEXO.length) : c.id));
     const atingido = momento?.alvo === c.id ? momento.efeito : null;
     const golpe = atingido && [
       `golpe-${atingido}`,
@@ -95,7 +97,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
     ];
     const rotulo = atingido === 'esquiva' ? 'Esquivou' : atingido && momento?.reacao ? NOME_REACAO[momento.reacao] : null;
     const novoNivel = acabou ? niveis.findIndex((n) => n.id === c.id) : -1;
-    const classes = ['lutador', c.criatura && 'criatura', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
+    const classes = ['lutador', c.criatura && 'criatura', reflexo && 'reflexo', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
     return (
       <li key={c.id} className={classes.filter(Boolean).join(' ')}>
         {/* A chave muda a cada golpe para a animação recomeçar. */}

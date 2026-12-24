@@ -15,7 +15,7 @@ import type {
 } from './types';
 
 /** Aumentar quando o formato do jogo salvo mudar, com a conversão em `conversao.ts`. */
-export const VERSAO_JOGO = 13;
+export const VERSAO_JOGO = 14;
 
 /** Quem vem antes fica na frente e apanha primeiro. */
 const LINHA: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'clerigo', 'mago'];
@@ -70,6 +70,7 @@ export function novoJogo(heroi: NovoHeroi, semente: number): EstadoJogo {
     conquistou: false,
     inventario: INVENTARIO_VAZIO,
     pecas: [],
+    invasoes: {},
     incursao: null,
   };
   return renovarTaverna(jogo, semente);
@@ -134,9 +135,10 @@ export function entrarNaTorre(jogo: EstadoJogo, andar: number, semente: number):
     grupo: jogo.grupo,
     idPrincipal: jogo.idPrincipal,
     inventario: mochila,
+    invasoes: jogo.invasoes,
   });
   return {
-    jogo: { ...jogo, inventario: fica, incursao: estado },
+    jogo: { ...jogo, inventario: fica, invasoes: estado.invasoes, incursao: estado },
     acontecimentos,
   };
 }
@@ -145,7 +147,12 @@ export function agirNaTorre(jogo: EstadoJogo, acao: AcaoIncursao): PassoJogo {
   if (!jogo.incursao) throw new Error('O grupo não está na torre');
   const { estado, acontecimentos } = agir(jogo.incursao, acao);
   return {
-    jogo: { ...jogo, incursao: estado, recorde: Math.max(jogo.recorde, estado.recorde) },
+    jogo: {
+      ...jogo,
+      incursao: estado,
+      invasoes: estado.invasoes,
+      recorde: Math.max(jogo.recorde, estado.recorde),
+    },
     acontecimentos,
   };
 }

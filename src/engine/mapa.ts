@@ -234,7 +234,8 @@ function posicionarEventos(
     .filter((i) => !deSala.has(i))
     .map((i) => pontoDe(LADO, i))
     .filter((p) => distancia(p, entrada) > M.ladoSalaMax);
-  for (let i = 0; i < M.emboscadas; i++) por('emboscada', corredores);
+  const emboscadas = M.emboscadas + (andar >= M.emboscadaExtraDesde ? 1 : 0);
+  for (let i = 0; i < emboscadas; i++) por('emboscada', corredores);
   for (let i = 0; i < M.armadilhas; i++) por('armadilha', corredores);
   return eventos;
 }

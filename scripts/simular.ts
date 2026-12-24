@@ -200,7 +200,7 @@ const tabelaPorAndar = (titulo: string, linhas: Record<string, (andar: number) =
 
 function desenhar(e: EstadoIncursao): string {
   const letras: Record<TipoEventoMapa, string> = {
-    luta: 'L', emboscada: 'E', boss: 'B', armadilha: '^', bau: '$', descanso: 'D', aventureiro: 'A', porta_secreta: '+',
+    luta: 'L', emboscada: 'E', boss: 'B', armadilha: '^', bau: '$', descanso: 'D', aventureiro: 'A', porta_secreta: '+', invasores: 'I',
   };
   const grade = e.mapa.casas.map((l) => [...l].map((c) => (c === '#' ? ' ' : c)));
   for (const { tipo, posicao } of e.mapa.eventos) {

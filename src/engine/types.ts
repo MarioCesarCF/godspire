@@ -355,13 +355,18 @@ export type TipoEventoMapa =
   | 'bau'
   | 'descanso'
   | 'aventureiro'
-  | 'porta_secreta';
+  | 'porta_secreta'
+  /** Vêm de um bioma acima caçar o grupo, ou são o Reflexo dele (`invasores.ts`). */
+  | 'invasores';
 
 export interface EventoMapa {
   id: string;
   tipo: TipoEventoMapa;
   posicao: Ponto;
 }
+
+/** Por bioma: em quantos andares o grupo pisou sem os invasores virem, ou que já vieram (e não voltam). */
+export type Invasoes = Partial<Record<BiomaId, number | 'vieram'>>;
 
 /** Não muda durante a incursão; o que o jogador fez fica em `EstadoIncursao`. */
 export interface Mapa {
@@ -430,6 +435,7 @@ export interface EstadoIncursao {
   convite: Personagem | null;
   /** Inimigos que já se mexeram neste andar, por id do evento; quem não está aqui segue na origem. */
   inimigos: Record<string, InimigoNoMapa>;
+  invasoes: Invasoes;
   /** Na incursão inteira; a taverna só renova se houve alguma. */
   lutasVencidas: number;
   /** Quem deixou o grupo e espera na cidade. */
@@ -489,6 +495,8 @@ export type Acontecimento =
   | { tipo: 'saiu_do_grupo'; id: string; motivo: MotivoSaida }
   | { tipo: 'chave' }
   | { tipo: 'subiu_andar'; andar: number }
+  /** Os invasores entraram no andar; `origem` nula é o Reflexo. */
+  | { tipo: 'invasao'; origem: BiomaId | null }
   | { tipo: 'fim'; situacao: Desfecho };
 
 /** Alguém à venda na taverna. O preço não muda depois que a pessoa aparece. */
@@ -523,6 +531,8 @@ export interface EstadoJogo {
   inventario: Inventario;
   /** Guardadas na cidade, sem dono. */
   pecas: Peca[];
+  /** Com o grupo na torre, acompanha o da incursão. */
+  invasoes: Invasoes;
   /** Continua aqui depois de terminar, até o jogador voltar à cidade. */
   incursao: EstadoIncursao | null;
 }
