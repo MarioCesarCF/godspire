@@ -1,7 +1,7 @@
-/** O que se faz na cidade: taverna, casa, loja, equipamento e troca de classe. Nada aqui vale com o grupo na torre. */
+/** O que se faz na cidade: taverna, casa, loja, equipamento, troca de classe e evolução. Nada aqui vale com o grupo na torre. */
 import { sortearAventureiro } from './aventureiros';
 import { AVANCADAS } from './dados/avancadas';
-import { ATAQUE_BASICO, AVANCADA, CASA, GRUPO, LOJA, TAVERNA, ouroDoAndar } from './dados/balanceamento';
+import { ATAQUE_BASICO, AVANCADA, CASA, EVOLUCAO, GRUPO, LOJA, TAVERNA, ouroDoAndar } from './dados/balanceamento';
 import {
   encantamentoLiberado,
   espacoDe,
@@ -11,7 +11,8 @@ import {
   serveEm,
   sortearEncantamento,
 } from './equipamento';
-import { repertorio } from './personagem';
+import { habilidadesDaEvolucao, repertorio } from './personagem';
+import { proximaRaridade } from './raridade';
 import { derivarSemente } from './rng';
 import type { AvancadaId, EstadoJogo, Espaco, ItemDaLoja, Oferta, Peca, Personagem, Taverna } from './types';
 
@@ -275,6 +276,28 @@ export function trocarClasse(jogo: EstadoJogo, id: string, avancada: AvancadaId)
     avancada,
     sequencia: atual.sequencia.map((h) => (h && conhecidas.has(h) ? h : null)),
     passivas: atual.passivas.filter((h) => conhecidas.has(h)),
+  }));
+}
+
+/** Quanto custa subir uma categoria; `null` para quem já é Lendário. */
+export function precoDaEvolucao(p: Personagem, recorde: number): number | null {
+  const destino = proximaRaridade(p.raridade);
+  return destino && emOuro(TAVERNA.preco[destino] * EVOLUCAO.fatorPreco, recorde);
+}
+
+/** Sobe uma categoria e aprende a habilidade escolhida, que não entra sozinha na preparação. */
+export function evoluir(jogo: EstadoJogo, id: string, habilidade: string): EstadoJogo {
+  exigirCidade(jogo);
+  const p = acharPersonagem(jogo, id);
+  const raridade = proximaRaridade(p.raridade);
+  const preco = precoDaEvolucao(p, jogo.recorde);
+  if (raridade === null || preco === null) throw new Error(`${p.nome} já está na categoria máxima`);
+  if (p.nivel < EVOLUCAO.nivel) throw new Error(`${p.nome} ainda não chegou ao nível ${EVOLUCAO.nivel}`);
+  if (!habilidadesDaEvolucao(p).includes(habilidade)) throw new Error(`${p.nome} não pode aprender ${habilidade}`);
+  return mudarPersonagem(pagar(jogo, preco), id, (atual) => ({
+    ...atual,
+    raridade,
+    ordemHabilidades: [...atual.ordemHabilidades, habilidade],
   }));
 }
 

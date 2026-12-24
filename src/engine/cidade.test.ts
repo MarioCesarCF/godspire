@@ -11,7 +11,9 @@ import {
   dispensar,
   dispensarDaTaverna,
   encantarPeca,
+  evoluir,
   melhorarPeca,
+  precoDaEvolucao,
   precoDaTroca,
   precoDoItem,
   proximaObra,
@@ -24,12 +26,13 @@ import {
   venderPeca,
   vestirPeca,
 } from './cidade';
-import { AVANCADA, CASA, GRUPO, TAVERNA, ouroDoAndar } from './dados/balanceamento';
+import { APRENDIZADO, AVANCADA, CASA, EVOLUCAO, GRUPO, RARIDADES, TAVERNA, ouroDoAndar } from './dados/balanceamento';
+import { CLASSES } from './dados/classes';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { precoDaMelhoria, precoDeEncantar, precoDeVenda } from './equipamento';
 import { entrarNaTorre, novoJogo } from './jogo';
-import { fichaDeCombate } from './personagem';
-import type { EstadoJogo } from './types';
+import { atributosFinais, fichaDeCombate, habilidadesDaEvolucao, repertorio } from './personagem';
+import type { ClasseId, EstadoJogo } from './types';
 
 const AGORA = 1_000_000;
 const jogo = (muda: Partial<EstadoJogo> = {}, ouro = 100_000): EstadoJogo => {
@@ -305,6 +308,63 @@ describe('classe avançada', () => {
     // Sai do lugar só a que ele deixou de conhecer; as outras não andam.
     expect(monge).toMatchObject({ sequencia: [null, 'curar', 'ataque', null], passivas: [] });
     expect(() => fichaDeCombate(monge ?? clerigo)).not.toThrow();
+  });
+});
+
+describe('evolução de categoria', () => {
+  const comum = heroi({ id: 'c', nivel: EVOLUCAO.nivel });
+  const com = (p = comum, ouro = 1_000_000): EstadoJogo => jogo({ grupo: [p], idPrincipal: 'c', recorde: 75 }, ouro);
+  const dele = (j: EstadoJogo) => {
+    const p = [...j.grupo, ...j.reserva].find((x) => x.id === 'c');
+    if (!p) throw new Error('sumiu');
+    return p;
+  };
+  const opcao = (p = comum): string => habilidadesDaEvolucao(p)[0] ?? '';
+
+  it('cobra 25% acima da taverna, sobe uma categoria e ensina a escolhida sem mexer na preparação', () => {
+    const preco = Math.round(TAVERNA.preco.raro * 1.25 * ouroDoAndar(75));
+    expect(precoDaEvolucao(comum, 75)).toBe(preco);
+    const depois = evoluir(com(comum, preco), 'c', opcao());
+    expect(depois.inventario.ouro).toBe(0);
+    expect(dele(depois)).toEqual({ ...comum, raridade: 'raro', ordemHabilidades: [...comum.ordemHabilidades, opcao()] });
+    expect(repertorio(dele(depois))).toContain(opcao());
+  });
+
+  it('de Comum a Lendário, toda classe ganha 3 habilidades e fica com os atributos de um Lendário', () => {
+    for (const classe of Object.keys(CLASSES) as ClasseId[]) {
+      for (let semente = 1; semente <= 50; semente++) {
+        const inicial = heroi({ id: 'c', classe, semente, nivel: EVOLUCAO.nivel });
+        let j = com(inicial);
+        for (let i = 0; i < 3; i++) j = evoluir(j, 'c', opcao(dele(j)));
+        const fim = dele(j);
+        expect(fim.raridade).toBe('lendario');
+        const conhecidas = repertorio(fim);
+        expect(new Set(conhecidas).size).toBe(repertorio(inicial).length + 3);
+        expect(atributosFinais(fim)).toEqual(atributosFinais({ ...inicial, raridade: 'lendario' }));
+        expect(() => fichaDeCombate(fim)).not.toThrow();
+        expect(precoDaEvolucao(fim, 75)).toBeNull();
+        expect(() => evoluir(j, 'c', opcao(fim))).toThrow('categoria máxima');
+      }
+    }
+  });
+
+  it('vale para o principal Épico e para quem está na casa', () => {
+    expect(dele(evoluir(com({ ...comum, raridade: 'epico' }), 'c', opcao())).raridade).toBe('lendario');
+    expect(dele(evoluir({ ...com(), grupo: [], reserva: [comum] }, 'c', opcao())).raridade).toBe('raro');
+  });
+
+  it('recusa nível baixo, falta de ouro, habilidade que não serve e o grupo na torre', () => {
+    expect(() => evoluir(com({ ...comum, nivel: EVOLUCAO.nivel - 1 }), 'c', opcao())).toThrow('nível 75');
+    expect(() => evoluir(com(comum, 10), 'c', opcao())).toThrow('Falta ouro');
+    for (const h of [comum.ordemHabilidades[0] ?? '', 'golpe_pesado', 'raio', 'ferreiro']) {
+      expect(() => evoluir(com(), 'c', h)).toThrow('não pode aprender');
+    }
+    expect(() => evoluir(entrarNaTorre(com(), 75, 1).jogo, 'c', opcao())).toThrow('na torre');
+  });
+
+  it('só libera quando até o Comum já aprendeu tudo: senão a nova ficaria escondida', () => {
+    const total = APRENDIZADO.sorteadas + 3;
+    expect(Math.floor(EVOLUCAO.nivel / RARIDADES.comum.niveisPorHabilidade)).toBeGreaterThanOrEqual(total);
   });
 });
 

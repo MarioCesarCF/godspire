@@ -149,6 +149,13 @@ export const TAVERNA = {
   esperaMs: 24 * 60 * 60 * 1000,
 } as const;
 
+/** Subir de categoria, na cidade. Libera depois de toda raridade já ter aprendido as `APRENDIZADO.sorteadas`. */
+export const EVOLUCAO = {
+  nivel: 75,
+  /** Sobre o preço de contratar, na taverna, alguém da categoria de destino. */
+  fatorPreco: 1.25,
+} as const;
+
 /** Compra e ampliações, em ordem. */
 export const CASA = [
   { lugares: 3, preco: 3 },

@@ -134,6 +134,14 @@ export function repertorio(p: Personagem): string[] {
   ];
 }
 
+/** O que uma evolução pode ensinar: as ativas e passivas da classe base que ele não aprendeu. */
+export function habilidadesDaEvolucao(p: Personagem): string[] {
+  const { habilidadesSorteaveis, habilidadesRaras } = CLASSES[p.classe];
+  return [...habilidadesSorteaveis, ...habilidadesRaras].filter(
+    (id) => !p.ordemHabilidades.includes(id) && HABILIDADES[id]?.tipo !== 'utilitaria',
+  );
+}
+
 /** Ficha para o combate. Falha se a preparação não respeitar os espaços ou o repertório. */
 export function fichaDeCombate(p: Personagem): FichaCombatente {
   validarPreparacao(p);

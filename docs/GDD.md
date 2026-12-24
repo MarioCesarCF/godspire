@@ -221,7 +221,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 
 ## 7. Raridade e crescimento
 
-- **Decidido:** Comum, Raro, Épico, Lendário. Raridade nunca muda.
+- **Decidido:** Comum, Raro, Épico, Lendário. A raridade só muda pela evolução, paga na cidade.
 - **Decidido:** nenhum personagem é obrigatório; personagens de raridade baixa podem ter habilidades
   que resolvem andares específicos.
 
@@ -251,6 +251,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   em linha reta até 45/40/12/3 no 50, 35/45/16/4 no 70 e 25/45/24/6 no 100. Vale para a taverna (pelo
   recorde) e para o aventureiro da torre (pelo andar). Os Épicos ficam para perto do topo. As peças seguem
   60/28/10/2.
+
+- **Decidido — evolução de categoria** (24/12, `planos/evolucao-de-categoria.md`): do nível 75 em diante, o
+  personagem sobe uma categoria por vez, até Lendário, pagando na cidade (§10). Vale para o principal, que nasce
+  Épico. Os atributos passam a ser os de quem sempre teve a categoria nova. Cada evolução ensina uma habilidade,
+  que o jogador escolhe entre as ativas e passivas da classe base que o personagem não aprendeu; ela não ocupa
+  espaço extra nem entra sozinha na preparação. Um Comum que chega a Lendário fica com 3 a mais que um contratado.
 
 - **Decidido:** todas as habilidades aprendidas ficam num repertório; a sequência de combate tem
   4 espaços (pode repetir habilidade). O número não cresce com o nível.
@@ -391,6 +397,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — taverna:** 4 aventureiros à venda, no nível do recorde e com as raridades da torre
   no recorde (§7). Comum 2 andares de ouro, Raro 6, Épico 15, Lendário 40. O preço é fixado quando a
   pessoa aparece. Contratar exige vaga no grupo ou na casa.
+- **Decidido — evolução** (§7): 25% acima do preço de contratar a categoria de destino: Raro 7,5 andares de ouro,
+  Épico 18,75, Lendário 50. De Comum a Lendário, 76,25 (~139 mil de ouro com o recorde no 75).
 - **Decidido — renovação:** a lista muda quando o grupo volta da torre com ao menos uma vitória. Dá
   para **reservar** 1 pessoa, que fica com o mesmo preço até o jogador desfazer.
 - **Decidido — casa:** onde moram os que não estão no grupo. 3 lugares por 3 andares de ouro; depois
@@ -625,6 +633,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   faz 0% nos grandes chefes do 80, do 90 e do 100 com os dois custos.
 - Raridade: o alvo "Comuns +2 níveis ≈ Épicos" (§7) só vale perto do andar 20 (86% e 91%). No 1º
   bioma, os 2 níveis pesam mais que a raridade.
+- Evolução de categoria (24/12, 40 sementes, `npm run simular -- 40 --evolucao`, peças Comuns e poções no limite),
+  andares 75/80/81/85/90/91/95/100: Épico + Comuns 33/0/50/23/65/0/5/0%; principal Lendário + Comuns
+  40/0/70/58/78/10/13/0%; todos Épicos 70/48/85/73/93/50/45/10%; todos Lendários 93/98/100/98/98/95/100/70%. Um
+  grupo todo Lendário quase não perde; o que segura é o preço (355 andares de ouro para evoluir o grupo inicial e
+  mais dois Comuns). Conferir jogando; se chegar cedo demais, o ajuste é `EVOLUCAO.fatorPreco`. A medida não
+  conta as habilidades novas: a preparação padrão usa as primeiras aprendidas.
 - Preparar o elemento pesa muito: com peças Comuns, escolher as habilidades para a fraqueza do bioma leva
   de 62–74% para 91–100% nos andares 21 a 40, e de 66–79% para 73–90% nas Catacumbas. Conferir jogando se
   ficou fácil demais; o ajuste é o multiplicador de fraqueza (+50%).

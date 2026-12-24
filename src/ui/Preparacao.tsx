@@ -5,6 +5,7 @@ import type { Atributo, AvancadaId, Espaco, Habilidade, Peca, Personagem } from 
 import { xpParaProximoNivel } from '../engine/xp';
 import { Barra, Carta } from './Carta';
 import { ClasseAvancada } from './ClasseAvancada';
+import { Evolucao } from './Evolucao';
 import { NOME_ATRIBUTO, descrever, numero } from './descricoes';
 import { Equipamento } from './Pecas';
 
@@ -12,8 +13,13 @@ interface Props {
   p: Personagem;
   /** Peças guardadas na cidade, ou as achadas nesta incursão no descanso da torre. */
   guardadas: Peca[];
-  /** Só na cidade: trocar de classe custa ouro. */
-  classe?: { ouro: number; recorde: number; aoTrocar: (avancada: AvancadaId) => void };
+  /** Só na cidade: trocar de classe e evoluir custam ouro. */
+  classe?: {
+    ouro: number;
+    recorde: number;
+    aoTrocar: (avancada: AvancadaId) => void;
+    aoEvoluir: (habilidade: string) => void;
+  };
   aoVestir: (idPeca: string) => void;
   /** Só na cidade; na torre a peça só é trocada. */
   aoTirar?: (espaco: Espaco) => void;
@@ -58,6 +64,7 @@ export function Preparacao({ p, guardadas, classe, aoVestir, aoTirar, aoEquipar,
       </dl>
 
       {classe && <ClasseAvancada p={p} ouro={classe.ouro} recorde={classe.recorde} aoTrocar={classe.aoTrocar} />}
+      {classe && <Evolucao p={p} ouro={classe.ouro} recorde={classe.recorde} aoEvoluir={classe.aoEvoluir} />}
 
       <Equipamento p={p} guardadas={guardadas} aoVestir={aoVestir} aoTirar={aoTirar} naMochila={!classe} />
 

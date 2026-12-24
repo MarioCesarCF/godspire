@@ -2,10 +2,10 @@
  * Joga um andar como um jogador cuidadoso: explora tudo o que dá, enfrenta todas as lutas que vê,
  * descansa quando precisa e deixa o boss por último. Só usa o que está revelado.
  */
-import { alcancaveis, ehLuta, eventosVisiveis, perigosoPara, revelada } from '../src/engine/exploracao';
+import { alcancaveis, ehLuta, eventosVisiveis, perigosoPara, posicaoDe, revelada } from '../src/engine/exploracao';
 import { agir } from '../src/engine/incursao';
 import { indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
-import { ELIXIRES } from '../src/engine/dados/balanceamento';
+import { ELIXIRES, EXPLORACAO } from '../src/engine/dados/balanceamento';
 import { atributosNaTorre } from '../src/engine/eventos';
 import type { AcaoIncursao, Acontecimento, Elixir, EstadoIncursao, EventoMapa, Ponto } from '../src/engine/types';
 
@@ -63,7 +63,8 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   if (Object.values(e.empates).some((n) => n >= EMPATES_PARA_DESISTIR)) return null;
   const seguras = alcancaveis(e, perigosoPara(e));
   const todas = new Set(alcancaveis(e).keys());
-  const visiveis = eventosVisiveis(e).filter((ev) => todas.has(indiceDe(lado, ev.posicao)));
+  // O inimigo anda: vale onde ele está agora, não a casa em que nasceu.
+  const visiveis = eventosVisiveis(e).filter((ev) => todas.has(indiceDe(lado, posicaoDe(e, ev))));
   const descanso = visiveis.find((ev) => ev.tipo === 'descanso');
   const irDescansar = (ev: EventoMapa): AcaoIncursao =>
     mesmoPonto(ev.posicao, e.posicao) ? { tipo: 'descansar' } : ir(ev.posicao);
@@ -81,13 +82,13 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   if (media < PV_PARA_LUTAR && descanso) return irDescansar(descanso);
 
   const luta = visiveis.find((ev) => ehLuta(ev) && ev.tipo !== 'boss');
-  if (luta) return ir(luta.posicao);
+  if (luta) return ir(posicaoDe(e, luta));
   if (descanso) return irDescansar(descanso);
 
   const boss = visiveis.find((ev) => ev.tipo === 'boss');
   // Guarda os elixires para o boss, e bebe todos antes dele.
   if (boss && !e.temChave && elixires === 'boss' && elixir) return { tipo: 'usar_elixir', item: elixir };
-  if (boss) return ir(boss.posicao);
+  if (boss) return ir(posicaoDe(e, boss));
 
   if (e.temChave) {
     const escada = e.mapa.eventos.find((ev) => ev.tipo === 'boss');
@@ -96,6 +97,8 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   // Só sobra chão além de uma armadilha conhecida.
   const alemDoPerigo = beiraDoDesconhecido(e, todas);
   if (alemDoPerigo) return ir(alemDoPerigo);
+  // O inimigo que falta saiu da parte já vista: espera ele voltar.
+  if (eventosVisiveis(e).some(ehLuta)) return { tipo: 'esperar', ms: EXPLORACAO.passoGrupoMs };
   throw new Error(`Sem ação possível (semente ${e.semente}, andar ${e.andar})`);
 }
 

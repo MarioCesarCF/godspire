@@ -4,6 +4,9 @@ import type { Raridade } from './types';
 
 const RARIDADES = Object.keys(PESO_RARIDADE) as Raridade[];
 
+/** A categoria acima; `null` no Lendário. */
+export const proximaRaridade = (r: Raridade): Raridade | null => RARIDADES[RARIDADES.indexOf(r) + 1] ?? null;
+
 /** Pesos de aventureiro no andar: antes do primeiro ponto vale ele, depois do último também. */
 export function pesosDoAndar(andar: number): Record<Raridade, number> {
   const i = RARIDADE_POR_ANDAR.findIndex((p) => p.andar >= andar);

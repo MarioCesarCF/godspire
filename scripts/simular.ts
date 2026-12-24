@@ -4,6 +4,7 @@
  *   --calibrar mede só o grupo esperado, com e sem Clérigo, e sai; com --de=N, só os andares altos a partir de N.
  *   --estilo mede quanto pesam os níveis, os elixires e as poções que o jogador leva da cidade, e sai.
  *     --andares=1,5,9 troca os andares medidos.
+ *   --evolucao mede os andares 75 a 100 pela categoria do grupo, e sai.
  *   --avancadas mede só os andares 21 a 60, com cada opção de cada classe base.
  *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
  *
@@ -27,7 +28,7 @@ import type {
 } from '../src/engine/types';
 import { xpParaProximoNivel } from '../src/engine/xp';
 import { AVANCADAS, avancadasDe } from '../src/engine/dados/avancadas';
-import { AVANCADA, CASA, ESPACOS, LOJA, PROGRESSAO, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
+import { AVANCADA, CASA, ESPACOS, EVOLUCAO, LOJA, PROGRESSAO, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
 import { biomaDoAndar } from '../src/engine/dados/biomas';
 import { CLASSES } from '../src/engine/dados/classes';
 import { EQUIPAMENTO } from '../src/engine/dados/equipamento';
@@ -242,6 +243,19 @@ if (args.includes('--estilo')) {
     'elixires e poções': (andar) => ({ andar, pecas: COMUNS, inventario: { ...elixires, ...pocoes }, elixires: 'entrada' }),
     'elixires e poções, nível −1': (andar) => ({ andar, pecas: COMUNS, bonusNivel: -1, inventario: { ...elixires, ...pocoes }, elixires: 'entrada' }),
   }, andaresPedidos ?? [25, 45, 65, 85, 95]);
+  process.exit();
+}
+
+if (args.includes('--evolucao')) {
+  const grupoDe = (principal: Raridade, resto: Raridade) => (andar: number): Cenario =>
+    ({ andar, pecas: COMUNS, raridade: (i) => (i === 0 ? principal : resto), inventario: { pocao_vida: 5, pocao_mana: 5, pocao_reviver: 2 } });
+  tabelaPorAndar('Evolução de categoria: andar completo com peças Comuns e poções no limite', {
+    'Épico + Comuns': grupoDe('epico', 'comum'),
+    'Lendário + Comuns': grupoDe('lendario', 'comum'),
+    'Épico + Raros': grupoDe('epico', 'raro'),
+    'todos Épicos': grupoDe('epico', 'epico'),
+    'todos Lendários': grupoDe('lendario', 'lendario'),
+  }, andaresPedidos ?? ANDARES_ALTOS.filter((a) => a >= EVOLUCAO.nivel));
   process.exit();
 }
 
