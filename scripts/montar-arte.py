@@ -364,58 +364,11 @@ def tela():
     return im, ImageDraw.Draw(im)
 
 
-def contornar(im, cor=CONTORNO):
-    """Pinta de `cor` cada ponto vazio encostado (sem diagonal) num ponto pintado."""
-    px = im.load()
-    alvo = [(x, y) for y in range(im.height) for x in range(im.width)
-            if px[x, y][3] == 0 and any(0 <= x + dx < im.width and 0 <= y + dy < im.height and px[x + dx, y + dy][3]
-                                        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
-    d = ImageDraw.Draw(im)
-    for p in alvo:
-        d.point(p, fill=cor)
-    return im
-
 def aventureiro():
-    """Viajante de manto e capuz marrons, barbado, com a mochila nas costas e a bolsa no cinto: alguém perdido, não um inimigo."""
-    im, d = tela()
-    manto, sombra, luz = '#6b5a45', '#4a3e30', '#85735a'
-    tunica, tunica_sombra = '#b08650', '#8a6a3c'
-    pele, barba = '#e0a878', '#3a2818'
-    # Mochila e rolo de dormir, aparecendo atrás do manto, à esquerda.
-    d.rectangle((4, 13, 9, 24), fill='#8a5a2c')
-    d.rectangle((4, 13, 5, 24), fill='#6b4423')
-    d.rectangle((3, 10, 9, 12), fill='#c9b48a')
-    d.line([(3, 11), (9, 11)], fill='#a8936a')
-    # Botas.
-    d.rectangle((10, 27, 13, 30), fill='#5a3a1e')
-    d.rectangle((15, 27, 18, 30), fill='#5a3a1e')
-    d.rectangle((10, 27, 13, 27), fill='#3a2818')
-    d.rectangle((15, 27, 18, 27), fill='#3a2818')
-    # Manto: do capuz até quase os pés, aberto na frente para mostrar a túnica.
-    d.polygon([(9, 14), (19, 14), (22, 28), (6, 28)], fill=manto)
-    d.polygon([(9, 14), (11, 14), (9, 28), (6, 28)], fill=sombra)
-    d.line([(19, 15), (21, 27)], fill=luz)
-    # Túnica clara por baixo, cinto e bolsa.
-    d.polygon([(12, 15), (16, 15), (17, 27), (11, 27)], fill=tunica)
-    d.rectangle((12, 15, 12, 27), fill=tunica_sombra)
-    d.line([(11, 22), (17, 22)], fill='#4a2e17')
-    d.point((14, 22), fill='#e0b040')
-    d.rectangle((16, 22, 18, 25), fill='#6b4423')
-    d.point((17, 23), fill='#e0b040')
-    # Mãos saindo do manto.
-    d.rectangle((9, 20, 10, 21), fill=pele)
-    d.rectangle((18, 20, 19, 20), fill=pele)
-    # Capuz, rosto e barba.
-    d.ellipse((8, 3, 20, 16), fill=manto)
-    d.ellipse((8, 3, 12, 15), fill=sombra)
-    d.ellipse((10, 7, 18, 15), fill='#2c241a')
-    d.rectangle((11, 8, 17, 13), fill=pele)
-    d.line([(11, 8), (17, 8)], fill=sombra)
-    d.point((12, 10), fill=CONTORNO)
-    d.point((16, 10), fill=CONTORNO)
-    d.rectangle((11, 12, 17, 14), fill=barba)
-    d.line([(13, 12), (15, 12)], fill=pele)
-    return contornar(im)
+    """Viajante de capuz verde e casaco marrom, com a tocha erguida: alguém perdido, não um inimigo."""
+    pecas = ['cloak/brown', 'base/human_m', 'boots/middle_brown3', 'legs/pants_short_brown', 'body/frodo',
+             'head/hood_green2', 'hand2/misc/torch']
+    return empilhar(*(f'player/{p}' for p in pecas))
 
 
 def teia():

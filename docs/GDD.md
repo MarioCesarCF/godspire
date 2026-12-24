@@ -565,7 +565,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   Transitions API foram testados e saíram, por estranhos.
 - **Decidido — no mapa** (20/12): o inimigo aparece onde está e desliza de casa em casa a cada passo (ver §5,
   inimigos que andam). Substitui a ronda só visual de 14/12, em que a luta ficava presa à casa do evento. O aventureiro perdido é um
-  viajante de capuz, sem arma, com lanterna e um balão de dúvida (desenho próprio em `montar-arte.py`): o de
+  viajante de capuz verde, sem arma, com uma tocha (montado com peças do kit em `montar-arte.py`): o de
   antes, armado, parecia inimigo.
 - **Decidido — enfeites:** rachaduras, teias, caixas, ossos, estalactites e outros, próprios de cada bioma
   (`src/ui/enfeites.ts`). São só visuais: não bloqueiam o movimento, saem da semente do andar e não
