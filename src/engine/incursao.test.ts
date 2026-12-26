@@ -4,8 +4,10 @@ import { BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { armaDe } from './equipamento';
 import { atributosNaTorre } from './eventos';
+import { transitavel } from './exploracao';
 import { agir, iniciarIncursao } from './incursao';
 import { agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
+import { vizinhos } from './mapa';
 import { atributosFinais, fichaDeCombate, prepararPadrao } from './personagem';
 import type { EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
 
@@ -55,7 +57,8 @@ describe('agir', () => {
     const { estado } = iniciarIncursao({ semente: 5, andar: 1, recorde: 1, grupo: [forte()], idPrincipal: 'h' });
     const recarregado = JSON.parse(JSON.stringify(estado)) as EstadoIncursao;
     expect(recarregado).toEqual(estado);
-    const destino = { x: estado.posicao.x + 1, y: estado.posicao.y };
+    const destino = vizinhos(estado.mapa.lado, estado.posicao).find((p) => transitavel(estado, p));
+    if (!destino) throw new Error('Entrada sem saída');
     expect(agir(recarregado, { tipo: 'mover', destino })).toEqual(agir(estado, { tipo: 'mover', destino }));
   });
 });

@@ -178,10 +178,24 @@ export const MAPA = {
   salasMin: 8,
   /** Máximo já contando a sala secreta. */
   salasMax: 12,
-  ladoSalaMin: 4,
-  ladoSalaMax: 6,
+  /** Salas pequenas: em primeira pessoa, numa grande não se vê parede. */
+  ladoSalaMin: 2,
+  ladoSalaMax: 3,
   /** Corredores além dos que ligam tudo; criam caminhos para desviar. */
-  corredoresExtras: 2,
+  corredoresExtras: 4,
+  /** Custos de cavar, em inteiros: o corredor segue o caminho mais barato. */
+  corredor: {
+    /** Cada casa de rocha custa de 1 a isto: quanto maior, mais o corredor serpenteia. */
+    variacao: 12,
+    curva: 2,
+    /** Abrir um vão de 2 × 2: caro, para o corredor ficar com uma casa de largura. */
+    alargar: 80,
+    /** Passar pelo que já está cavado: barato ao ligar as salas, caro nos corredores extras, que dão a volta. */
+    chaoAoLigar: 1,
+    chaoAoDarVolta: 10,
+  },
+  /** Emboscadas e armadilhas ficam a mais que isto da entrada. */
+  folgaDaEntrada: 6,
   chanceSalaSecreta: 0.5,
   lutas: 4,
   emboscadas: 1,

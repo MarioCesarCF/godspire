@@ -96,6 +96,7 @@ function cavarSala(grade: Grade, sala: Sala): void {
 function ligarSalas(grade: Grade, salas: Sala[], rng: Rng): void {
   const [primeira, ...restantes] = salas;
   if (!primeira) return;
+  const rocha = sortearRocha(rng);
   const ligadas = [primeira];
   const passos = (a: Sala, b: Sala): number => {
     const [p, q] = [centro(a), centro(b)];
@@ -111,28 +112,88 @@ function ligarSalas(grade: Grade, salas: Sala[], rng: Rng): void {
     });
     const [sala] = restantes.splice(melhor.i, 1);
     if (!sala) break;
-    cavarCorredor(grade, centro(melhor.de), centro(sala), rng);
+    cavarCorredor(grade, rocha, centro(melhor.de), centro(sala), M.corredor.chaoAoLigar);
     ligadas.push(sala);
   }
   for (let i = 0; i < M.corredoresExtras; i++) {
-    const [a, b] = rng.embaralhar(salas);
-    if (a && b) cavarCorredor(grade, centro(a), centro(b), rng);
+    const [a, b] = maiorVolta(grade, salas);
+    cavarCorredor(grade, rocha, centro(a), centro(b), M.corredor.chaoAoDarVolta);
   }
 }
 
-function cavarCorredor(grade: Grade, a: Ponto, b: Ponto, rng: Rng): void {
-  const horizontalPrimeiro = rng.chance(0.5);
-  const quina = horizontalPrimeiro ? { x: b.x, y: a.y } : { x: a.x, y: b.y };
-  for (const [de, ate] of [
-    [a, quina],
-    [quina, b],
-  ] as const) {
-    const p = { ...de };
-    escrever(grade, p, CHAO);
-    while (!mesmoPonto(p, ate)) {
-      p.x += Math.sign(ate.x - p.x);
-      p.y += Math.sign(ate.y - p.y);
-      escrever(grade, p, CHAO);
+/** As duas salas que mais ganham com um atalho: perto em linha reta, longe a pé. */
+function maiorVolta(grade: Grade, salas: Sala[]): [Sala, Sala] {
+  let melhor: { par: [Sala, Sala]; ganho: number } | undefined;
+  for (const [i, a] of salas.entries()) {
+    const p = centro(a);
+    const passos = passosDesde(grade, p);
+    for (const b of salas.slice(i + 1)) {
+      const q = centro(b);
+      const ganho = (passos.get(indiceDe(LADO, q)) ?? 0) - Math.abs(p.x - q.x) - Math.abs(p.y - q.y);
+      if (!melhor || ganho > melhor.ganho) melhor = { par: [a, b], ganho };
+    }
+  }
+  if (!melhor) throw new Error('Mapa sem salas para ligar');
+  return melhor.par;
+}
+
+/** Quanto custa cavar cada casa: diferenças pequenas fazem o corredor serpentear. */
+function sortearRocha(rng: Rng): number[] {
+  return Array.from({ length: LADO ** 2 }, () => rng.inteiro(1, M.corredor.variacao));
+}
+
+/** Cavar aqui abriria um vão de 2 × 2, e o corredor deixaria de ser estreito. */
+function alargaria(grade: Grade, { x, y }: Ponto): boolean {
+  const [acima, aqui, abaixo] = [grade[y - 1], grade[y], grade[y + 1]];
+  for (const lado of [x - 1, x + 1]) {
+    if (aqui?.[lado] !== CHAO) continue;
+    if (acima?.[x] === CHAO && acima[lado] === CHAO) return true;
+    if (abaixo?.[x] === CHAO && abaixo[lado] === CHAO) return true;
+  }
+  return false;
+}
+
+/** Leste, sul, oeste e norte, como diferença de índice na grade. */
+const PASSOS = [1, LADO, -1, -LADO];
+
+/**
+ * Caminho mais barato entre duas casas (Dijkstra por casa e direção de chegada), com uma casa de largura.
+ * `custoChao` baixo aproveita o que já está cavado; alto abre um caminho novo, que dá a volta.
+ */
+function cavarCorredor(grade: Grade, rocha: number[], a: Ponto, b: Ponto, custoChao: number): void {
+  const custos = rocha.map((custo, i) => {
+    const p = pontoDe(LADO, i);
+    if (p.x < 1 || p.y < 1 || p.x > LADO - 2 || p.y > LADO - 2) return 0;
+    if (ler(grade, p) === CHAO) return custoChao;
+    return custo + (alargaria(grade, p) ? M.corredor.alargar : 0);
+  });
+  const [inicio, fim] = [indiceDe(LADO, a), indiceDe(LADO, b)];
+  const total = new Int32Array(LADO ** 2 * 4).fill(-1);
+  const anterior = new Int32Array(LADO ** 2 * 4).fill(-1);
+  // Uma fila por custo, que é sempre inteiro.
+  const filas: number[][] = [PASSOS.map((_, d) => inicio * 4 + d)];
+  for (const estado of filas[0] ?? []) total[estado] = 0;
+  for (let custo = 0; custo < filas.length; custo++) {
+    for (const estado of filas[custo] ?? []) {
+      if (total[estado] !== custo) continue;
+      const casa = estado >> 2;
+      if (casa === fim) {
+        for (let e = estado; e >= 0; e = anterior[e] ?? -1) escrever(grade, pontoDe(LADO, e >> 2), CHAO);
+        return;
+      }
+      for (let d = 0; d < 4; d++) {
+        const vizinha = casa + (PASSOS[d] ?? 0);
+        const daCasa = custos[vizinha] ?? 0;
+        // Zero é a borda do mapa.
+        if (daCasa === 0) continue;
+        const novo = custo + daCasa + (d === (estado & 3) || casa === inicio ? 0 : M.corredor.curva);
+        const chegada = vizinha * 4 + d;
+        const antes = total[chegada] ?? -1;
+        if (antes >= 0 && antes <= novo) continue;
+        total[chegada] = novo;
+        anterior[chegada] = estado;
+        (filas[novo] ??= []).push(chegada);
+      }
     }
   }
 }
@@ -219,7 +280,7 @@ function posicionarEventos(
   const [salaDescanso, ...livres] = rng.embaralhar(outras);
   const andarSemDescanso = andar >= M.descansoRaroDesde && andar % M.descansoUmACada !== 0;
   if (salaDescanso && !andarSemDescanso) por('descanso', [centro(salaDescanso)]);
-  for (const sala of livres.slice(0, M.lutas)) por('luta', casasDaSala(sala, 1));
+  for (const sala of livres.slice(0, M.lutas)) por('luta', casasDaSala(sala));
 
   const comuns = outras.flatMap((s) => casasDaSala(s));
   for (let i = 0; i < M.baus; i++) por('bau', comuns);
@@ -233,7 +294,7 @@ function posicionarEventos(
   const corredores = [...passos.keys()]
     .filter((i) => !deSala.has(i))
     .map((i) => pontoDe(LADO, i))
-    .filter((p) => distancia(p, entrada) > M.ladoSalaMax);
+    .filter((p) => distancia(p, entrada) > M.folgaDaEntrada);
   const emboscadas = M.emboscadas + (andar >= M.emboscadaExtraDesde ? 1 : 0);
   for (let i = 0; i < emboscadas; i++) por('emboscada', corredores);
   for (let i = 0; i < M.armadilhas; i++) por('armadilha', corredores);

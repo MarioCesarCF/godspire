@@ -105,7 +105,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   agora é preciso andar por ela para achar o que tem.
 - **Decidido:** o jogador escolhe a direção; o conteúdo aparece conforme se aproxima: monstros,
   baús, armadilhas, portas secretas, emboscadas, aventureiros perdidos, descanso, boss.
-- **Decidido — mapa:** grade de 32×32 com 8 a 12 salas e corredores. O grupo anda até uma casa já
+- **Decidido — mapa:** grade de 32×32 com 8 a 12 salas pequenas e corredores. O grupo anda até uma casa já
   revelada, parando ao revelar algo. Se o jogador já escolheu passar por um perigo, só outro perigo
   novo interrompe.
 - **Decidido — encontro por contato** (20/12): a luta começa quando grupo e inimigo se encontram, **na mesma casa**
@@ -152,8 +152,16 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   folha. A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo), com a última linha do log por cima
   (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com as
   setas apagadas. Mochila, cristal e fim da incursão seguem em folha.
-- **Proposto — exploração em primeira pessoa** (26/12, `planos/primeira-pessoa.md`): protótipo em teste na branch
-  `primeira-pessoa`, só com a visão e os controles trocados. Enquanto não for aprovado, vale o mapa visto de cima.
+- **Decidido — exploração em primeira pessoa** (26/12, `planos/primeira-pessoa.md`): o grupo vê o caminho à frente; as
+  setas de cima e de baixo andam e as dos lados viram 90°. O minimapa fica sempre na tela, tocar nele abre a vista de
+  cima, e a borda fica vermelha do lado de um inimigo por perto que não está à vista. Ainda na branch
+  `primeira-pessoa`: a versão publicada segue com o mapa visto de cima.
+- **Decidido — andares para a primeira pessoa** (26/12): salas de 2 a 3 casas de lado (eram 4 a 6, e no meio delas não se
+  via parede), corredores de uma casa de largura que serpenteiam e 4 corredores extras (eram 2), que ligam as salas
+  perto em linha reta mas longe a pé, para dar a volta nos inimigos. As lutas, baús, armadilhas e emboscadas são as mesmas. Custos em `MAPA.corredor`. Medido (100 sementes, grupo
+  esperado, peças Comuns e poções): a chance de completar o andar ficou igual à de antes, a até 8 pontos em cada andar,
+  dentro da margem do sorteio. Dá para chegar ao chefe sem passar pela casa de uma luta em 98% dos andares (eram 100%)
+  e sem pisar em armadilha em 98% (eram 56%). Uma incursão já começada segue no andar antigo até subir.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — emboscadas de 4 no meio da torre** (18/12): do andar 31 em diante toda emboscada tem 4 inimigos,

@@ -8,11 +8,14 @@ import { agir, iniciarIncursao } from './incursao';
 import { chamarInvasores, origemDosInvasores } from './invasores';
 import { agirNaTorre, entrarNaTorre, novoJogo } from './jogo';
 import { gerarMapa, indiceDe } from './mapa';
-import type { BiomaId, EstadoIncursao, EventoMapa, Invasoes } from './types';
+import type { BiomaId, EstadoIncursao, EventoMapa, Invasoes, Mapa } from './types';
 
 const SEMENTES = Array.from({ length: 400 }, (_, i) => i + 1);
+/** Um mapa por andar basta: o sorteio dos invasores tem a sua própria semente. */
+const MAPAS = Array.from({ length: ANDAR_DO_TOPO + 1 }, (_, andar) => gerarMapa(1, andar));
+const mapaDoAndar = (andar: number): Mapa => MAPAS[andar] ?? gerarMapa(1, andar);
 const veio = (semente: number, andar: number, invasoes: Invasoes = {}) =>
-  chamarInvasores(semente, andar, invasoes, gerarMapa(1, andar));
+  chamarInvasores(semente, andar, invasoes, mapaDoAndar(andar));
 const SALA = ['#########', ...Array<string>(5).fill('#.......#'), '#########'];
 const invasores: EventoMapa = { id: 'invasores-1', tipo: 'invasores', posicao: { x: 7, y: 5 } };
 /** Um grupo de `nivel` com os invasores já no andar. */

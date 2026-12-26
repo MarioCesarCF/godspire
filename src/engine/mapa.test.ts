@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAO, PORTA_SECRETA, gerarMapa, indiceDe, pontoDe, vizinhos } from './mapa';
+import { CHAO, PAREDE, PORTA_SECRETA, gerarMapa, indiceDe, pontoDe, vizinhos } from './mapa';
 import type { Mapa } from './types';
 
 const MAPAS = Array.from({ length: 300 }, (_, i) => gerarMapa(i + 1, 1 + (i % 10)));
@@ -30,6 +30,48 @@ describe('gerarMapa', () => {
       expect(m.salas.length).toBeGreaterThanOrEqual(8);
       expect(m.salas.length).toBeLessThanOrEqual(12);
     }
+  });
+
+  it('as salas são pequenas e a maior parte do chão é corredor', () => {
+    let [chao, deSala] = [0, 0];
+    for (const m of MAPAS) {
+      for (const s of m.salas) {
+        expect(Math.min(s.largura, s.altura)).toBeGreaterThanOrEqual(2);
+        expect(Math.max(s.largura, s.altura)).toBeLessThanOrEqual(3);
+        deSala += s.largura * s.altura;
+      }
+      chao += m.casas.join('').replaceAll(PAREDE, '').length;
+    }
+    expect(deSala / chao).toBeLessThan(0.4);
+  });
+
+  it('os corredores têm uma casa de largura, salvo um ou outro encontro', () => {
+    let [corredor, largas] = [0, 0];
+    for (const m of MAPAS) {
+      const chao = (x: number, y: number): boolean => m.casas[y]?.[x] === CHAO;
+      const naSala = (x: number, y: number): boolean =>
+        m.salas.some((s) => x >= s.x && y >= s.y && x < s.x + s.largura && y < s.y + s.altura);
+      for (let y = 1; y < m.lado - 2; y++) {
+        for (let x = 1; x < m.lado - 2; x++) {
+          const vao = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]] as const;
+          if (chao(x, y) && !naSala(x, y)) corredor++;
+          if (vao.every(([a, b]) => chao(a, b) && !naSala(a, b))) largas++;
+        }
+      }
+    }
+    expect(largas / corredor).toBeLessThan(0.05);
+  });
+
+  it('em quase todo andar dá para chegar ao boss sem passar pela casa de uma luta', () => {
+    const livres = MAPAS.filter((m) => {
+      const lutas = m.eventos.filter((e) => e.tipo === 'luta').map((e) => e.posicao);
+      const casas = m.casas.map((linha, y) =>
+        [...linha].map((casa, x) => (lutas.some((p) => p.x === x && p.y === y) ? PAREDE : casa)).join(''),
+      );
+      const boss = m.eventos.find((e) => e.tipo === 'boss');
+      return boss && alcance({ ...m, casas }, false).has(indiceDe(m.lado, boss.posicao));
+    });
+    expect(livres.length / MAPAS.length).toBeGreaterThan(0.8);
   });
 
   it('a borda é sempre parede', () => {
