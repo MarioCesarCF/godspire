@@ -97,6 +97,31 @@ export interface Enfeite {
   subida: number;
 }
 
+/** As faces de uma parede que o mapa de cima não mostra; a do sul sai de `enfeitesDoAndar`. */
+const OUTRAS_FACES = [
+  { face: 0, dx: 0, dy: -1 },
+  { face: 1, dx: 1, dy: 0 },
+  { face: 3, dx: -1, dy: 0 },
+] as const;
+
+/** Na primeira pessoa se vê a parede por todos os lados: os enfeites do norte, do leste e do oeste. */
+export function enfeitesDasOutrasFaces(
+  { mapa, semente, andar }: Pick<EstadoIncursao, 'mapa' | 'semente' | 'andar'>,
+  bioma: string,
+): { em: Ponto; face: number; nome: string }[] {
+  const opcoes = ENFEITES[bioma];
+  if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
+  const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
+  return Array.from({ length: mapa.lado ** 2 }, (_, i) => pontoDe(mapa.lado, i)).flatMap((em) => {
+    if (casa(em) === CHAO || casa(em) === PORTA_SECRETA) return [];
+    return OUTRAS_FACES.flatMap(({ face, dx, dy }) => {
+      if (casa({ x: em.x + dx, y: em.y + dy }) !== CHAO) return [];
+      const rng = criarRng(derivarSemente(semente, andar, 'face', indiceDe(mapa.lado, em), face));
+      return rng.chance(CHANCE.parede) ? [{ em, face, nome: sortearPorPeso(rng, opcoes.parede) }] : [];
+    });
+  });
+}
+
 /**
  * Só visual: nenhum enfeite muda o movimento. Saem da semente do andar, então são os mesmos a cada
  * visita. Casa com evento fica limpa, e uma porta secreta conta como parede: nada a denuncia.

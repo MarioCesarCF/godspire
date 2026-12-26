@@ -48,6 +48,8 @@ type Sono = 'dormindo' | 'acordando';
 /** Fechando (0,8 s) e no escuro (1,5 s); depois, abrindo. */
 const DORMIR_MS = 2300;
 const ACORDAR_MS = 700;
+/** Uma pisada a cada duas casas: uma por casa seriam 4 por segundo. */
+const PISADA_MS = 400;
 /** Com a aba escondida o relógio dos inimigos para; na volta, não passa mais que isto de uma vez. */
 const MAIOR_ESPERA_MS = 1000;
 
@@ -150,6 +152,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [mapaAberto, setMapaAberto] = useState(false);
   /** O grupo parou com a seta segurada: só volta a andar depois que o dedo sair dela. */
   const esperandoSoltar = useRef(false);
+  /** Quando soou a última pisada. */
+  const ultimaPisada = useRef(0);
   /** Quando o passo atual termina. */
   const fimDoPasso = useRef(0);
   const narracao = useRef<HTMLOListElement>(null);
@@ -251,6 +255,10 @@ export function Torre({ jogo, aoMudar }: Props) {
       setCena((antes) => darPasso(antes, casa));
       // Num aparelho lento o passo começa atrasado: o atraso sai da espera, para não virar parada.
       const agora = performance.now();
+      if (agora - ultimaPisada.current > PISADA_MS) {
+        ultimaPisada.current = agora;
+        tocarSom('passo');
+      }
       const atraso = agora - fimDoPasso.current;
       fimDoPasso.current = (atraso < PASSO_MS ? fimDoPasso.current : agora) + PASSO_MS;
       const relogio = setTimeout(() => setEmCurso({ ...emCurso, rota }), fimDoPasso.current - agora);
@@ -296,12 +304,16 @@ export function Torre({ jogo, aoMudar }: Props) {
   };
 
   /** Uma casa para a frente ou para trás, sem deixar de olhar para onde olha. */
-  const andar = (sentido: 1 | -1): void => {
+  const andar = (sentido: 1 | -1, tocouAgora = pedido.current !== null): void => {
     if (emCurso || sono || virando || mapaAberto || mochila || cena.convite) return;
     pedido.current = null;
     const frente = frenteDe(giro);
     const destino = { x: cena.posicao.x + frente.x * sentido, y: cena.posicao.y + frente.y * sentido };
-    if (!revelada(cena, destino) || !transitavel(cena, destino)) return;
+    if (!revelada(cena, destino) || !transitavel(cena, destino)) {
+      // Segurar a seta contra a parede esbarra uma vez só.
+      if (tocouAgora) tocarSom('esbarrao');
+      return;
+    }
     setPerigo(null);
     tocar(destino);
   };

@@ -6,12 +6,13 @@ import { distancia, indiceDe, pontoDe } from '../engine/mapa';
 import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
 import { desenho, variacoes } from './arte';
 import { variacaoDe } from './cenario';
-import { enfeitesDoAndar } from './enfeites';
+import { tocarDoLado } from './audio';
+import { enfeitesDasOutrasFaces, enfeitesDoAndar } from './enfeites';
 import { PASSO_MS } from './gesto';
 import type { Sinal } from './Mapa';
 import { ladoForaDaVista, type Lado } from './olhar';
 import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
-import { pintarVisao, textura, type Camera, type Cenario, type Placa } from './visao';
+import { chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa } from './visao';
 
 /** Quanto leva virar um quarto de volta. */
 export const GIRO_MS = 200;
@@ -25,6 +26,8 @@ const PENUMBRA = 2.5;
 const QUADRO_PARADO_MS = 160;
 /** Inimigo fora da vista, até esta distância, acende a borda do lado dele. */
 const DISTANCIA_DO_ALERTA = 4;
+/** A chama da tocha: quanto a luz sobe e desce, e em que ritmos. Dois juntos não parecem um pisca-pisca. */
+const CHAMA = { forca: 0.035, ritmosMs: [190, 470] } as const;
 /** As cores do Reflexo, iguais às do mapa em estilo.css. */
 const FILTRO_REFLEXO = 'grayscale(0.7) sepia(1) hue-rotate(215deg) saturate(2.2) brightness(0.8)';
 
@@ -68,8 +71,15 @@ function corDaLuz(elemento: Element): [number, number, number] {
   return [canal(0), canal(1), canal(2)];
 }
 
+function forcaDaTocha(agora: number): number {
+  const onda = CHAMA.ritmosMs.reduce((soma, ms) => soma + Math.sin(agora / ms), 0);
+  return 1 + (CHAMA.forca * onda) / CHAMA.ritmosMs.length;
+}
+
 /** Altura e lugar de cada objeto. A armadilha e a porta secreta não são figuras em pé no meio da casa. */
 const ALTURA: Record<string, number> = { bau: 0.42, descanso: 0.6, aventureiro: 0.75, porta_secreta: 1 };
+/** O mapa de cima vê a passagem do alto; aqui ela fica em pé. */
+const DE_FRENTE: Record<string, string> = { porta_secreta: 'porta_secreta_frente' };
 
 /** A fogueira tem luz própria: dá para ver de longe. */
 const FOGO: Partial<Placa> = { brilhoMinimo: 0.8 };
@@ -86,11 +96,14 @@ function placasDaCena(
     if (t) placas.push({ x: em.x + 0.5, y: em.y + 0.5, textura: t, altura, base: 0, brilhoMinimo: 0.12, ...extra });
   };
   const escada = cena.temChave ? cena.mapa.eventos.find((ev) => ev.tipo === 'boss') : undefined;
-  if (escada) por(escada.posicao, [desenho('objetos/escada')], 0.9);
+  if (escada) por(escada.posicao, [desenho('objetos/escada_frente')], 0.95, { brilhoMinimo: 0.7 });
   for (const ev of eventosVisiveis(cena)) {
     if (!ehLuta(ev)) {
       const altura = ALTURA[ev.tipo];
-      if (altura) por(ev.posicao, [desenho(`objetos/${ev.tipo}`)], altura, ev.tipo === 'descanso' ? FOGO : {});
+      if (altura) por(ev.posicao, [desenho(`objetos/${DE_FRENTE[ev.tipo] ?? ev.tipo}`)], altura, {
+        ...(ev.tipo === 'descanso' && FOGO),
+        sombra: ev.tipo !== 'porta_secreta',
+      });
       continue;
     }
     const chave = inimigosDoEvento(cena, ev)[0];
@@ -101,7 +114,7 @@ function placasDaCena(
       { x, y },
       chave ? [desenhoDoInimigo(chave)] : desenhosDoHeroi(principal),
       ev.tipo === 'boss' ? 0.95 : 0.8,
-      { base: respiro, brilhoMinimo: 0.3 },
+      { base: respiro, brilhoMinimo: 0.3, sombra: true },
       chave ? undefined : FILTRO_REFLEXO,
     );
   }
@@ -122,8 +135,8 @@ interface Props {
   /** Cenário da luta: sem os inimigos do mapa, que já estão nela, e sem controles. */
   naLuta?: boolean;
   sinal?: Sinal | null;
-  /** As setas do teclado: 1 anda para a frente, -1 recua. */
-  aoAndar?: (sentido: 1 | -1) => void;
+  /** As setas do teclado: 1 anda para a frente, -1 recua. `tocouAgora` é falso com a tecla segurada. */
+  aoAndar?: (sentido: 1 | -1, tocouAgora: boolean) => void;
   /** 1 vira à direita, -1 à esquerda. */
   aoVirar?: (sentido: 1 | -1) => void;
 }
@@ -135,7 +148,10 @@ export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, a
   const andantes = naLuta ? [] : visiveis.filter(ehLuta);
 
   const portas = visiveis.filter((ev) => ev.tipo === 'porta_secreta').map((ev) => ev.id).join();
-  const enfeites = useMemo(() => enfeitesDoAndar(cena, bioma), [cena.mapa, bioma]);
+  const enfeites = useMemo(
+    () => ({ soltos: enfeitesDoAndar(cena, bioma), nasFaces: enfeitesDasOutrasFaces(cena, bioma) }),
+    [cena.mapa, bioma],
+  );
   const solida = useMemo(
     () => Array.from({ length: cena.mapa.lado ** 2 }, (_, i) => !transitavel(cena, pontoDe(cena.mapa.lado, i))),
     [cena.mapa, portas, cena.resolvidos],
@@ -175,6 +191,7 @@ export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, a
       canvas.height = Math.round(canvas.clientHeight / AMPLIACAO);
       ultimo = 0;
     });
+    const semAnimar = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let ultimo = 0;
     let quadro = 0;
     const desenhar = (agora: number): void => {
@@ -193,6 +210,7 @@ export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, a
       pintarVisao(canvas, lugar, cenario, [...penduradas, ...placasDaCena(atual.cena, atual.principal, inimigos.current, agora)], {
         alcance: raioDaTocha(atual.cena) + PENUMBRA,
         cor: corDaLuz(canvas),
+        forca: semAnimar ? 1 : forcaDaTocha(agora),
       });
     };
     medir.observe(canvas);
@@ -204,11 +222,23 @@ export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, a
   }, []);
 
   const alertas = new Set<Lado>();
+  /** Quem está perto, à vista ou não, e de que lado. */
+  const perto = new Map<string, Lado | null>();
   for (const ev of andantes) {
     const onde = posicaoDe(cena, ev);
-    const lado = distancia(onde, cena.posicao) <= DISTANCIA_DO_ALERTA && ladoForaDaVista(cena.posicao, giro, onde);
+    if (distancia(onde, cena.posicao) > DISTANCIA_DO_ALERTA) continue;
+    const lado = ladoForaDaVista(cena.posicao, giro, onde);
+    perto.set(ev.id, lado);
     if (lado) alertas.add(lado);
   }
+
+  // Quem chega perto sem ser visto rosna, do lado em que está. Virar de costas para quem já estava ali não conta.
+  const jaPerto = useRef(new Set<string>());
+  useEffect(() => {
+    const chegou = [...perto].find(([id, lado]) => lado && !jaPerto.current.has(id));
+    jaPerto.current = new Set(perto.keys());
+    if (chegou?.[1]) tocarDoLado('rosnado', chegou[1]);
+  }, [cena]);
 
   return (
     <div
@@ -225,7 +255,7 @@ export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, a
         const tecla = TECLAS[ev.key];
         if (!tecla) return;
         ev.preventDefault();
-        if (tecla.andar) aoAndar?.(tecla.andar);
+        if (tecla.andar) aoAndar?.(tecla.andar, !ev.repeat);
         else if (tecla.virar && !ev.repeat) aoVirar?.(tecla.virar);
       }}
     >
@@ -241,7 +271,7 @@ export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, a
 interface NaCena {
   cena: EstadoIncursao;
   solida: boolean[];
-  enfeites: ReturnType<typeof enfeitesDoAndar>;
+  enfeites: { soltos: ReturnType<typeof enfeitesDoAndar>; nasFaces: ReturnType<typeof enfeitesDasOutrasFaces> };
   bioma: string;
 }
 
@@ -260,15 +290,22 @@ function montarCenario({ cena, solida, enfeites, bioma }: NaCena): { cenario: Ce
   };
   const pisos = variacoes(`cenario/${bioma}/chao`).map(pegar);
   const muros = variacoes(`cenario/${bioma}/parede`).map(pegar);
+  const tetos = variacoes(`cenario/${bioma}/teto`).map(pegar);
   const sobreposta: Cenario['sobreposta'] = new Map();
+  const naParede: Cenario['naParede'] = new Map();
   const penduradas: Placa[] = [];
-  for (const { em, nome, lugar } of enfeites) {
+  for (const { em, nome, lugar } of enfeites.soltos) {
     const t = pegar(desenho(`enfeites/${nome}`));
     if (!t) continue;
-    if (lugar === 'chao' || lugar === 'parede') sobreposta.set(indiceDe(lado, em), t);
+    if (lugar === 'chao') sobreposta.set(indiceDe(lado, em), t);
+    else if (lugar === 'parede') naParede.set(chaveDaFace(indiceDe(lado, em), 2), t);
     // Encostado na parede do norte ou pendurado junto dela, para deixar o meio da casa livre.
     else if (lugar === 'encosto') penduradas.push({ x: em.x + 0.5, y: em.y + 0.2, textura: t, altura: 0.55, base: 0, brilhoMinimo: 0 });
     else if (lugar === 'teto') penduradas.push({ x: em.x + 0.5, y: em.y + 0.2, textura: t, altura: 0.5, base: 0.5, brilhoMinimo: 0 });
+  }
+  for (const { em, face, nome } of enfeites.nasFaces) {
+    const t = pegar(desenho(`enfeites/${nome}`));
+    if (t) naParede.set(chaveDaFace(indiceDe(lado, em), face), t);
   }
   for (const ev of eventosVisiveis(cena)) {
     if (ev.tipo !== 'armadilha') continue;
@@ -280,8 +317,9 @@ function montarCenario({ cena, solida, enfeites, bioma }: NaCena): { cenario: Ce
       lado,
       solida,
       pedra: solida.map((parede, i) => (parede ? muros : pisos)[variacaoDe(pontoDe(lado, i))]),
-      teto: muros[0],
+      teto: solida.map((_, i) => tetos[variacaoDe(pontoDe(lado, i))]),
       sobreposta,
+      naParede,
     },
     penduradas,
   };

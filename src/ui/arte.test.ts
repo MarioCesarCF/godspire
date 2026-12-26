@@ -68,12 +68,9 @@ describe('desenhos', () => {
     for (const cena of Object.values(CENA)) expect(desenho(cena)).toBeTruthy();
   });
 
-    it('todo bioma tem cenário no mapa e na luta', () => {
+    it('todo bioma tem chão, parede e teto', () => {
     for (const { id } of BIOMAS) {
-      for (const tipo of ['chao', 'parede']) {
-        expect(variacoes(`cenario/${id}/${tipo}`)).toHaveLength(4);
-        expect(desenho(`cenario/${id}/faixa_${tipo}`)).toBeTruthy();
-      }
+      for (const tipo of ['chao', 'parede', 'teto']) expect(variacoes(`cenario/${id}/${tipo}`)).toHaveLength(4);
     }
   });
 });

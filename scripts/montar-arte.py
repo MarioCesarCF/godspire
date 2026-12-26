@@ -343,6 +343,25 @@ def fogueira():
     return im
 
 
+def escada_de_frente():
+    """Na primeira pessoa: um arco de pedra com os degraus subindo para a luz."""
+    im = Image.new('RGBA', (32, 32))
+    d = ImageDraw.Draw(im)
+    d.rectangle((7, 9, 24, 31), fill=(20, 16, 18))
+    d.pieslice((7, 3, 24, 17), 180, 360, fill=(20, 16, 18))
+    # De baixo para cima, cada degrau é mais estreito, mais baixo e mais claro.
+    y, claro, escuro = 31, (112, 100, 92), (62, 54, 54)
+    for i, alto in enumerate((5, 4, 4, 3, 3, 2)):
+        t = i / 5
+        d.rectangle((7 + i, y - alto + 1, 24 - i, y), fill=misturar(escuro, (170, 116, 62), t))
+        d.line([(7 + i, y - alto + 1), (24 - i, y - alto + 1)], fill=misturar(claro, LUZ, t))
+        y -= alto
+    d.rectangle((13, 6, 18, y), fill=LUZ)
+    im.alpha_composite(abrir('dngn/gateways/stone_arch'))
+    brilho(im, (16, 9), 9, FOGO, 0.45)
+    return im
+
+
 def objetos():
     return {
         'bau': abrir('UNUSED/other/chest2_closed', ANTIGO),
@@ -351,6 +370,9 @@ def objetos():
         'aventureiro': aventureiro(),
         'porta_secreta': abrir('dngn/doors/open_door'),
         'escada': trocar_cor(abrir('UNUSED/features/rock_stairs_up'), lambda h, s, v: True, lambda h, s, v: (38, s * 0.35, v * 0.95)),
+        # Na primeira pessoa, a escada e a passagem ficam em pé: as de cima são vistas do alto.
+        'escada_frente': escada_de_frente(),
+        'porta_secreta_frente': abrir('dngn/gateways/stone_arch'),
     }
 
 
@@ -694,7 +716,7 @@ def alagar(im):
 
 
 def cenario():
-    """Quatro pisos e quatro paredes por bioma."""
+    """Quatro pisos, quatro paredes e quatro tetos por bioma."""
     def tiles(nome, numeros, muda):
         return [muda(abrir(f'dngn/{nome}{i}')) for i in numeros]
 
@@ -744,17 +766,26 @@ def cenario():
             tiles('wall/cobalt_stone', ('01', '02', '03', '04'), lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (282, s * 0.6, v * 0.55))),
         ),
     }
-    # Na luta, o fundo é uma faixa com as quatro variações lado a lado.
-    def faixa(variacoes):
-        im = Image.new('RGBA', (128, 32))
-        for i, t in enumerate(variacoes):
-            im.paste(t, (32 * i, 0))
-        return im
+    # Só a primeira pessoa mostra o teto. Nunca é a pedra da parede: sem isso, a quina de cima some.
+    def tingir(matiz, saturacao, brilho):
+        return lambda im: trocar_cor(im, lambda h, s, v: True, lambda h, s, v: (matiz, saturacao, v * brilho))
+
+    tetos = {
+        'goblins': tiles('floor/mud', range(4), lambda im: clarear(im, 2.6, 0.8)),
+        'catacumbas': tiles('wall/stone_gray', range(4), tingir(45, 0.1, 0.75)),
+        'gelo': tiles('floor/frozen', range(4), lambda im: clarear(im, 1.15, 0.6)),
+        'ruinas': tiles('wall/relief', range(4), tingir(110, 0.2, 0.75)),
+        'bosque': tiles('floor/moss', range(4), tingir(105, 0.45, 1.5)),
+        'vulcao': tiles('wall/pebble_red', range(4), tingir(16, 0.35, 0.8)),
+        'cidadela': tiles('wall/stone2_dark', range(4), tingir(212, 0.15, 1)),
+        'elfos': tiles('floor/marble_floor', range(1, 5), tingir(275, 0.45, 1.5)),
+        'abismo': tiles('floor/floor_nerves', range(4), tingir(4, 0.6, 1.5)),
+        'deuses': tiles('wall/stone2_gray', range(4), tingir(42, 0.3, 0.9)),
+    }
 
     saida = {}
     for bioma, (pisos, paredes) in biomas.items():
-        for tipo, variacoes in (('chao', pisos), ('parede', paredes)):
-            saida[f'{bioma}/faixa_{tipo}'] = faixa(variacoes)
+        for tipo, variacoes in (('chao', pisos), ('parede', paredes), ('teto', tetos[bioma])):
             for i, t in enumerate(variacoes):
                 saida[f'{bioma}/{tipo}{i}'] = t
     return saida

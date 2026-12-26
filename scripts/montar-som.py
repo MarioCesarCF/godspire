@@ -9,6 +9,8 @@ com os arquivos abaixo, todos de https://opengameart.org/content/<página>, os .
     battle-theme-a (cynicmusic), dungeon-ambience (yd)  -> musica/
     fantozzis-footsteps-grasssand-stone (Fantozzi), só os .ogg -> passos/
     python scripts/montar-som.py <pasta>
+Os sons de andar em primeira pessoa saem dos efeitos já montados e dispensam o pacote:
+    python scripts/montar-som.py --derivados
 """
 import subprocess
 import sys
@@ -24,9 +26,13 @@ TAXA = 44100
 
 
 def abrir(nome, andamento=1):
+    return ler(PACOTE / nome, andamento)
+
+
+def ler(caminho, andamento=1):
     """`andamento` acelera sem afinar mais agudo."""
     filtro = ['-af', f'atempo={andamento}'] if andamento != 1 else []
-    r = subprocess.run([FFMPEG, '-v', 'error', '-i', str(PACOTE / nome), *filtro, '-ac', '1', '-ar', str(TAXA), '-f', 'f32le', '-'], capture_output=True, check=True)
+    r = subprocess.run([FFMPEG, '-v', 'error', '-i', str(caminho), *filtro, '-ac', '1', '-ar', str(TAXA), '-f', 'f32le', '-'], capture_output=True, check=True)
     return np.frombuffer(r.stdout, np.float32).copy()
 
 
@@ -123,6 +129,22 @@ def efeitos():
     ]
 
 
+def derivados():
+    """Feitos a partir de `efeitos()`: as pisadas soltas da escada, o tranco na parede e o rosnado."""
+    escada, monstro = ler(SAIDA / 'efeitos/passos.mp3'), ler(SAIDA / 'efeitos/alerta.mp3')
+    pisadas = [escada[int(i * 0.3 * TAXA) : int((i * 0.3 + 0.27) * TAXA)] for i in range(4)]
+    # O alerta mais lento e mais grave, com os agudos cortados: o bicho está perto, mas não à vista.
+    grave = np.interp(np.arange(0, len(monstro), 0.68), np.arange(len(monstro)), monstro)
+    abafado = np.convolve(grave, np.hanning(41) / np.hanning(41).sum(), 'same')
+    t = np.arange(int(0.16 * TAXA)) / TAXA
+    tranco = np.sin(2 * np.pi * (95 * t - 160 * t**2)) * np.exp(-t * 32) * np.minimum(1, t / 0.002)
+    return [
+        *((f'passo{i}', sumir(p, 0.06), 0.05) for i, p in enumerate(pisadas)),
+        ('esbarrao', misturar((tranco, 0, 1), (sumir(pisadas[2], 0.1), 0, 0.35)), 0.11),
+        ('rosnado', sumir(abafado, 0.15), 0.12),
+    ]
+
+
 def musicas():
     """Baixas, para ficar atrás dos efeitos."""
     masmorra = abrir('musica/dungeon002_0.ogg')
@@ -138,7 +160,10 @@ def musicas():
 
 
 if __name__ == '__main__':
-    for nome, som, forca in efeitos():
+    if sys.argv[1] != '--derivados':
+        for nome, som, forca in efeitos():
+            salvar(nivelar(aparar(som), forca), f'efeitos/{nome}', 64)
+        for nome, som, forca in musicas():
+            salvar(nivelar(som, forca, 0.5), f'musicas/{nome}', 56)
+    for nome, som, forca in derivados():
         salvar(nivelar(aparar(som), forca), f'efeitos/{nome}', 64)
-    for nome, som, forca in musicas():
-        salvar(nivelar(som, forca, 0.5), f'musicas/{nome}', 56)

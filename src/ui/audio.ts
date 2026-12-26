@@ -1,9 +1,13 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { PREFERENCIAS_PADRAO, gravarPreferencias, lerPreferencias, type Preferencias } from './gravacao';
+import type { Lado } from './olhar';
 import { EFEITOS, FAIXA_MS, MUSICAS, faixaDaVez, type NomeEfeito, type NomeMusica } from './sons';
 
 /** Sons e músicas montados por scripts/montar-som.py. */
 const ARQUIVOS = import.meta.glob<string>('./som/**/*.mp3', { eager: true, query: '?url', import: 'default' });
+
+/** De onde vem o som, de -1 (esquerda) a 1 (direita). Nunca de um ouvido só. */
+const DE_LADO: Record<Lado, number> = { esquerda: -0.8, direita: 0.8, tras: 0 };
 
 const TRANSICAO_S = 0.6;
 const SUMICO_S = 0.3;
@@ -140,22 +144,28 @@ export function prepararAudio(): void {
   });
 }
 
-export function tocar(...nomes: NomeEfeito[]): void {
+function soar(nome: NomeEfeito, atraso: number, lado: number): void {
   const ctx = contexto;
   if (!ctx || !preferencias.efeitos || ctx.state !== 'running') return;
-  nomes.forEach((nome, i) => {
-    const arquivos = EFEITOS[nome];
-    const n = vez.get(nome) ?? 0;
-    vez.set(nome, n + 1);
-    const buffer = efeitos.get(arquivos[n % arquivos.length] ?? '');
-    if (!buffer) return;
-    const fonte = new AudioBufferSourceNode(ctx, { buffer });
-    const volume = new GainNode(ctx);
-    fonte.connect(volume).connect(ctx.destination);
-    fonte.start(ctx.currentTime + i * INTERVALO_S);
-    soando.set(nome, { fonte, volume });
-  });
+  const arquivos = EFEITOS[nome];
+  const n = vez.get(nome) ?? 0;
+  vez.set(nome, n + 1);
+  const buffer = efeitos.get(arquivos[n % arquivos.length] ?? '');
+  if (!buffer) return;
+  const fonte = new AudioBufferSourceNode(ctx, { buffer });
+  const volume = new GainNode(ctx);
+  fonte.connect(volume);
+  (lado ? volume.connect(new StereoPannerNode(ctx, { pan: lado })) : volume).connect(ctx.destination);
+  fonte.start(ctx.currentTime + atraso);
+  soando.set(nome, { fonte, volume });
 }
+
+export function tocar(...nomes: NomeEfeito[]): void {
+  nomes.forEach((nome, i) => soar(nome, i * INTERVALO_S, 0));
+}
+
+/** Com fone, dá para saber de onde veio. */
+export const tocarDoLado = (nome: NomeEfeito, lado: Lado): void => soar(nome, 0, DE_LADO[lado]);
 
 /** Some com o efeito que ainda estiver tocando. */
 export function calar(...nomes: NomeEfeito[]): void {

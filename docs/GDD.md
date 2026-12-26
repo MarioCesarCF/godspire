@@ -590,6 +590,11 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   inimigos que andam). Substitui a ronda só visual de 14/12, em que a luta ficava presa à casa do evento. O aventureiro perdido é um
   viajante de capuz verde, sem arma, com uma tocha (montado com peças do kit em `montar-arte.py`): o de
   antes, armado, parecia inimigo.
+- **Decidido — arte da primeira pessoa** (26/12): cada bioma tem teto próprio (4 variações, nunca a pedra da parede,
+  para a quina de cima aparecer). A escada e a passagem secreta têm desenho de frente; os vistos do alto seguem no mapa
+  de cima. Os enfeites de parede saem nas quatro faces, e a porta secreta segue sem nada que a denuncie. Figuras em pé
+  têm sombra no chão, e a luz da tocha oscila de leve (firme com "reduzir movimento"). As faixas de fundo da luta antiga
+  saíram.
 - **Decidido — enfeites:** rachaduras, teias, caixas, ossos, estalactites e outros, próprios de cada bioma
   (`src/ui/enfeites.ts`). São só visuais: não bloqueiam o movimento, saem da semente do andar e não
   cobrem nem denunciam evento ou segredo. Bioma novo precisa dos seus.
@@ -610,7 +615,11 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido:** a cidade tem cinco músicas, que se revezam a cada 5 minutos; a torre, a luta e o guardião da
   escada têm uma cada. A fanfarra do fim da luta para quando o jogador continua.
   Efeitos nos acontecimentos do mapa, em cada golpe da luta, nas compras e nos botões (`src/ui/sons.ts`).
-  Entrar na torre e subir de andar soam como passos na escada. Andar pelo mapa não faz som: seriam 4 por segundo.
+  Entrar na torre e subir de andar soam como passos na escada. Desde 26/12, na primeira pessoa, andar soa:
+  uma pisada baixa a cada duas casas (uma por casa seriam 4 por segundo).
+- **Decidido — sons da primeira pessoa** (26/12): esbarrar na parede dá um tranco, uma vez por toque. O inimigo que chega
+  a até 4 casas sem estar à vista rosna uma vez, do lado em que está (com fone, dá para saber qual), junto da borda
+  vermelha. São derivados dos efeitos que já existiam (`montar-som.py --derivados`).
 - **Decidido — descanso e nível** (16/12): o descanso toca uma cantiga de ninar sintetizada (8 notas descendo até
   o Sol grave, ~3 s) enquanto o grupo dorme, e a música da torre baixa e volta de onde parou. O som de subir de
   nível toca com o aviso "Novo nível!", no fim da luta, uma vez por personagem; no mapa ele não toca mais.

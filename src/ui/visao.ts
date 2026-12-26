@@ -11,7 +11,12 @@ const PERTO = 0.6;
 const TREVAS = [5, 7, 11] as const;
 /** Paredes leste e oeste mais escuras: sem isso as quinas somem. */
 const LADO_ESCURO = 0.74;
-const TETO_ESCURO = 0.5;
+/** Aos pés do grupo a luz para de crescer: o mármore claro estourava no branco. */
+const CLARIDADE_MAXIMA = 1.2;
+const TETO_ESCURO = 0.6;
+/** Quanto do chão a sombra apaga no meio dela, e a altura dela em relação à largura. */
+const SOMBRA = 0.6;
+const SOMBRA_ACHATADA = 0.22;
 
 export type Textura = Uint8ClampedArray;
 
@@ -28,10 +33,16 @@ export interface Cenario {
   solida: boolean[];
   /** Por casa: a pedra da parede ou do chão. */
   pedra: (Textura | undefined)[];
-  teto: Textura | undefined;
-  /** Pintado sobre o chão, ou na face sul da parede. */
+  /** Por casa. */
+  teto: (Textura | undefined)[];
+  /** Pintado sobre o chão. */
   sobreposta: Map<number, Textura>;
+  /** Pintado na parede, por `chaveDaFace`. */
+  naParede: Map<number, Textura>;
 }
+
+/** O lado da parede que se vê: 0 norte, 1 leste, 2 sul, 3 oeste. */
+export const chaveDaFace = (casa: number, face: number): number => casa * 4 + face;
 
 /** Figura plana, sempre de frente para a câmera. */
 export interface Placa {
@@ -44,11 +55,15 @@ export interface Placa {
   base: number;
   /** Os vivos nunca somem de todo no escuro. */
   brilhoMinimo: number;
+  /** Mancha escura no chão, embaixo da figura: sem ela, quem está em pé parece flutuar. */
+  sombra?: boolean;
 }
 
 export interface Luz {
   /** Em casas: além disto, tudo é escuridão. */
   alcance: number;
+  /** 1 = a tocha firme; oscila em volta disso. */
+  forca: number;
   cor: readonly [number, number, number];
 }
 
@@ -84,7 +99,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   if (!p || L === 0 || A === 0) return;
   const quadro = p.createImageData(L, A);
   const saida = quadro.data;
-  const { lado, solida, pedra, sobreposta, teto } = cenario;
+  const { lado, solida, pedra, sobreposta, naParede, teto } = cenario;
 
   const angulo = (camera.giro * Math.PI) / 2;
   const [fx, fy] = [Math.sin(angulo), -Math.cos(angulo)];
@@ -93,7 +108,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   const foco = L / 2 / ABERTURA;
   const meio = A / 2;
 
-  const claridade = (z: number): number => Math.max(0, 1 - z / luz.alcance) ** 1.1 * 1.75;
+  const claridade = (z: number): number => Math.min(CLARIDADE_MAXIMA, Math.max(0, 1 - z / luz.alcance) ** 1.1 * 1.75) * luz.forca;
   const pintar = (i: number, t: Textura, j: number, brilho: number): void => {
     for (let c = 0; c < 3; c++) {
       saida[i + c] = (t[j + c] ?? 0) * brilho * (luz.cor[c] ?? 1) + (TREVAS[c] ?? 0) * Math.max(0, 1 - brilho);
@@ -155,8 +170,8 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     if (casa >= 0 && muro) {
       const lugar = vertical ? cy + ry * z : cx + rx * z;
       const u = ponto(lugar - Math.floor(lugar));
-      // Os enfeites de parede ficam na face que o mapa de cima mostra: a que dá para o sul.
-      const enfeite = !vertical && passoY < 0 ? sobreposta.get(casa) : undefined;
+      const face = vertical ? (passoX < 0 ? 1 : 3) : passoY < 0 ? 2 : 0;
+      const enfeite = naParede.get(chaveDaFace(casa, face));
       const brilho = claridade(z) * (vertical ? LADO_ESCURO : 1);
       for (let y = topo; y < pe; y++) {
         const j = (ponto((y + 0.5 - meio) / altura + 0.5) * PONTOS + u) * 4;
@@ -177,7 +192,8 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       const i = indiceDe(lado, { x: qx, y: qy });
       const j = (ponto(wy - qy) * PONTOS + ponto(wx - qx)) * 4;
       if (y < meio) {
-        if (teto) pintar((y * L + x) * 4, teto, j, linha.brilho * TETO_ESCURO);
+        const cima = teto[i];
+        if (cima) pintar((y * L + x) * 4, cima, j, linha.brilho * TETO_ESCURO);
         continue;
       }
       const enfeite = sobreposta.get(i);
@@ -199,6 +215,20 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     const pe = meio + ((0.5 - placa.base) * foco) / z;
     const esquerda = L / 2 + (desvio / z) * foco - tamanho / 2;
     const brilho = Math.max(placa.brilhoMinimo, claridade(z));
+    if (placa.sombra) {
+      const chao = meio + (0.5 * foco) / z;
+      const [meiaLargura, meiaAltura] = [tamanho * 0.4, tamanho * 0.4 * SOMBRA_ACHATADA];
+      const centro = esquerda + tamanho / 2;
+      for (let x = Math.max(0, Math.ceil(centro - meiaLargura)); x < Math.min(L, centro + meiaLargura); x++) {
+        if (z >= (fundo[x] ?? 0)) continue;
+        for (let y = Math.max(0, Math.ceil(chao - meiaAltura)); y < Math.min(A, chao + meiaAltura); y++) {
+          const longe = ((x - centro) / meiaLargura) ** 2 + ((y - chao) / meiaAltura) ** 2;
+          const resta = 1 - SOMBRA * Math.max(0, 1 - longe);
+          const i = (y * L + x) * 4;
+          for (let c = i; c < i + 3; c++) saida[c] = (saida[c] ?? 0) * resta;
+        }
+      }
+    }
     for (let x = Math.max(0, Math.ceil(esquerda)); x < Math.min(L, esquerda + tamanho); x++) {
       if (z >= (fundo[x] ?? 0)) continue;
       const u = ponto((x - esquerda) / tamanho);
