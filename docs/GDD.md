@@ -152,6 +152,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   folha. A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo), com a última linha do log por cima
   (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com as
   setas apagadas. Mochila, cristal e fim da incursão seguem em folha.
+- **Proposto — exploração em primeira pessoa** (26/12, `planos/primeira-pessoa.md`): protótipo em teste na branch
+  `primeira-pessoa`, só com a visão e os controles trocados. Enquanto não for aprovado, vale o mapa visto de cima.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — emboscadas de 4 no meio da torre** (18/12): do andar 31 em diante toda emboscada tem 4 inimigos,

@@ -1,6 +1,10 @@
 import { useRef, type PointerEvent } from 'react';
 import type { Ponto } from '../engine/types';
 
+/** Uma seta para cima, girada; as dos lados viram o grupo, e por isso são curvas. */
+const RETA = 'M0 -6 L7 4 L-7 4 Z';
+const CURVA = 'M-6 7 V1 A5 5 0 0 1 -1 -4 H1 V-8 L8 -2.5 L1 3 V-1 H-1 A2 2 0 0 0 -3 1 V7 Z';
+
 const RUMOS: { nome: string; passo: Ponto; giro: number }[] = [
   { nome: 'cima', passo: { x: 0, y: -1 }, giro: 0 },
   { nome: 'direita', passo: { x: 1, y: 0 }, giro: 90 },
@@ -16,8 +20,8 @@ interface Props {
 }
 
 /**
- * Quatro setas em cruz na faixa: tocar anda uma casa, segurar anda seguido, e deslizar o dedo para outra seta troca
- * o rumo sem soltar. No meio da cruz o rumo não muda. Um único ponteiro para a cruz toda, e não um por botão, para
+ * Quatro setas em cruz na faixa: para cima e para baixo, tocar anda uma casa e segurar anda seguido; para os lados,
+ * cada toque vira o grupo um quarto de volta. Deslizar o dedo para outra seta troca o rumo sem soltar. No meio da cruz o rumo não muda. Um único ponteiro para a cruz toda, e não um por botão, para
  * a troca de seta funcionar sem soltar.
  */
 export function Setas({ aoSegurar, aoSoltar }: Props) {
@@ -65,8 +69,8 @@ export function Setas({ aoSegurar, aoSoltar }: Props) {
     >
       {RUMOS.map((r) => (
         <div key={r.nome} className={`seta seta-${r.nome}`} data-rumo={r.nome} aria-hidden="true">
-          <svg viewBox="-10 -10 20 20" style={{ rotate: `${r.giro}deg` }}>
-            <path d="M0 -6 L7 4 L-7 4 Z" />
+          <svg viewBox="-10 -10 20 20" style={r.passo.x ? { scale: `${r.passo.x} 1` } : { rotate: `${r.giro}deg` }}>
+            <path d={r.passo.x ? CURVA : RETA} />
           </svg>
         </div>
       ))}

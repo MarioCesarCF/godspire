@@ -16,7 +16,7 @@ const PENUMBRA = [8, 11, 20, 168];
 const SOMBRA = 'rgb(5 7 11 / 0.45)';
 
 /** Sempre a mesma variação na mesma casa, sem um padrão que salte aos olhos. */
-const variacaoDe = ({ x, y }: Ponto): number => (((x * 73856093) ^ (y * 19349663)) >>> 3) % 4;
+export const variacaoDe = ({ x, y }: Ponto): number => (((x * 73856093) ^ (y * 19349663)) >>> 3) % 4;
 
 /** Na memória comum: o desenho pronto não se perde quando o celular recolhe a placa de vídeo. */
 function pincel(tela: HTMLCanvasElement): CanvasRenderingContext2D {

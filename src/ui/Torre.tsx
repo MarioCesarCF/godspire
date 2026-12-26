@@ -25,8 +25,11 @@ import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
 import { PASSO_MS } from './gesto';
+import { frenteDe, giroInicial } from './olhar';
+import { GIRO_MS, PrimeiraPessoa } from './PrimeiraPessoa';
 import { Setas } from './Setas';
 import { Mapa, type Sinal } from './Mapa';
+import { Minimapa } from './Minimapa';
 import { avisoDeInvasao, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
@@ -35,7 +38,7 @@ import { viajar } from './transicao';
 import { Vitoria } from './Vitoria';
 
 const LINHAS_GUARDADAS = 30;
-const DICA = 'Toque nas setas embaixo para andar; segure para seguir andando.';
+const DICA = 'Setas: para cima e para baixo andam; para os lados, viram.';
 
 /** A luta e quem subiu de nível com o XP dela. */
 type Luta = Extract<Acontecimento, { tipo: 'luta' }> & { niveis: { id: string; nivel: number }[] };
@@ -124,7 +127,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [perdas, setPerdas] = useState<string[]>([]);
   const [sinal, setSinal] = useState<Sinal | null>(null);
   const [sono, setSono] = useState<Sono | null>(null);
-  /** Onde o "z z z" sobe: em cima do herói. */
+  /** Onde o "z z z" sobe: no meio da visão. */
   const [cabeceira, setCabeceira] = useState<{ left: number; top: number } | null>(null);
   const [velocidade, setVelocidade] = useState(1);
   const [mochila, setMochila] = useState(false);
@@ -134,16 +137,37 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [historico, setHistorico] = useState(false);
   /** Armadilha no caminho, esperando "Ficar | Passar". */
   const [perigo, setPerigo] = useState<{ destino: Ponto } | null>(null);
-  /** A seta segurada. */
-  const [rumo, setRumo] = useState<Ponto | null>(null);
+  /** A seta segurada: 1 anda para a frente, -1 recua. */
+  const [rumo, setRumo] = useState<1 | -1 | null>(null);
+  /** Para onde o grupo olha, em quartos de volta. Só da tela: nenhuma regra depende disso. */
+  const [giro, setGiro] = useState(() => giroInicial(atual));
+  /** Um toque dado no meio de um giro ou de um passo, para valer assim que ele acabar. */
+  const pedido = useRef<1 | -1 | null>(null);
+  /** Conta os giros; enquanto a câmera vira, o grupo não anda. */
+  const [virando, setVirando] = useState(0);
+  const mapaDoGiro = useRef(atual.mapa);
+  /** O mapa do andar visto de cima, no lugar da visão. */
+  const [mapaAberto, setMapaAberto] = useState(false);
   /** O grupo parou com a seta segurada: só volta a andar depois que o dedo sair dela. */
   const esperandoSoltar = useRef(false);
   /** Quando o passo atual termina. */
   const fimDoPasso = useRef(0);
   const narracao = useRef<HTMLOListElement>(null);
 
+  const virar = (sentido: number): void => {
+    if (sono || mapaAberto) return;
+    pedido.current = null;
+    setGiro((antes) => antes + sentido);
+    setVirando((n) => n + 1);
+  };
   const segurar = (novo: Ponto): void => {
-    if (!esperandoSoltar.current) setRumo(novo);
+    if (novo.x !== 0) {
+      setRumo(null);
+      virar(novo.x);
+    } else if (!esperandoSoltar.current) {
+      pedido.current = novo.y < 0 ? 1 : -1;
+      setRumo(pedido.current);
+    }
   };
   const soltar = (): void => {
     esperandoSoltar.current = false;
@@ -151,6 +175,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   };
   const pararDeAndar = (): void => {
     esperandoSoltar.current = true;
+    pedido.current = null;
     setRumo(null);
   };
 
@@ -233,8 +258,8 @@ export function Torre({ jogo, aoMudar }: Props) {
     }
     if (emCurso.lutas.length > 0) return;
     if (emCurso.sono) {
-      const heroi = document.querySelector('.torre .token')?.getBoundingClientRect();
-      setCabeceira(heroi ? { left: heroi.left + heroi.width / 2, top: heroi.top } : null);
+      const heroi = document.querySelector('.torre .visao')?.getBoundingClientRect();
+      setCabeceira(heroi ? { left: heroi.left + heroi.width / 2, top: heroi.top + heroi.height / 2 } : null);
       tocarSom(...emCurso.sons);
       setSono('dormindo');
       return;
@@ -270,15 +295,36 @@ export function Torre({ jogo, aoMudar }: Props) {
     } else agir({ tipo: 'mover', destino });
   };
 
-  // Com a seta segurada, o grupo dá um passo de cada vez: dá para trocar de seta no meio. Andar com uma armadilha
-  // na faixa é o "ficar aqui": o aviso sai, e voltar na direção dele o mostra de novo.
-  useEffect(() => {
-    if (!rumo || emCurso || sono || mochila || cena.convite) return;
-    const destino = { x: cena.posicao.x + rumo.x, y: cena.posicao.y + rumo.y };
+  /** Uma casa para a frente ou para trás, sem deixar de olhar para onde olha. */
+  const andar = (sentido: 1 | -1): void => {
+    if (emCurso || sono || virando || mapaAberto || mochila || cena.convite) return;
+    pedido.current = null;
+    const frente = frenteDe(giro);
+    const destino = { x: cena.posicao.x + frente.x * sentido, y: cena.posicao.y + frente.y * sentido };
     if (!revelada(cena, destino) || !transitavel(cena, destino)) return;
     setPerigo(null);
     tocar(destino);
-  }, [rumo, emCurso, sono, cena, mochila]);
+  };
+
+  // Com a seta segurada, o grupo dá um passo de cada vez: dá para trocar de seta no meio. Andar com uma armadilha
+  // na faixa é o "ficar aqui": o aviso sai, e voltar na direção dele o mostra de novo.
+  useEffect(() => {
+    const sentido = rumo ?? pedido.current;
+    if (sentido) andar(sentido);
+  }, [rumo, emCurso, sono, cena, mochila, giro, virando, mapaAberto]);
+
+  useEffect(() => {
+    if (!virando) return;
+    const relogio = setTimeout(() => setVirando(0), GIRO_MS);
+    return () => clearTimeout(relogio);
+  }, [virando]);
+
+  // Andar novo: o grupo chega olhando para onde dá para andar.
+  useEffect(() => {
+    if (mapaDoGiro.current === cena.mapa) return;
+    mapaDoGiro.current = cena.mapa;
+    setGiro(giroInicial(cena));
+  }, [cena.mapa]);
 
   const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
   // No sono, a música da torre baixa e depois volta de onde parou.
@@ -286,7 +332,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const parado = !emCurso && !sono;
 
   // Os inimigos andam sozinhos com o grupo parado; com uma folha aberta, o tempo para.
-  const relogioAndando = parado && !mochila && !preparando && !historico && !cena.convite && cena.situacao === 'explorando';
+  const relogioAndando = parado && !mochila && !preparando && !historico && !mapaAberto && !cena.convite && cena.situacao === 'explorando';
   useEffect(() => {
     const incursao = vivo.current.incursao;
     if (!relogioAndando || !incursao) return;
@@ -351,7 +397,19 @@ export function Torre({ jogo, aoMudar }: Props) {
       {cabecalho}
 
       <div className="vista">
-        <Mapa cena={cena} principal={principal} sinal={sinal} aoAndar={tocar} />
+        {mapaAberto ? (
+          <>
+            <Mapa cena={cena} principal={principal} sinal={null} aoAndar={() => undefined} />
+            <button className="fechar-mapa" autoFocus onClick={() => setMapaAberto(false)}>
+              Fechar o mapa
+            </button>
+          </>
+        ) : (
+          <>
+            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} sinal={sinal} aoAndar={andar} aoVirar={virar} />
+            <Minimapa cena={cena} giro={giro} aoAbrir={() => parado && setMapaAberto(true)} />
+          </>
+        )}
         {/* Só a última linha, por cima do mapa; tocar abre as outras. */}
         <button className="ultima-linha" aria-label="Ver os acontecimentos" onClick={() => setHistorico(true)}>
           <span aria-live="polite">{linhas.at(-1)}</span>
@@ -404,7 +462,8 @@ export function Torre({ jogo, aoMudar }: Props) {
             </button>
           )}
         </div>
-        <Setas aoSegurar={segurar} aoSoltar={soltar} />
+        {/* Com o mapa aberto, só se olha: as setas apagam. */}
+        <Setas aoSegurar={mapaAberto ? undefined : segurar} aoSoltar={soltar} />
       </footer>
 
       {historico && (

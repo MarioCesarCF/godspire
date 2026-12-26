@@ -1112,6 +1112,98 @@ image.reflexo,
   }
 }
 
+/* A visão em primeira pessoa, no lugar do mapa. */
+.visao > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Inimigo por perto, fora da vista: a borda acende do lado dele. */
+.alerta {
+  position: absolute;
+  pointer-events: none;
+  animation: tremular 0.8s ease-in-out infinite;
+}
+.alerta-esquerda,
+.alerta-direita {
+  top: 0;
+  bottom: 0;
+  width: 56px;
+}
+.alerta-esquerda {
+  left: 0;
+  background: linear-gradient(to right, rgb(208 71 58 / 0.75), transparent);
+}
+.alerta-direita {
+  right: 0;
+  background: linear-gradient(to left, rgb(208 71 58 / 0.75), transparent);
+}
+.alerta-tras {
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 56px;
+  background: linear-gradient(to top, rgb(208 71 58 / 0.75), transparent);
+}
+
+.clarao-visao {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: clarao-visao 0.6s ease-out;
+}
+.clarao-armadilha {
+  background: rgb(255 40 30 / 0.7);
+}
+.clarao-bau {
+  background: rgb(255 214 90 / 0.6);
+}
+
+@keyframes clarao-visao {
+  from {
+    opacity: 0.9;
+  }
+}
+
+.minimapa {
+  position: absolute;
+  right: 0;
+  bottom: 8px;
+  width: 108px;
+  height: 108px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--aresta);
+  border-radius: 6px;
+  background: rgb(5 7 11 / 0.6);
+}
+.minimapa canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
+}
+.minimapa svg {
+  position: absolute;
+  inset: 0;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+  fill: #fff;
+  stroke: #05070b;
+}
+
+.fechar-mapa {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  translate: -50% 0;
+}
+
 /* O inimigo desliza de casa em casa; a posição vem do motor, a cada passo dele. */
 .andante {
   transition: transform 0.3s linear;

@@ -91,6 +91,7 @@ export const ENFEITES: Record<string, Record<Lugar, Record<string, number>>> = {
 export interface Enfeite {
   em: Ponto;
   nome: string;
+  lugar: Lugar;
   espelhado: boolean;
   /** Pontos acima da casa. */
   subida: number;
@@ -134,6 +135,7 @@ export function enfeitesDoAndar(
     enfeites.push({
       em,
       nome: sortearPorPeso(rng, opcoes[lugar]),
+      lugar,
       espelhado: achado.espelhado ?? rng.chance(0.5),
       subida: lugar === 'encosto' ? SUBIDA_DO_ENCOSTO : 0,
     });
