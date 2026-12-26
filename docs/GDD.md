@@ -156,6 +156,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   setas de cima e de baixo andam e as dos lados viram 90°. O minimapa fica sempre na tela, tocar nele abre a vista de
   cima, e a borda fica vermelha do lado de um inimigo por perto que não está à vista. Ainda na branch
   `primeira-pessoa`: a versão publicada segue com o mapa visto de cima.
+- **Decidido — cartas nos cantos** (26/12): o rosto, o nome, as barras e a vida de cada um ficam nos cantos da vista, na
+  ordem da linha (1º e 2º em cima, 3º e 4º embaixo; o 5º, enquanto o grupo for de 5, embaixo no meio), iguais na
+  exploração e na luta. A luta acontece sobre a visão de onde o grupo está, com os inimigos numa linha no centro e as
+  criaturas invocadas logo à frente deles, só com o desenho e a vida. Quem entrou na luta já caído continua no seu
+  canto, apagado. O minimapa fica em cima, entre as cartas. Em tela baixa (até 740 px), a carta fica só com o rosto e as
+  barras. Substitui a fileira embaixo do mapa e a arena com o chão do bioma.
 - **Decidido — andares para a primeira pessoa** (26/12): salas de 2 a 3 casas de lado (eram 4 a 6, e no meio delas não se
   via parede), corredores de uma casa de largura que serpenteiam e 4 corredores extras (eram 2), que ligam as salas
   perto em linha reta mas longe a pé, para dar a volta nos inimigos. As lutas, baús, armadilhas e emboscadas são as mesmas. Custos em `MAPA.corredor`. Medido (100 sementes, grupo

@@ -1,6 +1,6 @@
 # primeira-pessoa — Protótipo da exploração em primeira pessoa
 
-**Estado:** visão aprovada, andares novos feitos · 26/12/2026 · branch `primeira-pessoa`
+**Estado:** visão aprovada, andares novos e cartas nos cantos feitos · 26/12/2026 · branch `primeira-pessoa`
 
 ## Pedido
 
@@ -27,6 +27,7 @@ personagens, andares, luta, dificuldade e jogo salvo como estão.
 
 ## Próximas etapas
 
-Feito em 26/12: andares com mais corredores e salas menores (GDD §5). Falta: luta com inimigos no centro e cartas nos cantos; grupo de 4 (limite,
+Feito em 26/12: andares com mais corredores e salas menores (GDD §5); luta
+com inimigos no centro e cartas nos cantos. Falta: grupo de 4 (limite,
 jogos salvos e balanceamento); arte e som. Medido em 26/12: com 4, reduzir a força dos inimigos em ~15% devolve
 perto da dificuldade de hoje até o andar 75.

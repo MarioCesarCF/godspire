@@ -119,17 +119,20 @@ interface Props {
   cena: EstadoIncursao;
   principal: Personagem;
   giro: number;
-  sinal: Sinal | null;
+  /** Cenário da luta: sem os inimigos do mapa, que já estão nela, e sem controles. */
+  naLuta?: boolean;
+  sinal?: Sinal | null;
   /** As setas do teclado: 1 anda para a frente, -1 recua. */
-  aoAndar: (sentido: 1 | -1) => void;
+  aoAndar?: (sentido: 1 | -1) => void;
   /** 1 vira à direita, -1 à esquerda. */
-  aoVirar: (sentido: 1 | -1) => void;
+  aoVirar?: (sentido: 1 | -1) => void;
 }
 
-export function PrimeiraPessoa({ cena, principal, giro, sinal, aoAndar, aoVirar }: Props) {
+export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, aoAndar, aoVirar }: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
   const bioma = biomaDoAndar(cena.andar).id;
   const visiveis = eventosVisiveis(cena);
+  const andantes = naLuta ? [] : visiveis.filter(ehLuta);
 
   const portas = visiveis.filter((ev) => ev.tipo === 'porta_secreta').map((ev) => ev.id).join();
   const enfeites = useMemo(() => enfeitesDoAndar(cena, bioma), [cena.mapa, bioma]);
@@ -152,7 +155,7 @@ export function PrimeiraPessoa({ cena, principal, giro, sinal, aoAndar, aoVirar 
     // Um pouco mais longo que o passo: o seguinte começa antes de este parar.
     camera.current?.andar.ir([cena.posicao.x, cena.posicao.y], semAnimar ? 0 : PASSO_MS * 1.15);
     camera.current?.girar.ir([giro], semAnimar ? 0 : GIRO_MS);
-    for (const ev of eventosVisiveis(cena).filter(ehLuta)) {
+    for (const ev of andantes) {
       const { x, y } = posicaoDe(cena, ev);
       const deslize = inimigos.current.get(ev.id);
       if (deslize) deslize.ir([x, y], semAnimar ? 0 : INIMIGO_MS);
@@ -201,7 +204,7 @@ export function PrimeiraPessoa({ cena, principal, giro, sinal, aoAndar, aoVirar 
   }, []);
 
   const alertas = new Set<Lado>();
-  for (const ev of visiveis.filter(ehLuta)) {
+  for (const ev of andantes) {
     const onde = posicaoDe(cena, ev);
     const lado = distancia(onde, cena.posicao) <= DISTANCIA_DO_ALERTA && ladoForaDaVista(cena.posicao, giro, onde);
     if (lado) alertas.add(lado);
@@ -211,15 +214,19 @@ export function PrimeiraPessoa({ cena, principal, giro, sinal, aoAndar, aoVirar 
     <div
       className={`mapa visao bioma-${bioma}`}
       style={{ '--passo': `${PASSO_MS}ms` } as CSSProperties}
-      role="application"
-      aria-label="O caminho à frente. Setas para cima e para baixo andam; para os lados, viram."
-      tabIndex={0}
+      {...(naLuta
+        ? { 'aria-hidden': true }
+        : {
+            role: 'application',
+            'aria-label': 'O caminho à frente. Setas para cima e para baixo andam; para os lados, viram.',
+            tabIndex: 0,
+          })}
       onKeyDown={(ev) => {
         const tecla = TECLAS[ev.key];
         if (!tecla) return;
         ev.preventDefault();
-        if (tecla.andar) aoAndar(tecla.andar);
-        else if (tecla.virar && !ev.repeat) aoVirar(tecla.virar);
+        if (tecla.andar) aoAndar?.(tecla.andar);
+        else if (tecla.virar && !ev.repeat) aoVirar?.(tecla.virar);
       }}
     >
       <canvas ref={tela} className="pixel" />

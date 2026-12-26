@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EXPLORACAO, GRUPO } from '../engine/dados/balanceamento';
-import { ANDAR_DO_TOPO, biomaDoAndar } from '../engine/dados/biomas';
+import { ANDAR_DO_TOPO } from '../engine/dados/biomas';
 import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
 import { alcanca, caminho, casasIluminadas, eventosVisiveis, revelada, transitavel } from '../engine/exploracao';
 import { podePreparar } from '../engine/incursao';
@@ -359,7 +359,10 @@ export function Torre({ jogo, aoMudar }: Props) {
     </header>
   );
 
-  // A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo); os controles dela vão para a faixa.
+  const principal = cena.grupo.find((m) => m.personagem.id === cena.idPrincipal)?.personagem;
+  if (!principal) throw new Error('Grupo sem o principal');
+
+  // A luta acontece onde o grupo está: os inimigos no centro da visão, e os controles dela na faixa.
   if (emCurso && luta) {
     return (
       <main className="tela torre">
@@ -370,7 +373,7 @@ export function Torre({ jogo, aoMudar }: Props) {
           surpresa={luta.surpresa}
           chefe={luta.evento.tipo === 'boss' || luta.evento.tipo === 'invasores'}
           grupo={cena.grupo.map((m) => m.personagem)}
-          bioma={biomaDoAndar(cena.andar).id}
+          fundo={<PrimeiraPessoa cena={cena} principal={principal} giro={giro} naLuta />}
           niveis={luta.niveis}
           velocidade={velocidade}
           aoMudarVelocidade={setVelocidade}
@@ -384,8 +387,6 @@ export function Torre({ jogo, aoMudar }: Props) {
     return <PrepararGrupo cena={cena} aoAgir={agir} aoFechar={() => setPreparando(false)} />;
   }
 
-  const principal = cena.grupo.find((m) => m.personagem.id === cena.idPrincipal)?.personagem;
-  if (!principal) throw new Error('Grupo sem o principal');
   const aqui = cena.mapa.eventos.filter((ev) => mesmoPonto(ev.posicao, cena.posicao));
   const podeDescansar = aqui.some((ev) => ev.tipo === 'descanso' && !cena.resolvidos.includes(ev.id));
   const podeSubir = cena.temChave && aqui.some((ev) => ev.tipo === 'boss');
@@ -408,6 +409,11 @@ export function Torre({ jogo, aoMudar }: Props) {
           <>
             <PrimeiraPessoa cena={cena} principal={principal} giro={giro} sinal={sinal} aoAndar={andar} aoVirar={virar} />
             <Minimapa cena={cena} giro={giro} aoAbrir={() => parado && setMapaAberto(true)} />
+            <ul className={sono === 'acordando' ? 'cantos acordando' : 'cantos'}>
+              {cena.grupo.map((m, i) => (
+                <Membro key={m.personagem.id} m={m} canto={i} cena={cena} sinal={sinal} />
+              ))}
+            </ul>
           </>
         )}
         {/* Só a última linha, por cima do mapa; tocar abre as outras. */}
@@ -415,12 +421,6 @@ export function Torre({ jogo, aoMudar }: Props) {
           <span aria-live="polite">{linhas.at(-1)}</span>
         </button>
       </div>
-
-      <ul className={sono === 'acordando' ? 'fileira acordando' : 'fileira'}>
-        {cena.grupo.map((m) => (
-          <Membro key={m.personagem.id} m={m} cena={cena} sinal={sinal} />
-        ))}
-      </ul>
 
       <footer className="comando">
         <div className="acao">
@@ -539,12 +539,13 @@ export function Torre({ jogo, aoMudar }: Props) {
   );
 }
 
-function Membro({ m, cena, sinal }: { m: MembroIncursao; cena: EstadoIncursao; sinal: Sinal | null }) {
+/** A carta no canto, igual à da luta: ao começar uma, nada sai do lugar. */
+function Membro({ m, canto, cena, sinal }: { m: MembroIncursao; canto: number; cena: EstadoIncursao; sinal: Sinal | null }) {
   const { nome, raridade } = m.personagem;
   const maximo = atributosNaTorre(cena, m.personagem);
   const dano = sinal?.tipo === 'armadilha' ? sinal.danos[m.personagem.id] : undefined;
   return (
-    <li className={m.pv === 0 ? 'lutador caido' : 'lutador'}>
+    <li className={`lutador canto canto-${canto + 1}${m.pv === 0 ? ' caido' : ''}`}>
       {/* A chave muda a cada armadilha para a animação recomeçar. */}
       <span key={dano ? sinal?.vez : 'parado'} className={dano ? 'golpe-dano' : undefined}>
         <Moldura raridade={raridade}>
@@ -556,9 +557,10 @@ function Membro({ m, cena, sinal }: { m: MembroIncursao; cena: EstadoIncursao; s
           </span>
         ) : null}
       </span>
-      {/* Sem o nome, para sobrar lugar para as setas; as barras já dizem de quem são. */}
+      <span className="nome">{nome}</span>
       <Barra tipo="pv" nome={`Vida de ${nome}`} valor={m.pv} maximo={maximo.pv} />
       <Barra tipo="pm" nome={`Mana de ${nome}`} valor={m.pm} maximo={maximo.pm} />
+      <span className="valor">{m.pv}</span>
     </li>
   );
 }

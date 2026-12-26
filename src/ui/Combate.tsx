@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CRIATURAS } from '../engine/dados/criaturas';
 import { PREFIXO_REFLEXO } from '../engine/invasores';
 import type { Combatente, Personagem, Reacao, ResultadoCombate } from '../engine/types';
@@ -38,14 +38,14 @@ interface Props {
   grupo: Personagem[];
   /** Quem subiu de nível com o XP desta luta: ganha o aviso no fim. */
   niveis: { id: string; nivel: number }[];
-  /** Dá o cenário da luta. */
-  bioma: string;
+  /** O cenário atrás dos inimigos: o que o grupo via ao começar a luta. */
+  fundo: ReactNode;
   velocidade: number;
   aoMudarVelocidade: (v: number) => void;
   aoTerminar: () => void;
 }
 
-export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
+export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
   const momentos = useMemo(() => reproduzir(resultado), [resultado]);
   /** -1 = antes da primeira ação. */
   const [atual, setAtual] = useState(-1);
@@ -82,7 +82,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
   const momento = momentos[atual];
   const estado = momento?.estado ?? resultado.inicio;
 
-  const lutador = (c: Combatente, i: number) => {
+  const lutador = (c: Combatente, i: number, canto?: number) => {
     // A criatura só aparece depois de invocada, e sai da luta ao cair.
     const recursos = estado[i] ?? (c.criatura ? undefined : c);
     if (!recursos || (c.criatura && recursos.pv === 0)) return [];
@@ -97,7 +97,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
     ];
     const rotulo = atingido === 'esquiva' ? 'Esquivou' : atingido && momento?.reacao ? NOME_REACAO[momento.reacao] : null;
     const novoNivel = acabou ? niveis.findIndex((n) => n.id === c.id) : -1;
-    const classes = ['lutador', c.criatura && 'criatura', reflexo && 'reflexo', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
+    const classes = ['lutador', canto !== undefined && `canto canto-${canto + 1}`, c.criatura && 'criatura', reflexo && 'reflexo', pv === 0 && 'caido', momento?.ator === c.id && 'agindo'];
     return (
       <li key={c.id} className={classes.filter(Boolean).join(' ')}>
         {/* A chave muda a cada golpe para a animação recomeçar. */}
@@ -139,19 +139,28 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
       </li>
     );
   };
-  // Na ordem da linha: as criaturas da frente antes do grupo, as de trás depois.
+  // Na ordem da linha: as criaturas da frente antes de quem as chamou, as de trás depois.
   const ordem = (c: Combatente): number => (c.criatura ? (CRIATURAS[c.criatura].frente ? 0 : 2) : 1);
-  const doLado = (lado: Combatente['lado']) =>
+  const noCentro = (quem: (c: Combatente) => boolean) =>
     resultado.combatentes
       .map((c, i) => [c, i] as const)
-      .filter(([c]) => c.lado === lado)
+      .filter(([c]) => quem(c))
       .sort(([a], [b]) => ordem(a) - ordem(b))
       .flatMap(([c, i]) => lutador(c, i));
-
-  const cenario = {
-    '--muro': `url("${desenho(`cenario/${bioma}/faixa_parede`)}")`,
-    '--piso': `url("${desenho(`cenario/${bioma}/faixa_chao`)}")`,
-  } as CSSProperties;
+  // Cada um no canto que tem no grupo. Quem já estava caído não entra na luta, mas a carta fica no lugar.
+  const nosCantos = grupo.flatMap((p, canto) => {
+    const i = resultado.combatentes.findIndex((c) => c.lado === 'aliado' && c.id === p.id);
+    const c = resultado.combatentes[i];
+    if (c) return lutador(c, i, canto);
+    return (
+      <li key={p.id} className={`lutador canto canto-${canto + 1} caido`}>
+        <Moldura raridade={p.raridade}>
+          <Retrato p={p} />
+        </Moldura>
+        <span className="nome">{p.nome}</span>
+      </li>
+    );
+  });
 
   const ultimaLinha = momento?.linha ?? (surpresa ? EMBOSCADA : 'A luta começa.');
 
@@ -161,9 +170,13 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, bioma, velo
     <>
       <h2 className="so-leitor">Combate</h2>
       <div className="vista luta" style={{ '--velocidade': velocidade } as CSSProperties}>
-        <div className="arena" style={cenario}>
-          <ul className="fileira inimigos">{doLado('inimigo')}</ul>
-          <ul className="fileira">{doLado('aliado')}</ul>
+        <div className="arena">
+          {fundo}
+          <div className="centro">
+            <ul className="fileira inimigos">{noCentro((c) => c.lado === 'inimigo')}</ul>
+            <ul className="fileira criaturas">{noCentro((c) => c.lado === 'aliado' && c.criatura !== undefined)}</ul>
+          </div>
+          <ul className="cantos">{nosCantos}</ul>
         </div>
         <button className="ultima-linha" aria-label="Ver o que aconteceu na luta" onClick={() => setLogAberto(true)}>
           <span aria-live="polite">{ultimaLinha}</span>

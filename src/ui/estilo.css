@@ -860,12 +860,69 @@ button.abrir:active {
   font-size: 1.8rem;
 }
 
-/* A luta no lugar do mapa: a arena ocupa a vista toda, abaixo da linha do log. */
-.vista.luta .arena {
-  flex: 1;
-  align-content: space-evenly;
-  margin: 0 calc(-1 * var(--margem));
-  padding-top: 52px;
+/* As cartas do grupo nos cantos da vista, na exploração e na luta. O quinto fica embaixo, no meio. */
+.vista {
+  /* Abaixo da linha do log. */
+  --topo: 52px;
+  --carta: 76px;
+  --alto-da-carta: 126px;
+}
+.cantos {
+  position: absolute;
+  inset: 0 calc(-1 * var(--margem));
+  pointer-events: none;
+}
+.canto {
+  position: absolute;
+  width: var(--carta);
+  padding: 4px;
+  border-radius: 6px;
+  background: rgb(5 7 11 / 0.6);
+}
+.canto-1,
+.canto-2 {
+  top: var(--topo);
+}
+.canto-3,
+.canto-4,
+.canto-5 {
+  bottom: 8px;
+}
+.canto-1,
+.canto-3 {
+  left: 8px;
+}
+.canto-2,
+.canto-4 {
+  right: 8px;
+}
+.canto-5 {
+  left: calc(50% - var(--carta) / 2);
+}
+.canto .moldura {
+  width: 52px;
+  margin-inline: auto;
+}
+.canto .nome,
+.canto .valor {
+  font-size: 0.8rem;
+  line-height: 1.1;
+}
+
+/* Dentro da carta: acima dela está a linha do log. */
+.cantos .numero {
+  top: 2px;
+}
+
+/* Tela baixa: a carta fica só com o rosto e as barras. */
+@media (max-height: 740px) {
+  .vista {
+    --alto-da-carta: 82px;
+  }
+  .canto .nome,
+  .canto .valor {
+    display: none;
+  }
 }
 
 .folha .log {
@@ -920,14 +977,6 @@ button.abrir:active {
 
 .seta-baixo {
   grid-area: 3 / 2;
-}
-
-.torre > .fileira .lutador {
-  flex-basis: 52px;
-}
-
-.torre > .fileira .barra {
-  height: 4px;
 }
 
 .mapa {
@@ -1075,7 +1124,7 @@ image.reflexo,
 .sinal-bau .clarao {
   fill: rgb(255 214 90 / 0.7);
 }
-.torre > .fileira .numero {
+.vista:not(.luta) .cantos .numero {
   animation-duration: 1.1s;
 }
 
@@ -1170,8 +1219,9 @@ image.reflexo,
 
 .minimapa {
   position: absolute;
-  right: 0;
-  bottom: 8px;
+  top: var(--topo);
+  left: 50%;
+  translate: -50%;
   width: 108px;
   height: 108px;
   min-height: 0;
@@ -1279,33 +1329,60 @@ image.reflexo,
 /* Combate */
 
 .arena {
-  display: grid;
-  flex: none;
-  gap: 20px;
-  margin: calc(-1 * var(--margem)) calc(-1 * var(--margem)) 0;
-  padding: 28px var(--margem) 12px;
-  border-bottom: 2px solid var(--aresta);
-  background:
-    radial-gradient(ellipse at 50% 45%, rgb(255 180 90 / 0.16), rgb(5 7 11 / 0.6) 90%),
-    linear-gradient(transparent 48px, rgb(5 7 11 / 0.55) 48px, transparent 64px),
-    var(--muro) 0 0 / 192px 48px repeat-x,
-    var(--piso) 0 0 / 192px 48px;
-  image-rendering: pixelated;
+  position: absolute;
+  inset: 0 calc(-1 * var(--margem));
+}
+/* As margens de fora já são da arena. */
+.arena > .mapa {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+}
+/* Escurece em volta: os inimigos saltam do cenário. */
+.arena > .mapa::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, transparent 20%, rgb(5 7 11 / 0.6) 90%);
+  content: '';
+}
+.arena > .cantos {
+  inset: 0;
 }
 
-.arena .lutador {
-  flex-basis: 96px;
+/* Os inimigos entre as cartas de cima e as de baixo; as criaturas do grupo, à frente deles. */
+.centro {
+  position: absolute;
+  inset: calc(var(--topo) + var(--alto-da-carta)) 8px calc(var(--alto-da-carta) + 8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 8px;
 }
 
-/* Criatura invocada: menor que o grupo, para caber ao lado dele. */
-.arena .lutador.criatura {
-  flex-basis: 64px;
-  align-self: end;
+/* Quantos forem, cabem numa linha. */
+.inimigos .lutador {
+  flex: 0 1 112px;
 }
 
+@media (max-height: 740px) {
+  .inimigos .lutador {
+    flex-basis: 72px;
+  }
+  .inimigos .nome {
+    min-height: 0;
+  }
+  .inimigos .valor {
+    display: none;
+  }
+}
+
+/* Criatura invocada: só o desenho e a vida, para caber entre os inimigos e as cartas; o log diz o nome dela. */
+.lutador.criatura {
+  flex: 0 1 48px;
+}
 .lutador.criatura .nome,
 .lutador.criatura .valor {
-  font-size: 0.78rem;
+  display: none;
 }
 
 .arena .nome,
@@ -1315,7 +1392,7 @@ image.reflexo,
 }
 
 /* Em pixel art, o lutador pisa no chão da cena; a raridade é a luz embaixo dele. */
-.arena .moldura {
+.centro .moldura {
   overflow: visible;
   border: 0;
   background: radial-gradient(ellipse 46% 13% at 50% 88%, var(--cor), transparent);
@@ -1664,7 +1741,7 @@ image.reflexo,
   animation-delay: 1.2s;
 }
 /* Ao acordar, as barras enchem devagar. */
-.fileira.acordando .barra > span {
+.cantos.acordando .barra > span {
   transition-duration: 0.7s;
 }
 
@@ -1698,7 +1775,7 @@ image.reflexo,
 }
 
 /* Subir de nível: o aviso sobe no vão acima da carta, sem cobrir o herói, e some (Combate.tsx, NIVEL_MS). */
-.arena .lutador {
+.centro .lutador {
   position: relative;
 }
 .novo-nivel {
@@ -1714,6 +1791,25 @@ image.reflexo,
   pointer-events: none;
   /* O atraso vem do componente: com vários, cada um espera o anterior sumir. */
   animation: novo-nivel 0.9s ease-out var(--atraso, 0s) both;
+}
+
+/* Mais largo que a carta: nos cantos, cresce para dentro da tela, e nos de cima sai por baixo. */
+.canto-1 .novo-nivel,
+.canto-3 .novo-nivel {
+  left: 0;
+  translate: none;
+}
+.canto-2 .novo-nivel,
+.canto-4 .novo-nivel {
+  right: 0;
+  left: auto;
+  translate: none;
+}
+.canto-1 .novo-nivel,
+.canto-2 .novo-nivel {
+  top: 100%;
+  bottom: auto;
+  margin-top: 3px;
 }
 
 @keyframes novo-nivel {
