@@ -14,7 +14,7 @@ export const NOMES_PECA: Record<TipoPeca, string[]> = {
 /** Último andar de cada nome de armadura, pelos biomas; acima do último, o mais forte. */
 export const FAIXAS_ARMADURA = [30, 60] as const;
 
-/** Na proporção do que um grupo de 5 usa: 3 de arma física para 2 de mágica, e o mesmo nas armaduras. */
+/** Na proporção das classes: 3 de arma física para 2 de mágica, e o mesmo nas armaduras. */
 export const PESO_TIPO_PECA: Record<TipoPeca, number> = {
   arma_fisica: 3,
   arma_magica: 2,

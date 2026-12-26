@@ -1,6 +1,6 @@
 /**
  * Compara, encontro por encontro, como o tanque termina a luta: boss contra lutas de 2, 3 e 4 inimigos, com o mesmo
- * grupo de 5 promovido e cheio. Uso: npx tsx scripts/quatro-inimigos.ts [andar=25] [sementes=60] [níveis acima do andar=0]
+ * grupo de 4 promovido e cheio. Uso: npx tsx scripts/quatro-inimigos.ts [andar=25] [sementes=60] [níveis acima do andar=0]
  */
 import { executarCombate } from '../src/engine/combate';
 import { AVANCADA } from '../src/engine/dados/balanceamento';
@@ -20,7 +20,7 @@ const PROMOCAO: Record<ClasseId, AvancadaId> = {
   ladino: 'assassino',
   arqueiro: 'atirador',
 };
-const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino', 'arqueiro'];
+const CLASSES_DO_GRUPO: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'ladino'];
 
 function grupo(semente: number): Personagem[] {
   return CLASSES_DO_GRUPO.map((classe, i) => {
@@ -35,7 +35,7 @@ function grupo(semente: number): Personagem[] {
 }
 
 const bioma = biomaDoAndar(andar);
-console.log(`Andar ${andar} (${bioma.nome}), ${sementes} sementes, grupo de 5 promovido, cheio, nível +${acima}\n`);
+console.log(`Andar ${andar} (${bioma.nome}), ${sementes} sementes, grupo de 4 promovido, cheio, nível +${acima}\n`);
 console.log('tipo'.padEnd(11) + 'inimigos'.padEnd(52) + 'vitória  tanque fim  tanque cai  outros caem  dano no tanque  % do dano no tanque');
 const tipos = ['luta', 'emboscada', 'boss'] as const;
 for (const tipo of tipos) {

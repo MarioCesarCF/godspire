@@ -20,7 +20,7 @@ const SALA = ['#########', ...Array<string>(5).fill('#.......#'), '#########'];
 const invasores: EventoMapa = { id: 'invasores-1', tipo: 'invasores', posicao: { x: 7, y: 5 } };
 /** Um grupo de `nivel` com os invasores já no andar. */
 function cacado(andar: number, nivel = 100, desenho = SALA, evento = invasores): EstadoIncursao {
-  const grupo = ['a', 'b', 'c', 'd', 'e'].map((id) => heroi({ id, nome: id, nivel, raridade: 'lendario' }));
+  const grupo = ['a', 'b', 'c', 'd'].map((id) => heroi({ id, nome: id, nivel, raridade: 'lendario' }));
   return tudoRevelado(incursaoEm(mapaDe(desenho, { x: 1, y: 1 }, [evento]), grupo, andar));
 }
 function ateLutar(e: EstadoIncursao) {
@@ -130,7 +130,7 @@ describe('caçada', () => {
     const { luta } = ateLutar(e);
     const { combatentes, inicio } = luta.resultado;
     const copias = combatentes.filter((c) => c.lado === 'inimigo');
-    expect(copias.map((c) => c.id)).toEqual(['b', 'c', 'd', 'e'].map((id) => `reflexo:${id}`));
+    expect(copias.map((c) => c.id)).toEqual(['b', 'c', 'd'].map((id) => `reflexo:${id}`));
     expect(copias[0]?.nome).toBe('Reflexo de b');
     for (const c of copias) {
       const dono = combatentes.find((x) => `reflexo:${x.id}` === c.id);

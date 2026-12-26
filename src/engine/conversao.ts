@@ -1,7 +1,7 @@
 /** Leva o jogo salvo de versões anteriores ao formato atual. Há salvos que ninguém pode recriar. */
 import { TAVERNA_VAZIA, renovarTaverna } from './cidade';
 import { NOMES } from './dados/aventureiros';
-import { CASA, INVENTARIO_VAZIO } from './dados/balanceamento';
+import { CASA, GRUPO, INVENTARIO_VAZIO } from './dados/balanceamento';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { ROSTOS, type Genero } from './dados/classes';
 import { ehLuta } from './exploracao';
@@ -16,6 +16,8 @@ export type Conversao =
   /** `versao_nova`: salvo por um app mais novo que este. */
   | { problema: 'versao_nova' | 'ilegivel' };
 
+/** Na versão 14 o formato é o atual, mas o grupo podia ter 5. */
+type JogoV14 = EstadoJogo;
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
 /** Na versão 13, ninguém descia a torre atrás do grupo: não havia `invasoes`. */
 type IncursaoV13 = Omit<EstadoIncursao, 'invasoes'>;
@@ -60,10 +62,11 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 13) return { jogo: daVersao13(salvo as JogoV13) };
-    if (versao === 12) return { jogo: daVersao13(daVersao12(salvo as JogoV12)) };
-    if (versao === 11) return { jogo: daVersao13(daVersao12(daVersao11(salvo as JogoV11))) };
-    if (versao === 10) return { jogo: daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10)))) };
+    if (versao === 14) return { jogo: daVersao14(salvo as JogoV14) };
+    if (versao === 13) return { jogo: daVersao14(daVersao13(salvo as JogoV13)) };
+    if (versao === 12) return { jogo: daVersao14(daVersao13(daVersao12(salvo as JogoV12))) };
+    if (versao === 11) return { jogo: daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11)))) };
+    if (versao === 10) return { jogo: daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10))))) };
     const v9 = (): JogoV9 => {
       if (versao === 9) return salvo as JogoV9;
       if (versao === 8) return daVersao8(salvo as JogoV8);
@@ -75,7 +78,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
       const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
       return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
     };
-    return { jogo: daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9()))))) };
+    return { jogo: daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9())))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -259,9 +262,41 @@ function daVersao12(antigo: JogoV12): JogoV13 {
 }
 
 /** A versão 14 trouxe os invasores: a contagem começa agora, e no andar em curso eles não vêm. */
-function daVersao13(antigo: JogoV13): EstadoJogo {
+function daVersao13(antigo: JogoV13): JogoV14 {
   const { incursao } = antigo;
   return { ...antigo, versao: 14, invasoes: {}, incursao: incursao && { ...incursao, invasoes: {} } };
+}
+
+/**
+ * A versão 15 baixou o limite do grupo de 5 para 4. Quem passa dele vai morar na casa com as suas peças, mesmo sem
+ * lugar: a taverna só guarda por um dia, e ninguém pode se perder na troca.
+ */
+function daVersao14(antigo: JogoV14): EstadoJogo {
+  const { incursao, idPrincipal } = antigo;
+  /** O último da linha; se for o principal, o de antes dele. */
+  const sobra = (grupo: Personagem[]): Personagem[] =>
+    grupo.filter((p) => p.id !== idPrincipal).slice(GRUPO.maximo - 1);
+  if (!incursao) {
+    const saem = sobra(antigo.grupo);
+    return {
+      ...antigo,
+      versao: 15,
+      grupo: antigo.grupo.filter((p) => !saem.includes(p)),
+      reserva: [...antigo.reserva, ...saem],
+    };
+  }
+  // Quem caiu e ficou para trás voltaria ao grupo no fim da incursão: também conta no limite.
+  const saemDaTorre = sobra(incursao.grupo.map((m) => m.personagem));
+  const grupo = incursao.grupo.filter((m) => !saemDaTorre.includes(m.personagem));
+  const semVaga = incursao.naCidade.filter((c) => c.motivo === 'caido').slice(GRUPO.maximo - grupo.length);
+  const saem = [...saemDaTorre, ...semVaga.map((c) => c.personagem)];
+  return {
+    ...antigo,
+    versao: 15,
+    grupo: antigo.grupo.filter((p) => !saem.some((s) => s.id === p.id)),
+    reserva: [...antigo.reserva, ...saem],
+    incursao: { ...incursao, grupo, naCidade: incursao.naCidade.filter((c) => !semVaga.includes(c)) },
+  };
 }
 
 type ComPersonagens = Pick<JogoV4, 'grupo' | 'reserva' | 'taverna'> & {

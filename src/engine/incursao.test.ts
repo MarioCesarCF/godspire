@@ -439,15 +439,15 @@ describe('aventureiro', () => {
   });
 
   it('entra se há vaga', () => {
-    expect(agir(convidado(4), { tipo: 'responder_convite', aceitar: true }).estado.grupo).toHaveLength(5);
+    expect(agir(convidado(3), { tipo: 'responder_convite', aceitar: true }).estado.grupo).toHaveLength(4);
   });
 
   it('com o grupo cheio troca por um auxiliar, nunca pelo principal', () => {
-    const e = convidado(5);
+    const e = convidado(4);
     expect(() => agir(e, { tipo: 'responder_convite', aceitar: true })).toThrow('cheio');
     expect(() => agir(e, { tipo: 'responder_convite', aceitar: true, substituir: 'h' })).toThrow('principal');
     const { grupo, naCidade } = agir(e, { tipo: 'responder_convite', aceitar: true, substituir: 'a2' }).estado;
-    expect(grupo).toHaveLength(5);
+    expect(grupo).toHaveLength(4);
     expect(naCidade).toMatchObject([{ motivo: 'retirado', personagem: { id: 'a2' } }]);
   });
 
@@ -458,8 +458,9 @@ describe('aventureiro', () => {
           .estado.mapa.eventos.some((e) => e.tipo === 'aventureiro'),
       );
     expect(tem(4, 3)).not.toContain(false);
-    expect(tem(9, 4)).not.toContain(false);
+    expect(tem(9, 3)).not.toContain(false);
     expect(tem(4, 4)).toContain(false);
+    expect(tem(9, 4)).toContain(false);
     expect(tem(5, 3)).toContain(false);
   });
 });

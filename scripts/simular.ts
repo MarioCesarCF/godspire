@@ -260,8 +260,8 @@ if (args.includes('--evolucao')) {
 }
 
 const SEM_CLERIGO = {
-  'sem clérigo (2 ladinos)': ['guerreiro', 'mago', 'ladino', 'ladino', 'arqueiro'],
-  'sem clérigo (2 arqueiros)': ['guerreiro', 'mago', 'arqueiro', 'ladino', 'arqueiro'],
+  'sem clérigo (2 ladinos)': ['guerreiro', 'mago', 'ladino', 'ladino'],
+  'sem clérigo (ladino e arqueiro)': ['guerreiro', 'mago', 'ladino', 'arqueiro'],
 } satisfies Record<string, ClasseId[]>;
 
 if (args.includes('--calibrar')) {
@@ -271,7 +271,7 @@ if (args.includes('--calibrar')) {
   if (!de) {
     tabelaPorAndar('Grupo esperado, nível = andar', {
       'grupo esperado': (andar) => ({ andar }),
-      'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino', 'arqueiro', 'ladino'].slice(0, tamanhoEsperado(andar)) as ClasseId[] }),
+      'sem clérigo': (andar) => ({ andar, classes: ['guerreiro', 'mago', 'ladino', 'arqueiro'].slice(0, tamanhoEsperado(andar)) as ClasseId[] }),
     });
   }
   tabelaPorAndar('Andares altos, com peças Comuns do andar', {
@@ -333,7 +333,6 @@ tabelaPorAndar('Andar completo, com arma e armadura do andar em todo o grupo', {
 tabelaPorAndar('Andar completo, por tamanho do grupo', {
   '3 personagens': (andar) => ({ andar, tamanho: 3 }),
   '4 personagens': (andar) => ({ andar, tamanho: 4 }),
-  '5 personagens': (andar) => ({ andar, tamanho: 5 }),
 });
 tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
   mago: (andar) => ({ andar, classes: ['guerreiro', 'mago', 'clerigo'] }),
@@ -345,8 +344,8 @@ tabelaPorAndar('Andar completo, trocando a classe do mago (grupo de 3)', {
 tabelaPorAndar('Biomas 2 a 10: andar completo com peças Comuns do andar', {
   'grupo esperado': (andar) => ({ andar, pecas: COMUNS }),
   'preparado para o elemento': (andar) => ({ andar, pecas: COMUNS, preparaElemento: true }),
-  'sem mago (2 ladinos)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'ladino', 'clerigo', 'ladino', 'arqueiro'] }),
-  'sem mago (2 arqueiros)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'arqueiro', 'clerigo', 'ladino', 'arqueiro'] }),
+  'sem mago (2 ladinos)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'ladino', 'clerigo', 'ladino'] }),
+  'sem mago (ladino e arqueiro)': (andar) => ({ andar, pecas: COMUNS, classes: ['guerreiro', 'ladino', 'clerigo', 'arqueiro'] }),
   // O Clérigo tem de valer a vaga: no máximo 5 pontos de diferença para o grupo esperado.
   ...Object.fromEntries(Object.entries(SEM_CLERIGO).map(([nome, classes]) => [nome, (andar: number): Cenario => ({ andar, pecas: COMUNS, classes })])),
   'com elixires antes do boss': (andar) => ({ andar, pecas: COMUNS, elixires: 'boss' }),

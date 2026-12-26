@@ -337,7 +337,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   },
   colosso: {
     nome: 'Colosso',
-    atributos: { pv: 480, pm: 80, atq: 28, def: 15, atm: 6, defm: 10, agi: 7, per: 10, sor: 8 },
+    atributos: { pv: 420, pm: 80, atq: 24, def: 15, atm: 5, defm: 10, agi: 7, per: 10, sor: 8 },
     sequencia: ['terremoto', 'golpe_pesado', 'pisao', 'golpe_pesado'],
     fraqueza: 'raio',
     resistencia: 'gelo',
@@ -387,7 +387,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   },
   alta_sacerdotisa: {
     nome: 'Alta Sacerdotisa',
-    atributos: { pv: 680, pm: 150, atq: 12, def: 13, atm: 25, defm: 14, agi: 12, per: 10, sor: 8 },
+    atributos: { pv: 525, pm: 150, atq: 9, def: 13, atm: 19, defm: 14, agi: 12, per: 10, sor: 8 },
     sequencia: ['maldicao_sombria', 'chamas_negras', 'cura_sombria', 'seta_sombria'],
     fraqueza: 'veneno',
     resistencia: 'raio',
@@ -486,7 +486,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   },
   avatar_dos_deuses: {
     nome: 'Avatar dos Deuses',
-    atributos: { pv: 450, pm: 200, atq: 17, def: 13, atm: 18, defm: 13, agi: 12, per: 12, sor: 10 },
+    atributos: { pv: 395, pm: 200, atq: 15, def: 13, atm: 16, defm: 13, agi: 12, per: 12, sor: 10 },
     sequencia: ['juizo_final', 'espada_de_luz', 'graca_divina', 'fogo_sagrado'],
     resistencia: 'luz',
     xp: 150,

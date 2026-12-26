@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { encantarPeca, trocarClasse } from './cidade';
+import { encantarPeca, trocarClasse, trocarComCasa } from './cidade';
 import { converter } from './conversao';
 import { NOMES } from './dados/aventureiros';
 import { avancadasDe } from './dados/avancadas';
@@ -17,7 +17,7 @@ const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
 // Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
-// 5f69596, 0f290d0, 3ae37b5 e 950f9d7).
+// 5f69596, 0f290d0, 3ae37b5, 950f9d7 e 038f26c).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -35,12 +35,27 @@ const SALVOS_V10 = ler(10) as Record<keyof typeof SALVOS_V8, EstadoJogo>;
 const SALVOS_V11 = ler(11) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V12 = ler(12) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V13 = ler(13) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V14 = ler(14) as Record<'semCasa' | 'cidade' | 'principalAtras' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
 
 /** A versão 8 tirou a espera depois da derrota. */
 const semEspera = ({ esperaAte: _, ...resto }: EstadoJogo & { esperaAte?: unknown }): unknown => resto;
+
+/** O que a versão 15 fez com o grupo de 5: aqui, no salvo antigo, o quinto (nunca o principal) já está na casa. */
+function comQuintoEmCasa<J extends EstadoJogo>(salvo: J): J {
+  const quinto = salvo.grupo[4];
+  if (!quinto) return salvo;
+  expect(quinto.id).not.toBe(salvo.idPrincipal);
+  const { incursao } = salvo;
+  return {
+    ...salvo,
+    grupo: salvo.grupo.slice(0, 4),
+    reserva: [...salvo.reserva, incursao?.grupo[4]?.personagem ?? quinto],
+    incursao: incursao && { ...incursao, grupo: incursao.grupo.slice(0, 4) },
+  };
+}
 
 /** A versão 11 completou a sequência com espaços vazios, a 13 deu `encantamento` às peças e a 14, `invasoes`: aqui saem, para comparar o resto com o salvo. */
 const semVazios = (x: unknown): unknown =>
@@ -197,7 +212,7 @@ describe('converter da versão 3', () => {
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
     expect(semArmaduraNemInimigos(semAvancada(j))).toEqual(
-      semArmaduraNemInimigos({ ...(semEspera(salvo) as object), versao: VERSAO_JOGO }),
+      semArmaduraNemInimigos({ ...(semEspera(comQuintoEmCasa(salvo)) as object), versao: VERSAO_JOGO }),
     );
     const { lista, reservada, esperando } = j.taverna;
     const todos = [
@@ -221,7 +236,7 @@ describe('converter da versão 3', () => {
     }
     expect(j.inventario.ouro).toBe(ouro);
     expect(j.grupo.every((p) => p.avancada)).toBe(true);
-    expect(entrarNaTorre(j, 36, 1).jogo.incursao?.grupo).toHaveLength(5);
+    expect(entrarNaTorre(j, 36, 1).jogo.incursao?.grupo).toHaveLength(4);
     for (const p of j.grupo) expect(() => fichaDeCombate(p)).not.toThrow();
   });
 });
@@ -498,11 +513,12 @@ describe('converter da versão 13', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
+    const antes = comQuintoEmCasa(salvo);
     expect(j).toEqual({
-      ...salvo,
+      ...antes,
       versao: VERSAO_JOGO,
       invasoes: {},
-      incursao: salvo.incursao && { ...salvo.incursao, invasoes: {} },
+      incursao: antes.incursao && { ...antes.incursao, invasoes: {} },
     });
     for (const p of j.grupo) expect(() => fichaDeCombate(p)).not.toThrow();
   });
@@ -519,6 +535,63 @@ describe('converter da versão 13', () => {
       const j = convertido(salvo);
       expect([j.invasoes, j.incursao?.invasoes]).toEqual([{}, {}]);
     }
+  });
+});
+
+describe('converter da versão 14', () => {
+  const ids = (ps: { id: string }[]): string[] => ps.map((p) => p.id);
+
+  it.each(Object.entries(SALVOS_V14))('%s: o quinto vai para a casa com as peças, e ninguém some', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(j.versao).toBe(VERSAO_JOGO);
+    expect(j.grupo).toHaveLength(4);
+    expect(ids(j.grupo)).toContain(j.idPrincipal);
+    expect(ids([...j.grupo, ...j.reserva]).sort()).toEqual(ids([...salvo.grupo, ...salvo.reserva]).sort());
+    expect(j.reserva.at(-1)).toMatchObject({ id: 'e', arma: { id: 'arco' }, armadura: { id: 'couro' } });
+    expect([j.lugaresCasa, j.pecas, j.inventario, j.taverna]).toEqual([salvo.lugaresCasa, salvo.pecas, salvo.inventario, salvo.taverna]);
+    if (!j.incursao) expect(entrarNaTorre(j, 1, 1).jogo.incursao?.grupo).toHaveLength(4);
+  });
+
+  it('com o principal por último na linha, sai o de antes dele', () => {
+    const j = convertido(SALVOS_V14.principalAtras);
+    expect(j.grupo.at(-1)?.id).toBe(j.idPrincipal);
+    expect(ids(j.grupo)).toEqual(['b', 'c', 'd', j.idPrincipal]);
+  });
+
+  it('casa lotada: quem passou do limite fica, e troca de lugar com alguém do grupo', () => {
+    const j = convertido(SALVOS_V14.cidade);
+    expect(j.reserva.length).toBeGreaterThan(j.lugaresCasa);
+    const trocado = trocarComCasa(j, 'b', 'e');
+    expect(ids(trocado.grupo)).toContain('e');
+    expect(ids(trocado.reserva)).toContain('b');
+  });
+
+  it('no meio do andar, os 4 seguem de onde estavam e voltam à cidade', () => {
+    const salvo = SALVOS_V14.noMeioDoAndar;
+    const j = convertido(salvo);
+    expect(j.incursao).toEqual({ ...salvo.incursao, grupo: salvo.incursao?.grupo.slice(0, 4) });
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
+    expect(ids(volta.grupo)).toEqual(ids(salvo.grupo.slice(0, 4)));
+    expect(ids(volta.reserva)).toContain('e');
+  });
+
+  it('quem caiu e ficou para trás também conta no limite, e não vai para a taverna', () => {
+    const salvo = structuredClone(SALVOS_V14.noMeioDoAndar);
+    const { incursao } = salvo;
+    if (!incursao) throw new Error('salvo sem incursão');
+    // Dois caíram e ficaram; um aventureiro entrou no lugar.
+    const [caidoB, caidoC] = incursao.grupo.splice(1, 2);
+    if (!caidoB || !caidoC) throw new Error('grupo pequeno');
+    incursao.naCidade = [caidoB, caidoC].map((m) => ({ personagem: m.personagem, motivo: 'caido' }));
+    incursao.grupo.push({ ...caidoB, personagem: { ...caidoB.personagem, id: 'novo' } });
+    const j = convertido(salvo);
+    expect(j.incursao?.grupo).toHaveLength(4);
+    expect(j.incursao?.naCidade).toEqual([]);
+    const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
+    expect(volta.taverna.esperando).toEqual(salvo.taverna.esperando);
+    expect(ids(volta.reserva)).toEqual(expect.arrayContaining(['b', 'c']));
   });
 });
 

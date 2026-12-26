@@ -1,6 +1,6 @@
 # CLAUDE.md — Godspire
 
-RPG de torre de 100 andares para celular (PWA), combate automático e grupo de até 5 personagens.
+RPG de torre de 100 andares para celular (PWA), combate automático e grupo de até 4 personagens.
 Projeto pessoal, MVP em serviços gratuitos.
 Publicado no GitHub Pages: https://mariocesarcf.github.io/godspire/ — repositório público, e **todo
 push na `main` publica** (`.github/workflows/publicar.yml`). Fase em andamento fica em branch.

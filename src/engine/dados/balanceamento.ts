@@ -79,12 +79,11 @@ export const CRESCIMENTO_INIMIGO: Atributos & { xp: number } = {
 };
 
 export const GRUPO = {
-  maximo: 5,
+  maximo: 4,
   /** Tamanho para o qual cada faixa de andares é calibrada. */
   esperado: [
     { ate: 4, tamanho: 3 },
-    { ate: 9, tamanho: 4 },
-    { ate: Infinity, tamanho: 5 },
+    { ate: Infinity, tamanho: 4 },
   ],
   /** Aventureiro garantido, se o grupo estiver abaixo do esperado para o andar seguinte. */
   andaresComReforco: [4, 9],

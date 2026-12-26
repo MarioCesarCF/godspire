@@ -33,7 +33,10 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 
 ## 3. Grupo
 
-- **Decidido:** personagem principal (do jogador) + até 4 auxiliares. O principal nunca sai.
+- **Decidido:** personagem principal (do jogador) + até 3 auxiliares. O principal nunca sai. Eram até 4 auxiliares
+  até 26/12: com 4 no total, cada um tem o seu canto da tela (§5).
+- **Decidido — jogos salvos com 5** (26/12): o último da linha (nunca o principal) vai morar na casa com as suas peças,
+  mesmo que ela esteja cheia ou não exista. Quem caiu e ficou para trás na torre também conta no limite.
 - **Decidido:** o principal é **Épico** e customizável (retrato/rosto); o rosto é o token que anda
   no mapa e aparece no ranking.
 - **Decidido — grupo inicial:** o jogador escolhe nome, retrato e classe do principal. Dois Comuns
@@ -157,7 +160,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   cima, e a borda fica vermelha do lado de um inimigo por perto que não está à vista. Ainda na branch
   `primeira-pessoa`: a versão publicada segue com o mapa visto de cima.
 - **Decidido — cartas nos cantos** (26/12): o rosto, o nome, as barras e a vida de cada um ficam nos cantos da vista, na
-  ordem da linha (1º e 2º em cima, 3º e 4º embaixo; o 5º, enquanto o grupo for de 5, embaixo no meio), iguais na
+  ordem da linha (1º e 2º em cima, 3º e 4º embaixo), iguais na
   exploração e na luta. A luta acontece sobre a visão de onde o grupo está, com os inimigos numa linha no centro e as
   criaturas invocadas logo à frente deles, só com o desenho e a vida. Quem entrou na luta já caído continua no seu
   canto, apagado. O minimapa fica em cima, entre as cartas. Em tela baixa (até 740 px), a carta fica só com o rosto e as
@@ -388,12 +391,16 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   comum não tem elemento e ninguém resiste a ele: elemento é vantagem, não exigência. A cidade mostra a
   fraqueza e a resistência do bioma ao escolher o andar.
 - **Decidido — dificuldade alvo:** com nível igual ao andar, 60–70% de chance de completar o andar
-  inteiro, boss incluído. Grupo esperado: principal Épico + Comuns, com 3 personagens até o andar 4,
-  4 do 5 ao 9 e 5 a partir do 10. A torre não escala com o tamanho do grupo. Do andar 11 em diante, o
+  inteiro, boss incluído. Grupo esperado: principal Épico + Comuns, com 3 personagens até o andar 4
+  e 4 a partir do 5. A torre não escala com o tamanho do grupo. Do andar 11 em diante, o
   alvo vale para o grupo com peças Comuns do andar. Do 91 ao 100, ele baixa para 50–60%.
   Do 21 em diante, conta com o grupo já promovido. O alvo é medido sem elixires e vale para a média de cada
   bioma; andares soltos variam (o grande chefe do 50 e o 65 saem bem mais fáceis; o 31, o 41 e o 61, mais
   difíceis).
+- **Decidido — torre para o grupo de 4** (26/12): a meta foi manter a dificuldade que o grupo de 5 tinha, não o alvo
+  acima, do qual os biomas 6 a 10 já estavam longe (§14). A força dos biomas 2 a 10 caiu de 13% a 22%, para 0,96; 1,03;
+  1,135; 1,15; 1,15; 1,31; 1,3; 1,31 e 1,39. O andar 10 usa os encontros dos andares 5 a 9. Os chefes do 70, do 80 e do
+  100 ficaram mais fracos: a luta longa pesava mais com um a menos.
 - **Decidido — mecânicas das classes avançadas:** absorção (parte do dano volta como vida), crítico extra
   (dentro do teto de 50%), defesa ignorada, golpe no inimigo com menos vida e reviver, que só levanta quem
   caiu naquela luta.
@@ -631,6 +638,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   grupo esperado faz 67, 66, 65, 65, 64, 63, 64, 64, 66 e 60% por bioma. Sem Clérigo (2 Ladinos): 75, 63, 59, 55,
   55, 24, 21, 18, 4 e 1%. Andares soltos seguem fáceis onde chega uma habilidade avançada: o 65 (94%); o 50 e o 80
   foram corrigidos pelos grandes chefes (67% e 72%).
+- Grupo de 4 (26/12, peças Comuns, média de três grupos: sem Arqueiro, sem Ladino e sem Mago), 5 antes contra 4 agora, em
+  andares diferentes dos usados para calibrar. Sem poções, biomas 1 a 5: 98/83, 58/47, 55/50, 31/30 e 38/47%. Com
+  poções, 6 e 7: 62/60 e 64/64%. Grupo forte (3 Lendários e 1 ou 2 Épicos) com poções, 6 níveis abaixo no 8 e no 9:
+  4/6 e 24/27%; no nível do andar, no 10: 86/91%. Chefes, grupo forte: 70, 98/94%; 80, 70/72%; 100, 23/23%. No andar
+  10, grupo esperado sem poções: 60/58%. Falta conferir jogando.
+- Fim da torre (26/12): já com 5 e antes desta mudança, o grupo esperado sem poções fazia 18, 18, 2, 1 e 0% nos biomas 6
+  a 10, bem abaixo do alvo. Decidir se o alvo ainda vale ali.
 - Segunda leva, parte 1 (13/12), andares 25 a 95, 100 sementes: grupo padrão 67%; Paladino no lugar do Cavaleiro
   77%; Bardo no lugar do Assassino 63%; Paladino no lugar do Clérigo 54% (sem curandeiro, 34%). O Paladino no
   lugar do Clérigo ainda cai no alto (34% no 55, 11% no 95). O Bardo é fraco no 45 (22%), antes da Dissonância.

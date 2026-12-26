@@ -1,6 +1,6 @@
 # Godspire: Desafio dos Deuses
 
-RPG de torre para celular, em português. Você cria um herói, monta um grupo de até 5 aventureiros e
+RPG de torre para celular, em português. Você cria um herói, monta um grupo de até 4 aventureiros e
 sobe uma torre de 100 andares: explora cada andar à luz da tocha e assiste aos combates, que correm
 sozinhos na ordem de ataque que você preparou.
 

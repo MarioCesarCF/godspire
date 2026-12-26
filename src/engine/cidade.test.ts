@@ -41,7 +41,7 @@ const jogo = (muda: Partial<EstadoJogo> = {}, ouro = 100_000): EstadoJogo => {
 };
 const cheio = (): EstadoJogo => {
   const j = jogo();
-  return { ...j, grupo: [...j.grupo, heroi({ id: 'a' }), heroi({ id: 'b' })] };
+  return { ...j, grupo: [...j.grupo, heroi({ id: 'a' })] };
 };
 const primeira = (j: EstadoJogo) => {
   const [oferta] = j.taverna.lista;

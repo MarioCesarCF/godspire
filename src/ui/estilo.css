@@ -860,7 +860,7 @@ button.abrir:active {
   font-size: 1.8rem;
 }
 
-/* As cartas do grupo nos cantos da vista, na exploração e na luta. O quinto fica embaixo, no meio. */
+/* As cartas do grupo nos cantos da vista, na exploração e na luta. */
 .vista {
   /* Abaixo da linha do log. */
   --topo: 52px;
@@ -884,8 +884,7 @@ button.abrir:active {
   top: var(--topo);
 }
 .canto-3,
-.canto-4,
-.canto-5 {
+.canto-4 {
   bottom: 8px;
 }
 .canto-1,
@@ -895,9 +894,6 @@ button.abrir:active {
 .canto-2,
 .canto-4 {
   right: 8px;
-}
-.canto-5 {
-  left: calc(50% - var(--carta) / 2);
 }
 .canto .moldura {
   width: 52px;

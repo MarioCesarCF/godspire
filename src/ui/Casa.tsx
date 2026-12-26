@@ -20,6 +20,11 @@ export function Casa({ jogo, aoMudar, aoAbrir }: PropsAba) {
             ? 'Você ainda não tem casa. Nela moram os aventureiros que não estão no grupo, sem prazo para ir embora.'
             : `${reserva.length} de ${lugaresCasa} lugares ocupados.`}
         </p>
+        {reserva.length > lugaresCasa && (
+          <p className="suave">
+            O grupo agora é de até {GRUPO.maximo}. Quem passava do limite mora aqui mesmo sem lugar, com as suas peças.
+          </p>
+        )}
         {obra && (
           <button
             className="comprar"
