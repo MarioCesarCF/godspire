@@ -435,6 +435,8 @@ export function Torre({ jogo, aoMudar }: Props) {
       </div>
 
       <footer className="comando">
+        {/* Com o mapa aberto, só se olha: as setas apagam. */}
+        <Setas aoSegurar={mapaAberto ? undefined : segurar} aoSoltar={soltar} />
         <div className="acao">
           {perigo ? (
             <PerigoNaFaixa
@@ -474,8 +476,6 @@ export function Torre({ jogo, aoMudar }: Props) {
             </button>
           )}
         </div>
-        {/* Com o mapa aberto, só se olha: as setas apagam. */}
-        <Setas aoSegurar={mapaAberto ? undefined : segurar} aoSoltar={soltar} />
       </footer>
 
       {historico && (

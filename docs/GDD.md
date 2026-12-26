@@ -125,7 +125,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   sempre o mesmo no mesmo andar) vai atrás do grupo que vê a até 2 casas, contando diagonal. Perseguindo, anda uma
   casa a cada 0,35 s, mais devagar que o grupo (0,25 s): dá para fugir. Com o grupo a mais de 4 casas, larga e
   volta para a origem.
-- **Decidido — controle: quatro setas** (20/12): anda-se só pelas setas em cruz na metade direita da faixa de
+- **Decidido — controle: quatro setas** (20/12): anda-se só pelas setas em cruz na metade esquerda da faixa de
   controle. Tocar numa seta anda uma casa; segurar anda seguido, uma casa por passo, e soltar para; deslizar o dedo
   para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. O mapa não anda por toque nem por
   deslizar (fica livre para olhar); no desktop, as setas do teclado também andam. A câmera segue o grupo. Luta,
@@ -143,8 +143,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   A faixa de controle cresceu de 124 para 160 px, para cima. (As regras de diagonal do deslizar saíram com as
   setas.)
 - **Decidido — faixa de controle** (17/12): o pé da tela da torre tem um lugar certo para andar, com o botão
-  de ação à esquerda (Descansar ou Subir, só quando dá para usar) e o controle de andar à direita (hoje as quatro
-  setas). Para caber, a mochila virou ícone no cabeçalho (desenho próprio
+  de ação à direita (Descansar ou Subir, só quando dá para usar) e o controle de andar à esquerda (hoje as quatro
+  setas; os lados foram trocados em 26/12). Para caber, a mochila virou ícone no cabeçalho (desenho próprio
   em `montar-arte.py`: o pacote só tem saco sem licença conhecida), o log virou uma linha sobre o mapa
   (tocar abre as linhas guardadas) e as cartas do grupo perderam o nome.
 - **Decidido — interações na faixa** (17/12): as decisões do caminho aparecem no lugar do botão de ação, ao lado

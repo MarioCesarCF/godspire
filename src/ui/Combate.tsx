@@ -183,6 +183,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, velo
         </button>
       </div>
       <footer className="comando">
+        <Setas />
         <div className="acao">
           {acabou ? (
             <>
@@ -211,7 +212,6 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, velo
             </>
           )}
         </div>
-        <Setas />
       </footer>
       {logAberto && (
         <Folha titulo="O que aconteceu na luta" aoFechar={() => setLogAberto(false)}>

@@ -804,7 +804,7 @@ button.abrir:active {
   white-space: nowrap;
 }
 
-/* O pé da tela: botão de ação à esquerda, setas à direita. */
+/* O pé da tela: setas à esquerda, botão de ação à direita. */
 .comando {
   display: grid;
   flex: none;
@@ -929,7 +929,7 @@ button.abrir:active {
   opacity: 0.2;
 }
 
-/* Quatro setas em cruz, no meio da metade direita. */
+/* Quatro setas em cruz, no meio da metade esquerda. */
 .setas {
   display: grid;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
