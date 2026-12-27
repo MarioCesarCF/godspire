@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
-import { casasIluminadas, ehLuta, eventosVisiveis, posicaoDe } from '../engine/exploracao';
+import { assentos, casasIluminadas, ehLuta, eventosVisiveis, fogueira, posicaoDe } from '../engine/exploracao';
 import { mesmoPonto } from '../engine/mapa';
 import type { EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/types';
 import { desenho } from './arte';
@@ -81,6 +81,7 @@ export function Mapa({ cena, principal, sinal, aoAndar }: Props) {
     if (escuridao.current) pintarEscuridao(escuridao.current, cena, casasIluminadas(cena, raio));
   }, [cena, raio]);
 
+  const fogo = fogueira(cena);
   const escada = cena.temChave ? cena.mapa.eventos.find((ev) => ev.tipo === 'boss') : undefined;
 
   return (
@@ -111,7 +112,22 @@ export function Mapa({ cena, principal, sinal, aoAndar }: Props) {
         />
         <svg width={tamanho} height={tamanho} viewBox={`0 0 ${tamanho} ${tamanho}`}>
           {escada && <Marca em={escada.posicao} href={desenho('objetos/escada')} />}
+          {fogo && (
+            <>
+              <circle
+                className="clarao-da-fogueira"
+                cx={(fogo.posicao.x + 0.5) * CASA}
+                cy={(fogo.posicao.y + 0.5) * CASA}
+                r={CASA * 1.7}
+              />
+              {assentos(cena, fogo).map((p) => (
+                <Marca key={`${p.x},${p.y}`} em={p} href={desenho('objetos/assento')} />
+              ))}
+              <Marca em={fogo.posicao} href={desenho('objetos/descanso')} />
+            </>
+          )}
           {eventosVisiveis(cena).map((ev) => {
+            if (ev.tipo === 'descanso') return null;
             if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
             // O Reflexo não tem inimigos na lista: aparece como o próprio herói.
             const chave = inimigosDoEvento(cena, ev)[0];

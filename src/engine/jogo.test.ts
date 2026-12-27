@@ -24,6 +24,11 @@ function naTorre(base: EstadoJogo, muda: (e: EstadoIncursao) => Partial<EstadoIn
 }
 
 describe('novoJogo', () => {
+  it('guarda a visão escolhida', () => {
+    const jogo = novoJogo({ nome: 'Ana', classe: 'mago', retrato: 0 }, 1, 'de_cima');
+    expect(jogo.visao).toBe('de_cima');
+  });
+
   it.each([
     ['guerreiro', ['clerigo', 'mago']],
     ['mago', ['clerigo', 'guerreiro']],

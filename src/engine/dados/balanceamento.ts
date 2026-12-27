@@ -180,6 +180,8 @@ export const MAPA = {
   /** Salas pequenas: em primeira pessoa, numa grande não se vê parede. */
   ladoSalaMin: 2,
   ladoSalaMax: 3,
+  /** A sala do acampamento é sempre quadrada, deste lado: cabe a fogueira no meio e dá para dar a volta nela. */
+  ladoAcampamento: 3,
   /** Corredores além dos que ligam tudo; criam caminhos para desviar. */
   corredoresExtras: 4,
   /** Custos de cavar, em inteiros: o corredor segue o caminho mais barato. */

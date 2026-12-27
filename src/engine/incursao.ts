@@ -24,7 +24,7 @@ import {
   ehLuta,
   ehPerigo,
   ehSegredo,
-  eventosVisiveis,
+  noAcampamento,
   perigosoPara,
   posicaoDe,
   revelada,
@@ -434,10 +434,8 @@ function usarElixir(e: EstadoIncursao, item: Elixir, saida: Acontecimento[]): vo
 }
 
 function descansar(e: EstadoIncursao, saida: Acontecimento[]): void {
-  const lugar = eventosVisiveis(e).find(
-    (ev) => ev.tipo === 'descanso' && mesmoPonto(ev.posicao, e.posicao),
-  );
-  if (!lugar) throw new Error('Não há onde descansar aqui');
+  const lugar = noAcampamento(e);
+  if (!lugar || !podeDescansar(e)) throw new Error('Não há onde descansar aqui');
   const tudo = { pv: 1, pm: 1 };
   for (const m of vivos(e)) recuperar(e, m, tudo);
   e.descansado = true;
@@ -445,15 +443,20 @@ function descansar(e: EstadoIncursao, saida: Acontecimento[]): void {
   saida.push({ tipo: 'recuperou', ...tudo });
 }
 
-/** Parado no descanso que já usou: o grupo pode mudar habilidades, ordem e peças. */
+/** Numa pedra do acampamento, uma vez por andar. */
+export function podeDescansar(e: EstadoIncursao): boolean {
+  const lugar = noAcampamento(e);
+  return lugar !== undefined && !e.resolvidos.includes(lugar.id);
+}
+
+/** Numa pedra do acampamento, depois de descansar: o grupo muda habilidades, ordem e peças quantas vezes quiser. */
 export function podePreparar(e: EstadoIncursao): boolean {
-  return e.mapa.eventos.some(
-    (ev) => ev.tipo === 'descanso' && mesmoPonto(ev.posicao, e.posicao) && e.resolvidos.includes(ev.id),
-  );
+  const lugar = noAcampamento(e);
+  return lugar !== undefined && e.resolvidos.includes(lugar.id);
 }
 
 function exigirDescanso(e: EstadoIncursao): void {
-  if (!podePreparar(e)) throw new Error('Só dá para preparar o grupo no descanso, depois de descansar');
+  if (!podePreparar(e)) throw new Error('Só dá para preparar o grupo no acampamento, depois de descansar');
 }
 
 function membroDe(e: EstadoIncursao, id: string): MembroIncursao {

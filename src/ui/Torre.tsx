@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { EXPLORACAO, GRUPO } from '../engine/dados/balanceamento';
 import { ANDAR_DO_TOPO } from '../engine/dados/biomas';
 import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
-import { alcanca, caminho, casasIluminadas, eventosVisiveis, revelada, transitavel } from '../engine/exploracao';
-import { podePreparar } from '../engine/incursao';
+import { alcanca, caminho, casasIluminadas, eventosVisiveis, noAcampamento, revelada, transitavel } from '../engine/exploracao';
+import { podeDescansar, podePreparar } from '../engine/incursao';
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
@@ -15,6 +15,7 @@ import type {
   EstadoJogo,
   MembroIncursao,
   Ponto,
+  Visao,
 } from '../engine/types';
 import { desenho } from './arte';
 import { tocar as tocarSom, useMusica } from './audio';
@@ -25,7 +26,7 @@ import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { Folha } from './Folha';
 import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
 import { PASSO_MS } from './gesto';
-import { frenteDe, giroInicial } from './olhar';
+import { frenteDe, giroDe, giroInicial } from './olhar';
 import { GIRO_MS, PrimeiraPessoa } from './PrimeiraPessoa';
 import { Setas } from './Setas';
 import { Mapa, type Sinal } from './Mapa';
@@ -38,7 +39,10 @@ import { viajar } from './transicao';
 import { Vitoria } from './Vitoria';
 
 const LINHAS_GUARDADAS = 30;
-const DICA = 'Setas: para cima e para baixo andam; para os lados, viram.';
+const DICA: Record<Visao, string> = {
+  primeira_pessoa: 'Setas: para cima e para baixo andam; para os lados, viram.',
+  de_cima: 'Toque nas setas embaixo para andar; segure para seguir andando.',
+};
 
 /** A luta e quem subiu de nível com o XP dela. */
 type Luta = Extract<Acontecimento, { tipo: 'luta' }> & { niveis: { id: string; nivel: number }[] };
@@ -116,6 +120,8 @@ const TITULO_DO_FIM: Record<Exclude<EstadoIncursao['situacao'], 'explorando'> | 
 export function Torre({ jogo, aoMudar }: Props) {
   const atual = jogo.incursao;
   if (!atual) throw new Error('Torre sem incursão');
+  const deCima = jogo.visao === 'de_cima';
+  const dica = DICA[jogo.visao];
   // O jogo já está salvo no estado final; a cena o alcança conforme a animação anda.
   const [cena, setCena] = useState(atual);
   /** O jogo de agora, com os passos dos inimigos que o relógio deu e ainda não foram gravados. */
@@ -123,7 +129,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [emCurso, setEmCurso] = useState<EmCurso | null>(null);
   const [linhas, setLinhas] = useState<string[]>([
     nomeDoAndar(atual.andar),
-    DICA,
+    dica,
     ...(cacando(atual) ? [avisoDeInvasao(biomaDosInvasores(atual.andar))] : []),
   ]);
   const [perdas, setPerdas] = useState<string[]>([]);
@@ -139,12 +145,12 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [historico, setHistorico] = useState(false);
   /** Armadilha no caminho, esperando "Ficar | Passar". */
   const [perigo, setPerigo] = useState<{ destino: Ponto } | null>(null);
-  /** A seta segurada: 1 anda para a frente, -1 recua. */
-  const [rumo, setRumo] = useState<1 | -1 | null>(null);
+  /** O passo da seta segurada, no mapa ou em relação ao olhar: na primeira pessoa, `y` -1 é para a frente. */
+  const [rumo, setRumo] = useState<Ponto | null>(null);
   /** Para onde o grupo olha, em quartos de volta. Só da tela: nenhuma regra depende disso. */
   const [giro, setGiro] = useState(() => giroInicial(atual));
   /** Um toque dado no meio de um giro ou de um passo, para valer assim que ele acabar. */
-  const pedido = useRef<1 | -1 | null>(null);
+  const pedido = useRef<Ponto | null>(null);
   /** Conta os giros; enquanto a câmera vira, o grupo não anda. */
   const [virando, setVirando] = useState(0);
   const mapaDoGiro = useRef(atual.mapa);
@@ -165,12 +171,12 @@ export function Torre({ jogo, aoMudar }: Props) {
     setVirando((n) => n + 1);
   };
   const segurar = (novo: Ponto): void => {
-    if (novo.x !== 0) {
+    if (!deCima && novo.x !== 0) {
       setRumo(null);
       virar(novo.x);
     } else if (!esperandoSoltar.current) {
-      pedido.current = novo.y < 0 ? 1 : -1;
-      setRumo(pedido.current);
+      pedido.current = novo;
+      setRumo(novo);
     }
   };
   const soltar = (): void => {
@@ -266,8 +272,8 @@ export function Torre({ jogo, aoMudar }: Props) {
     }
     if (emCurso.lutas.length > 0) return;
     if (emCurso.sono) {
-      const heroi = document.querySelector('.torre .visao')?.getBoundingClientRect();
-      setCabeceira(heroi ? { left: heroi.left + heroi.width / 2, top: heroi.top + heroi.height / 2 } : null);
+      const vista = document.querySelector('.torre .mapa')?.getBoundingClientRect();
+      setCabeceira(vista ? { left: vista.left + vista.width / 2, top: vista.top + vista.height / 2 } : null);
       tocarSom(...emCurso.sons);
       setSono('dormindo');
       return;
@@ -290,7 +296,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (emCurso || sono || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
     const rota = revelada(cena, destino) ? caminho(cena, destino) : null;
     if (!rota) {
-      setLinhas((antes) => (antes.at(-1) === DICA ? antes : [...antes, DICA]));
+      setLinhas((antes) => (antes.at(-1) === dica ? antes : [...antes, dica]));
       return;
     }
     // Inimigo não pergunta: encostar já é a luta.
@@ -303,12 +309,15 @@ export function Torre({ jogo, aoMudar }: Props) {
     } else agir({ tipo: 'mover', destino });
   };
 
-  /** Uma casa para a frente ou para trás, sem deixar de olhar para onde olha. */
-  const andar = (sentido: 1 | -1, tocouAgora = pedido.current !== null): void => {
+  /** Uma casa na direção da seta; na primeira pessoa, para a frente ou para trás, sem deixar de olhar para onde olha. */
+  const andar = (seta: Ponto, tocouAgora = pedido.current !== null): void => {
     if (emCurso || sono || virando || mapaAberto || mochila || cena.convite) return;
     pedido.current = null;
     const frente = frenteDe(giro);
-    const destino = { x: cena.posicao.x + frente.x * sentido, y: cena.posicao.y + frente.y * sentido };
+    const passo = deCima ? seta : { x: frente.x * -seta.y, y: frente.y * -seta.y };
+    // O fundo da luta é o que o grupo tem à frente.
+    if (deCima) setGiro(giroDe(passo));
+    const destino = { x: cena.posicao.x + passo.x, y: cena.posicao.y + passo.y };
     if (!revelada(cena, destino) || !transitavel(cena, destino)) {
       // Segurar a seta contra a parede esbarra uma vez só.
       if (tocouAgora) tocarSom('esbarrao');
@@ -321,8 +330,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   // Com a seta segurada, o grupo dá um passo de cada vez: dá para trocar de seta no meio. Andar com uma armadilha
   // na faixa é o "ficar aqui": o aviso sai, e voltar na direção dele o mostra de novo.
   useEffect(() => {
-    const sentido = rumo ?? pedido.current;
-    if (sentido) andar(sentido);
+    const seta = rumo ?? pedido.current;
+    if (seta) andar(seta);
   }, [rumo, emCurso, sono, cena, mochila, giro, virando, mapaAberto]);
 
   useEffect(() => {
@@ -387,6 +396,7 @@ export function Torre({ jogo, aoMudar }: Props) {
           grupo={cena.grupo.map((m) => m.personagem)}
           fundo={<PrimeiraPessoa cena={cena} principal={principal} giro={giro} naLuta />}
           niveis={luta.niveis}
+          ladosViram={!deCima}
           velocidade={velocidade}
           aoMudarVelocidade={setVelocidade}
           aoTerminar={() => setEmCurso({ ...emCurso, lutas: outrasLutas })}
@@ -400,8 +410,21 @@ export function Torre({ jogo, aoMudar }: Props) {
   }
 
   const aqui = cena.mapa.eventos.filter((ev) => mesmoPonto(ev.posicao, cena.posicao));
-  const podeDescansar = aqui.some((ev) => ev.tipo === 'descanso' && !cena.resolvidos.includes(ev.id));
   const podeSubir = cena.temChave && aqui.some((ev) => ev.tipo === 'boss');
+  const cartas = (
+    <ul className={sono === 'acordando' ? 'cantos acordando' : 'cantos'}>
+      {cena.grupo.map((m, i) => (
+        <Membro key={m.personagem.id} m={m} canto={i} cena={cena} sinal={sinal} />
+      ))}
+    </ul>
+  );
+  const descansar = (): void => {
+    const fogo = noAcampamento(cena)?.posicao;
+    // Sentado na pedra, o grupo olha para o fogo, pelo lado mais curto.
+    const paraOFogo = fogo && giroDe({ x: fogo.x - cena.posicao.x, y: fogo.y - cena.posicao.y });
+    if (paraOFogo !== undefined && paraOFogo >= 0) setGiro((antes) => antes + ((((paraOFogo - antes + 1) % 4) + 4) % 4) - 1);
+    agir({ tipo: 'descansar' });
+  };
   // O convite cabe na faixa; com o grupo cheio, escolher quem sai pede a folha.
   const conviteNaFaixa = parado && cena.convite && cena.grupo.length < GRUPO.maximo ? cena.convite : null;
 
@@ -417,15 +440,16 @@ export function Torre({ jogo, aoMudar }: Props) {
               Fechar o mapa
             </button>
           </>
+        ) : deCima ? (
+          <>
+            <Mapa cena={cena} principal={principal} sinal={sinal} aoAndar={tocar} />
+            {cartas}
+          </>
         ) : (
           <>
-            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} sinal={sinal} aoAndar={andar} aoVirar={virar} />
+            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} sinal={sinal} aoAndar={(sentido, tocouAgora) => andar({ x: 0, y: -sentido }, tocouAgora)} aoVirar={virar} />
             <Minimapa cena={cena} giro={giro} aoAbrir={() => parado && setMapaAberto(true)} />
-            <ul className={sono === 'acordando' ? 'cantos acordando' : 'cantos'}>
-              {cena.grupo.map((m, i) => (
-                <Membro key={m.personagem.id} m={m} canto={i} cena={cena} sinal={sinal} />
-              ))}
-            </ul>
+            {cartas}
           </>
         )}
         {/* Só a última linha, por cima do mapa; tocar abre as outras. */}
@@ -436,7 +460,7 @@ export function Torre({ jogo, aoMudar }: Props) {
 
       <footer className="comando">
         {/* Com o mapa aberto, só se olha: as setas apagam. */}
-        <Setas aoSegurar={mapaAberto ? undefined : segurar} aoSoltar={soltar} />
+        <Setas ladosViram={!deCima} aoSegurar={mapaAberto ? undefined : segurar} aoSoltar={soltar} />
         <div className="acao">
           {perigo ? (
             <PerigoNaFaixa
@@ -454,8 +478,8 @@ export function Torre({ jogo, aoMudar }: Props) {
               </div>
             </>
           ) : null}
-          {!perigo && podeDescansar && (
-            <button className="principal" disabled={!parado} onClick={() => agir({ tipo: 'descansar' })}>
+          {!perigo && podeDescansar(cena) && (
+            <button className="principal" disabled={!parado} onClick={descansar}>
               Descansar
             </button>
           )}

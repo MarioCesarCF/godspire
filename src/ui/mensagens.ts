@@ -10,7 +10,7 @@ const ACHADO: Record<TipoEventoMapa, string> = {
   boss: 'O guardião da escada está aqui.',
   armadilha: 'Uma armadilha no caminho.',
   bau: 'Um baú.',
-  descanso: 'Um lugar seguro para descansar.',
+  descanso: 'Um acampamento: sente numa das pedras para descansar.',
   aventureiro: 'Alguém perdido na torre.',
   porta_secreta: 'Uma porta secreta!',
   invasores: 'Eles acharam o grupo!',

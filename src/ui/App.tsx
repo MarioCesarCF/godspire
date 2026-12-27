@@ -46,7 +46,7 @@ export function App() {
         </p>
       )}
       {!jogo ? (
-        <CriarHeroi aoCriar={(heroi) => aplicar(novoJogo(heroi, sortearSemente()))} />
+        <CriarHeroi aoCriar={(heroi, visao) => aplicar(novoJogo(heroi, sortearSemente(), visao))} />
       ) : jogo.incursao ? (
         <Torre jogo={jogo} aoMudar={aplicar} />
       ) : (

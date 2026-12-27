@@ -1,4 +1,4 @@
-import { transitavel } from '../engine/exploracao';
+import { aberta } from '../engine/exploracao';
 import { indiceDe, pontoDe } from '../engine/mapa';
 import type { EstadoIncursao, Ponto } from '../engine/types';
 import { desenho, variacoes } from './arte';
@@ -51,11 +51,11 @@ export function pintarAndar(tela: HTMLCanvasElement, cena: EstadoIncursao, bioma
     p.fillStyle = SOMBRA;
     for (let i = 0; i < lado ** 2; i++) {
       const casa = pontoDe(lado, i);
-      const piso = transitavel(cena, casa);
+      const piso = aberta(cena, casa);
       const img = (piso ? pisos : muros)[variacaoDe(casa)];
       if (img) p.drawImage(img, casa.x * PONTOS, casa.y * PONTOS, PONTOS, PONTOS);
       // A parede de cima projeta sombra no chão: dá altura a ela.
-      if (piso && !transitavel(cena, { x: casa.x, y: casa.y - 1 })) {
+      if (piso && !aberta(cena, { x: casa.x, y: casa.y - 1 })) {
         p.fillRect(casa.x * PONTOS, casa.y * PONTOS, PONTOS, PONTOS / 4);
       }
     }

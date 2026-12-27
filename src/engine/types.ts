@@ -463,7 +463,7 @@ export type AcaoIncursao =
   | { tipo: 'usar_pocao'; item: Pocao; alvo: string }
   | { tipo: 'usar_elixir'; item: Elixir }
   | { tipo: 'descansar' }
-  /** As três abaixo só no descanso já usado, parado nele. */
+  /** As três abaixo só numa pedra do acampamento, depois de descansar. */
   | { tipo: 'preparar'; id: string; preparo: Pick<Personagem, 'sequencia' | 'passivas'> }
   /** Veste uma peça achada nesta incursão; a que estava vai para a mochila. */
   | { tipo: 'vestir'; id: string; idPeca: string }
@@ -513,9 +513,14 @@ export interface Taverna {
   esperando: { personagem: Personagem; ate: number }[];
 }
 
+/** Como se vê a exploração da torre. Nenhuma regra depende disso. */
+export type Visao = 'primeira_pessoa' | 'de_cima';
+
 /** O jogo salvo inteiro. Só dados. */
 export interface EstadoJogo {
   versao: number;
+  /** Escolhida ao criar o jogo. */
+  visao: Visao;
   grupo: Personagem[];
   idPrincipal: string;
   /** Quem mora na casa. */

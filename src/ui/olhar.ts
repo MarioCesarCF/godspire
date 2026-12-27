@@ -10,6 +10,9 @@ const FRENTES: readonly Ponto[] = [
 ];
 
 /** O giro soma quartos de volta sem voltar a zero, para a câmera girar sempre pelo lado mais curto. */
+/** O giro de quem dá este passo. */
+export const giroDe = (passo: Ponto): number => FRENTES.findIndex((f) => f.x === passo.x && f.y === passo.y);
+
 export const frenteDe = (giro: number): Ponto => FRENTES[((giro % 4) + 4) % 4] ?? { x: 0, y: -1 };
 
 /** Ao chegar num andar, o grupo olha para o lado com mais chão livre, e não para uma parede. */

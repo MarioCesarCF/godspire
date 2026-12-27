@@ -12,10 +12,11 @@ import type {
   Inventario,
   Item,
   Personagem,
+  Visao,
 } from './types';
 
 /** Aumentar quando o formato do jogo salvo mudar, com a conversão em `conversao.ts`. */
-export const VERSAO_JOGO = 15;
+export const VERSAO_JOGO = 16;
 
 /** Quem vem antes fica na frente e apanha primeiro. */
 const LINHA: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'clerigo', 'mago'];
@@ -34,7 +35,7 @@ export interface NovoHeroi {
   retrato: number;
 }
 
-export function novoJogo(heroi: NovoHeroi, semente: number): EstadoJogo {
+export function novoJogo(heroi: NovoHeroi, semente: number, visao: Visao = 'primeira_pessoa'): EstadoJogo {
   const nome = heroi.nome.trim();
   if (!nome) throw new Error('O herói precisa de um nome');
   const principal = criarPersonagem({
@@ -59,6 +60,7 @@ export function novoJogo(heroi: NovoHeroi, semente: number): EstadoJogo {
     });
   const jogo: EstadoJogo = {
     versao: VERSAO_JOGO,
+    visao,
     grupo: [principal, ...companheiros].sort(
       (a, b) => LINHA.indexOf(a.classe) - LINHA.indexOf(b.classe),
     ),

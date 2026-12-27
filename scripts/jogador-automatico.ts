@@ -2,12 +2,12 @@
  * Joga um andar como um jogador cuidadoso: explora tudo o que dá, enfrenta todas as lutas que vê,
  * descansa quando precisa e deixa o boss por último. Só usa o que está revelado.
  */
-import { alcancaveis, ehLuta, eventosVisiveis, perigosoPara, posicaoDe, revelada } from '../src/engine/exploracao';
+import { alcancaveis, assentos, ehLuta, eventosVisiveis, noAcampamento, perigosoPara, posicaoDe, revelada } from '../src/engine/exploracao';
 import { agir } from '../src/engine/incursao';
 import { indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
 import { ELIXIRES, EXPLORACAO } from '../src/engine/dados/balanceamento';
 import { atributosNaTorre } from '../src/engine/eventos';
-import type { AcaoIncursao, Acontecimento, Elixir, EstadoIncursao, EventoMapa, Ponto } from '../src/engine/types';
+import type { AcaoIncursao, Acontecimento, Elixir, EstadoIncursao, Ponto } from '../src/engine/types';
 
 const PV_PARA_LUTAR = 0.6;
 const PV_PARA_POCAO = 0.4;
@@ -65,9 +65,9 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   const todas = new Set(alcancaveis(e).keys());
   // O inimigo anda: vale onde ele está agora, não a casa em que nasceu.
   const visiveis = eventosVisiveis(e).filter((ev) => todas.has(indiceDe(lado, posicaoDe(e, ev))));
-  const descanso = visiveis.find((ev) => ev.tipo === 'descanso');
-  const irDescansar = (ev: EventoMapa): AcaoIncursao =>
-    mesmoPonto(ev.posicao, e.posicao) ? { tipo: 'descansar' } : ir(ev.posicao);
+  const fogo = eventosVisiveis(e).find((ev) => ev.tipo === 'descanso');
+  const pedra = fogo && assentos(e, fogo).find((p) => todas.has(indiceDe(lado, p)));
+  const descanso = pedra && (noAcampamento(e) ? ({ tipo: 'descansar' } as const) : ir(pedra));
 
   const premio = visiveis.find(
     (ev) =>
@@ -79,11 +79,11 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   if (fronteira) return ir(fronteira);
 
   const media = e.grupo.reduce((s, _, i) => s + fracaoPv(e, i), 0) / e.grupo.length;
-  if (media < PV_PARA_LUTAR && descanso) return irDescansar(descanso);
+  if (media < PV_PARA_LUTAR && descanso) return descanso;
 
   const luta = visiveis.find((ev) => ehLuta(ev) && ev.tipo !== 'boss');
   if (luta) return ir(posicaoDe(e, luta));
-  if (descanso) return irDescansar(descanso);
+  if (descanso) return descanso;
 
   const boss = visiveis.find((ev) => ev.tipo === 'boss');
   // Guarda os elixires para o boss, e bebe todos antes dele.

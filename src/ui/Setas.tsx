@@ -13,6 +13,8 @@ const RUMOS: { nome: string; passo: Ponto; giro: number }[] = [
 ];
 
 interface Props {
+  /** Na primeira pessoa, as setas dos lados viram o grupo; na visão de cima, andam para o lado. */
+  ladosViram: boolean;
   /** A seta sob o dedo. Sem ele (na luta), as setas ficam apagadas. */
   aoSegurar?: (passo: Ponto) => void;
   /** O dedo encostou ou saiu: um grupo parado no meio só volta a andar depois disso. */
@@ -20,11 +22,11 @@ interface Props {
 }
 
 /**
- * Quatro setas em cruz na faixa: para cima e para baixo, tocar anda uma casa e segurar anda seguido; para os lados,
- * cada toque vira o grupo um quarto de volta. Deslizar o dedo para outra seta troca o rumo sem soltar. No meio da cruz o rumo não muda. Um único ponteiro para a cruz toda, e não um por botão, para
- * a troca de seta funcionar sem soltar.
+ * Quatro setas em cruz na faixa: tocar anda uma casa e segurar anda seguido. Deslizar o dedo para outra seta troca o
+ * rumo sem soltar. No meio da cruz o rumo não muda. Um único ponteiro para a cruz toda, e não um por botão, para a
+ * troca de seta funcionar sem soltar.
  */
-export function Setas({ aoSegurar, aoSoltar }: Props) {
+export function Setas({ ladosViram, aoSegurar, aoSoltar }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const segurando = useRef(false);
   const rumo = useRef<string | null>(null);
@@ -69,8 +71,8 @@ export function Setas({ aoSegurar, aoSoltar }: Props) {
     >
       {RUMOS.map((r) => (
         <div key={r.nome} className={`seta seta-${r.nome}`} data-rumo={r.nome} aria-hidden="true">
-          <svg viewBox="-10 -10 20 20" style={r.passo.x ? { scale: `${r.passo.x} 1` } : { rotate: `${r.giro}deg` }}>
-            <path d={r.passo.x ? CURVA : RETA} />
+          <svg viewBox="-10 -10 20 20" style={ladosViram && r.passo.x ? { scale: `${r.passo.x} 1` } : { rotate: `${r.giro}deg` }}>
+            <path d={ladosViram && r.passo.x ? CURVA : RETA} />
           </svg>
         </div>
       ))}
