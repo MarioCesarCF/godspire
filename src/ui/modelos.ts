@@ -99,6 +99,9 @@ const PANO = material((x, y) => vezes(cor('#a58a5c'), (0.88 + 0.2 * grao(x >> 1,
 const COBERTOR = material((x, y) => vezes(cor(y % 8 < 2 ? '#d8b25a' : '#8a3a2c'), 0.85 + 0.25 * grao(x, y)));
 const BRASA = material((x, y) => (grao(x >> 1, y >> 1, 9) > 0.45 ? cor('#ff9a3c') : cor('#a8331a')), true);
 
+const OSSO = manchado('#b5aa8a', 0.18);
+const OSSO_VELHO = manchado('#978b6c', 0.18);
+
 /* Formas */
 
 const menos = (a: Vetor, b: Vetor): Vetor => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -398,6 +401,51 @@ const tabuas = (rng: Rng): Malha => [
   ...colocar(bloco(0.34, 0.08, 0.03, TABUA, true), { x: -0.05, y: -0.12, giro: rng.entre(-0.9, -0.5) }),
 ];
 
+/** Deitado no chão, com as duas cabeças. */
+function osso(comprimento: number): Malha {
+  const r = 0.017;
+  const cabeca = (x: number, y: number): Malha => colocar(torno([[r, 0], [r * 1.7, r * 1.2], [r, r * 2.4]], OSSO, { lados: 6 }), { x, y });
+  const meio = comprimento / 2;
+  return [
+    ...colocar(torno([[r, 0], [r * 0.8, meio], [r, comprimento]], OSSO, { lados: 6 }), { y: meio, z: r * 1.2, tombo: DEITADO }),
+    ...[-meio, meio].flatMap((y) => [...cabeca(-r, y), ...cabeca(r, y)]),
+  ];
+}
+/** Meio enterrado e tombado para o lado, com as órbitas para a frente (-y). */
+function cranio(): Malha {
+  const orbita = (x: number): Malha => colocar(bloco(0.03, 0.012, 0.028, ESCURO), { x, y: -0.071, z: 0.03 });
+  return colocar(
+    [
+      ...torno([[0.055, 0], [0.075, 0.03], [0.072, 0.065], [0.045, 0.098], [0, 0.11]], OSSO, { lados: 9 }),
+      ...colocar(bloco(0.07, 0.05, 0.03, OSSO_VELHO), { y: -0.055 }),
+      ...orbita(-0.026),
+      ...orbita(0.026),
+    ],
+    { giro: 0.3 },
+  );
+}
+/** A espinha no chão e as costelas em arco baixo, dos dois lados. */
+function costelas(rng: Rng): Malha {
+  const costela = (lado: 1 | -1, y: number, tamanho: number): Malha => {
+    const arco: [number, number][] = [[0.015, 0.03], [0.07 * tamanho, 0.075], [0.13 * tamanho, 0.055], [0.15 * tamanho, 0]];
+    return arco.slice(1).map(([x, z], i) => {
+      const [x0, z0] = arco[i] ?? [0, 0];
+      const pontos: Vetor[] = [[lado * x0, y - 0.011, z0], [lado * x0, y + 0.011, z0], [lado * x, y + 0.011, z], [lado * x, y - 0.011, z]];
+      return { ...face(pontos, [[0, 0], [2, 0], [2, 4], [0, 4]], OSSO_VELHO, [0, y, -9]), doisLados: true };
+    });
+  };
+  return [
+    ...osso(0.36),
+    ...[-0.12, -0.05, 0.02, 0.09].flatMap((y, i) => ([-1, 1] as const).filter(() => rng.chance(0.85)).flatMap((lado) => costela(lado, y, 1 - i * 0.1))),
+  ];
+}
+/** Baixinhos, espalhados no piso. */
+const ossos = (restos: (rng: Rng) => Malha) => (rng: Rng): Malha => [
+  ...restos(rng),
+  ...colocar(osso(rng.entre(0.16, 0.22)), { x: -0.17, y: rng.entre(-0.12, 0), giro: rng.entre(0.4, 1.2) }),
+  ...colocar(osso(rng.entre(0.13, 0.18)), { x: 0.16, y: rng.entre(-0.16, -0.06), giro: rng.entre(1.6, 2.6) }),
+];
+
 /* Acampamento */
 
 const TORA = (comprimento: number, raio: number): Malha => torno([[raio, 0], [raio, comprimento]], CASCA, { lados: 7, tampa: ANEIS });
@@ -502,6 +550,9 @@ const PEQUENOS: Record<string, (rng: Rng) => Malha> = {
   sucata1: sucata,
   engrenagem,
   tabuas,
+  ossos0: ossos((rng) => [...colocar(cranio(), { x: 0.02, y: 0.03 }), ...colocar(osso(0.2), { y: -0.14, giro: rng.entre(1, 2) })]),
+  ossos1: ossos(costelas),
+  ossos2: ossos(() => colocar(cranio(), { x: 0.03 })),
 };
 
 export type Porte = 'grande' | 'pequeno';

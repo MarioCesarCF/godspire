@@ -375,22 +375,57 @@ def assento():
     return im
 
 
-def escada_de_frente():
-    """Na primeira pessoa: um arco de pedra com os degraus subindo para a luz."""
+def porta_da_escada(aberta):
+    """Na parede da sala do guardião: um arco de pedra com a porta de ferro e madeira ou, aberta, os degraus para a luz."""
     im = Image.new('RGBA', (32, 32))
     d = ImageDraw.Draw(im)
-    d.rectangle((7, 9, 24, 31), fill=(20, 16, 18))
-    d.pieslice((7, 3, 24, 17), 180, 360, fill=(20, 16, 18))
-    # De baixo para cima, cada degrau é mais estreito, mais baixo e mais claro.
-    y, claro, escuro = 31, (112, 100, 92), (62, 54, 54)
-    for i, alto in enumerate((5, 4, 4, 3, 3, 2)):
-        t = i / 5
-        d.rectangle((7 + i, y - alto + 1, 24 - i, y), fill=misturar(escuro, (170, 116, 62), t))
-        d.line([(7 + i, y - alto + 1), (24 - i, y - alto + 1)], fill=misturar(claro, LUZ, t))
-        y -= alto
-    d.rectangle((13, 6, 18, y), fill=LUZ)
-    im.alpha_composite(abrir('dngn/gateways/stone_arch'))
-    brilho(im, (16, 9), 9, FOGO, 0.45)
+    # A moldura de blocos, mais clara que a parede; em volta dela, a pedra do bioma aparece.
+    d.rectangle((3, 11, 28, 31), fill=CONTORNO)
+    d.pieslice((3, 1, 28, 22), 180, 360, fill=CONTORNO)
+    d.rectangle((4, 11, 27, 31), fill=(142, 132, 118))
+    d.pieslice((4, 2, 27, 21), 180, 360, fill=(142, 132, 118))
+    for y in (11, 16, 21, 26):
+        d.line((4, y, 6, y), fill=(84, 76, 68))
+        d.line((25, y, 27, y), fill=(84, 76, 68))
+    for a, b in (((8, 5), (9, 7)), ((23, 5), (22, 7)), ((13, 2), (13, 5)), ((18, 2), (18, 5))):
+        d.line((*a, *b), fill=(84, 76, 68))
+    d.line((4, 11, 4, 31), fill=(180, 170, 152))
+    d.rectangle((7, 12, 24, 31), fill=(20, 16, 18))
+    d.pieslice((7, 5, 24, 20), 180, 360, fill=(20, 16, 18))
+    vao = im.copy()
+    if aberta:
+        # De baixo para cima, cada degrau é mais estreito, mais baixo e mais claro.
+        y, claro, escuro = 31, (128, 114, 102), (70, 60, 58)
+        for i, alto in enumerate((5, 4, 4, 3, 3)):
+            t = i / 4
+            d.rectangle((9 + i, y - alto + 1, 22 - i, y), fill=misturar(escuro, (186, 128, 68), t))
+            d.line([(9 + i, y - alto + 1), (22 - i, y - alto + 1)], fill=misturar(claro, LUZ, t))
+            y -= alto
+        d.rectangle((13, 8, 18, y), fill=LUZ)
+        brilho(im, (16, 11), 11, FOGO, 0.5)
+        # As folhas abertas para dentro, de lado.
+        d = ImageDraw.Draw(im)
+        for x, borda in ((7, 8), (24, 23)):
+            d.line((x, 12, x, 31), fill=(112, 72, 36))
+            d.line((borda, 13, borda, 31), fill=(62, 38, 20))
+        return im
+    for x in range(7, 25):
+        for y in range(5, 32):
+            if vao.getpixel((x, y))[:3] != (20, 16, 18):
+                continue
+            tabua = x if x < 16 else 31 - x
+            tom = {0: 0.62, 1: 1.0, 2: 0.9}[(tabua - 7) % 3]
+            cor = tuple(round(c * tom) for c in (134, 86, 44))
+            if x in (15, 16):
+                cor = (34, 22, 14)
+            elif y in (14, 15, 25, 26):
+                cor = (120, 124, 134) if y in (14, 25) else (74, 78, 88)
+                if (tabua - 7) % 3 == 1 and y in (14, 25):
+                    cor = (178, 184, 194)
+            d.point((x, y), fill=cor)
+    # A fechadura: é dela que o guardião tem a chave.
+    d.rectangle((13, 18, 18, 22), fill=LUZ, outline=(120, 84, 30))
+    d.line((16, 19, 16, 21), fill=CONTORNO)
     return im
 
 
@@ -402,9 +437,9 @@ def objetos():
         'assento': assento(),
         'aventureiro': aventureiro(),
         'porta_secreta': abrir('dngn/doors/open_door'),
-        'escada': trocar_cor(abrir('UNUSED/features/rock_stairs_up'), lambda h, s, v: True, lambda h, s, v: (38, s * 0.35, v * 0.95)),
-        # Na primeira pessoa, a escada e a passagem ficam em pé: as de cima são vistas do alto.
-        'escada_frente': escada_de_frente(),
+        'escada_fechada': porta_da_escada(aberta=False),
+        'escada_aberta': porta_da_escada(aberta=True),
+        # Na primeira pessoa, a passagem fica em pé: a de cima é vista do alto.
         'porta_secreta_frente': abrir('dngn/gateways/stone_arch'),
     }
 

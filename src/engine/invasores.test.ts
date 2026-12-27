@@ -7,7 +7,7 @@ import { inimigosDoEvento } from './eventos';
 import { agir, iniciarIncursao } from './incursao';
 import { chamarInvasores, origemDosInvasores } from './invasores';
 import { agirNaTorre, entrarNaTorre, novoJogo } from './jogo';
-import { gerarMapa, indiceDe } from './mapa';
+import { escadaDe, gerarMapa, indiceDe } from './mapa';
 import type { BiomaId, EstadoIncursao, EventoMapa, Invasoes, Mapa } from './types';
 
 const SEMENTES = Array.from({ length: 400 }, (_, i) => i + 1);
@@ -85,9 +85,9 @@ describe('chance dos invasores', () => {
     expect(dentro.acontecimentos).toContainEqual({ tipo: 'invasao', origem: 'cidadela' });
     expect(entrarNaTorre({ ...j, invasoes: { deuses: 49 } }, 95, 1).acontecimentos).toContainEqual({ tipo: 'invasao', origem: null });
 
-    const escada = dentro.jogo.incursao?.mapa.eventos.find((ev) => ev.tipo === 'boss');
+    const escada = dentro.jogo.incursao && escadaDe(dentro.jogo.incursao.mapa);
     if (!dentro.jogo.incursao || !escada) throw new Error('sem escada');
-    const naEscada = { ...dentro.jogo.incursao, andar: 60, temChave: true, posicao: escada.posicao };
+    const naEscada = { ...dentro.jogo.incursao, andar: 60, temChave: true, posicao: escada.pe };
     const acima = agirNaTorre({ ...dentro.jogo, incursao: { ...naEscada, invasoes: { vulcao: 'vieram' } } }, { tipo: 'subir' });
     expect(acima.jogo.invasoes.vulcao).toBe('vieram');
     expect(acima.jogo.invasoes.cidadela).toBeDefined();

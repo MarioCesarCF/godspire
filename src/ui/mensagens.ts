@@ -100,7 +100,7 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
         ? `${nome(a.id)} não conseguiu seguir e voltou à cidade.`
         : `${nome(a.id)} voltou à cidade.`;
     case 'chave':
-      return 'A chave do próximo andar é sua. A escada fica onde o guardião estava.';
+      return 'A chave é sua: a porta da escada se abriu.';
     case 'subiu_andar':
       return nomeDoAndar(a.andar);
     case 'invasao':

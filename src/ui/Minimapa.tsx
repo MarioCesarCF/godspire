@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, posicaoDe, revelada } from '../engine/exploracao';
+import { escadaDe } from '../engine/mapa';
 import type { EstadoIncursao, EventoMapa, Ponto } from '../engine/types';
 
 /** Casas em cada direção a partir do grupo. */
@@ -17,6 +18,7 @@ const COR: Partial<Record<EventoMapa['tipo'], string>> = {
 };
 const INIMIGO = '#ff5a48';
 const FOGUEIRA = '#ff9a3c';
+const ESCADA = { aberta: '#ffffff', fechada: '#a8743c' };
 /** Verde enquanto dá para descansar. */
 const PEDRA = { livre: '#6fd08c', usada: '#b9ad96' };
 
@@ -38,8 +40,8 @@ export function Minimapa({ cena, giro, aoAbrir }: { cena: EstadoIncursao; giro: 
         casa({ x, y }, aberta(cena, { x, y }) ? '#8a7a5c' : '#2c3140');
       }
     }
-    const escada = cena.temChave ? cena.mapa.eventos.find((ev) => ev.tipo === 'boss') : undefined;
-    if (escada) casa(escada.posicao, '#ffffff', 1);
+    const escada = escadaDe(cena.mapa);
+    if (escada && revelada(cena, escada.porta)) casa(escada.porta, cena.temChave ? ESCADA.aberta : ESCADA.fechada, 1);
     const fogo = fogueira(cena);
     if (fogo) {
       for (const p of assentos(cena, fogo)) casa(p, cena.resolvidos.includes(fogo.id) ? PEDRA.usada : PEDRA.livre, 2);

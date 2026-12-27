@@ -7,7 +7,7 @@ import { podeDescansar, podePreparar } from '../engine/incursao';
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
-import { indiceDe, mesmoPonto } from '../engine/mapa';
+import { escadaDe, indiceDe, mesmoPonto } from '../engine/mapa';
 import type {
   AcaoIncursao,
   Acontecimento,
@@ -58,6 +58,8 @@ const PISADA_MS = 400;
 const MAIOR_ESPERA_MS = 1000;
 /** O convite nasce onde estava o "Continuar" da luta: um segundo toque ali não pode responder por engano. */
 const CONVITE_MS = 800;
+/** Com a chave na mão, o grupo se vira para a porta da escada e só então ela se abre. */
+const ABRIR_PORTA_MS = 700;
 
 /** O XP só vem de luta vencida: cada `subiu_nivel` é da luta que veio antes dele. */
 function lutasDe(as: Acontecimento[]): Luta[] {
@@ -151,6 +153,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [rumo, setRumo] = useState<Ponto | null>(null);
   /** Para onde o grupo olha, em quartos de volta. Só da tela: nenhuma regra depende disso. */
   const [giro, setGiro] = useState(() => giroInicial(atual));
+  /** A chave acabou de sair do guardião e a porta ainda está fechada. */
+  const [destravando, setDestravando] = useState(false);
   /** Um toque dado no meio de um giro ou de um passo, para valer assim que ele acabar. */
   const pedido = useRef<Ponto | null>(null);
   /** Conta os giros; enquanto a câmera vira, o grupo não anda. */
@@ -241,7 +245,20 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (linhas.length > 0) setLinhas((antes) => [...antes, ...linhas].slice(-LINHAS_GUARDADAS));
   };
 
+  /** Vira para esta casa, pelo lado mais curto. */
+  const olharPara = (alvo: Ponto): void => {
+    const [dx, dy] = [alvo.x - cena.posicao.x, alvo.y - cena.posicao.y];
+    if (dx === 0 && dy === 0) return;
+    const novo = giroDe(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) });
+    setGiro((antes) => antes + ((((novo - antes + 1) % 4) + 4) % 4) - 1);
+  };
+
   const concluir = (feito: EmCurso): void => {
+    const escada = feito.depois.temChave && !cena.temChave ? escadaDe(feito.depois.mapa) : undefined;
+    if (escada) {
+      olharPara(escada.porta);
+      setDestravando(true);
+    }
     setCena(feito.depois);
     setLinhas((antes) => [...antes, ...feito.linhas].slice(-LINHAS_GUARDADAS));
     setPerdas(feito.perdas);
@@ -342,6 +359,12 @@ export function Torre({ jogo, aoMudar }: Props) {
     return () => clearTimeout(relogio);
   }, [virando]);
 
+  useEffect(() => {
+    if (!destravando) return;
+    const relogio = setTimeout(() => setDestravando(false), ABRIR_PORTA_MS);
+    return () => clearTimeout(relogio);
+  }, [destravando]);
+
   // Andar novo: o grupo chega olhando para onde dá para andar.
   useEffect(() => {
     if (mapaDoGiro.current === cena.mapa) return;
@@ -407,7 +430,7 @@ export function Torre({ jogo, aoMudar }: Props) {
           surpresa={luta.surpresa}
           chefe={luta.evento.tipo === 'boss' || luta.evento.tipo === 'invasores'}
           grupo={cena.grupo.map((m) => m.personagem)}
-          fundo={<PrimeiraPessoa cena={cena} principal={principal} giro={giro} naLuta />}
+          fundo={<PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={cena.temChave} naLuta />}
           niveis={luta.niveis}
           ladosViram={!deCima}
           velocidade={velocidade}
@@ -423,8 +446,9 @@ export function Torre({ jogo, aoMudar }: Props) {
     return <PrepararGrupo cena={cena} aoAgir={agir} aoFechar={() => setPreparando(false)} />;
   }
 
-  const aqui = cena.mapa.eventos.filter((ev) => mesmoPonto(ev.posicao, cena.posicao));
-  const podeSubir = cena.temChave && aqui.some((ev) => ev.tipo === 'boss');
+  const portaAberta = cena.temChave && !destravando;
+  const escada = escadaDe(cena.mapa);
+  const podeSubir = portaAberta && escada !== undefined && mesmoPonto(escada.pe, cena.posicao);
   const cartas = (
     <ul className={sono === 'acordando' ? 'cantos acordando' : 'cantos'}>
       {cena.grupo.map((m, i) => (
@@ -434,9 +458,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   );
   const descansar = (): void => {
     const fogo = noAcampamento(cena)?.posicao;
-    // Sentado na pedra, o grupo olha para o fogo, pelo lado mais curto.
-    const paraOFogo = fogo && giroDe({ x: fogo.x - cena.posicao.x, y: fogo.y - cena.posicao.y });
-    if (paraOFogo !== undefined && paraOFogo >= 0) setGiro((antes) => antes + ((((paraOFogo - antes + 1) % 4) + 4) % 4) - 1);
+    // Sentado na pedra, o grupo olha para o fogo.
+    if (fogo) olharPara(fogo);
     agir({ tipo: 'descansar' });
   };
   // O convite cabe na faixa; com o grupo cheio, escolher quem sai pede a folha.
@@ -449,19 +472,19 @@ export function Torre({ jogo, aoMudar }: Props) {
       <div className="vista">
         {mapaAberto ? (
           <>
-            <Mapa cena={cena} principal={principal} sinal={null} aoAndar={() => undefined} />
+            <Mapa cena={cena} principal={principal} portaAberta={portaAberta} sinal={null} aoAndar={() => undefined} />
             <button className="fechar-mapa" autoFocus onClick={() => setMapaAberto(false)}>
               Fechar o mapa
             </button>
           </>
         ) : deCima ? (
           <>
-            <Mapa cena={cena} principal={principal} sinal={sinal} aoAndar={tocar} />
+            <Mapa cena={cena} principal={principal} portaAberta={portaAberta} sinal={sinal} aoAndar={tocar} />
             {cartas}
           </>
         ) : (
           <>
-            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} sinal={sinal} aoAndar={(sentido, tocouAgora) => andar({ x: 0, y: -sentido }, tocouAgora)} aoVirar={virar} />
+            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={portaAberta} sinal={sinal} aoAndar={(sentido, tocouAgora) => andar({ x: 0, y: -sentido }, tocouAgora)} aoVirar={virar} />
             <Minimapa cena={cena} giro={giro} aoAbrir={() => parado && setMapaAberto(true)} />
             {cartas}
           </>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
 import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, posicaoDe, temLinhaDeVisao } from '../engine/exploracao';
-import { distancia, indiceDe, pontoDe } from '../engine/mapa';
+import { distancia, escadaDe, indiceDe, pontoDe } from '../engine/mapa';
 import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
 import { desenho, variacoes } from './arte';
 import { variacaoDe } from './cenario';
@@ -11,7 +11,7 @@ import { enfeitesDasOutrasFaces, enfeitesDoAndar, objetosDoAcampamento, objetosD
 import { PASSO_MS } from './gesto';
 import type { Sinal } from './Mapa';
 import { QUADROS_DO_FOGO, colocar, labareda, modelo, temModelo } from './modelos';
-import { ladoForaDaVista, type Lado } from './olhar';
+import { giroDe, ladoForaDaVista, type Lado } from './olhar';
 import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
 import { assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa } from './visao';
 
@@ -99,8 +99,6 @@ function placasDaCena(
     const t = textura(camadas, filtro);
     if (t) placas.push({ x: em.x + 0.5, y: em.y + 0.5, textura: t, altura, base: 0, brilhoMinimo: 0.12, ...extra });
   };
-  const escada = cena.temChave ? cena.mapa.eventos.find((ev) => ev.tipo === 'boss') : undefined;
-  if (escada) por(escada.posicao, [desenho('objetos/escada_frente')], 0.95, { brilhoMinimo: 0.7 });
   const fogo = fogueira(cena);
   const chama = labaredas[semAnimar ? 0 : Math.floor(agora / LABAREDA_MS) % QUADROS_DO_FOGO];
   if (fogo && chama) {
@@ -141,6 +139,8 @@ interface Props {
   cena: EstadoIncursao;
   principal: Personagem;
   giro: number;
+  /** A porta da escada já se abriu. */
+  portaAberta: boolean;
   /** Cenário da luta: sem os inimigos do mapa, que já estão nela, e sem controles. */
   naLuta?: boolean;
   sinal?: Sinal | null;
@@ -150,7 +150,7 @@ interface Props {
   aoVirar?: (sentido: 1 | -1) => void;
 }
 
-export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, aoAndar, aoVirar }: Props) {
+export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = false, sinal, aoAndar, aoVirar }: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
   const bioma = biomaDoAndar(cena.andar).id;
   const visiveis = eventosVisiveis(cena);
@@ -193,8 +193,8 @@ export function PrimeiraPessoa({ cena, principal, giro, naLuta = false, sinal, a
   }, [cena, giro]);
 
   /** O que o laço de desenho lê a cada quadro. */
-  const agoraNaCena = useRef({ cena, principal, solida, enfeites, bioma });
-  agoraNaCena.current = { cena, principal, solida, enfeites, bioma };
+  const agoraNaCena = useRef({ cena, principal, solida, enfeites, bioma, portaAberta });
+  agoraNaCena.current = { cena, principal, solida, enfeites, bioma, portaAberta };
 
   useEffect(() => {
     const canvas = tela.current;
@@ -291,6 +291,7 @@ interface NaCena {
     objetos: Objeto[];
   };
   bioma: string;
+  portaAberta: boolean;
 }
 
 /** Um pouco mais larga que o objeto. */
@@ -315,8 +316,8 @@ function acampamentoDe(cena: EstadoIncursao) {
 let montado: { de: unknown[]; feito: { cenario: Cenario; penduradas: Placa[] } } | null = null;
 
 /** As texturas do andar. Refeito enquanto alguma ainda carrega e quando o andar muda. */
-function montarCenario({ cena, solida, enfeites, bioma }: NaCena): { cenario: Cenario; penduradas: Placa[] } {
-  const de = [cena.mapa, solida, cena.conhecidos, cena.resolvidos];
+function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): { cenario: Cenario; penduradas: Placa[] } {
+  const de = [cena.mapa, solida, cena.conhecidos, cena.resolvidos, portaAberta];
   if (montado?.de.every((v, i) => v === de[i])) return montado.feito;
   const { lado } = cena.mapa;
   let falta = false;
@@ -344,6 +345,12 @@ function montarCenario({ cena, solida, enfeites, bioma }: NaCena): { cenario: Ce
   for (const { em, face, nome } of enfeites.nasFaces) {
     const t = pegar(desenho(`enfeites/${nome}`));
     if (t) naParede.set(chaveDaFace(indiceDe(lado, em), face), t);
+  }
+  const escada = escadaDe(cena.mapa);
+  if (escada) {
+    const { porta, pe } = escada;
+    const t = pegar(desenho(`objetos/${portaAberta ? 'escada_aberta' : 'escada_fechada'}`));
+    if (t) naParede.set(chaveDaFace(indiceDe(lado, porta), giroDe({ x: pe.x - porta.x, y: pe.y - porta.y })), t);
   }
   for (const ev of eventosVisiveis(cena)) {
     if (ev.tipo !== 'armadilha') continue;

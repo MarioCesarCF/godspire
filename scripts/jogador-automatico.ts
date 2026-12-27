@@ -4,7 +4,7 @@
  */
 import { alcancaveis, assentos, ehLuta, eventosVisiveis, noAcampamento, perigosoPara, posicaoDe, revelada } from '../src/engine/exploracao';
 import { agir } from '../src/engine/incursao';
-import { indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
+import { escadaDe, indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
 import { ELIXIRES, EXPLORACAO } from '../src/engine/dados/balanceamento';
 import { atributosNaTorre } from '../src/engine/eventos';
 import type { AcaoIncursao, Acontecimento, Elixir, EstadoIncursao, Ponto } from '../src/engine/types';
@@ -91,8 +91,8 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   if (boss) return ir(posicaoDe(e, boss));
 
   if (e.temChave) {
-    const escada = e.mapa.eventos.find((ev) => ev.tipo === 'boss');
-    return escada && !mesmoPonto(escada.posicao, e.posicao) ? ir(escada.posicao) : null;
+    const escada = escadaDe(e.mapa);
+    return escada && !mesmoPonto(escada.pe, e.posicao) ? ir(escada.pe) : null;
   }
   // Só sobra chão além de uma armadilha conhecida.
   const alemDoPerigo = beiraDoDesconhecido(e, todas);

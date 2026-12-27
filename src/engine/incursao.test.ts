@@ -207,7 +207,7 @@ describe('chave e escada', () => {
   it('vencer o boss dá a chave, e subir abre um andar novo', () => {
     const { estado } = irAoFim(cenario([ev('boss')]));
     expect(estado.temChave).toBe(true);
-    // Venceu em cima da escada; longe dela, não sobe.
+    // A porta fica ao lado de onde o guardião estava; longe dela, não sobe.
     const longe = agir(estado, { tipo: 'mover', destino: fim }).estado;
     expect(() => agir(longe, { tipo: 'subir' })).toThrow('sala do boss');
     const naEscada = agir(longe, { tipo: 'mover', destino: { x: 4, y: 1 } }).estado;

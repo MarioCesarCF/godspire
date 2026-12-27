@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
-import { assentos, casasIluminadas, ehLuta, eventosVisiveis, fogueira, posicaoDe } from '../engine/exploracao';
-import { mesmoPonto } from '../engine/mapa';
+import { assentos, casasIluminadas, ehLuta, eventosVisiveis, fogueira, posicaoDe, revelada } from '../engine/exploracao';
+import { escadaDe, mesmoPonto } from '../engine/mapa';
 import type { EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/types';
 import { desenho } from './arte';
 import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
 import { PASSO_MS } from './gesto';
+import { giroDe } from './olhar';
 import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
 
 /** Lado de cada casa, em px. */
@@ -46,13 +47,15 @@ export type Sinal = ({ tipo: 'armadilha'; danos: Record<string, number> } | { ti
 interface Props {
   cena: EstadoIncursao;
   principal: Personagem;
+  /** A porta da escada já se abriu. */
+  portaAberta: boolean;
   /** Armadilha: clarão vermelho e tremida; baú: brilho dourado e pulo. */
   sinal: Sinal | null;
   /** As setas do teclado; no celular, anda-se só pelo controle da faixa. */
   aoAndar: (p: Ponto) => void;
 }
 
-export function Mapa({ cena, principal, sinal, aoAndar }: Props) {
+export function Mapa({ cena, principal, portaAberta, sinal, aoAndar }: Props) {
   const andar = useRef<HTMLCanvasElement>(null);
   const escuridao = useRef<HTMLCanvasElement>(null);
 
@@ -82,7 +85,7 @@ export function Mapa({ cena, principal, sinal, aoAndar }: Props) {
   }, [cena, raio]);
 
   const fogo = fogueira(cena);
-  const escada = cena.temChave ? cena.mapa.eventos.find((ev) => ev.tipo === 'boss') : undefined;
+  const escada = escadaDe(cena.mapa);
 
   return (
     <div
@@ -111,7 +114,14 @@ export function Mapa({ cena, principal, sinal, aoAndar }: Props) {
           style={{ inset: -BORDA * CASA, width: tamanho + 2 * BORDA * CASA, height: tamanho + 2 * BORDA * CASA }}
         />
         <svg width={tamanho} height={tamanho} viewBox={`0 0 ${tamanho} ${tamanho}`}>
-          {escada && <Marca em={escada.posicao} href={desenho('objetos/escada')} />}
+          {escada && revelada(cena, escada.porta) && (
+            // Com o pé da porta virado para a sala.
+            <g
+              transform={`rotate(${(giroDe({ x: escada.pe.x - escada.porta.x, y: escada.pe.y - escada.porta.y }) - 2) * 90} ${(escada.porta.x + 0.5) * CASA} ${(escada.porta.y + 0.5) * CASA})`}
+            >
+              <Marca em={escada.porta} href={desenho(`objetos/${portaAberta ? 'escada_aberta' : 'escada_fechada'}`)} />
+            </g>
+          )}
           {fogo && (
             <>
               <circle

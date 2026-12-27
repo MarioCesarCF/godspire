@@ -250,7 +250,6 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, lado
               </button>
             </>
           ) : (
-            <>
               <div className="lado-a-lado">
                 {VELOCIDADES.map((v) => (
                   <button
@@ -263,8 +262,6 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, lado
                   </button>
                 ))}
               </div>
-              <button onClick={() => setVez({ atual: ultima, impacto: true })}>Pular</button>
-            </>
           )}
         </div>
       </footer>

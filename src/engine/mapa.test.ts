@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAO, PAREDE, PORTA_SECRETA, gerarMapa, indiceDe, pontoDe, vizinhos } from './mapa';
+import { CHAO, PAREDE, PORTA_SECRETA, escadaDe, gerarMapa, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
 import type { Mapa } from './types';
 
 const MAPAS = Array.from({ length: 300 }, (_, i) => gerarMapa(i + 1, 1 + (i % 10)));
@@ -122,6 +122,23 @@ describe('gerarMapa', () => {
         const escondido = e.tipo === 'porta_secreta' || e.id.startsWith('bau_secreto');
         expect(semPorta.has(i)).toBe(!escondido);
       }
+    }
+  });
+
+  it('a porta da escada fica numa parede da sala do guardião, fora da casa dele', () => {
+    for (const m of MAPAS) {
+      const boss = m.eventos.find((e) => e.tipo === 'boss')?.posicao;
+      const escada = escadaDe(m);
+      if (!boss || !escada) throw new Error('andar sem escada');
+      const { porta, pe } = escada;
+      expect(m.casas[porta.y]?.[porta.x]).toBe(PAREDE);
+      expect(m.casas[pe.y]?.[pe.x]).toBe(CHAO);
+      expect(Math.abs(porta.x - pe.x) + Math.abs(porta.y - pe.y)).toBe(1);
+      const naSala = m.salas.some((s) =>
+        [boss, pe].every((p) => p.x >= s.x && p.y >= s.y && p.x < s.x + s.largura && p.y < s.y + s.altura),
+      );
+      expect(naSala).toBe(true);
+      expect(mesmoPonto(pe, boss)).toBe(false);
     }
   });
 

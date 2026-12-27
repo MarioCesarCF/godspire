@@ -29,6 +29,39 @@ export function vizinhos(lado: number, { x, y }: Ponto): Ponto[] {
   ].filter((p) => p.x >= 0 && p.y >= 0 && p.x < lado && p.y < lado);
 }
 
+/** A porta da escada e a casa em frente a ela, de onde se sobe. */
+export interface Escada {
+  porta: Ponto;
+  pe: Ponto;
+}
+
+/**
+ * A porta fica numa parede da sala do guardião, de preferência a que se vê de mais longe e fora da casa dele. Sai só do
+ * mapa: vale também para os andares já salvos.
+ */
+export function escadaDe({ lado, casas, salas, eventos }: Mapa): Escada | undefined {
+  const guardiao = eventos.find((ev) => ev.tipo === 'boss')?.posicao;
+  if (!guardiao) return undefined;
+  const casa = (p: Ponto): string | undefined => casas[p.y]?.[p.x];
+  const sala = salas.find((s) => casasDaSala(s).some((p) => mesmoPonto(p, guardiao)));
+  // Sem parede livre, a escada fica onde o guardião estava.
+  let melhor: Escada & { nota: number } = { porta: guardiao, pe: guardiao, nota: -1 };
+  for (const pe of sala ? casasDaSala(sala) : [guardiao]) {
+    if (casa(pe) !== CHAO) continue;
+    for (const porta of vizinhos(lado, pe)) {
+      if (casa(porta) !== PAREDE) continue;
+      const [dx, dy] = [pe.x - porta.x, pe.y - porta.y];
+      let vista = 0;
+      while (casa({ x: pe.x + dx * (vista + 1), y: pe.y + dy * (vista + 1) }) === CHAO) vista++;
+      // Com parede dos dois lados, a porta não fica espremida numa quina.
+      const inteira = [-1, 1].every((l) => casa({ x: porta.x + dy * l, y: porta.y + dx * l }) === PAREDE);
+      const nota = (mesmoPonto(pe, guardiao) ? 0 : 100) + (inteira ? 50 : 0) + vista;
+      if (nota > melhor.nota) melhor = { porta, pe, nota };
+    }
+  }
+  return { porta: melhor.porta, pe: melhor.pe };
+}
+
 /** Andar completo a partir da semente da incursão e do número do andar. */
 export function gerarMapa(semente: number, andar: number, garantirAventureiro = false): Mapa {
   const rng = criarRng(derivarSemente(semente, andar, 'mapa'));

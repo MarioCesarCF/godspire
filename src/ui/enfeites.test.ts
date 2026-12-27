@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHAO, PORTA_SECRETA, distancia, gerarMapa, mesmoPonto, vizinhos } from '../engine/mapa';
+import { CHAO, PORTA_SECRETA, distancia, escadaDe, gerarMapa, mesmoPonto, vizinhos } from '../engine/mapa';
 import { enfeitesDasOutrasFaces, enfeitesDoAndar, objetosDoAcampamento, objetosDoAndar } from './enfeites';
 
 const ANDARES = Array.from({ length: 40 }, (_, i) => ({ semente: i + 1, andar: 1, mapa: gerarMapa(i + 1, 1) }));
@@ -17,6 +17,18 @@ describe('enfeites do andar', () => {
       for (const { em } of enfeites) {
         expect(andar.mapa.eventos.some((ev) => mesmoPonto(ev.posicao, em))).toBe(false);
         expect(andar.mapa.casas[em.y]?.[em.x]).not.toBe(PORTA_SECRETA);
+      }
+    }
+  });
+
+  it('nada cobre a porta da escada nem fica em frente a ela', () => {
+    for (const andar of ANDARES) {
+      const escada = escadaDe(andar.mapa);
+      if (!escada) throw new Error('andar sem escada');
+      const objetos = objetosDoAndar(andar, 'goblins').map((o) => ({ x: Math.floor(o.x), y: Math.floor(o.y) }));
+      const lisos = [...enfeitesDoAndar(andar, 'goblins'), ...enfeitesDasOutrasFaces(andar, 'goblins')].map((e) => e.em);
+      for (const em of [...objetos, ...lisos]) {
+        expect(mesmoPonto(em, escada.porta) || mesmoPonto(em, escada.pe)).toBe(false);
       }
     }
   });

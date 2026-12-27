@@ -1,4 +1,4 @@
-import { CHAO, PORTA_SECRETA, distancia, indiceDe, mesmoPonto, pontoDe } from '../engine/mapa';
+import { CHAO, PORTA_SECRETA, distancia, escadaDe, indiceDe, mesmoPonto, pontoDe } from '../engine/mapa';
 import { criarRng, derivarSemente, sortearPorPeso } from '../engine/rng';
 import type { EstadoIncursao, Ponto } from '../engine/types';
 import { VARIACOES_DO_MODELO, temModelo, type Porte } from './modelos';
@@ -113,8 +113,9 @@ export function enfeitesDasOutrasFaces(
   const opcoes = ENFEITES[bioma];
   if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
   const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
+  const escada = escadaDe(mapa);
   return Array.from({ length: mapa.lado ** 2 }, (_, i) => pontoDe(mapa.lado, i)).flatMap((em) => {
-    if (casa(em) === CHAO || casa(em) === PORTA_SECRETA) return [];
+    if (casa(em) === CHAO || casa(em) === PORTA_SECRETA || (escada && mesmoPonto(escada.porta, em))) return [];
     return OUTRAS_FACES.flatMap(({ face, dx, dy }) => {
       if (casa({ x: em.x + dx, y: em.y + dy }) !== CHAO) return [];
       const rng = criarRng(derivarSemente(semente, andar, 'face', indiceDe(mapa.lado, em), face));
@@ -152,7 +153,7 @@ type Andar = Pick<EstadoIncursao, 'mapa' | 'semente' | 'andar'>;
 /**
  * Os objetos com volume da primeira pessoa, sempre encostados em parede: os grandes nas salas, de preferência nos
  * cantos e às vezes com um pequeno ao lado; nos corredores, só os pequenos. Casa com evento, ao lado de porta secreta
- * ou do acampamento fica sem nenhum.
+ * ou do acampamento, ou em frente à escada, fica sem nenhum.
  */
 export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): Objeto[] {
   const opcoes = ENFEITES[bioma];
@@ -162,10 +163,12 @@ export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
   const nomes = { grande: comModelo('grande', opcoes.encosto), pequeno: comModelo('pequeno', opcoes.chao) };
   const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
   const fogo = mapa.eventos.find((ev) => ev.tipo === 'descanso')?.posicao;
+  const escada = escadaDe(mapa);
 
   return Array.from({ length: mapa.lado ** 2 }, (_, i) => pontoDe(mapa.lado, i)).flatMap((em): Objeto[] => {
     if (casa(em) !== CHAO || mapa.eventos.some((ev) => mesmoPonto(ev.posicao, em))) return [];
     if (fogo && distancia(fogo, em) <= 1) return [];
+    if (escada && mesmoPonto(escada.pe, em)) return [];
     const vizinha = (dx: number, dy: number): string | undefined => casa({ x: em.x + dx, y: em.y + dy });
     if (LADOS.some((l) => vizinha(l.x, l.y) === PORTA_SECRETA)) return [];
     const paredes = LADOS.filter((l) => vizinha(l.x, l.y) !== CHAO);
@@ -264,9 +267,11 @@ export function enfeitesDoAndar(
 
   const enfeites: Enfeite[] = [];
   const fogo = mapa.eventos.find((ev) => ev.tipo === 'descanso')?.posicao;
+  const escada = escadaDe(mapa);
   for (let i = 0; i < mapa.lado ** 2; i++) {
     const em = pontoDe(mapa.lado, i);
     if (mapa.eventos.some((ev) => mesmoPonto(ev.posicao, em))) continue;
+    if (escada && (mesmoPonto(escada.porta, em) || mesmoPonto(escada.pe, em))) continue;
     // Nas pedras do acampamento não cabe mais nada.
     if (fogo && casa(em) === CHAO && distancia(fogo, em) <= 1) continue;
     const rng = criarRng(derivarSemente(semente, andar, 'enfeite', indiceDe(mapa.lado, em)));

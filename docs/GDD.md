@@ -163,8 +163,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   lugar no grupo: a carta do aventureiro com "Recusar | Aceitar"; com o grupo cheio, escolher quem sai segue em
   folha. Nos dois, os botões só valem 0,8 s depois de aparecer: um segundo toque no "Continuar" da luta aceitava
   sem querer (27/12). A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo), com a última linha do log por cima
-  (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com as
-  setas apagadas. Mochila, cristal e fim da incursão seguem em folha.
+  (tocar abre a luta inteira); "1× | 2×", e no fim o desfecho e "Continuar", ficam na faixa, com as
+  setas apagadas. O botão "Pular" saiu em 27/12, por enquanto: as lutas estão com bom ritmo; se isso mudar, ele volta. Mochila, cristal e fim da incursão seguem em folha.
 - **Decidido — exploração em primeira pessoa** (26/12, `planos/primeira-pessoa.md`): o grupo vê o caminho à frente; as
   setas de cima e de baixo andam e as dos lados viram 90°. O minimapa fica sempre na tela, tocar nele abre a vista de
   cima, e a borda fica vermelha do lado de um inimigo por perto que não está à vista. Ainda na branch
@@ -599,7 +599,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   por ~3 s: pálpebras fecham a tela (0,8 s), "z z z" sobe sobre o herói no escuro (1,5 s) e a tela reabre (0,7 s)
   com as barras de vida e mana enchendo; um toque pula, e nada se faz durante o sono. Quem sobe de nível ganha, na
   tela de fim da luta, o letreiro "Novo nível!" no vão acima da carta, em pixel art (letra preta com contorno
-  dourado, desenhada em `montar-arte.py`) e sem cobrir o herói, mesmo depois de "Pular" (a coroa sobre a carta foi
+  dourado, desenhada em `montar-arte.py`) e sem cobrir o herói (a coroa sobre a carta foi
   testada e saiu: cobria o herói). Cada letreiro fica 0,9 s e some; com vários, o próximo só aparece quando o
   anterior sumiu (17/12: a 0,3 s um do outro, ficavam juntos na tela e, mais largos que a carta, se cobriam). Com
   "reduzir movimento", o letreiro não sobe nem brilha, só acende e apaga na mesma ordem. Nas viagens, uma cena em pixel
@@ -615,13 +615,18 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   viajante de capuz verde, sem arma, com uma tocha (montado com peças do kit em `montar-arte.py`): o de
   antes, armado, parecia inimigo.
 - **Decidido — arte da primeira pessoa** (26/12): cada bioma tem teto próprio (4 variações, nunca a pedra da parede,
-  para a quina de cima aparecer). A escada e a passagem secreta têm desenho de frente; os vistos do alto seguem no mapa
+  para a quina de cima aparecer). A passagem secreta tem desenho de frente; o visto do alto segue no mapa
   de cima. Os enfeites de parede saem nas quatro faces, e a porta secreta segue sem nada que a denuncie. Figuras em pé
   têm sombra no chão, e a luz da tocha oscila de leve (firme com "reduzir movimento"). As faixas de fundo da luta antiga
   saíram.
+- **Decidido — porta da escada** (27/12): a escada fica atrás de uma porta trancada numa parede da sala do guardião
+  (`escadaDe`, em `src/engine/mapa.ts`), e não mais onde ele estava. Ao vencê-lo e pegar a chave, o grupo se vira para
+  ela e a porta se abre, com os degraus à vista; sobe-se da casa em frente. O lugar sai só do mapa: vale também para
+  andares já salvos. Fechada, já aparece no mapa e no minimapa depois de vista.
 - **Decidido — enfeites:** rachaduras, teias, caixas, ossos, estalactites e outros, próprios de cada bioma
   (`src/ui/enfeites.ts`). São só visuais: não bloqueiam o movimento, saem da semente do andar e não
   cobrem nem denunciam evento ou segredo. Bioma novo precisa dos seus.
+  Na primeira pessoa, os ossos também têm volume, baixinhos no piso (27/12).
 - **Decidido — enfeites com volume** (27/12): na primeira pessoa, caixotes, barris, vasos, cogumelos, pedras, colunas,
   cristais, plantas e afins são modelos 3D de poucas faces, feitos por código (`src/ui/modelos.ts`), com texturas na
   escala de ponto das paredes. Ficam sempre encostados: os grandes nas salas, de preferência nos cantos, às vezes com

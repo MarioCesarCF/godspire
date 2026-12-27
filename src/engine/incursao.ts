@@ -33,7 +33,7 @@ import { avancarTempo, voltarAOrigem } from './inimigos';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { espacoDe, serveEm } from './equipamento';
 import { biomaDosInvasores, chamarInvasores, reflexoDe, reforcar } from './invasores';
-import { gerarMapa, indiceDe, mesmoPonto } from './mapa';
+import { escadaDe, gerarMapa, indiceDe, mesmoPonto } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { derivarSemente } from './rng';
 import type {
@@ -539,9 +539,9 @@ function cobrarQueda(e: EstadoIncursao, m: MembroIncursao, saida: Acontecimento[
 }
 
 function subir(e: EstadoIncursao, saida: Acontecimento[]): void {
-  const escada = e.mapa.eventos.find((ev) => ev.tipo === 'boss');
+  const escada = escadaDe(e.mapa);
   if (!e.temChave) throw new Error('Falta a chave do boss');
-  if (!escada || !mesmoPonto(escada.posicao, e.posicao)) throw new Error('A escada fica na sala do boss');
+  if (!escada || !mesmoPonto(escada.pe, e.posicao)) throw new Error('A escada fica na sala do boss');
   if (e.andar >= ANDAR_DO_TOPO) {
     encerrar(e, 'venceu', saida);
     return;
