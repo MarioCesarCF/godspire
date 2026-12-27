@@ -1,6 +1,6 @@
 import { HABILIDADES } from '../engine/dados/habilidades';
 import { ehPerigo } from '../engine/exploracao';
-import type { Acontecimento, EventoCombate } from '../engine/types';
+import type { Acontecimento, ArmadilhaId, EventoCombate } from '../engine/types';
 
 /** Cada efeito com seus arquivos em `som/efeitos`; com mais de um, eles se revezam. */
 export const EFEITOS = {
@@ -54,6 +54,15 @@ export function faixaDaVez(nome: NomeMusica, agora: number): string {
   const faixas = MUSICAS[nome];
   return faixas[Math.floor(agora / FAIXA_MS) % faixas.length] ?? faixas[0];
 }
+
+/** Quando o golpe chega; na pisada, todas fazem o mesmo estalo. */
+export const SOM_DO_GOLPE: Record<ArmadilhaId, NomeEfeito> = {
+  espinhos: 'golpe',
+  veneno: 'veneno',
+  gelo: 'magia',
+  pedra: 'queda',
+  alarme: 'alerta',
+};
 
 function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
   switch (a.tipo) {

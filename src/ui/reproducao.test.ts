@@ -4,12 +4,33 @@ import { executarCombate } from '../engine/combate';
 import { inimigo } from '../engine/dados/inimigos';
 import { fichaDeCombate } from '../engine/personagem';
 import type { AvancadaId, ClasseId } from '../engine/types';
+import { iconesDe } from './EfeitosAtivos';
 import { lutaComDeTudo } from './luta-teste';
-import { reproduzir } from './reproducao';
+import { agruparEmBatidas } from './batidas';
+import { reproduzir, ultimoTrazido } from './reproducao';
 
 const CLASSES: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'mago', 'clerigo'];
 
 describe('reproduzir', () => {
+  it('o veneno e a lentidão das armadilhas valem desde o começo e não viram uma batida', () => {
+    const ficha = fichaDeCombate(heroi({ id: 'a', nome: 'A', classe: 'guerreiro', nivel: 20, semente: 1 }));
+    const luta = (extra: Partial<typeof ficha>) =>
+      executarCombate({ aliados: [{ ...ficha, ...extra }], inimigos: [inimigo('goblin', '', 1)], semente: 1 });
+    const r = luta({
+      venenos: [{ dano: 3, turnosRestantes: 9, origem: 'armadilha_veneno' }],
+      modificadores: [{ atributo: 'agi', valor: -0.25, turnosRestantes: 4, origem: 'armadilha_gelo' }],
+    });
+    const momentos = reproduzir(r);
+    expect(ultimoTrazido(r.log)).toBe(1);
+    expect(momentos[1]?.efeitos[0]).toEqual({
+      venenos: [{ dano: 3, turnosRestantes: 9, origem: 'armadilha_veneno' }],
+      modificadores: [{ atributo: 'agi', valor: -0.25, turnosRestantes: 4, origem: 'armadilha_gelo' }],
+    });
+    expect(iconesDe(momentos[1]!.efeitos[0]!).map((i) => i.nome)).toEqual(['veneno', 'gelo']);
+    expect(agruparEmBatidas(r, momentos, () => false)[0]?.linha).toBe(momentos[2]?.linha);
+    expect(ultimoTrazido(luta({}).log)).toBe(-1);
+  });
+
   it('acompanha absorção e quem se levanta no meio da luta', () => {
     let levantadas = 0;
     for (let semente = 1; semente <= 60; semente++) {

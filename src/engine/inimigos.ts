@@ -1,5 +1,5 @@
 /** Inimigos que andam pelo andar: rondam a origem e, do andar 51 em diante, alguns perseguem o grupo. */
-import { EXPLORACAO, INVASORES } from './dados/balanceamento';
+import { ARMADILHAS, EXPLORACAO, INVASORES } from './dados/balanceamento';
 import { ehLuta, encostam, posicaoDe, temLinhaDeVisao, transitavel } from './exploracao';
 import { distancia, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
 import { criarRng, derivarSemente } from './rng';
@@ -70,7 +70,17 @@ export function avancarTempo(e: EstadoIncursao, ms: number): EventoMapa | undefi
 /** Depois de um empate: volta para a origem e demora a andar de novo. */
 export function voltarAOrigem(e: EstadoIncursao, ev: EventoMapa): void {
   const i = inimigoDe(e, ev);
-  e.inimigos[ev.id] = { ...i, posicao: ev.posicao, perseguindo: false, espera: I.esperaAposEmpateMs };
+  e.inimigos[ev.id] = { posicao: ev.posicao, perseguindo: false, espera: I.esperaAposEmpateMs, passos: i.passos };
+}
+
+/** O alarme tocou: quem anda por perto corre até ele. Os invasores já vêm atrás do grupo. */
+export function atenderAlarme(e: EstadoIncursao, ponto: Ponto): void {
+  const { alcance, passos } = ARMADILHAS.alarme;
+  for (const ev of e.mapa.eventos) {
+    if (!anda(e, ev) || ev.tipo === 'invasores' || distancia(posicaoDe(e, ev), ponto) > alcance) continue;
+    const i = inimigoDe(e, ev);
+    e.inimigos[ev.id] = { ...i, espera: Math.min(i.espera, I.ritmoPerseguicaoMs), alarme: { ponto, passos } };
+  }
 }
 
 function darPasso(e: EstadoIncursao, ev: EventoMapa, i: InimigoNoMapa): void {
@@ -92,8 +102,18 @@ function darPasso(e: EstadoIncursao, ev: EventoMapa, i: InimigoNoMapa): void {
     }
   }
   if (i.perseguindo) {
+    // Viu o grupo: o alarme não importa mais.
+    delete i.alarme;
     i.posicao = rumo(e, i.posicao, e.posicao, livre) ?? i.posicao;
     i.espera = I.ritmoPerseguicaoMs;
+    return;
+  }
+  if (i.alarme) {
+    // Sem passagem (outro inimigo no corredor), espera; os passos contam mesmo assim, para ninguém ficar preso.
+    i.posicao = rumo(e, i.posicao, i.alarme.ponto, livre) ?? i.posicao;
+    i.espera = I.ritmoPerseguicaoMs;
+    i.alarme.passos--;
+    if (i.alarme.passos <= 0 || distancia(i.posicao, i.alarme.ponto) === 0) delete i.alarme;
     return;
   }
   i.espera = I.ritmoRondaMs * rng.entre(I.variacaoMin, I.variacaoMax);

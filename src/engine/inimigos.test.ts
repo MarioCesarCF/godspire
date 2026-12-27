@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
-import { EXPLORACAO } from './dados/balanceamento';
+import { ARMADILHAS, EXPLORACAO } from './dados/balanceamento';
 import { persegue } from './inimigos';
 import { agir } from './incursao';
 import { distancia } from './mapa';
@@ -165,5 +165,57 @@ describe('perseguição', () => {
     e.inimigos = { [id]: { posicao: { x: 21, y: 1 }, espera: 0, perseguindo: true, passos: 0 } };
     const um = agir(e, { tipo: 'esperar', ms: 10 }).estado.inimigos[id];
     expect(um).toMatchObject({ posicao: { x: 22, y: 1 }, espera: I.ritmoPerseguicaoMs - 10 });
+  });
+});
+
+describe('alarme', () => {
+  const alarme: EventoMapa = { ...evento('armadilha', { x: 15, y: 1 }), armadilha: 'alarme' };
+  /** O grupo pisa no alarme sem ter percebido. */
+  const tocar = (eventos: EventoMapa[], inimigos: Record<string, ReturnType<typeof parado>>): EstadoIncursao => {
+    const e = cenario(CORREDOR, { x: 16, y: 1 }, [alarme, ...eventos]);
+    return agir({ ...e, conhecidos: e.conhecidos.filter((id) => id !== alarme.id), testados: [alarme.id], inimigos }, { tipo: 'mover', destino: alarme.posicao }).estado;
+  };
+  const luta = (x: number, id = 'luta-1') => evento('luta', { x, y: 1 }, id);
+
+  it('chama a luta a até 10 casas, e não a de mais longe nem o guardião', () => {
+    const boss = evento('boss', { x: 14, y: 1 });
+    const e = tocar([luta(25), luta(26, 'luta-2'), boss], { 'luta-1': parado({ x: 25, y: 1 }), 'luta-2': parado({ x: 26, y: 1 }) });
+    expect(e.inimigos['luta-1']?.alarme).toMatchObject({ ponto: alarme.posicao });
+    expect(e.inimigos['luta-2']?.alarme).toBeUndefined();
+    expect(e.inimigos['boss-1']).toBeUndefined();
+  });
+
+  it('quem ouviu corre e alcança o grupo que ficou parado no alarme', () => {
+    const e = tocar([luta(20)], { 'luta-1': parado({ x: 20, y: 1 }) });
+    expect(esperando(e, 5 * I.ritmoPerseguicaoMs + 100).lutou).toBe(true);
+  });
+
+  it('vai até o alarme, não atrás do grupo: quem sai de lá escapa, e o inimigo volta à origem', () => {
+    const e = { ...tocar([luta(20)], { 'luta-1': parado({ x: 20, y: 1 }) }), posicao: { x: 1, y: 1 } };
+    const { estados, lutou } = esperando(e, 30_000);
+    expect(lutou).toBe(false);
+    const xs = estados.map((x) => x.inimigos['luta-1']?.posicao.x ?? 0);
+    expect(xs).toContain(alarme.posicao.x);
+    // Depois do alarme ele só ronda: nunca passa muito dali.
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(alarme.posicao.x - I.raioRonda);
+    expect(estados.at(-1)?.inimigos['luta-1']?.alarme).toBeUndefined();
+    expect(Math.abs((xs.at(-1) ?? 0) - 20)).toBeLessThanOrEqual(I.raioRonda + 1);
+  });
+
+  it('dois no mesmo corredor não ficam presos', () => {
+    const ids = { 'luta-1': parado({ x: 20, y: 1 }), 'luta-2': parado({ x: 23, y: 1 }) };
+    const e = { ...tocar([luta(20), luta(23, 'luta-2')], ids), posicao: { x: 1, y: 1 } };
+    const fim = esperando(e, ARMADILHAS.alarme.passos * I.ritmoPerseguicaoMs * 2 + 20_000).estados.at(-1);
+    for (const [id, x] of [['luta-1', 20], ['luta-2', 23]] as const) {
+      expect(fim?.inimigos[id]?.alarme).toBeUndefined();
+      expect(Math.abs((fim?.inimigos[id]?.posicao.x ?? 0) - x)).toBeLessThanOrEqual(I.raioRonda + 1);
+    }
+  });
+
+  it('os invasores e a emboscada escondida não atendem', () => {
+    const e = cenario(CORREDOR, { x: 16, y: 1 }, [alarme, evento('emboscada', { x: 18, y: 1 }), evento('invasores', { x: 24, y: 1 })]);
+    const escondidas = { ...e, conhecidos: ['invasores-1'], testados: [alarme.id, 'emboscada-1'], inimigos: { 'invasores-1': parado({ x: 24, y: 1 }) } };
+    const { inimigos } = agir(escondidas, { tipo: 'mover', destino: alarme.posicao }).estado;
+    expect(Object.values(inimigos).some((i) => i.alarme)).toBe(false);
   });
 });

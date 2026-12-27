@@ -30,6 +30,10 @@ export interface Momento {
   som: NomeEfeito | null;
 }
 
+/** O último evento do log que é de antes da luta, o que as armadilhas deixaram no grupo; -1 se não há nenhum. */
+export const ultimoTrazido = (log: EventoCombate[]): number =>
+  log.findIndex((e) => e.tipo !== 'veneno' && e.tipo !== 'modificador') - 1;
+
 /** Reconstrói a luta evento a evento a partir do estado inicial e do log. */
 export function reproduzir(r: ResultadoCombate): Momento[] {
   const indice = new Map(r.combatentes.map((c, i) => [c.id, i]));

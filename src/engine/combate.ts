@@ -39,7 +39,7 @@ export function executarCombate(entrada: EntradaCombate): ResultadoCombate {
     for (const c of combatentes) if (c.lado === 'inimigo') c.proximaAcao = 0;
   }
   const inicio = combatentes.map(({ pv, pm }) => ({ pv, pm }));
-  const log: EventoCombate[] = [];
+  const log: EventoCombate[] = combatentes.flatMap(efeitosTrazidos);
   let acoes = 0;
   let vencedor = verificarVencedor(combatentes);
 
@@ -56,10 +56,19 @@ export function executarCombate(entrada: EntradaCombate): ResultadoCombate {
   return { vencedor: final, acoes, inicio, log, combatentes };
 }
 
+/** O log conta o que já age sobre alguém na entrada, para a tela mostrar desde o começo. */
+function efeitosTrazidos(c: Combatente): EventoCombate[] {
+  return [
+    ...c.venenos.map((v) => ({ tipo: 'veneno', alvo: c.id, dano: v.dano, duracao: v.turnosRestantes, origem: v.origem }) as const),
+    ...c.modificadores.map(({ atributo, valor, turnosRestantes, origem }) =>
+      ({ tipo: 'modificador', alvo: c.id, atributo, valor, duracao: turnosRestantes - 1, origem }) as const),
+  ];
+}
+
 function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
   const passivas = (ficha.passivas ?? []).map((id) => buscarHabilidade(id, 'passiva'));
   const base = aplicarPassivasDeAtributo(ficha.atributos, passivas);
-  return {
+  const combatente: Combatente = {
     id: ficha.id,
     nome: ficha.nome,
     lado,
@@ -68,15 +77,17 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
     pm: Math.min(ficha.pmAtual ?? base.pm, base.pm),
     sequencia: ficha.sequencia.length > 0 ? [...ficha.sequencia] : [ATAQUE_BASICO],
     posicaoSequencia: 0,
-    proximaAcao: intervaloAcao(base.agi),
-    modificadores: [],
-    venenos: [],
+    proximaAcao: 0,
+    modificadores: (ficha.modificadores ?? []).map((m) => ({ ...m })),
+    venenos: (ficha.venenos ?? []).map((v) => ({ ...v })),
     passivas,
     ...(ficha.elementoArma && { elementoArma: ficha.elementoArma }),
     ...(ficha.fraqueza && { fraqueza: ficha.fraqueza }),
     ...(ficha.resistencia && { resistencia: ficha.resistencia }),
     ...(ficha.chefe && { chefe: ficha.chefe }),
   };
+  combatente.proximaAcao = intervaloAcao(atributoEfetivo(combatente, 'agi'));
+  return combatente;
 }
 
 export function aplicarPassivasDeAtributo(

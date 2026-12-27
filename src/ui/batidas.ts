@@ -75,6 +75,8 @@ export function agruparEmBatidas(
     if (!momento) return;
     const tipo = TIPO[e.tipo];
     const anterior = grupos.at(-1);
+    // O que as armadilhas deixaram já está no grupo quando a luta abre: não é uma batida.
+    if (!anterior && !tipo) return;
     // Os venenos da vítima saem um atrás do outro, antes da vez dela.
     const mesmoVeneno = e.tipo === 'dano_veneno' && anterior?.tipo === 'veneno' && anterior.momentos[0]?.alvo === e.alvo;
     if (anterior && (!tipo || mesmoVeneno)) {

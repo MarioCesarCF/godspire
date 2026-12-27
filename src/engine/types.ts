@@ -225,6 +225,9 @@ export interface FichaCombatente {
   /** PV e PM com que entra na luta; ausentes = cheios. */
   pvAtual?: number;
   pmAtual?: number;
+  /** O que já age sobre ele ao entrar na luta. */
+  venenos?: Veneno[];
+  modificadores?: Modificador[];
   /** O inimigo principal do encontro de chefe: não pode ser preso. */
   chefe?: true;
 }
@@ -360,10 +363,14 @@ export type TipoEventoMapa =
   /** Vêm de um bioma acima caçar o grupo, ou são o Reflexo dele (`invasores.ts`). */
   | 'invasores';
 
+export type ArmadilhaId = 'espinhos' | 'veneno' | 'gelo' | 'pedra' | 'alarme';
+
 export interface EventoMapa {
   id: string;
   tipo: TipoEventoMapa;
   posicao: Ponto;
+  /** Só nas armadilhas. */
+  armadilha?: ArmadilhaId;
 }
 
 /** Por bioma: em quantos andares o grupo pisou sem os invasores virem, ou que já vieram (e não voltam). */
@@ -399,6 +406,8 @@ export interface MembroIncursao {
   pm: number;
   /** A perda de XP desta queda já foi cobrada; zera ao ser revivido. */
   perdaCobrada: boolean;
+  /** Quantas vezes o veneno de armadilha ainda vai ferir, por passo ou turno de luta. */
+  veneno: number;
 }
 
 export type MotivoSaida = 'caido' | 'retirado';
@@ -418,6 +427,8 @@ export interface EstadoIncursao {
   /** Ids de segredos que já passaram pelo teste de PER. */
   testados: string[];
   resolvidos: string[];
+  /** Ids das armadilhas desarmadas; as outras resolvidas foram acionadas. */
+  desarmadas: string[];
   /** Lutas empatadas por evento, para a próxima tentativa ter outra semente. */
   empates: Record<string, number>;
   grupo: MembroIncursao[];
@@ -430,6 +441,8 @@ export interface EstadoIncursao {
   temChave: boolean;
   /** Bônus do Ferreiro: vale para a próxima luta. */
   descansado: boolean;
+  /** Pisou na runa de gelo: começa a próxima luta mais lento. */
+  gelado: boolean;
   /** Elixires bebidos nesta incursão; acabam quando o grupo sai da torre. */
   buffs: Elixir[];
   /** Aventureiro esperando resposta. */
@@ -450,6 +463,8 @@ export interface InimigoNoMapa {
   /** Quanto falta, em ms, para o próximo passo. */
   espera: number;
   perseguindo: boolean;
+  /** Ouviu o alarme: corre até `ponto`, e desiste depois de `passos`. */
+  alarme?: { ponto: Ponto; passos: number };
   /** Passos já dados: cada um tem sua semente. */
   passos: number;
 }
@@ -485,7 +500,8 @@ export type Acontecimento =
   | { tipo: 'recuperou'; pv: number; pm: number }
   /** Derrota: o que fica na torre. */
   | { tipo: 'perdeu_espolio'; perdido: Inventario; pecas: Peca[] }
-  | { tipo: 'armadilha'; danos: Record<string, number> }
+  /** `danos`: só de quem ela feriu na hora. `caiu`: quem a pedra derrubou. */
+  | { tipo: 'armadilha'; evento: EventoMapa; qual: ArmadilhaId; danos: Record<string, number>; caiu?: string }
   | { tipo: 'armadilha_desarmada'; evento: EventoMapa }
   | { tipo: 'bau'; conteudo: Inventario }
   | { tipo: 'achou_peca'; peca: Peca }

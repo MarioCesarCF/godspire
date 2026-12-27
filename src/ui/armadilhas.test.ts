@@ -1,0 +1,53 @@
+import { describe, expect, it } from 'vitest';
+import { heroi, incursaoEm, mapaDe } from '../engine/cenario-teste';
+import type { ArmadilhaId, EstadoIncursao, EventoMapa } from '../engine/types';
+import {
+  GOLPE_DA_ARMADILHA,
+  RESTO_DOS_ESPINHOS,
+  desenhoDoBotao,
+  marcasDeArmadilha,
+  poeiraDoTeto,
+  quedaDaPedra,
+  saidaDosEspinhos,
+} from './armadilhas';
+
+const SALA = ['########', '#......#', '########'];
+const armadilha = (armadilha?: ArmadilhaId): EventoMapa => ({
+  id: 'a', tipo: 'armadilha', posicao: { x: 3, y: 1 }, ...(armadilha && { armadilha }),
+});
+const cena = (ev: EventoMapa, muda: Partial<EstadoIncursao> = {}): EstadoIncursao => ({
+  ...incursaoEm(mapaDe(SALA, { x: 1, y: 1 }, [ev]), [heroi()]),
+  conhecidos: [], resolvidos: [], desarmadas: [], ...muda,
+});
+
+describe('marcas das armadilhas', () => {
+  it('só aparece depois de percebida ou pisada, com o botão de cada estado', () => {
+    const botao = (muda: Partial<EstadoIncursao>) => marcasDeArmadilha(cena(armadilha('veneno'), muda)).map(desenhoDoBotao);
+    expect(botao({})).toEqual([]);
+    expect(botao({ conhecidos: ['a'] })).toEqual(['objetos/botao_veneno']);
+    expect(botao({ resolvidos: ['a'] })).toEqual(['objetos/botao_acionado']);
+    expect(botao({ conhecidos: ['a'], resolvidos: ['a'], desarmadas: ['a'] })).toEqual(['objetos/botao_quebrado']);
+  });
+
+  it('armadilha sem tipo, de jogo salvo antigo, é de espinhos, que saem de uma parede ao lado', () => {
+    const [marca] = marcasDeArmadilha(cena(armadilha(), { resolvidos: ['a'] }));
+    expect(marca).toMatchObject({ qual: 'espinhos', parede: { x: 3 } });
+  });
+
+  it('a poeira só cai a um passo de uma pedra que ninguém percebeu nem pisou', () => {
+    const aoLado = { posicao: { x: 2, y: 1 } };
+    expect(poeiraDoTeto(cena(armadilha('pedra'), aoLado))).toEqual({ x: 3, y: 1 });
+    expect(poeiraDoTeto(cena(armadilha('pedra')))).toBeUndefined();
+    expect(poeiraDoTeto(cena(armadilha('gelo'), aoLado))).toBeUndefined();
+    expect(poeiraDoTeto(cena(armadilha('pedra'), { ...aoLado, conhecidos: ['a'] }))).toBeUndefined();
+    expect(poeiraDoTeto(cena(armadilha('pedra'), { ...aoLado, resolvidos: ['a'] }))).toBeUndefined();
+  });
+});
+
+describe('golpes', () => {
+  it('chegam no impacto e terminam no lugar em que a marca fica', () => {
+    const { espinhos, pedra } = GOLPE_DA_ARMADILHA;
+    expect([0, espinhos.impacto, espinhos.fim, Infinity].map(saidaDosEspinhos)).toEqual([0, 1, RESTO_DOS_ESPINHOS, RESTO_DOS_ESPINHOS]);
+    expect([0, pedra.impacto, pedra.fim, Infinity].map(quedaDaPedra)).toEqual([0, 1, 0, 0]);
+  });
+});

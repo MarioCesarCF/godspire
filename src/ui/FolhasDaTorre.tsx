@@ -93,10 +93,14 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
 }
 
 const USO: Record<TipoPocao, { alvo: (m: MembroIncursao, maximo: { pv: number; pm: number }) => boolean; verbo: string; ninguem: string }> = {
-  pocao_vida: { alvo: (m, maximo) => m.pv > 0 && m.pv < maximo.pv, verbo: 'Curar', ninguem: 'Ninguém está ferido.' },
+  pocao_vida: {
+    alvo: (m, maximo) => m.pv > 0 && (m.pv < maximo.pv || m.veneno > 0),
+    verbo: 'Curar',
+    ninguem: 'Ninguém está ferido nem envenenado.',
+  },
   pocao_mana: { alvo: (m, maximo) => m.pv > 0 && m.pm < maximo.pm, verbo: 'Dar mana a', ninguem: 'Todos estão com a mana cheia.' },
   pocao_mista: {
-    alvo: (m, maximo) => m.pv > 0 && (m.pv < maximo.pv || m.pm < maximo.pm),
+    alvo: (m, maximo) => m.pv > 0 && (m.pv < maximo.pv || m.pm < maximo.pm || m.veneno > 0),
     verbo: 'Dar a',
     ninguem: 'Todos estão com vida e mana cheias.',
   },

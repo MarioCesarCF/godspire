@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENFEITES } from './enfeites';
-import { VARIACOES_DO_MODELO, modelo, temModelo, type Vetor } from './modelos';
+import { ARMADILHAS } from '../engine/dados/balanceamento';
+import { VARIACOES_DO_MODELO, espinhos, modelo, pedraNaCorrente, temModelo, type Malha, type Vetor } from './modelos';
 
 const DO_ACAMPAMENTO = ['fogueira', 'assento', 'tenda', 'lenha', 'cama'];
 
@@ -34,6 +35,26 @@ describe('modelos dos enfeites', () => {
         expect(Math.max(...pontos.flatMap((p) => [Math.abs(p[0]), Math.abs(p[1])])), nome).toBeLessThan(0.35);
       }
     }
+  });
+
+  it('botões rentes ao chão; a pedra parada passa acima das cabeças e, caída, não atravessa o piso', () => {
+    const alturas = (m: Malha) => m.flatMap((f) => f.pontos.map((p) => p[2]));
+    for (const nome of [...Object.keys(ARMADILHAS), 'acionado', 'quebrado']) {
+      expect(Math.min(...alturas(modelo('grande', `botao_${nome}`))), nome).toBeGreaterThan(-0.02);
+      expect(Math.max(...alturas(modelo('grande', `botao_${nome}`))), nome).toBeLessThan(0.12);
+    }
+    for (const [queda, pe] of [[0, 0.72], [1, 0.02]] as const) {
+      const pedra = alturas(pedraNaCorrente(queda));
+      expect(Math.min(...pedra)).toBeCloseTo(pe);
+      expect(Math.max(...pedra)).toBeLessThanOrEqual(1.0001);
+    }
+  });
+
+  it('os espinhos crescem da base, sem recuar para trás dela', () => {
+    expect(espinhos(0)).toEqual([]);
+    const pontas = [0.35, 1].map((saida) => Math.max(...espinhos(saida).flatMap((f) => f.pontos.map((p) => p[2]))));
+    expect(pontas[0]).toBeLessThan(pontas[1] ?? 0);
+    expect(Math.min(...espinhos(1).flatMap((f) => f.pontos.map((p) => p[2])))).toBeCloseTo(0);
   });
 
   it('as faces de cima olham para cima', () => {

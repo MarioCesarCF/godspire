@@ -1,28 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
-import { EXPLORACAO, GRUPO } from '../engine/dados/balanceamento';
+import { GRUPO } from '../engine/dados/balanceamento';
 import { ANDAR_DO_TOPO } from '../engine/dados/biomas';
 import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
 import { alcanca, caminho, casasIluminadas, eventosVisiveis, noAcampamento, revelada, transitavel } from '../engine/exploracao';
-import { podeDescansar, podePreparar } from '../engine/incursao';
+import { efeitosDeArmadilha, podeDescansar, podePreparar } from '../engine/incursao';
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
-import { escadaDe, indiceDe, mesmoPonto } from '../engine/mapa';
+import { escadaDe, indiceDe, mesmoPonto, paredeDosEspinhos } from '../engine/mapa';
 import type {
   AcaoIncursao,
   Acontecimento,
+  ArmadilhaId,
   EstadoIncursao,
   EstadoJogo,
   MembroIncursao,
   Ponto,
   Visao,
 } from '../engine/types';
+import { GOLPE_DA_ARMADILHA } from './armadilhas';
 import { desenho } from './arte';
 import { tocar as tocarSom, useMusica } from './audio';
 import { BotaoSom } from './BotaoSom';
 import { Barra, Carta, Moldura } from './Carta';
 import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
+import { EfeitosAtivos } from './EfeitosAtivos';
 import { Folha } from './Folha';
 import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
 import { PASSO_MS } from './gesto';
@@ -31,10 +34,10 @@ import { GIRO_MS, PrimeiraPessoa } from './PrimeiraPessoa';
 import { Setas } from './Setas';
 import { Mapa, type Sinal } from './Mapa';
 import { Minimapa } from './Minimapa';
-import { avisoDeInvasao, narrar } from './mensagens';
+import { AVISO_DA_ARMADILHA, avisoDeInvasao, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
-import { sonsDosAcontecimentos, type NomeEfeito } from './sons';
+import { SOM_DO_GOLPE, sonsDosAcontecimentos, type NomeEfeito } from './sons';
 import { viajar } from './transicao';
 import { Vitoria } from './Vitoria';
 
@@ -88,7 +91,7 @@ interface EmCurso {
 /** A armadilha desarmada não anima: não pede reação. */
 function sinalDe(as: Acontecimento[], vez: number): Sinal | null {
   const armadilha = as.find((a) => a.tipo === 'armadilha');
-  if (armadilha) return { tipo: 'armadilha', danos: armadilha.danos, vez };
+  if (armadilha) return { tipo: 'armadilha', evento: armadilha.evento.id, qual: armadilha.qual, danos: armadilha.danos, vez };
   return as.some((a) => a.tipo === 'bau') ? { tipo: 'bau', vez } : null;
 }
 
@@ -148,13 +151,15 @@ export function Torre({ jogo, aoMudar }: Props) {
   /** A folha com as linhas guardadas do log. */
   const [historico, setHistorico] = useState(false);
   /** Armadilha no caminho, esperando "Ficar | Passar". */
-  const [perigo, setPerigo] = useState<{ destino: Ponto } | null>(null);
+  const [perigo, setPerigo] = useState<{ destino: Ponto; qual: ArmadilhaId } | null>(null);
   /** O passo da seta segurada, no mapa ou em relação ao olhar: na primeira pessoa, `y` -1 é para a frente. */
   const [rumo, setRumo] = useState<Ponto | null>(null);
   /** Para onde o grupo olha, em quartos de volta. Só da tela: nenhuma regra depende disso. */
   const [giro, setGiro] = useState(() => giroInicial(atual));
   /** A chave acabou de sair do guardião e a porta ainda está fechada. */
   const [destravando, setDestravando] = useState(false);
+  /** O golpe da armadilha: vindo, a vida ainda é a de antes; até acabar, o grupo fica parado. */
+  const [golpe, setGolpe] = useState<{ qual: ArmadilhaId; vindo: boolean; giroAntes: number } | null>(null);
   /** Um toque dado no meio de um giro ou de um passo, para valer assim que ele acabar. */
   const pedido = useRef<Ponto | null>(null);
   /** Conta os giros; enquanto a câmera vira, o grupo não anda. */
@@ -171,7 +176,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const narracao = useRef<HTMLOListElement>(null);
 
   const virar = (sentido: number): void => {
-    if (sono || mapaAberto) return;
+    if (sono || golpe || mapaAberto) return;
     pedido.current = null;
     setGiro((antes) => antes + sentido);
     setVirando((n) => n + 1);
@@ -259,6 +264,13 @@ export function Torre({ jogo, aoMudar }: Props) {
       olharPara(escada.porta);
       setDestravando(true);
     }
+    if (feito.sinal?.tipo === 'armadilha') {
+      const { evento, qual } = feito.sinal;
+      const onde = feito.depois.mapa.eventos.find((ev) => ev.id === evento)?.posicao;
+      const parede = qual === 'espinhos' && onde && paredeDosEspinhos(feito.depois.mapa, onde);
+      setGolpe({ qual, vindo: true, giroAntes: giro });
+      if (parede) olharPara(parede);
+    }
     setCena(feito.depois);
     setLinhas((antes) => [...antes, ...feito.linhas].slice(-LINHAS_GUARDADAS));
     setPerdas(feito.perdas);
@@ -312,7 +324,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   }, [linhas, historico]);
 
   const tocar = (destino: Ponto): void => {
-    if (emCurso || sono || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
+    if (emCurso || sono || golpe || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
     const rota = revelada(cena, destino) ? caminho(cena, destino) : null;
     if (!rota) {
       setLinhas((antes) => (antes.at(-1) === dica ? antes : [...antes, dica]));
@@ -324,13 +336,13 @@ export function Torre({ jogo, aoMudar }: Props) {
     );
     if (evento) {
       pararDeAndar();
-      setPerigo({ destino });
+      setPerigo({ destino, qual: evento.armadilha ?? 'espinhos' });
     } else agir({ tipo: 'mover', destino });
   };
 
   /** Uma casa na direção da seta; na primeira pessoa, para a frente ou para trás, sem deixar de olhar para onde olha. */
   const andar = (seta: Ponto, tocouAgora = pedido.current !== null): void => {
-    if (emCurso || sono || virando || mapaAberto || mochila || cena.convite) return;
+    if (emCurso || sono || golpe || virando || mapaAberto || mochila || cena.convite) return;
     pedido.current = null;
     const frente = frenteDe(giro);
     const passo = deCima ? seta : { x: frente.x * -seta.y, y: frente.y * -seta.y };
@@ -351,7 +363,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   useEffect(() => {
     const seta = rumo ?? pedido.current;
     if (seta) andar(seta);
-  }, [rumo, emCurso, sono, cena, mochila, giro, virando, mapaAberto]);
+  }, [rumo, emCurso, sono, golpe, cena, mochila, giro, virando, mapaAberto]);
 
   useEffect(() => {
     if (!virando) return;
@@ -365,6 +377,22 @@ export function Torre({ jogo, aoMudar }: Props) {
     return () => clearTimeout(relogio);
   }, [destravando]);
 
+  useEffect(() => {
+    if (!golpe) return;
+    const { impacto, fim } = GOLPE_DA_ARMADILHA[golpe.qual];
+    const relogio = setTimeout(() => {
+      if (golpe.vindo) {
+        tocarSom(SOM_DO_GOLPE[golpe.qual]);
+        setGolpe({ ...golpe, vindo: false });
+      } else {
+        // Depois dos espinhos, o grupo volta a olhar para onde ia.
+        setGiro(golpe.giroAntes);
+        setGolpe(null);
+      }
+    }, golpe.vindo ? impacto : fim - impacto);
+    return () => clearTimeout(relogio);
+  }, [golpe]);
+
   // Andar novo: o grupo chega olhando para onde dá para andar.
   useEffect(() => {
     if (mapaDoGiro.current === cena.mapa) return;
@@ -375,7 +403,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
   // No sono, a música da torre baixa e depois volta de onde parou.
   useMusica(luta ? undefined : sono === 'dormindo' ? null : 'torre');
-  const parado = !emCurso && !sono;
+  const parado = !emCurso && !sono && !golpe;
 
   const convite = parado ? cena.convite : null;
   const [podeResponder, setPodeResponder] = useState(false);
@@ -450,11 +478,14 @@ export function Torre({ jogo, aoMudar }: Props) {
   const escada = escadaDe(cena.mapa);
   const podeSubir = portaAberta && escada !== undefined && mesmoPonto(escada.pe, cena.posicao);
   const cartas = (
-    <ul className={sono === 'acordando' ? 'cantos acordando' : 'cantos'}>
-      {cena.grupo.map((m, i) => (
-        <Membro key={m.personagem.id} m={m} canto={i} cena={cena} sinal={sinal} />
-      ))}
-    </ul>
+    <>
+      {sinal?.tipo === 'armadilha' && sinal.qual === 'veneno' && <div key={sinal.vez} className="fumaca" />}
+      <ul className={sono === 'acordando' ? 'cantos acordando' : 'cantos'}>
+        {cena.grupo.map((m, i) => (
+          <Membro key={m.personagem.id} m={m} canto={i} cena={cena} sinal={sinal} vindo={golpe?.vindo ?? false} />
+        ))}
+      </ul>
+    </>
   );
   const descansar = (): void => {
     const fogo = noAcampamento(cena)?.posicao;
@@ -485,7 +516,12 @@ export function Torre({ jogo, aoMudar }: Props) {
         ) : (
           <>
             <PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={portaAberta} sinal={sinal} aoAndar={(sentido, tocouAgora) => andar({ x: 0, y: -sentido }, tocouAgora)} aoVirar={virar} />
-            <Minimapa cena={cena} giro={giro} aoAbrir={() => parado && setMapaAberto(true)} />
+            <Minimapa cena={cena} giro={giro} aoAbrir={() => {
+                if (!parado) return;
+                // A visão some enquanto o mapa está aberto: sem isto, o golpe se repetiria na volta.
+                setSinal(null);
+                setMapaAberto(true);
+              }} />
             {cartas}
           </>
         )}
@@ -501,6 +537,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         <div className="acao">
           {perigo ? (
             <PerigoNaFaixa
+              qual={perigo.qual}
               aoFicar={() => setPerigo(null)}
               aoSeguir={() => agir({ tipo: 'mover', destino: perigo.destino })}
             />
@@ -619,12 +656,15 @@ export function Torre({ jogo, aoMudar }: Props) {
 }
 
 /** A carta no canto, igual à da luta: ao começar uma, nada sai do lugar. */
-function Membro({ m, canto, cena, sinal }: { m: MembroIncursao; canto: number; cena: EstadoIncursao; sinal: Sinal | null }) {
+function Membro({ m, canto, cena, sinal, vindo }: { m: MembroIncursao; canto: number; cena: EstadoIncursao; sinal: Sinal | null; vindo: boolean }) {
   const { nome, raridade } = m.personagem;
   const maximo = atributosNaTorre(cena, m.personagem);
-  const dano = sinal?.tipo === 'armadilha' ? sinal.danos[m.personagem.id] : undefined;
+  const perda = sinal?.tipo === 'armadilha' ? sinal.danos[m.personagem.id] : undefined;
+  // Até o golpe da armadilha chegar, a carta mostra a vida de antes dele.
+  const dano = vindo ? undefined : perda;
+  const pv = m.pv + (vindo ? (perda ?? 0) : 0);
   return (
-    <li className={`lutador canto canto-${canto + 1}${m.pv === 0 ? ' caido' : ''}`}>
+    <li className={`lutador canto canto-${canto + 1}${pv === 0 ? ' caido' : ''}`}>
       {/* A chave muda a cada armadilha para a animação recomeçar. */}
       <span key={dano ? sinal?.vez : 'parado'} className={dano ? 'golpe-dano' : undefined}>
         <Moldura raridade={raridade}>
@@ -636,25 +676,27 @@ function Membro({ m, canto, cena, sinal }: { m: MembroIncursao; canto: number; c
           </span>
         ) : null}
       </span>
+      {pv > 0 && !vindo && <EfeitosAtivos efeitos={{ venenos: [], modificadores: [], ...efeitosDeArmadilha(cena, m) }} />}
       <span className="nome">{nome}</span>
-      <Barra tipo="pv" nome={`Vida de ${nome}`} valor={m.pv} maximo={maximo.pv} />
+      <Barra tipo="pv" nome={`Vida de ${nome}`} valor={pv} maximo={maximo.pv} />
       <Barra tipo="pm" nome={`Mana de ${nome}`} valor={m.pm} maximo={maximo.pm} />
-      <span className="valor">{m.pv}</span>
+      <span className="valor">{pv}</span>
     </li>
   );
 }
 
 interface PropsPerigo {
+  qual: ArmadilhaId;
   aoFicar: () => void;
   aoSeguir: () => void;
 }
 
 /** Confirma, na faixa, antes de pisar numa armadilha que o jogador já vê. Andar para outro lado também é ficar. */
-function PerigoNaFaixa({ aoFicar, aoSeguir }: PropsPerigo) {
+function PerigoNaFaixa({ qual, aoFicar, aoSeguir }: PropsPerigo) {
   return (
     <>
       <p className="aviso" aria-live="polite">
-        {`Armadilha: cada um perde até ${Math.round(EXPLORACAO.danoArmadilha * 100)}% da vida, mas ninguém cai.`}
+        {AVISO_DA_ARMADILHA[qual]}
       </p>
       <div className="lado-a-lado">
         <button onClick={aoFicar}>Ficar</button>

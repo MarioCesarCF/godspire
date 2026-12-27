@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AVANCADAS } from '../engine/dados/avancadas';
-import { INVENTARIO_VAZIO } from '../engine/dados/balanceamento';
+import { ARMADILHAS, INVENTARIO_VAZIO } from '../engine/dados/balanceamento';
 import { NOMES_PECA } from '../engine/dados/equipamento';
 import { BIOMAS } from '../engine/dados/biomas';
 import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
@@ -35,7 +35,12 @@ describe('desenhos', () => {
   it('todo golpe e todo efeito da luta tem desenho', () => {
     const elementos: Record<Elemento, true> = { fogo: true, gelo: true, raio: true, luz: true, veneno: true };
     for (const nome of ['corte', 'flecha', 'arcano', ...Object.keys(elementos)]) expect(desenho(`golpes/${nome}`)).toBeTruthy();
-    for (const nome of ['sobe', 'desce', 'ferida', 'preso', 'veneno']) expect(desenho(`efeitos/${nome}`)).toBeTruthy();
+    for (const nome of ['sobe', 'desce', 'ferida', 'preso', 'veneno', 'gelo']) expect(desenho(`efeitos/${nome}`)).toBeTruthy();
+  });
+
+  it('toda armadilha tem botão nos três estados', () => {
+    for (const nome of [...Object.keys(ARMADILHAS), 'acionado', 'quebrado']) expect(desenho(`objetos/botao_${nome}`)).toBeTruthy();
+    for (const nome of ['espinhos', 'espinhos_do_chao', 'pedra_do_teto']) expect(desenho(`objetos/${nome}`)).toBeTruthy();
   });
 
   it('todo item da mochila tem ícone', () => {

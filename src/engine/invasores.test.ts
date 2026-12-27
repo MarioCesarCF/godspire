@@ -12,7 +12,7 @@ import type { BiomaId, EstadoIncursao, EventoMapa, Invasoes, Mapa } from './type
 
 const SEMENTES = Array.from({ length: 400 }, (_, i) => i + 1);
 /** Um mapa por andar basta: o sorteio dos invasores tem a sua própria semente. */
-const MAPAS = Array.from({ length: ANDAR_DO_TOPO + 1 }, (_, andar) => gerarMapa(1, andar));
+const MAPAS = Array.from({ length: ANDAR_DO_TOPO + 1 }, (_, andar) => gerarMapa(1, Math.max(1, andar)));
 const mapaDoAndar = (andar: number): Mapa => MAPAS[andar] ?? gerarMapa(1, andar);
 const veio = (semente: number, andar: number, invasoes: Invasoes = {}) =>
   chamarInvasores(semente, andar, invasoes, mapaDoAndar(andar));

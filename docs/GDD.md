@@ -157,7 +157,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   em `montar-arte.py`: o pacote só tem saco sem licença conhecida), o log virou uma linha sobre o mapa
   (tocar abre as linhas guardadas) e as cartas do grupo perderam o nome.
 - **Decidido — interações na faixa** (17/12): as decisões do caminho aparecem no lugar do botão de ação, ao lado
-  das setas, sem folha por cima do mapa. Armadilha: o dano com "Ficar | Passar" (o "Ficar | Lutar" dos inimigos
+  das setas, sem folha por cima do mapa. Armadilha: o efeito do tipo com "Ficar | Passar" (o "Ficar | Lutar" dos inimigos
   saiu com o encontro por contato); andar para outro lado também é ficar, e voltar na direção do perigo o mostra
   de novo. Convite com
   lugar no grupo: a carta do aventureiro com "Recusar | Aceitar"; com o grupo cheio, escolher quem sai segue em
@@ -208,8 +208,44 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Medido** (40 sementes, invasores forçados no andar): derrotas do grupo forte 8 níveis abaixo, com poções, nas lutas contra
   eles: 55% no 55, 70% no 63, 54% no 67, 33% no 75, 51% no 85; com os 5 elixires, 25, 25, 0, 0 e 25%. Grupo esperado: 48, 98,
   90, 75 e 63%. Reflexo (92, 95 e 99): 36 a 53% para todos.
-- **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança. Armadilha tira PV,
-  mas nunca derruba.
+- **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança.
+- **Decidido — armadilhas** (27/12, `planos/armadilhas.md`): cinco tipos, que se acumulam conforme se sobe. São 2 por
+  andar, em corredor, com o tipo sorteado pela semente do andar e no máximo uma pedra. Nenhuma fica em baú. Números em
+  `ARMADILHAS` (`balanceamento.ts`). Antes havia um efeito só, que tirava vida e nunca derrubava.
+
+  | Tipo | Desde o andar | Efeito |
+  |---|---|---|
+  | Espinhos | 1 | Saem de uma parede ao lado e tiram 30% da vida máxima de um, sorteado entre os de pé. Não derrubam |
+  | Veneno | 11 | Todos os de pé perdem 1% da vida máxima por passo do grupo ou por turno próprio na luta, 25 vezes ao todo |
+  | Runa de gelo | 21 | Todos com −25% de AGI nos 3 primeiros turnos da próxima luta |
+  | Pedra | 51 | Um dos de pé, sorteado, cai na hora, inclusive o principal. Com um só de pé, tira 30% e não derruba |
+  | Alarme | 61 | As lutas comuns a até 10 casas, sem contar as paredes, correm até o ponto do alarme, por até 40 passos |
+
+  - **Veneno:** andando, para em 1 de vida; na luta, pode derrubar. Parado, não conta. Um veneno novo renova as 25
+    vezes, sem somar. Descansar na fogueira cura todos; a poção de vida e a mista curam quem bebe, mesmo com a vida
+    cheia. Quem cai perde o veneno.
+  - **Runa de gelo:** descansar também tira. Ela e o veneno seguem com o grupo ao subir de andar.
+  - **Pedra:** quem cai segue a regra de XP do §4. Se ninguém a percebeu, cai poeira do teto quando o grupo está a um passo.
+  - **Alarme:** quem corre vai até o ponto, não atrás do grupo, mas encostar é luta. Sem achar ninguém, volta. O
+    guardião, os invasores e a emboscada ainda escondida não atendem.
+  - Pisar numa armadilha percebida pede confirmação, com o efeito do tipo no aviso. Desarmar Armadilhas vale para os cinco.
+    A já pisada ou desarmada deixa só a marca: não para o grupo nem entra no desvio do caminho.
+  - Num andar começado antes desta versão, as armadilhas são de espinhos.
+- **Medido — armadilhas** (27/12, `npm run simular -- 400 --armadilhas`; andar completo, peças Comuns, 400 sementes,
+  margem de até ±5 pontos), com o efeito único → com os cinco tipos. "Sem percepção" é Guerreiro, Mago, Clérigo e Guerreiro:
+
+  | Andar | Grupo esperado | Com poções | Sem percepção | Sem percepção, com poções |
+  |---|---|---|---|---|
+  | 5 | 50,7 → 50,7% | 99,8 → 99,3% | – | – |
+  | 15 | 35,0 → 33,5% | 93,3 → 91,8% | – | – |
+  | 25 | 65,5 → 64,0% | 98,3 → 97,5% | 2,3 → 2,8% | 33,8 → 32,0% |
+  | 55 | 39,8 → 37,3% | 82,5 → 80,8% | 0,5 → 0,0% | 10,3 → 8,8% |
+  | 65 | 53,0 → 52,0% | 95,3 → 94,8% | 2,0 → 2,0% | 27,0 → 23,0% |
+  | 85 | 0,0 → 0,0% | 14,5 → 14,0% | 0,3 → 0,0% | 0,3 → 0,3% |
+
+  As diferenças cabem na margem: a dificuldade quase não mudou. O jogador automático desvia do que percebe e, com Ladino
+  no grupo, aciona cada tipo em 2 a 5% dos andares do 55 em diante. A pedra derruba alguém em 1 a 3% dos andares no
+  grupo esperado e em 3 a 10% no sem percepção.
 - **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (12%), poção mista (5%),
   elixir (35%) e equipamento (§10). As poções eram 40%, 12% e 15%: cederam lugar aos elixires, para o tanque curado e revivido à
   base de poção não ser a única estratégia. O elixir subiu de 20% para 35% em 13/12, para aparecer mais.
@@ -584,9 +620,19 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   o retrato; o crítico vem maior, com "!" e tremida mais forte; o clarão de quem apanha ganha a cor do elemento
   (fogo laranja, gelo azul, raio amarelo, luz branca, veneno verde, inclusive o veneno por turno); quem cai tomba
   um pouco e escurece; a esquiva dá um pulinho para o lado com o rótulo "Esquivou". As durações acompanham a
-  velocidade, para acabar antes do próximo momento. No mapa, a armadilha dá um clarão vermelho e uma tremida no
-  herói e mostra o dano nas cartas do grupo; o baú dá um brilho dourado e um pulo. A armadilha desarmada não anima.
+  velocidade, para acabar antes do próximo momento. No mapa, o baú dá um brilho dourado e um pulo.
   São só visuais e somem com "reduzir movimento" no aparelho. O evento de dano do log leva o elemento do golpe.
+- **Decidido — armadilhas na tela** (27/12, `planos/armadilhas.md`), nas duas visões:
+  - **Botão no chão:** percebido, inteiro e aceso na cor do tipo (espinhos vermelho, veneno verde, gelo azul, pedra laranja,
+    alarme amarelo); pisado, afundado e apagado; desarmado, quebrado. O não percebido só aparece depois da pisada. As
+    marcas ficam até o grupo subir; no minimapa, só a ativa tem cor.
+  - **Golpe:** o grupo fica parado de 0,6 a 1,6 s, e a vida só desce na carta quando o golpe chega. Os espinhos saltam da parede,
+    com o grupo virado para ela, e ficam um pouco para fora, também na desarmada. A pedra desce numa corrente e volta ao
+    teto, à vista. O veneno solta uma fumaça verde que cobre a visão, menos as cartas; o gelo dá um clarão azul e o alarme,
+    um dourado. Tempos em `src/ui/armadilhas.ts`.
+  - **Cartas:** veneno e gelo têm ícone fora da luta e desde o primeiro momento dela.
+  - Em jogo salvo antigo a armadilha pode estar longe das paredes: os espinhos saem do chão, em volta do botão.
+  - Com "reduzir movimento", ficam só as marcas e os ícones, sem os golpes.
 - **Decidido — golpes e efeitos na luta** (27/12, `planos/lutas-animadas.md`): no corpo a corpo, a carta avança um pouco na
   direção do alvo e um corte aparece nele; magia e flecha cruzam a arena, uma por alvo, e a magia estoura ao chegar, com
   um desenho por elemento (sem elemento, uma estrela roxa; Labareda, Sopro de Fogo, Chuva Infernal, Fogo
@@ -657,6 +703,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — sons da primeira pessoa** (26/12): esbarrar na parede dá um tranco, uma vez por toque. O inimigo que chega
   a até 4 casas sem estar à vista rosna uma vez, do lado em que está (com fone, dá para saber qual), junto da borda
   vermelha. São derivados dos efeitos que já existiam (`montar-som.py --derivados`).
+- **Decidido — armadilhas** (27/12): um estalo na pisada e, quando o golpe chega, um som por tipo, entre os que já existiam
+  (`SOM_DO_GOLPE` em `src/ui/sons.ts`).
 - **Decidido — descanso e nível** (16/12): o descanso toca uma cantiga de ninar sintetizada (8 notas descendo até
   o Sol grave, ~3 s) enquanto o grupo dorme, e a música da torre baixa e volta de onde parou. O som de subir de
   nível toca com o aviso "Novo nível!", no fim da luta, uma vez por personagem; no mapa ele não toca mais.

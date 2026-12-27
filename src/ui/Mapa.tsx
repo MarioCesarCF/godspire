@@ -3,8 +3,9 @@ import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
 import { assentos, casasIluminadas, ehLuta, eventosVisiveis, fogueira, posicaoDe, revelada } from '../engine/exploracao';
 import { escadaDe, mesmoPonto } from '../engine/mapa';
-import type { EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/types';
+import type { ArmadilhaId, EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/types';
 import { desenho } from './arte';
+import { desenhoDoBotao, marcasDeArmadilha, poeiraDoTeto, type MarcaDeArmadilha } from './armadilhas';
 import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
 import { PASSO_MS } from './gesto';
 import { giroDe } from './olhar';
@@ -12,6 +13,8 @@ import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
 
 /** Lado de cada casa, em px. */
 const CASA = 48;
+/** A poeira na casa da pedra, em partes da casa. */
+const GRAOS = [[0.3, 0.35], [0.62, 0.28], [0.48, 0.55], [0.7, 0.62], [0.34, 0.7], [0.52, 0.4]] as const;
 
 const SETAS: Record<string, Ponto> = {
   ArrowUp: { x: 0, y: -1 },
@@ -41,15 +44,40 @@ function deslocamento(cena: EstadoIncursao, ev: EventoMapa): CSSProperties | und
   return { transform: `translate(${(agora.x - ev.posicao.x) * CASA}px, ${(agora.y - ev.posicao.y) * CASA}px)` };
 }
 
+/** O botão e, depois do golpe, os espinhos; `disparou` anima os que saem agora. */
+function Armadilha({ marca, disparou }: { marca: MarcaDeArmadilha; disparou: boolean }) {
+  const { em, qual, estado, parede } = marca;
+  const [x, y] = [(em.x + 0.5) * CASA, (em.y + 0.5) * CASA];
+  return (
+    <>
+      <Marca em={em} href={desenho(desenhoDoBotao(marca))} />
+      {qual === 'espinhos' && estado !== 'ativa' && (
+        // O desenho sai da parede do norte.
+        <g transform={parede && `rotate(${giroDe({ x: parede.x - em.x, y: parede.y - em.y }) * 90} ${x} ${y})`}>
+          <Marca
+            em={em}
+            href={desenho(parede ? 'objetos/espinhos' : 'objetos/espinhos_do_chao')}
+            className={`espinhos${parede ? '' : ' do-chao'}${disparou ? ' disparou' : ''}`}
+          />
+        </g>
+      )}
+      {qual === 'pedra' && <Marca em={em} href={desenho('objetos/pedra_do_teto')} className={disparou ? 'no-teto disparou' : 'no-teto'} />}
+    </>
+  );
+}
+
 /** O que o herói e as cartas do grupo animam quando o passo termina; `vez` recomeça a animação. */
-export type Sinal = ({ tipo: 'armadilha'; danos: Record<string, number> } | { tipo: 'bau' }) & { vez: number };
+export type Sinal = (
+  | { tipo: 'armadilha'; evento: string; qual: ArmadilhaId; danos: Record<string, number> }
+  | { tipo: 'bau' }
+) & { vez: number };
 
 interface Props {
   cena: EstadoIncursao;
   principal: Personagem;
   /** A porta da escada já se abriu. */
   portaAberta: boolean;
-  /** Armadilha: clarão vermelho e tremida; baú: brilho dourado e pulo. */
+  /** Armadilha: o golpe dela, clarão e tremida; baú: brilho dourado e pulo. */
   sinal: Sinal | null;
   /** As setas do teclado; no celular, anda-se só pelo controle da faixa. */
   aoAndar: (p: Ponto) => void;
@@ -86,6 +114,8 @@ export function Mapa({ cena, principal, portaAberta, sinal, aoAndar }: Props) {
 
   const fogo = fogueira(cena);
   const escada = escadaDe(cena.mapa);
+  const poeira = poeiraDoTeto(cena);
+  const disparada = sinal?.tipo === 'armadilha' ? sinal : null;
 
   return (
     <div
@@ -136,8 +166,27 @@ export function Mapa({ cena, principal, portaAberta, sinal, aoAndar }: Props) {
               <Marca em={fogo.posicao} href={desenho('objetos/descanso')} />
             </>
           )}
+          {marcasDeArmadilha(cena).map((marca) => (
+            <Armadilha
+              // A chave muda a cada golpe para a animação recomeçar.
+              key={disparada?.evento === marca.id ? `${marca.id}/${disparada.vez}` : marca.id}
+              marca={marca}
+              disparou={disparada?.evento === marca.id}
+            />
+          ))}
+          {poeira &&
+            GRAOS.map(([gx, gy], i) => (
+              <circle
+                key={i}
+                className="poeira"
+                cx={(poeira.x + gx) * CASA}
+                cy={(poeira.y + gy) * CASA}
+                r={2.5}
+                style={{ animationDelay: `${i * -0.17}s` }}
+              />
+            ))}
           {eventosVisiveis(cena).map((ev) => {
-            if (ev.tipo === 'descanso') return null;
+            if (ev.tipo === 'descanso' || ev.tipo === 'armadilha') return null;
             if (!ehLuta(ev)) return <Marca key={ev.id} em={ev.posicao} href={desenho(`objetos/${ev.tipo}`)} />;
             // O Reflexo não tem inimigos na lista: aparece como o próprio herói.
             const chave = inimigosDoEvento(cena, ev)[0];
@@ -162,7 +211,7 @@ export function Mapa({ cena, principal, portaAberta, sinal, aoAndar }: Props) {
       </div>
       <svg className="token" width={CASA} height={CASA} viewBox={`${-CASA / 2} ${-CASA / 2} ${CASA} ${CASA}`}>
         <ellipse cy={CASA * 0.34} rx={CASA * 0.42} ry={CASA * 0.18} />
-        <g key={sinal?.vez ?? 'quieto'} className={sinal ? `sinal sinal-${sinal.tipo}` : undefined}>
+        <g key={sinal?.vez ?? 'quieto'} className={sinal ? `sinal sinal-${sinal.tipo}${disparada ? ` de-${disparada.qual}` : ''}` : undefined}>
           {/* A chave muda a cada casa para o passo recomeçar. */}
           <g key={`${cena.posicao.x},${cena.posicao.y}`} className="passo">
             {desenhosDoHeroi(principal).map((href) => (
@@ -171,6 +220,18 @@ export function Mapa({ cena, principal, portaAberta, sinal, aoAndar }: Props) {
           </g>
           {sinal && <circle className="clarao" r={CASA * 0.6} />}
         </g>
+        {/* Por cima do herói enquanto cai; depois fica a do andar. */}
+        {disparada?.qual === 'pedra' && (
+          <image
+            key={`pedra/${disparada.vez}`}
+            className="pixel pedra-caindo"
+            href={desenho('objetos/pedra_do_teto')}
+            x={-CASA / 2}
+            y={-CASA / 2}
+            width={CASA}
+            height={CASA}
+          />
+        )}
       </svg>
     </div>
   );

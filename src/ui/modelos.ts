@@ -3,6 +3,7 @@
  * das paredes (32 por casa). Tudo é feito por código, sem arquivo de desenho. A unidade é a casa; `z` aponta para cima.
  */
 import { criarRng, type Rng } from '../engine/rng';
+import type { ArmadilhaId } from '../engine/types';
 
 export type Vetor = readonly [number, number, number];
 
@@ -502,6 +503,69 @@ const cama = (): Malha => [
   ...colocar(torno([[0.055, 0], [0.055, 0.24]], PANO, { lados: 8 }), { x: 0.12, y: 0.24, z: 0.085, giro: DEITADO, tombo: DEITADO }),
 ];
 
+/* Armadilhas */
+
+/** As mesmas cores de scripts/montar-arte.py. */
+const COR_DO_BOTAO: Record<ArmadilhaId, string> = { espinhos: '#e0503c', veneno: '#5cc04a', gelo: '#6cc4ec', pedra: '#e08a3c', alarme: '#f0cf5a' };
+const LAJE = manchado('#5e5a58', 0.2);
+const APAGADO = manchado('#3c3734', 0.2);
+
+/** A placa no piso, com o que resta do botão em cima. */
+const placaDoBotao = (resto: Malha): Malha => [
+  ...bloco(0.42, 0.42, 0.025, LAJE, true),
+  ...colocar(torno([[0.155, 0], [0.15, 0.006]], ESCURO, { lados: 12 }), { z: 0.025 }),
+  ...colocar(resto, { z: 0.031 }),
+];
+/** Inteiro, brilha: vê-se de longe, também no escuro. */
+const botao = (qual: ArmadilhaId): Malha =>
+  placaDoBotao(torno([[0.13, 0], [0.13, 0.03], [0.1, 0.05]], manchado(COR_DO_BOTAO[qual], 0.12), { lados: 12, tampa: liso(COR_DO_BOTAO[qual], true) }));
+const botaoAcionado = (): Malha => placaDoBotao(torno([[0.125, 0], [0.12, 0.004]], APAGADO, { lados: 12 }));
+const botaoQuebrado = (rng: Rng): Malha => {
+  const caco = (raio: number): Malha => torno([[raio, 0], [raio * 0.8, 0.02]], LAJE, { lados: 3 });
+  const solto = (x: number, y: number): Malha => colocar(caco(0.035), { x, y, giro: rng.entre(0, 6) });
+  return [
+    ...placaDoBotao([
+      ...colocar(caco(0.075), { x: -0.05, y: 0.03, giro: 0.4, tombo: 0.25 }),
+      ...colocar(caco(0.06), { x: 0.06, y: -0.02, giro: 2, tombo: -0.3 }),
+    ]),
+    ...solto(-0.27, 0.05),
+    ...solto(0.25, 0.16),
+    ...solto(0.12, -0.27),
+  ];
+};
+
+const ACO = material((x, y) => vezes(cor('#8d95a3'), (0.85 + 0.25 * grao(x, y)) * (x % 6 < 2 ? 1.35 : 1)));
+/** Até onde a ponta chega, em casas: da parede até o peito de quem está no meio da casa. */
+const ALCANCE_DOS_ESPINHOS = 0.52;
+
+/** Três fileiras em volta do meio, apontadas para cima; `saida` diz quanto já saíram, de 0 a 1. */
+export function espinhos(saida: number): Malha {
+  if (saida <= 0) return [];
+  return [-0.24, 0, 0.24].flatMap((y, fileira) =>
+    (fileira === 1 ? [-0.3, -0.1, 0.1, 0.3] : [-0.2, 0, 0.2]).flatMap((x, i) => {
+      const comprimento = ALCANCE_DOS_ESPINHOS * saida * ((i + fileira) % 2 ? 0.86 : 1);
+      return colocar(torno([[0.04, 0], [0, comprimento]], ACO, { lados: 6 }), { x, y });
+    }),
+  );
+}
+
+/** O pé da pedra parada no teto e o vão que ela deixa no chão ao cair. */
+const PEDRA = { noTeto: 0.72, noChao: 0.02, alto: 0.24 } as const;
+
+/** A pedra na corrente; `queda` vai de 0, no teto, a 1, no chão. */
+export function pedraNaCorrente(queda: number): Malha {
+  const pe = PEDRA.noTeto + (PEDRA.noChao - PEDRA.noTeto) * queda;
+  const topo = pe + PEDRA.alto;
+  return [
+    ...colocar(modelo('grande', 'pedra_do_teto'), { z: pe }),
+    ...(topo < 0.98 ? colocar(bloco(0.035, 0.035, 1 - topo, FERRO, true), { z: topo, giro: 0.6 }) : []),
+  ];
+}
+const pedraDoTeto = (rng: Rng): Malha => {
+  const fatores = Array.from({ length: 9 }, () => rng.entre(0.88, 1.12));
+  return torno([[0.13, 0], [0.21, 0.05], [0.22, 0.16], [0.15, PEDRA.alto]], manchado('#625c5a', 0.34), { lados: 9, raio: (i) => fatores[i] ?? 1 });
+};
+
 /** Objetos que se encostam na parede de uma sala. */
 const GRANDES: Record<string, (rng: Rng) => Malha> = {
   caixa0: caixotes,
@@ -529,6 +593,10 @@ const GRANDES: Record<string, (rng: Rng) => Malha> = {
   lenha,
   tenda,
   cama,
+  ...Object.fromEntries((Object.keys(COR_DO_BOTAO) as ArmadilhaId[]).map((qual) => [`botao_${qual}`, () => botao(qual)])),
+  botao_acionado: botaoAcionado,
+  botao_quebrado: botaoQuebrado,
+  pedra_do_teto: pedraDoTeto,
 };
 
 /** Os que ficam no chão, ao pé da parede, inclusive nos corredores. */
@@ -573,6 +641,23 @@ export function modelo(porte: Porte, nome: string, variacao = 0): Malha {
   const malha = fazer(criarRng(variacao * 7919 + nome.length * 31 + 1));
   prontos.set(chave, malha);
   return malha;
+}
+
+/* Poeira */
+
+export const QUADROS_DA_POEIRA = 8;
+
+/** Grãos que caem do teto até o chão, em 32 × 32. */
+export function poeira(quadro: number): Uint8ClampedArray {
+  const pontos = new Uint8ClampedArray(32 * 32 * 4);
+  for (let i = 0; i < 26; i++) {
+    const x = 9 + Math.floor(grao(i, 1) * 14);
+    const y = Math.floor((grao(i, 2) + quadro / QUADROS_DA_POEIRA) * 32) % 32;
+    // Um fio fino em cima, que se espalha embaixo.
+    const longe = Math.round((x - 16) * (0.3 + y / 32)) + 16;
+    pontos.set([...vezes(cor('#d8c8a8'), 0.7 + 0.4 * grao(i, 3)), 255], (y * 32 + longe) * 4);
+  }
+  return pontos;
 }
 
 /* Labaredas */

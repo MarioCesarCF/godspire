@@ -1,7 +1,8 @@
+import { ARMADILHAS } from '../engine/dados/balanceamento';
 import { BIOMAS } from '../engine/dados/biomas';
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { inimigosDoEvento } from '../engine/eventos';
-import type { Acontecimento, BiomaId, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
+import type { Acontecimento, ArmadilhaId, BiomaId, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
 import { NOME_ITEM, NOME_QUALIDADE, efeitoDoElixir, nomeDaPeca, nomeDoAndar } from './descricoes';
 
 const ACHADO: Record<TipoEventoMapa, string> = {
@@ -14,6 +15,17 @@ const ACHADO: Record<TipoEventoMapa, string> = {
   aventureiro: 'Alguém perdido na torre.',
   porta_secreta: 'Uma porta secreta!',
   invasores: 'Eles acharam o grupo!',
+};
+
+const fracao = (x: number): string => `${Math.round(Math.abs(x) * 100)}%`;
+
+/** O que cada armadilha faz, para quem decide se passa por ela. */
+export const AVISO_DA_ARMADILHA: Record<ArmadilhaId, string> = {
+  espinhos: `Espinhos: um do grupo perde até ${fracao(ARMADILHAS.espinhos.dano)} da vida.`,
+  veneno: `Veneno: todos perdem até ${fracao(ARMADILHAS.veneno.dano * ARMADILHAS.veneno.vezes)} da vida, aos poucos.`,
+  gelo: 'Runa de gelo: o grupo começa a próxima luta mais lento.',
+  pedra: 'Pedra no teto: um do grupo cai na hora.',
+  alarme: 'Alarme: os inimigos por perto vêm até aqui.',
 };
 
 /** O começo tem de caber na faixa de uma linha por cima do mapa. */
@@ -78,6 +90,10 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       return perdido.length > 0 ? `Ficou na torre: ${juntar(perdido)}.` : null;
     }
     case 'armadilha':
+      if (a.caiu !== undefined) return `Uma pedra caiu do teto e derrubou ${nome(a.caiu)}!`;
+      if (a.qual === 'veneno') return 'Veneno! O grupo está envenenado.';
+      if (a.qual === 'gelo') return 'Runa de gelo! O grupo ficou mais lento.';
+      if (a.qual === 'alarme') return 'O alarme tocou! Os inimigos por perto ouviram.';
       return `Armadilha! ${juntar(Object.entries(a.danos).map(([id, dano]) => `${nome(id)} perdeu ${dano}`))} de vida.`;
     case 'armadilha_desarmada':
       return 'O grupo desarmou a armadilha.';

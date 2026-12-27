@@ -4,6 +4,8 @@
  *   --calibrar mede só o grupo esperado, com e sem Clérigo, e sai; com --de=N, só os andares altos a partir de N.
  *   --estilo mede quanto pesam os níveis, os elixires e as poções que o jogador leva da cidade, e sai.
  *     --andares=1,5,9 troca os andares medidos.
+ *   --armadilhas mede o andar completo e quantas armadilhas de cada tipo o grupo aciona, e sai.
+ *     --andares=5,55 troca os andares medidos.
  *   --evolucao mede os andares 75 a 100 pela categoria do grupo, e sai.
  *   --avancadas mede só os andares 21 a 60, com cada opção de cada classe base.
  *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
@@ -15,6 +17,7 @@ import { formatarLog } from '../src/engine/log';
 import { iniciarIncursao } from '../src/engine/incursao';
 import { criarPersonagem, espacosAtivos, prepararPadrao, repertorio } from '../src/engine/personagem';
 import type {
+  ArmadilhaId,
   AvancadaId,
   ClasseId,
   Elemento,
@@ -28,7 +31,7 @@ import type {
 } from '../src/engine/types';
 import { xpParaProximoNivel } from '../src/engine/xp';
 import { AVANCADAS, avancadasDe } from '../src/engine/dados/avancadas';
-import { AVANCADA, CASA, ESPACOS, EVOLUCAO, LOJA, PROGRESSAO, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
+import { ARMADILHAS, AVANCADA, CASA, ESPACOS, EVOLUCAO, LOJA, PROGRESSAO, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
 import { biomaDoAndar } from '../src/engine/dados/biomas';
 import { CLASSES } from '../src/engine/dados/classes';
 import { EQUIPAMENTO } from '../src/engine/dados/equipamento';
@@ -153,11 +156,16 @@ function jogar(c: Cenario, semente: number) {
 }
 
 function simular(c: Cenario) {
-  const soma = { pecas: 0, ouroCompleto: 0, completo: 0, chegouAoBoss: 0, lutas: 0, passos: 0, xp: 0, ouro: 0, quedas: 0 };
+  const soma = { pecas: 0, ouroCompleto: 0, completo: 0, chegouAoBoss: 0, lutas: 0, passos: 0, xp: 0, ouro: 0, quedas: 0, pedras: 0 };
+  const acionadas: Partial<Record<ArmadilhaId, number>> = {};
   for (let semente = 1; semente <= quantidade; semente++) {
     const { estado, acontecimentos } = jogar(c, semente);
     for (const a of acontecimentos) {
       if (a.tipo === 'andou') soma.passos += a.caminho.length;
+      if (a.tipo === 'armadilha') {
+        acionadas[a.qual] = (acionadas[a.qual] ?? 0) + 1;
+        if (a.caiu !== undefined) soma.pedras++;
+      }
       if (a.tipo === 'ganhou_xp') soma.xp += a.quantidade;
       if (a.tipo === 'luta') {
         soma.lutas++;
@@ -174,6 +182,8 @@ function simular(c: Cenario) {
   }
   const media = (x: number): number => x / quantidade;
   return {
+    acionadas,
+    pedras: media(soma.pedras),
     completo: media(soma.completo),
     chegouAoBoss: media(soma.chegouAoBoss),
     venceuBoss: soma.chegouAoBoss ? soma.completo / soma.chegouAoBoss : 0,
@@ -243,6 +253,29 @@ if (args.includes('--estilo')) {
     'elixires e poções': (andar) => ({ andar, pecas: COMUNS, inventario: { ...elixires, ...pocoes }, elixires: 'entrada' }),
     'elixires e poções, nível −1': (andar) => ({ andar, pecas: COMUNS, bonusNivel: -1, inventario: { ...elixires, ...pocoes }, elixires: 'entrada' }),
   }, andaresPedidos ?? [25, 45, 65, 85, 95]);
+  process.exit();
+}
+
+if (args.includes('--armadilhas')) {
+  const andares = andaresPedidos ?? [5, 15, 25, 55, 65, 85];
+  const tipos = Object.keys(ARMADILHAS) as ArmadilhaId[];
+  const inventario = { pocao_vida: 5, pocao_mana: 5, pocao_reviver: 2 };
+  // Ladino e Arqueiro percebem quase tudo, e o Ladino desarma: sem eles se vê o peso das armadilhas.
+  const classes: ClasseId[] = ['guerreiro', 'mago', 'clerigo', 'guerreiro'];
+  const cenarios: Record<string, Partial<Cenario>> = {
+    'no nível do andar': {},
+    'poções no limite': { inventario },
+    'sem Ladino nem Arqueiro': { classes },
+    'sem Ladino nem Arqueiro, poções no limite': { classes, inventario },
+  };
+  for (const [nome, cenario] of Object.entries(cenarios)) {
+    console.log(`\n${nome}, com peças Comuns: andar completo e armadilhas acionadas por andar`);
+    linha('', ['completo', ...tipos, 'derrubados']);
+    for (const andar of andares) {
+      const r = simular({ andar, pecas: COMUNS, ...cenario, classes: cenario.classes?.slice(0, tamanhoEsperado(andar)) });
+      linha(`andar ${andar}`, [pct(r.completo), ...tipos.map((t) => ((r.acionadas[t] ?? 0) / quantidade).toFixed(2)), r.pedras.toFixed(2)]);
+    }
+  }
   process.exit();
 }
 

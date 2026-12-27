@@ -9,7 +9,7 @@ import { Barra, Moldura } from './Carta';
 import { EfeitosAtivos } from './EfeitosAtivos';
 import { Folha } from './Folha';
 import { Golpes, impulsoDe, medirLugares, type Lugares } from './Golpes';
-import { reproduzir } from './reproducao';
+import { reproduzir, ultimoTrazido } from './reproducao';
 import { Setas } from './Setas';
 import { Retrato, RetratoCriatura, RetratoInimigo } from './Retrato';
 
@@ -111,7 +111,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, lado
   }, [atual, impacto, logAberto]);
 
   // As barras, os efeitos e o log só andam quando o golpe chega.
-  const visto = (impacto ? batida : batidas[atual - 1])?.ultimo ?? -1;
+  const visto = (impacto ? batida : batidas[atual - 1])?.ultimo ?? ultimoTrazido(resultado.log);
   const estado = momentos[visto]?.estado ?? resultado.inicio;
   const efeitos = momentos[visto]?.efeitos;
   const impulso = batida && !impacto ? impulsoDe(batida, lugares) : null;

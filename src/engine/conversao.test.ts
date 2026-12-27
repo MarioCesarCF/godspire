@@ -10,7 +10,7 @@ import { ENCONTROS } from './dados/encontros';
 import { VERSAO_JOGO, agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { fichaDeCombate } from './personagem';
 import { atributosDaPeca, serveEm } from './equipamento';
-import { caminho, posicaoDe, transitavel } from './exploracao';
+import { armadilhasUsadas, caminho, posicaoDe, transitavel } from './exploracao';
 import { podeDescansar, podePreparar } from './incursao';
 import type { EstadoJogo, Inventario, Peca } from './types';
 
@@ -18,7 +18,7 @@ const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
 // Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
-// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c e f4e4e1b).
+// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b e a52fc88).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -38,6 +38,7 @@ const SALVOS_V12 = ler(12) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V13 = ler(13) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V14 = ler(14) as Record<'semCasa' | 'cidade' | 'principalAtras' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V15 = ler(15) as Record<'cidade' | 'naFogueira' | 'naFogueiraApertada' | 'antesDeDescansar', EstadoJogo>;
+const SALVOS_V16 = ler(16) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -59,11 +60,24 @@ function comQuintoEmCasa<J extends EstadoJogo>(salvo: J): J {
   };
 }
 
-/** A versão 11 completou a sequência com espaços vazios, a 13 deu `encantamento` às peças, a 14, `invasoes` e a 16, `visao`: aqui saem, para comparar o resto com o salvo. */
+/** O que as versões 13, 14, 16 e 17 acrescentaram. */
+const NOVOS = ['encantamento', 'invasoes', 'visao', 'armadilha', 'desarmadas', 'gelado', 'veneno'];
+
+/** O que a versão 17 fez com o andar em curso. */
+const comEspinhos = <I extends EstadoJogo['incursao']>(incursao: I) =>
+  incursao && {
+    ...incursao,
+    mapa: { ...incursao.mapa, eventos: incursao.mapa.eventos.map((ev) => (ev.tipo === 'armadilha' ? { ...ev, armadilha: 'espinhos' } : ev)) },
+    desarmadas: [],
+    gelado: false,
+    grupo: incursao.grupo.map((m) => ({ ...m, veneno: 0 })),
+  };
+
+/** A versão 11 completou a sequência com espaços vazios, as seguintes deram os campos de `NOVOS`: aqui saem, para comparar o resto com o salvo. */
 const semVazios = (x: unknown): unknown =>
   JSON.parse(
     JSON.stringify(x, (chave, valor: unknown) =>
-      ['encantamento', 'invasoes', 'visao'].includes(chave) ? undefined : chave === 'sequencia' && Array.isArray(valor) ? valor.filter((id) => id !== null) : valor,
+      NOVOS.includes(chave) ? undefined : chave === 'sequencia' && Array.isArray(valor) ? valor.filter((id) => id !== null) : valor,
     ),
   );
 
@@ -473,7 +487,7 @@ describe('converter da versão 12', () => {
     ...(j.incursao?.pecas ?? []),
   ].filter((x) => x !== null);
   const semEncantamento = (x: unknown): unknown =>
-    JSON.parse(JSON.stringify(x, (chave, valor: unknown) => (['encantamento', 'invasoes', 'visao'].includes(chave) ? undefined : valor)));
+    JSON.parse(JSON.stringify(x, (chave, valor: unknown) => (NOVOS.includes(chave) ? undefined : valor)));
 
   it.each(Object.entries(SALVOS_V12))('%s: toda peça ganha encantamento vazio, o resto fica', (_nome, salvo) => {
     const copia = structuredClone(salvo);
@@ -521,7 +535,7 @@ describe('converter da versão 13', () => {
       versao: VERSAO_JOGO,
       visao: 'primeira_pessoa',
       invasoes: {},
-      incursao: antes.incursao && { ...antes.incursao, invasoes: {} },
+      incursao: antes.incursao && { ...comEspinhos(antes.incursao), invasoes: {} },
     });
     for (const p of j.grupo) expect(() => fichaDeCombate(p)).not.toThrow();
   });
@@ -574,7 +588,7 @@ describe('converter da versão 14', () => {
   it('no meio do andar, os 4 seguem de onde estavam e voltam à cidade', () => {
     const salvo = SALVOS_V14.noMeioDoAndar;
     const j = convertido(salvo);
-    expect(j.incursao).toEqual({ ...salvo.incursao, grupo: salvo.incursao?.grupo.slice(0, 4) });
+    expect(j.incursao).toEqual({ ...comEspinhos(salvo.incursao), grupo: comEspinhos(salvo.incursao)?.grupo.slice(0, 4) });
     const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
     expect(ids(volta.grupo)).toEqual(ids(salvo.grupo.slice(0, 4)));
     expect(ids(volta.reserva)).toContain('e');
@@ -600,7 +614,7 @@ describe('converter da versão 14', () => {
 
 describe('converter da versão 15', () => {
   it.each(Object.entries(SALVOS_V15))('%s: só acrescenta a visão, em primeira pessoa', (_nome, salvo) => {
-    expect(convertido(salvo)).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa' });
+    expect(convertido(salvo)).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa', incursao: comEspinhos(salvo.incursao) });
   });
 
   const naTorre = (salvo: EstadoJogo) => {
@@ -632,6 +646,31 @@ describe('converter da versão 15', () => {
     const { e, fogo } = naTorre(SALVOS_V15.naFogueiraApertada);
     expect(transitavel(e, fogo)).toBe(true);
     expect(caminho(e, e.mapa.entrada)).not.toBeNull();
+  });
+});
+
+describe('converter da versão 16', () => {
+  it.each(Object.entries(SALVOS_V16))('%s: só muda as armadilhas, e a visão escolhida fica', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, incursao: comEspinhos(salvo.incursao) });
+  });
+
+  it('no andar 15 em curso, a armadilha pisada conta como acionada e a outra vira espinhos', () => {
+    const j = convertido(SALVOS_V16.noMeioDoAndar);
+    if (!j.incursao) throw new Error('sem incursão');
+    expect(j.visao).toBe('de_cima');
+    expect(armadilhasUsadas(j.incursao)).toMatchObject([{ evento: { id: 'armadilha-1', armadilha: 'espinhos' }, desarmada: false }]);
+    const outra = j.incursao.mapa.eventos.find((ev) => ev.id === 'armadilha-2');
+    if (!outra) throw new Error('sem a outra armadilha');
+    // Até ela pode haver lutas: o grupo insiste até pisar.
+    let jogo = j;
+    for (let i = 0; i < 40 && jogo.incursao?.situacao === 'explorando' && !jogo.incursao.resolvidos.includes(outra.id); i++) {
+      jogo = agirNaTorre(jogo, jogo.incursao.convite ? { tipo: 'responder_convite', aceitar: false } : { tipo: 'mover', destino: outra.posicao }).jogo;
+    }
+    expect(jogo.incursao?.resolvidos).toContain(outra.id);
+    expect(voltarACidade(agirNaTorre(jogo, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
   });
 });
 

@@ -15,6 +15,13 @@ export function eventosVisiveis(e: EstadoIncursao): EventoMapa[] {
   );
 }
 
+/** Armadilhas que já não fazem mal, com a marca que deixaram no chão. */
+export function armadilhasUsadas(e: EstadoIncursao): { evento: EventoMapa; desarmada: boolean }[] {
+  return e.mapa.eventos
+    .filter((ev) => ev.tipo === 'armadilha' && e.resolvidos.includes(ev.id))
+    .map((evento) => ({ evento, desarmada: e.desarmadas.includes(evento.id) }));
+}
+
 /** Casa sem parede: a luz passa. Porta secreta só depois de descoberta. */
 export function aberta(e: EstadoIncursao, p: Ponto): boolean {
   const casa = e.mapa.casas[p.y]?.[p.x];

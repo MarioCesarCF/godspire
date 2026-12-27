@@ -171,6 +171,28 @@ describe('veneno', () => {
 });
 
 describe('estado de entrada', () => {
+  it('entra com veneno e lentidão, e o log os conta antes da primeira ação', () => {
+    const r = executarCombate({
+      aliados: [{
+        ...ficha('heroi', { pv: 1000, agi: 10 }),
+        venenos: [{ dano: 7, turnosRestantes: 2, origem: 'v' }],
+        modificadores: [{ atributo: 'agi', valor: -0.5, turnosRestantes: 2, origem: 'g' }],
+      }],
+      inimigos: [ficha('alvo', { pv: 5000, agi: 1, atq: 0 })],
+      semente: 1,
+    });
+    expect(r.log.slice(0, 2)).toEqual([
+      { tipo: 'veneno', alvo: 'heroi', dano: 7, duracao: 2, origem: 'v' },
+      { tipo: 'modificador', alvo: 'heroi', atributo: 'agi', valor: -0.5, duracao: 1, origem: 'g' },
+    ]);
+    expect(r.log.filter((e) => e.tipo === 'dano_veneno')).toHaveLength(2);
+    const tempos = r.log.flatMap((e) => (e.tipo === 'acao' && e.ator === 'heroi' ? [e.tempo] : []));
+    const [a = 0, b = 0, c = 0, d = 0] = tempos;
+    // A espera até a primeira ação e a seguinte são dobradas; dali em diante, a de sempre.
+    expect([a / (d - c), (b - a) / (d - c)]).toEqual([2, 2]);
+    expect(c - b).toBeCloseTo(d - c);
+  });
+
   it('usa o PV e o PM com que o personagem chega, sem passar do máximo', () => {
     const r = executarCombate({
       aliados: [{ ...ficha('heroi', { pm: 20 }, ['golpe_pesado']), pvAtual: 1, pmAtual: 0 }],

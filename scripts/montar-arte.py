@@ -429,10 +429,77 @@ def porta_da_escada(aberta):
     return im
 
 
+# A cor do botão de cada armadilha; as mesmas em src/ui/modelos.ts.
+CORES_DA_ARMADILHA = {'espinhos': '#e0503c', 'veneno': '#5cc04a', 'gelo': '#6cc4ec', 'pedra': '#e08a3c', 'alarme': '#f0cf5a'}
+
+
+def botao(cor=None, quebrado=False):
+    """A armadilha no piso, vista do alto: a placa de pedra e o botão, aceso, afundado e apagado ou em cacos."""
+    im = Image.new('RGBA', (32, 32))
+    d = ImageDraw.Draw(im)
+    d.rectangle((7, 7, 24, 24), fill=CONTORNO)
+    d.rectangle((8, 8, 23, 23), fill=(112, 106, 100))
+    d.line((8, 8, 23, 8), fill=(156, 148, 138))
+    d.line((8, 8, 8, 23), fill=(156, 148, 138))
+    d.line((9, 23, 23, 23), fill=(76, 70, 66))
+    d.line((23, 9, 23, 23), fill=(76, 70, 66))
+    d.ellipse((10, 10, 21, 21), fill=CONTORNO)
+    if quebrado:
+        for pontos, tom in (([(11, 12), (15, 11), (13, 16)], 150), ([(17, 11), (20, 15), (17, 15)], 122), ([(12, 18), (16, 17), (15, 20)], 134)):
+            d.polygon(pontos, fill=(tom, tom - 8, tom - 16))
+        # Os cacos que saltaram e a rachadura na placa.
+        for x, y in ((5, 15), (26, 11), (22, 26), (10, 27)):
+            d.rectangle((x, y, x + 1, y + 1), fill=(150, 142, 134), outline=None)
+            d.point((x + 1, y + 1), fill=CONTORNO)
+        d.line([(20, 20), (22, 21), (23, 24)], fill=CONTORNO)
+        d.line([(12, 11), (10, 10), (9, 7)], fill=CONTORNO)
+    elif cor:
+        base = ImageColor.getrgb(cor)
+        d.ellipse((11, 11, 20, 20), fill=tuple(round(c * 0.6) for c in base))
+        d.ellipse((11, 10, 20, 19), fill=base)
+        d.ellipse((13, 12, 17, 15), fill=tuple(round(c + (255 - c) * 0.6) for c in base))
+    else:
+        d.ellipse((12, 12, 20, 20), fill=(66, 61, 58))
+        d.arc((12, 12, 20, 20), 20, 160, fill=(92, 86, 80))
+    return im
+
+
+def espinhos_da_parede():
+    """Saem da borda de cima da casa, a da parede ao norte. O mapa gira o desenho para as outras."""
+    im = Image.new('RGBA', (32, 32))
+    d = ImageDraw.Draw(im)
+    for meio, ponta in ((5, 17), (11, 21), (17, 18), (23, 21), (28, 16)):
+        d.polygon([(meio - 3, 0), (meio + 3, 0), (meio, ponta)], fill=CONTORNO)
+        d.polygon([(meio - 2, 0), (meio + 2, 0), (meio, ponta - 2)], fill=(134, 140, 152))
+        d.line((meio - 1, 0, meio, ponta - 3), fill=(212, 218, 228))
+    return im
+
+
+def pedra_do_teto():
+    """A pedra que cai, vista do alto, com o ferro em que a corrente se prende."""
+    im = Image.new('RGBA', (32, 32))
+    d = ImageDraw.Draw(im)
+    contorno = [(9, 3), (21, 2), (28, 9), (29, 20), (22, 28), (10, 29), (3, 22), (2, 10)]
+    d.polygon(contorno, fill=(116, 108, 100), outline=CONTORNO)
+    d.polygon([(10, 5), (20, 4), (25, 10), (15, 13), (5, 11)], fill=(158, 150, 140))
+    d.polygon([(26, 12), (27, 20), (21, 26), (17, 20)], fill=(82, 76, 72))
+    d.line([(6, 20), (10, 22), (12, 26)], fill=(70, 64, 60))
+    d.ellipse((12, 12, 19, 19), fill=CONTORNO)
+    d.ellipse((13, 13, 18, 18), fill=(150, 154, 164))
+    d.ellipse((14, 14, 17, 17), fill=CONTORNO)
+    return im
+
+
 def objetos():
     return {
+        **{f'botao_{tipo}': botao(cor) for tipo, cor in CORES_DA_ARMADILHA.items()},
+        'botao_acionado': botao(),
+        'botao_quebrado': botao(quebrado=True),
+        'espinhos': espinhos_da_parede(),
+        # Andar de jogo salvo antigo, com a armadilha longe das paredes.
+        'espinhos_do_chao': abrir('dngn/traps/spear'),
+        'pedra_do_teto': pedra_do_teto(),
         'bau': abrir('UNUSED/other/chest2_closed', ANTIGO),
-        'armadilha': abrir('dngn/traps/spear'),
         'descanso': fogueira(),
         'assento': assento(),
         'aventureiro': aventureiro(),
@@ -1341,6 +1408,20 @@ def seta(cor):
     return im
 
 
+def floco():
+    """Lento pela runa de gelo."""
+    im = Image.new('RGBA', (12, 12))
+    d = ImageDraw.Draw(im)
+    bracos = [((5, 0), (5, 10)), ((0, 5), (10, 5)), ((2, 2), (8, 8)), ((8, 2), (2, 8))]
+    for a, b in bracos:
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            d.line((a[0] + dx, a[1] + dy, b[0] + dx, b[1] + dy), fill=CONTORNO)
+    for a, b in bracos:
+        d.line((*a, *b), fill='#8fdcff')
+    d.point([(5, 1), (5, 9), (1, 5), (9, 5), (5, 5)], fill='#ffffff')
+    return im
+
+
 def efeitos():
     """Ícones de 12×12 na carta do lutador, enquanto o efeito dura."""
     def icone(nome):
@@ -1359,6 +1440,7 @@ def efeitos():
         'ferida': ferida,
         'preso': icone('constricted'),
         'veneno': icone('poison'),
+        'gelo': floco(),
     }
 
 

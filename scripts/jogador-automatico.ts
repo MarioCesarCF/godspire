@@ -5,7 +5,7 @@
 import { alcancaveis, assentos, ehLuta, eventosVisiveis, noAcampamento, perigosoPara, posicaoDe, revelada } from '../src/engine/exploracao';
 import { agir } from '../src/engine/incursao';
 import { escadaDe, indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
-import { ELIXIRES, EXPLORACAO } from '../src/engine/dados/balanceamento';
+import { ARMADILHAS, ELIXIRES, EXPLORACAO } from '../src/engine/dados/balanceamento';
 import { atributosNaTorre } from '../src/engine/eventos';
 import type { AcaoIncursao, Acontecimento, Elixir, EstadoIncursao, Ponto } from '../src/engine/types';
 
@@ -116,7 +116,8 @@ function decidirPocao(e: EstadoIncursao): AcaoIncursao | null {
   if (caido && e.inventario.pocao_reviver > 0) {
     return { tipo: 'usar_pocao', item: 'pocao_reviver', alvo: caido.personagem.id };
   }
-  const ferido = e.grupo.find((m, i) => m.pv > 0 && fracaoPv(e, i) < PV_PARA_POCAO);
+  // O envenenado ainda vai perder o resto do veneno: bebe antes.
+  const ferido = e.grupo.find((m, i) => m.pv > 0 && fracaoPv(e, i) < PV_PARA_POCAO + m.veneno * ARMADILHAS.veneno.dano);
   if (ferido && e.inventario.pocao_vida > 0) {
     return { tipo: 'usar_pocao', item: 'pocao_vida', alvo: ferido.personagem.id };
   }

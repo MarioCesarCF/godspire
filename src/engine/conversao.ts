@@ -9,20 +9,23 @@ import { COMPANHEIROS, VERSAO_JOGO } from './jogo';
 import { criarRng, derivarSemente, sortear } from './rng';
 import { armaduraDe, nomeDaArmadura } from './equipamento';
 import { espacosAtivos } from './personagem';
-import type { EstadoIncursao, EstadoJogo, Inventario, Peca, Personagem, TipoArma, TipoArmadura } from './types';
+import type { EstadoIncursao, EstadoJogo, Inventario, MembroIncursao, Peca, Personagem, TipoArma, TipoArmadura } from './types';
 
 export type Conversao =
   | { jogo: EstadoJogo }
   /** `versao_nova`: salvo por um app mais novo que este. */
   | { problema: 'versao_nova' | 'ilegivel' };
 
+/** Na versão 16, toda armadilha era igual e não deixava efeito em ninguém. */
+type IncursaoV16 = Omit<EstadoIncursao, 'desarmadas' | 'gelado' | 'grupo'> & { grupo: Omit<MembroIncursao, 'veneno'>[] };
+type JogoV16 = Omit<EstadoJogo, 'incursao'> & { incursao: IncursaoV16 | null };
 /** Na versão 15, todos jogavam em primeira pessoa: não havia `visao`. */
-type JogoV15 = Omit<EstadoJogo, 'visao'>;
+type JogoV15 = Omit<JogoV16, 'visao'>;
 /** Na versão 14 o formato é o da 15, mas o grupo podia ter 5. */
 type JogoV14 = JogoV15;
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
 /** Na versão 13, ninguém descia a torre atrás do grupo: não havia `invasoes`. */
-type IncursaoV13 = Omit<EstadoIncursao, 'invasoes'>;
+type IncursaoV13 = Omit<IncursaoV16, 'invasoes'>;
 type JogoV13 = Omit<JogoV15, 'invasoes' | 'incursao'> & { incursao: IncursaoV13 | null };
 /** Na versão 12 o formato é o da 13, mas as peças não tinham `encantamento`. */
 type JogoV12 = JogoV13;
@@ -64,12 +67,13 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 15) return { jogo: daVersao15(salvo as JogoV15) };
-    if (versao === 14) return { jogo: daVersao15(daVersao14(salvo as JogoV14)) };
-    if (versao === 13) return { jogo: daVersao15(daVersao14(daVersao13(salvo as JogoV13))) };
-    if (versao === 12) return { jogo: daVersao15(daVersao14(daVersao13(daVersao12(salvo as JogoV12)))) };
-    if (versao === 11) return { jogo: daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11))))) };
-    if (versao === 10) return { jogo: daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10)))))) };
+    if (versao === 16) return { jogo: daVersao16(salvo as JogoV16) };
+    if (versao === 15) return { jogo: daVersao16(daVersao15(salvo as JogoV15)) };
+    if (versao === 14) return { jogo: daVersao16(daVersao15(daVersao14(salvo as JogoV14))) };
+    if (versao === 13) return { jogo: daVersao16(daVersao15(daVersao14(daVersao13(salvo as JogoV13)))) };
+    if (versao === 12) return { jogo: daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(salvo as JogoV12))))) };
+    if (versao === 11) return { jogo: daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11)))))) };
+    if (versao === 10) return { jogo: daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10))))))) };
     const v9 = (): JogoV9 => {
       if (versao === 9) return salvo as JogoV9;
       if (versao === 8) return daVersao8(salvo as JogoV8);
@@ -81,7 +85,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
       const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
       return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
     };
-    return { jogo: daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9()))))))) };
+    return { jogo: daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9())))))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -303,8 +307,27 @@ function daVersao14(antigo: JogoV14): JogoV15 {
 }
 
 /** A versão 16 trouxe a escolha da visão, feita ao criar o jogo: quem já jogava segue como estava. */
-function daVersao15(antigo: JogoV15): EstadoJogo {
+function daVersao15(antigo: JogoV15): JogoV16 {
   return { ...antigo, versao: 16, visao: 'primeira_pessoa' };
+}
+
+/** A versão 17 trouxe os tipos de armadilha: as do andar em curso viram espinhos, e as já resolvidas, acionadas. */
+function daVersao16(antigo: JogoV16): EstadoJogo {
+  const { incursao } = antigo;
+  return {
+    ...antigo,
+    versao: 17,
+    incursao: incursao && {
+      ...incursao,
+      mapa: {
+        ...incursao.mapa,
+        eventos: incursao.mapa.eventos.map((ev) => (ev.tipo === 'armadilha' ? { ...ev, armadilha: 'espinhos' } : ev)),
+      },
+      desarmadas: [],
+      gelado: false,
+      grupo: incursao.grupo.map((m) => ({ ...m, veneno: 0 })),
+    },
+  };
 }
 
 type ComPersonagens = Pick<JogoV4, 'grupo' | 'reserva' | 'taverna'> & {

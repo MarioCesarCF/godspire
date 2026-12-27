@@ -1127,8 +1127,162 @@ image.reflexo,
 }
 
 /* Armadilha e baú no herói do mapa; o dano aparece nas cartas do grupo. */
+/* Os atrasos são os de GOLPE_DA_ARMADILHA, em armadilhas.ts. */
+.sinal-armadilha,
+.clarao-visao {
+  --golpe: 0.15s;
+}
+.sinal-armadilha.de-espinhos,
+.clarao-espinhos {
+  --golpe: 0.34s;
+}
+.sinal-armadilha.de-pedra,
+.clarao-pedra {
+  --golpe: 0.48s;
+}
 .sinal-armadilha {
-  animation: apanhar 0.35s;
+  animation: apanhar 0.35s var(--golpe);
+}
+.sinal-armadilha .clarao {
+  animation-delay: var(--golpe);
+}
+.sinal-armadilha.de-pedra .clarao {
+  animation-iteration-count: 2;
+}
+.sinal-armadilha.de-veneno .clarao {
+  fill: rgb(92 192 74 / 0.8);
+}
+.sinal-armadilha.de-gelo .clarao {
+  fill: rgb(140 215 255 / 0.8);
+}
+.sinal-armadilha.de-alarme .clarao {
+  fill: rgb(255 200 70 / 0.8);
+  animation-iteration-count: 3;
+}
+
+/* Os espinhos saem da borda da casa e ficam um pouco para fora. */
+.espinhos {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0.45);
+}
+.espinhos.do-chao {
+  transform: none;
+}
+.espinhos.disparou {
+  animation: espinhos-saem 1s;
+}
+@keyframes espinhos-saem {
+  0%,
+  25% {
+    transform: scaleY(0);
+  }
+  34%,
+  60% {
+    transform: scaleY(1.15);
+  }
+}
+
+/* No teto, a pedra aparece acima da casa e deixa ver o botão. */
+.no-teto {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateY(-42%) scale(0.8);
+}
+.no-teto.disparou {
+  animation: volta-ao-teto 1.6s;
+}
+@keyframes volta-ao-teto {
+  0%,
+  99% {
+    opacity: 0;
+  }
+}
+.pedra-caindo {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: pedra-cai 1.6s;
+}
+@keyframes pedra-cai {
+  0%,
+  11% {
+    opacity: 1;
+    transform: translateY(-42%) scale(0.8);
+    animation-timing-function: ease-in;
+  }
+  30%,
+  52% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-42%) scale(0.8);
+  }
+}
+
+.poeira {
+  fill: #f0dfb8;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: poeira 1s linear infinite;
+}
+@keyframes poeira {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(1.4);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.6);
+  }
+}
+
+/* O veneno cobre a vista, menos as cartas, e se desfaz. */
+.fumaca {
+  position: absolute;
+  inset: 0 calc(-1 * var(--margem));
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  animation: fumaca 2.6s 0.1s;
+}
+.fumaca::before,
+.fumaca::after {
+  position: absolute;
+  inset: -40%;
+  background:
+    radial-gradient(circle at 34% 38%, rgb(158 226 104 / 0.95), rgb(96 176 66 / 0.6) 9%, transparent 17%),
+    radial-gradient(circle at 62% 46%, rgb(142 214 94 / 0.95), rgb(84 164 60 / 0.6) 11%, transparent 20%),
+    radial-gradient(circle at 42% 60%, rgb(150 220 98 / 0.95), rgb(88 168 62 / 0.6) 10%, transparent 19%),
+    radial-gradient(circle at 66% 68%, rgb(128 204 84 / 0.95), rgb(76 152 56 / 0.6) 10%, transparent 18%),
+    radial-gradient(circle at 50% 28%, rgb(120 196 80 / 0.95), rgb(70 142 52 / 0.6) 10%, transparent 18%),
+    radial-gradient(circle at 50% 50%, rgb(52 112 44 / 0.95) 30%, transparent 62%);
+  content: '';
+  animation: rolar 2.6s 0.1s ease-out both;
+}
+.fumaca::after {
+  rotate: 150deg;
+  opacity: 0.6;
+  animation-direction: reverse;
+}
+@keyframes fumaca {
+  14%,
+  45% {
+    opacity: 1;
+  }
+}
+@keyframes rolar {
+  from {
+    transform: scale(0.75) rotate(-14deg);
+  }
+  to {
+    transform: scale(1.25) rotate(16deg);
+  }
 }
 .sinal-bau {
   animation: pulo-bau 0.45s ease-out;
@@ -1226,8 +1380,25 @@ image.reflexo,
   pointer-events: none;
   animation: clarao-visao 0.6s ease-out;
 }
-.clarao-armadilha {
+.clarao-visao:not(.clarao-bau) {
+  animation-delay: var(--golpe);
+}
+.clarao-espinhos,
+.clarao-pedra {
   background: rgb(255 40 30 / 0.7);
+}
+.clarao-pedra {
+  animation-duration: 0.4s;
+  animation-iteration-count: 2;
+}
+.clarao-gelo {
+  background: radial-gradient(transparent 25%, rgb(170 226 255 / 0.95));
+  animation-duration: 1.2s;
+}
+.clarao-alarme {
+  background: rgb(255 190 60 / 0.5);
+  animation-duration: 0.35s;
+  animation-iteration-count: 3;
 }
 .clarao-bau {
   background: rgb(255 214 90 / 0.6);
@@ -1571,6 +1742,11 @@ image.reflexo,
 .efeito img {
   width: 12px;
   height: 12px;
+}
+/* Fora da luta há lugar de sobra ao lado da carta. */
+.vista:not(.luta) .efeito img {
+  width: 24px;
+  height: 24px;
 }
 /* Tela baixa: uma linha só, sem as siglas, para não cobrir as criaturas do grupo. */
 @media (max-height: 740px) {

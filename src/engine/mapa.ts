@@ -1,6 +1,6 @@
-import { MAPA as M } from './dados/balanceamento';
-import { criarRng, derivarSemente, type Rng } from './rng';
-import type { EventoMapa, Mapa, Ponto, Sala, TipoEventoMapa } from './types';
+import { ARMADILHAS, MAPA as M } from './dados/balanceamento';
+import { criarRng, derivarSemente, sortear, type Rng } from './rng';
+import type { ArmadilhaId, EventoMapa, Mapa, Ponto, Sala, TipoEventoMapa } from './types';
 
 export const PAREDE = '#';
 export const CHAO = '.';
@@ -62,6 +62,26 @@ export function escadaDe({ lado, casas, salas, eventos }: Mapa): Escada | undefi
   return { porta: melhor.porta, pe: melhor.pe };
 }
 
+/** A parede ao lado da armadilha, de onde os espinhos saem. Um andar antigo pode ter armadilha longe das paredes. */
+export function paredeDosEspinhos(mapa: Mapa, armadilha: Ponto): Ponto | undefined {
+  const porta = escadaDe(mapa)?.porta;
+  return vizinhos(mapa.lado, armadilha).find(
+    (p) => mapa.casas[p.y]?.[p.x] === PAREDE && !(porta && mesmoPonto(p, porta)),
+  );
+}
+
+/** O tipo de cada armadilha do andar. Semente própria: não muda o resto do mapa. */
+function tiposDeArmadilha(semente: number, andar: number): ArmadilhaId[] {
+  const rng = criarRng(derivarSemente(semente, andar, 'armadilhas'));
+  const abertas = (Object.keys(ARMADILHAS) as ArmadilhaId[]).filter((id) => andar >= ARMADILHAS[id].desde);
+  const tipos: ArmadilhaId[] = [];
+  for (let i = 0; i < M.armadilhas; i++) {
+    const pedras = tipos.filter((t) => t === 'pedra').length;
+    tipos.push(sortear(rng, abertas.filter((id) => id !== 'pedra' || pedras < ARMADILHAS.pedra.maximoPorAndar)));
+  }
+  return tipos;
+}
+
 /** Andar completo a partir da semente da incursão e do número do andar. */
 export function gerarMapa(semente: number, andar: number, garantirAventureiro = false): Mapa {
   const rng = criarRng(derivarSemente(semente, andar, 'mapa'));
@@ -90,7 +110,7 @@ export function gerarMapa(semente: number, andar: number, garantirAventureiro = 
     casas: grade.map((linha) => linha.join('')),
     salas: salaSecreta ? [...salas, salaSecreta.sala] : salas,
     entrada,
-    eventos: posicionarEventos(grade, salas, acampamento, salaSecreta, entrada, garantirAventureiro, rng, andar),
+    eventos: posicionarEventos(grade, salas, acampamento, salaSecreta, entrada, garantirAventureiro, rng, andar, tiposDeArmadilha(semente, andar)),
   };
 }
 
@@ -296,17 +316,20 @@ function posicionarEventos(
   garantirAventureiro: boolean,
   rng: Rng,
   andar: number,
+  armadilhas: ArmadilhaId[],
 ): EventoMapa[] {
   const eventos: EventoMapa[] = [];
   const ocupadas = new Set([indiceDe(LADO, entrada)]);
   const contagem = new Map<string, number>();
-  const por = (tipo: TipoEventoMapa, candidatas: Ponto[], prefixo: string = tipo): void => {
-    const posicao = rng.embaralhar(candidatas).find((p) => !ocupadas.has(indiceDe(LADO, p)));
+  const por = (tipo: TipoEventoMapa, candidatas: Ponto[], prefixo: string = tipo, armadilha?: ArmadilhaId): void => {
+    // Os espinhos precisam de uma parede ao lado.
+    const serve = (p: Ponto): boolean => armadilha !== 'espinhos' || vizinhos(LADO, p).some((v) => ler(grade, v) === PAREDE);
+    const posicao = rng.embaralhar(candidatas).find((p) => !ocupadas.has(indiceDe(LADO, p)) && serve(p));
     if (!posicao) return;
     const n = (contagem.get(prefixo) ?? 0) + 1;
     contagem.set(prefixo, n);
     ocupadas.add(indiceDe(LADO, posicao));
-    eventos.push({ id: `${prefixo}-${n}`, tipo, posicao });
+    eventos.push({ id: `${prefixo}-${n}`, tipo, posicao, ...(armadilha && { armadilha }) });
   };
 
   const passos = passosDesde(grade, entrada);
@@ -340,6 +363,6 @@ function posicionarEventos(
     .filter((p) => distancia(p, entrada) > M.folgaDaEntrada);
   const emboscadas = M.emboscadas + (andar >= M.emboscadaExtraDesde ? 1 : 0);
   for (let i = 0; i < emboscadas; i++) por('emboscada', corredores);
-  for (let i = 0; i < M.armadilhas; i++) por('armadilha', corredores);
+  for (const armadilha of armadilhas) por('armadilha', corredores, 'armadilha', armadilha);
   return eventos;
 }

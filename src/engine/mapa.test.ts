@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CHAO, PAREDE, PORTA_SECRETA, escadaDe, gerarMapa, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
+import { ARMADILHAS, MAPA } from './dados/balanceamento';
+import { CHAO, PAREDE, PORTA_SECRETA, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDosEspinhos, pontoDe, vizinhos } from './mapa';
 import type { Mapa } from './types';
 
 const MAPAS = Array.from({ length: 300 }, (_, i) => gerarMapa(i + 1, 1 + (i % 10)));
@@ -146,6 +147,30 @@ describe('gerarMapa', () => {
     for (const m of MAPAS) {
       const casas = [m.entrada, ...m.eventos.map((e) => e.posicao)].map((p) => indiceDe(m.lado, p));
       expect(new Set(casas).size).toBe(casas.length);
+    }
+  });
+
+  it('os tipos de armadilha se acumulam com os andares, com no máximo uma pedra', () => {
+    const tiposEm = (andar: number) => Array.from({ length: 200 }, (_, i) => {
+      const armadilhas = gerarMapa(i + 1, andar).eventos.filter((e) => e.tipo === 'armadilha').map((e) => e.armadilha);
+      expect(armadilhas).toHaveLength(MAPA.armadilhas);
+      expect(armadilhas.filter((a) => a === 'pedra').length).toBeLessThanOrEqual(ARMADILHAS.pedra.maximoPorAndar);
+      return armadilhas;
+    }).flat();
+    const todos = ['espinhos', 'veneno', 'gelo', 'pedra', 'alarme'];
+    for (const [andar, quantos] of [[1, 1], [10, 1], [11, 2], [20, 2], [21, 3], [50, 3], [51, 4], [60, 4], [61, 5], [100, 5]] as const) {
+      expect([...new Set(tiposEm(andar))].sort()).toEqual(todos.slice(0, quantos).sort());
+    }
+  }, 30_000);
+
+  it('os espinhos sempre têm uma parede ao lado, que não é a da porta da escada', () => {
+    for (const m of MAPAS) {
+      for (const ev of m.eventos.filter((e) => e.armadilha === 'espinhos')) {
+        const parede = paredeDosEspinhos(m, ev.posicao);
+        if (!parede) throw new Error('espinhos sem parede');
+        expect(m.casas[parede.y]?.[parede.x]).toBe(PAREDE);
+        expect(parede).not.toEqual(escadaDe(m)?.porta);
+      }
     }
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
 import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, posicaoDe, temLinhaDeVisao } from '../engine/exploracao';
@@ -9,11 +9,12 @@ import { variacaoDe } from './cenario';
 import { tocarDoLado } from './audio';
 import { enfeitesDasOutrasFaces, enfeitesDoAndar, objetosDoAcampamento, objetosDoAndar, type Objeto } from './enfeites';
 import { PASSO_MS } from './gesto';
+import { desenhoDoBotao, GOLPE_DA_ARMADILHA, marcasDeArmadilha, poeiraDoTeto, quedaDaPedra, RESTO_DOS_ESPINHOS, saidaDosEspinhos } from './armadilhas';
 import type { Sinal } from './Mapa';
-import { QUADROS_DO_FOGO, colocar, labareda, modelo, temModelo } from './modelos';
+import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, colocar, espinhos, labareda, modelo, pedraNaCorrente, poeira, temModelo } from './modelos';
 import { giroDe, ladoForaDaVista, type Lado } from './olhar';
 import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
-import { assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa } from './visao';
+import { assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa, type Solido } from './visao';
 
 /** Quanto leva virar um quarto de volta. */
 export const GIRO_MS = 200;
@@ -32,6 +33,7 @@ const CHAMA = { forca: 0.035, ritmosMs: [190, 470] } as const;
 /** A fogueira oscila mais que a tocha. */
 const FOGUEIRA = { forca: 0.13, ritmosMs: [130, 310] } as const;
 const LABAREDA_MS = 150;
+const POEIRA_MS = 90;
 /** As cores do Reflexo, iguais às do mapa em estilo.css. */
 const FILTRO_REFLEXO = 'grayscale(0.7) sepia(1) hue-rotate(215deg) saturate(2.2) brightness(0.8)';
 
@@ -80,12 +82,42 @@ function oscilar(agora: number, { forca, ritmosMs }: { forca: number; ritmosMs: 
   return 1 + (forca * onda) / ritmosMs.length;
 }
 
-/** Altura e lugar de cada objeto. A armadilha e a porta secreta não são figuras em pé no meio da casa. */
+/** Altura de cada objeto em pé no meio da casa; a passagem ocupa a casa inteira. */
 const ALTURA: Record<string, number> = { bau: 0.42, aventureiro: 0.75, porta_secreta: 1 };
 /** O mapa de cima vê a passagem do alto; aqui ela fica em pé. */
 const DE_FRENTE: Record<string, string> = { porta_secreta: 'porta_secreta_frente' };
 
 const labaredas = Array.from({ length: QUADROS_DO_FOGO }, (_, i) => labareda(i));
+const poeiras = Array.from({ length: QUADROS_DA_POEIRA }, (_, i) => poeira(i));
+
+/** A armadilha que acabou de disparar e quando. */
+interface Golpe {
+  evento: string;
+  inicio: number;
+  fim: number;
+}
+
+/** O botão, os espinhos e a pedra de cada armadilha conhecida; a que disparou agora está no meio do golpe. */
+function solidosDasArmadilhas(cena: EstadoIncursao, golpe: Golpe | null, agora: number): Solido[] {
+  return marcasDeArmadilha(cena).flatMap((marca) => {
+    const { em, qual, estado, parede } = marca;
+    const [x, y] = [em.x + 0.5, em.y + 0.5];
+    const ms = golpe?.evento === marca.id ? agora - golpe.inicio : Infinity;
+    const solidos = [assentar(colocar(modelo('grande', desenhoDoBotao(marca).replace('objetos/', '')), { x, y }), x, y, 0)];
+    if (qual === 'espinhos' && estado !== 'ativa') {
+      const malha = espinhos(estado === 'quebrada' ? RESTO_DOS_ESPINHOS : saidaDosEspinhos(ms));
+      const [dx, dy] = parede ? [em.x - parede.x, em.y - parede.y] : [0, 0];
+      // Deitados, com a base na face da parede e a ponta para o meio da casa.
+      const noLugar = parede ? { x: x - dx / 2, y: y - dy / 2, z: 0.5, giro: Math.atan2(dx, -dy), tombo: Math.PI / 2 } : { x, y };
+      solidos.push(assentar(colocar(malha, noLugar), x, y, 0));
+    }
+    if (qual === 'pedra') {
+      const queda = estado === 'acionada' ? quedaDaPedra(ms) : 0;
+      solidos.push(assentar(colocar(pedraNaCorrente(queda), { x, y }), x, y, 0.16 + 0.1 * queda));
+    }
+    return solidos;
+  });
+}
 
 function placasDaCena(
   cena: EstadoIncursao,
@@ -105,6 +137,9 @@ function placasDaCena(
     const { x, y } = fogo.posicao;
     placas.push({ x: x + 0.5, y: y + 0.5, textura: chama, altura: 0.56, base: 0.06, brilhoMinimo: 1, acesa: true });
   }
+  const po = poeiraDoTeto(cena);
+  const graos = poeiras[semAnimar ? 0 : Math.floor(agora / POEIRA_MS) % QUADROS_DA_POEIRA];
+  if (po && graos) placas.push({ x: po.x + 0.5, y: po.y + 0.5, textura: graos, altura: 1, base: 0, brilhoMinimo: 0.5 });
   for (const ev of eventosVisiveis(cena)) {
     if (!ehLuta(ev)) {
       const altura = ALTURA[ev.tipo];
@@ -192,6 +227,14 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
     }
   }, [cena, giro]);
 
+  const golpe = useRef<Golpe | null>(null);
+  // Antes de pintar: a armadilha já consta como usada, e sem isto apareceria um quadro com o golpe terminado.
+  useLayoutEffect(() => {
+    if (sinal?.tipo !== 'armadilha' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const inicio = performance.now();
+    golpe.current = { evento: sinal.evento, inicio, fim: inicio + GOLPE_DA_ARMADILHA[sinal.qual].fim };
+  }, [sinal]);
+
   /** O que o laço de desenho lê a cada quadro. */
   const agoraNaCena = useRef({ cena, principal, solida, enfeites, bioma, portaAberta });
   agoraNaCena.current = { cena, principal, solida, enfeites, bioma, portaAberta };
@@ -212,6 +255,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
       const c = camera.current;
       if (!c) return;
       const mexendo =
+        (golpe.current !== null && ultimo < golpe.current.fim) || poeiraDoTeto(agoraNaCena.current.cena) !== undefined ||
         c.andar.andando(ultimo) || c.girar.andando(ultimo) || [...inimigos.current.values()].some((d) => d.andando(ultimo));
       if (!mexendo && agora - ultimo < QUADRO_PARADO_MS) return;
       ultimo = agora;
@@ -220,7 +264,8 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
       const [g = 0] = c.girar.em(agora);
       const lugar: Camera = { x: x + 0.5, y: y + 0.5, giro: g };
       const { cenario, penduradas } = montarCenario(atual);
-      pintarVisao(canvas, lugar, cenario, [...penduradas, ...placasDaCena(atual.cena, atual.principal, inimigos.current, agora, semAnimar)], {
+      const solidos = [...cenario.solidos, ...solidosDasArmadilhas(atual.cena, golpe.current, agora)];
+      pintarVisao(canvas, lugar, { ...cenario, solidos }, [...penduradas, ...placasDaCena(atual.cena, atual.principal, inimigos.current, agora, semAnimar)], {
         alcance: raioDaTocha(atual.cena) + PENUMBRA,
         cor: corDaLuz(canvas),
         forca: semAnimar ? 1 : oscilar(agora, CHAMA),
@@ -277,7 +322,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
       {[...alertas].map((lado) => (
         <div key={lado} className={`alerta alerta-${lado}`} />
       ))}
-      {sinal && <div key={sinal.vez} className={`clarao-visao clarao-${sinal.tipo}`} />}
+      {sinal && <div key={sinal.vez} className={`clarao-visao clarao-${sinal.tipo === 'armadilha' ? sinal.qual : sinal.tipo}`} />}
     </div>
   );
 }
@@ -351,11 +396,6 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
     const { porta, pe } = escada;
     const t = pegar(desenho(`objetos/${portaAberta ? 'escada_aberta' : 'escada_fechada'}`));
     if (t) naParede.set(chaveDaFace(indiceDe(lado, porta), giroDe({ x: pe.x - porta.x, y: pe.y - porta.y })), t);
-  }
-  for (const ev of eventosVisiveis(cena)) {
-    if (ev.tipo !== 'armadilha') continue;
-    const t = pegar(desenho('objetos/armadilha'));
-    if (t) sobreposta.set(indiceDe(lado, ev.posicao), t);
   }
   const fogo = acampamentoDe(cena);
   const feito = {

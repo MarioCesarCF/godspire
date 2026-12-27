@@ -257,10 +257,23 @@ export const EXPLORACAO = {
   /** Quem sobe de nível, além do que o máximo cresceu; o dobro do após a luta. Não revive. */
   recuperacaoAoSubirNivel: { pv: 0.2, pm: 0.1 },
   bonusDefFerreiro: 0.1,
-  danoArmadilha: 0.15,
   pocaoVida: 0.5,
   pocaoMana: 0.5,
   pocaoReviver: 0.5,
+} as const;
+
+/** `desde`: o primeiro andar de cada tipo; os de antes continuam aparecendo. Frações da vida máxima. */
+export const ARMADILHAS = {
+  /** Da parede, em um só. */
+  espinhos: { desde: 1, dano: 0.3 },
+  /** Em todos: tira `dano` a cada passo ou turno de luta, `vezes` ao todo. */
+  veneno: { desde: 11, dano: 0.01, vezes: 25 },
+  /** Em todos, só na próxima luta. */
+  gelo: { desde: 21, agi: -0.25, turnos: 3 },
+  /** Derruba um; `dano` é para quem está sozinho de pé, que ela não derruba. */
+  pedra: { desde: 51, dano: 0.3, maximoPorAndar: 1 },
+  /** Chama as lutas a até `alcance` casas; `passos` é quantos dão até desistir de chegar. */
+  alarme: { desde: 61, alcance: 10, passos: 40 },
 } as const;
 
 /** Monstros de biomas acima que descem a torre atrás do grupo, uma vez por bioma. */

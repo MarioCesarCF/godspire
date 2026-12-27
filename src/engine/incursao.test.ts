@@ -1,15 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emLoop, heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
-import { BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balanceamento';
+import { ARMADILHAS, BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { armaDe } from './equipamento';
 import { atributosNaTorre } from './eventos';
-import { transitavel } from './exploracao';
+import { armadilhasUsadas, eventosVisiveis, transitavel } from './exploracao';
 import { agir, iniciarIncursao } from './incursao';
 import { agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { vizinhos } from './mapa';
 import { atributosFinais, fichaDeCombate, prepararPadrao } from './personagem';
-import type { EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
+import type { ArmadilhaId, EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
 
 const SALA = ['########', '#......#', '########'];
 const inicio = { x: 1, y: 1 };
@@ -231,14 +231,6 @@ describe('chave e escada', () => {
 });
 
 describe('eventos do caminho', () => {
-  it('armadilha tira PV de todos, mas não derruba', () => {
-    const e = comMembro(cenario([ev('armadilha')], [forte(), heroi({ id: 'b' })]), 1, { pv: 3 });
-    const { estado } = irAoFim({ ...e, conhecidos: [], testados: ['armadilha-1'] });
-    expect(estado.posicao).toEqual({ x: 4, y: 1 });
-    expect(estado.grupo[0]?.pv).toBeLessThan(atributosFinais(forte()).pv);
-    expect(estado.grupo[1]?.pv).toBe(1);
-  });
-
   it('Desarmar Armadilhas anula a armadilha percebida', () => {
     const ladino = { ...forte({ classe: 'ladino' }), ordemHabilidades: ['desarmar_armadilhas'] };
     // Procura uma semente em que a PER percebe a armadilha.
@@ -248,6 +240,7 @@ describe('eventos do caminho', () => {
       if (!acontecimentos.some((a) => a.tipo === 'revelou')) continue;
       expect(acontecimentos.some((a) => a.tipo === 'armadilha_desarmada')).toBe(true);
       expect(irAoFim(estado).estado.grupo[0]?.pv).toBe(atributosFinais(ladino).pv);
+      expect(armadilhasUsadas(estado)).toMatchObject([{ evento: { id: 'armadilha-1' }, desarmada: true }]);
       return;
     }
     throw new Error('Nenhuma semente percebeu a armadilha');
@@ -462,5 +455,140 @@ describe('aventureiro', () => {
     expect(tem(4, 4)).toContain(false);
     expect(tem(9, 4)).toContain(false);
     expect(tem(5, 3)).toContain(false);
+  });
+});
+
+describe('armadilhas', () => {
+  const armadilha = (qual: ArmadilhaId, x = 4): EventoMapa => ({ ...ev('armadilha', x), armadilha: qual });
+  const dupla = (): Personagem[] => [forte(), forte({ id: 'b' })];
+  /** O grupo pisa sem ter percebido. */
+  const pisar = (e: EstadoIncursao) => irAoFim({ ...e, conhecidos: [], testados: ['armadilha-1'] });
+  const cheio = atributosFinais(forte()).pv;
+  const pvs = (e: EstadoIncursao) => e.grupo.map((m) => m.pv);
+  const andar = (e: EstadoIncursao, passos: number): EstadoIncursao => {
+    for (let i = 0; i < passos; i++) {
+      e = agir(e, { tipo: 'mover', destino: { x: e.posicao.x === 1 ? 2 : 1, y: 1 } }).estado;
+    }
+    return e;
+  };
+  const envenenado = (e: EstadoIncursao, veneno = 25): EstadoIncursao => ({ ...e, grupo: e.grupo.map((m) => ({ ...m, veneno })) });
+
+  it('para o grupo na casa e fica marcada como acionada, sem ser mais perigo', () => {
+    const { estado, acontecimentos } = pisar(cenario([armadilha('espinhos')]));
+    expect(estado.posicao).toEqual({ x: 4, y: 1 });
+    expect(acontecimentos).toContainEqual(expect.objectContaining({ tipo: 'armadilha', qual: 'espinhos' }));
+    expect(armadilhasUsadas(estado)).toMatchObject([{ desarmada: false }]);
+    expect(eventosVisiveis(estado)).toEqual([]);
+    expect(irAoFim(estado).estado.posicao).toEqual(fim);
+  });
+
+  it('espinhos ferem um só, sorteado, em 30% da vida máxima', () => {
+    const alvos = new Set<number>();
+    for (let semente = 1; semente <= 30; semente++) {
+      const { estado } = pisar({ ...cenario([armadilha('espinhos')], dupla()), semente });
+      const ferido = pvs(estado).findIndex((pv) => pv < cheio);
+      expect([...pvs(estado)].sort((a, b) => a - b)).toEqual([cheio - Math.round(cheio * ARMADILHAS.espinhos.dano), cheio]);
+      alvos.add(ferido);
+    }
+    expect(alvos).toEqual(new Set([0, 1]));
+  });
+
+  it('espinhos não derrubam', () => {
+    expect(pisar(comMembro(cenario([armadilha('espinhos')]), 0, { pv: 3 })).estado.grupo[0]?.pv).toBe(1);
+  });
+
+  it('veneno pega todos e tira 1% por passo, 25 vezes ao todo', () => {
+    const { estado } = pisar(cenario([armadilha('veneno')], dupla()));
+    expect(estado.grupo.map((m) => m.veneno)).toEqual([25, 25]);
+    expect(pvs(estado)).toEqual([cheio, cheio]);
+    const porPasso = Math.round(cheio * ARMADILHAS.veneno.dano);
+    const longe = { ...estado, posicao: inicio };
+    expect(pvs(andar(longe, 1))).toEqual([cheio - porPasso, cheio - porPasso]);
+    expect(pvs(andar(longe, 40))).toEqual([cheio - 25 * porPasso, cheio - 25 * porPasso]);
+  });
+
+  it('parado, o veneno não conta; andando, não derruba', () => {
+    const e = envenenado(comMembro(cenario([]), 0, { pv: 2 }));
+    expect(agir(e, { tipo: 'esperar', ms: 5000 }).estado.grupo[0]).toMatchObject({ pv: 2, veneno: 25 });
+    expect(andar(e, 5).grupo[0]).toMatchObject({ pv: 1, veneno: 20 });
+  });
+
+  it('o veneno entra na luta, gasta as vezes que faltam e sai com o resto', () => {
+    const { estado, acontecimentos } = irAoFim(envenenado(cenario([ev('luta')]), 10));
+    const luta = acontecimentos.find((a) => a.tipo === 'luta');
+    if (luta?.tipo !== 'luta') throw new Error('sem luta');
+    // Três passos até a casa da luta, que é a do quarto.
+    const naLuta = luta.resultado.log.filter((l) => l.tipo === 'dano_veneno').length;
+    expect(naLuta).toBeGreaterThan(0);
+    expect(estado.grupo[0]?.veneno).toBe(10 - 3 - naLuta);
+  });
+
+  it('na luta, o veneno derruba, e quem cai fica sem ele', () => {
+    const e = envenenado(comMembro(cenario([ev('luta', 2)], dupla()), 1, { pv: 1 }));
+    const { estado } = irAoFim(e);
+    expect(estado.grupo[1]).toMatchObject({ pv: 0, veneno: 0 });
+    expect(estado.grupo[0]?.pv).toBeGreaterThan(0);
+  });
+
+  it('pisar de novo recomeça a contagem, sem somar', () => {
+    const { estado } = pisar(envenenado(cenario([armadilha('veneno')]), 20));
+    expect(estado.grupo[0]?.veneno).toBe(25);
+  });
+
+  it('poção de vida e mista curam o veneno, mesmo com a vida cheia; a de mana não', () => {
+    const base = envenenado(cenario([], dupla()));
+    const e = { ...base, inventario: { ...base.inventario, pocao_vida: 1, pocao_mista: 1, pocao_mana: 1 } };
+    for (const item of ['pocao_vida', 'pocao_mista'] as const) {
+      const { estado } = agir(e, { tipo: 'usar_pocao', item, alvo: 'b' });
+      expect(estado.grupo.map((m) => m.veneno)).toEqual([25, 0]);
+      expect(estado.inventario[item]).toBe(0);
+    }
+    const semMana = comMembro(e, 1, { pm: 0 });
+    expect(agir(semMana, { tipo: 'usar_pocao', item: 'pocao_mana', alvo: 'b' }).estado.grupo[1]?.veneno).toBe(25);
+    expect(() => agir({ ...e, grupo: e.grupo.map((m) => ({ ...m, veneno: 0 })) }, { tipo: 'usar_pocao', item: 'pocao_vida', alvo: 'b' })).toThrow('cheio');
+  });
+
+  it('descansar tira o veneno e o gelo', () => {
+    const e = envenenado({ ...cenario([ev('descanso', 2)]), gelado: true });
+    const { estado } = agir(e, { tipo: 'descansar' });
+    expect(estado).toMatchObject({ gelado: false, grupo: [{ veneno: 0, pv: cheio }] });
+  });
+
+  it('a runa de gelo vale só para a próxima luta, e só para o grupo', () => {
+    const { estado } = pisar(cenario([armadilha('gelo', 2), ev('luta', 4), ev('emboscada', 6)]));
+    expect(estado.gelado).toBe(true);
+    const { estado: depois, acontecimentos } = agir(estado, { tipo: 'mover', destino: { x: 4, y: 1 } });
+    const luta = acontecimentos.find((a) => a.tipo === 'luta');
+    if (luta?.tipo !== 'luta') throw new Error('sem luta');
+    expect(luta.resultado.log.filter((l) => l.tipo === 'modificador' && l.origem === 'armadilha_gelo')).toEqual([
+      { tipo: 'modificador', alvo: 'h', atributo: 'agi', valor: ARMADILHAS.gelo.agi, duracao: ARMADILHAS.gelo.turnos, origem: 'armadilha_gelo' },
+    ]);
+    expect(depois.gelado).toBe(false);
+  });
+
+  it('a pedra derruba um, qualquer um, e o XP só se perde se ele seguir caído', () => {
+    const alvos = new Set<string | undefined>();
+    for (let semente = 1; semente <= 30; semente++) {
+      const grupo = [comXp(forte(), 200), comXp(forte({ id: 'b' }), 200)];
+      const { estado, acontecimentos } = pisar({ ...cenario([armadilha('pedra')], grupo), semente });
+      const a = acontecimentos.find((x) => x.tipo === 'armadilha');
+      const caiu = a?.tipo === 'armadilha' ? a.caiu : undefined;
+      alvos.add(caiu);
+      expect(estado.situacao).toBe('explorando');
+      expect(estado.grupo.map((m) => m.pv === 0)).toEqual(estado.grupo.map((m) => m.personagem.id === caiu));
+      expect(estado.grupo.every((m) => m.personagem.xp === 200)).toBe(true);
+      const revivido = agir(
+        { ...estado, inventario: { ...estado.inventario, pocao_reviver: 1 } },
+        { tipo: 'usar_pocao', item: 'pocao_reviver', alvo: caiu ?? '' },
+      ).estado;
+      expect(pvs(revivido).every((pv) => pv > 0)).toBe(true);
+    }
+    expect(alvos).toEqual(new Set(['h', 'b']));
+  });
+
+  it('com um só de pé, a pedra fere e não derruba', () => {
+    const e = comMembro(cenario([armadilha('pedra')], dupla()), 1, { pv: 0 });
+    expect(pvs(pisar(e).estado)).toEqual([cheio - Math.round(cheio * ARMADILHAS.pedra.dano), 0]);
+    expect(pvs(pisar(comMembro(e, 0, { pv: 1 })).estado)).toEqual([1, 0]);
   });
 });

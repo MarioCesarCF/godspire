@@ -1,5 +1,5 @@
 import { executarCombate } from './combate';
-import { DERROTA, ELIXIRES, EXPLORACAO as X, GRUPO, INVENTARIO_VAZIO, tamanhoEsperado } from './dados/balanceamento';
+import { ARMADILHAS, DERROTA, ELIXIRES, EXPLORACAO as X, GRUPO, INVENTARIO_VAZIO, tamanhoEsperado } from './dados/balanceamento';
 import {
   andarDosInimigos,
   atributosNaTorre,
@@ -29,13 +29,13 @@ import {
   posicaoDe,
   revelada,
 } from './exploracao';
-import { avancarTempo, voltarAOrigem } from './inimigos';
+import { atenderAlarme, avancarTempo, voltarAOrigem } from './inimigos';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { espacoDe, serveEm } from './equipamento';
 import { biomaDosInvasores, chamarInvasores, reflexoDe, reforcar } from './invasores';
 import { escadaDe, gerarMapa, indiceDe, mesmoPonto } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
-import { derivarSemente } from './rng';
+import { criarRng, derivarSemente, sortear } from './rng';
 import type {
   Desfecho,
   AcaoIncursao,
@@ -52,6 +52,7 @@ import type {
   Pocao,
   Personagem,
   Ponto,
+  Veneno,
 } from './types';
 import { distribuirXp, perderXp } from './xp';
 
@@ -88,6 +89,7 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
     entrada: { ...inventario },
     pecas: [],
     descansado: false,
+    gelado: false,
     buffs: [],
     lutasVencidas: 0,
     naCidade: [],
@@ -113,6 +115,7 @@ function andarNovo(semente: number, andar: number, tamanhoGrupo: number, antes: 
     conhecidos: [],
     testados: [],
     resolvidos: [],
+    desarmadas: [],
     empates: {},
     temChave: false,
     convite: null,
@@ -127,7 +130,7 @@ function avisarInvasao(e: EstadoIncursao, saida: Acontecimento[]): void {
 
 function membroCheio(personagem: Personagem): MembroIncursao {
   const { pv, pm } = atributosFinais(personagem);
-  return { personagem, pv, pm, perdaCobrada: false };
+  return { personagem, pv, pm, perdaCobrada: false, veneno: 0 };
 }
 
 /** Aplica uma ação do jogador. Não altera o estado recebido; ação inválida lança erro. */
@@ -194,6 +197,7 @@ function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void 
     const casaAnterior = e.posicao;
     e.posicao = casa;
     andado.push(casa);
+    sofrerVeneno(e);
     const novos = iluminar(e, saida);
     let disparou = dispararEventos(e, casaAnterior, saida);
     // Enquanto o grupo dá o passo, os inimigos também andam.
@@ -240,6 +244,7 @@ function iluminar(e: EstadoIncursao, saida: Acontecimento[]): EventoMapa[] {
     saida.push({ tipo: 'revelou', evento });
     if (evento.tipo === 'armadilha' && temUtilitaria(e, 'desarmar_armadilhas')) {
       e.resolvidos.push(evento.id);
+      e.desarmadas.push(evento.id);
       saida.push({ tipo: 'armadilha_desarmada', evento });
     }
     novos.push(evento);
@@ -281,19 +286,23 @@ function lutar(
   const surpresa = evento.tipo === 'emboscada' && !e.conhecidos.includes(evento.id);
   const empates = e.empates[evento.id] ?? 0;
   const lutadores = vivos(e);
-  const aliados = lutadores.map((m) => fichaDoMembro(e, m));
+  const fichas = lutadores.map((m) => fichaDoMembro(e, m));
   const resultado = executarCombate({
-    aliados,
-    inimigos: ehReflexo(e, evento) ? aliados.map(reflexoDe) : fichasDoEvento(e, evento),
+    aliados: fichas.map((f, i) => ({ ...f, ...efeitosDeArmadilha(e, lutadores[i]) })),
+    // O Reflexo copia o grupo, mas não o que as armadilhas fizeram com ele.
+    inimigos: ehReflexo(e, evento) ? fichas.map(reflexoDe) : fichasDoEvento(e, evento),
     semente: derivarSemente(e.semente, e.andar, evento.id, 'luta', empates),
     inimigosPrimeiro: surpresa,
   });
   saida.push({ tipo: 'luta', evento, surpresa, resultado });
   e.descansado = false;
+  e.gelado = false;
   // Por id: as criaturas também estão em `combatentes`, e não levam nada para fora da luta.
   for (const m of lutadores) {
     const c = resultado.combatentes.find((x) => x.id === m.personagem.id);
-    if (c) [m.pv, m.pm] = [c.pv, c.pm];
+    if (!c) continue;
+    [m.pv, m.pm] = [c.pv, c.pm];
+    m.veneno = c.venenos.find((v) => v.origem === VENENO_DE_ARMADILHA)?.turnosRestantes ?? 0;
   }
 
   if (resultado.vencedor === 'inimigo') {
@@ -339,6 +348,32 @@ function fichaDoMembro(e: EstadoIncursao, m: MembroIncursao): FichaCombatente {
   return { ...ficha, pvAtual: m.pv, pmAtual: m.pm };
 }
 
+const VENENO_DE_ARMADILHA = 'armadilha_veneno';
+
+const danoDoVeneno = (e: EstadoIncursao, m: MembroIncursao): number =>
+  Math.max(1, Math.round(atributosNaTorre(e, m.personagem).pv * ARMADILHAS.veneno.dano));
+
+/** O que o grupo traz das armadilhas para dentro da luta. */
+export function efeitosDeArmadilha(e: EstadoIncursao, m: MembroIncursao | undefined): Pick<FichaCombatente, 'venenos' | 'modificadores'> {
+  const { agi, turnos } = ARMADILHAS.gelo;
+  const venenos: Veneno[] =
+    m && m.veneno > 0 ? [{ dano: danoDoVeneno(e, m), turnosRestantes: m.veneno, origem: VENENO_DE_ARMADILHA }] : [];
+  return {
+    venenos,
+    // O +1 é o do combate: o turno em que o efeito vence não conta.
+    modificadores: e.gelado ? [{ atributo: 'agi', valor: agi, turnosRestantes: turnos + 1, origem: 'armadilha_gelo' }] : [],
+  };
+}
+
+/** A cada passo do grupo. Fora da luta, o veneno não derruba. */
+function sofrerVeneno(e: EstadoIncursao): void {
+  for (const m of vivos(e)) {
+    if (m.veneno === 0) continue;
+    m.veneno--;
+    m.pv = Math.max(1, m.pv - danoDoVeneno(e, m));
+  }
+}
+
 /** Quem sobe de nível ganha o PV e o PM que o máximo aumentou e, de pé, recupera um pouco mais. */
 function receberXp(e: EstadoIncursao, quantidade: number, saida: Acontecimento[]): void {
   saida.push({ tipo: 'ganhou_xp', quantidade });
@@ -365,17 +400,37 @@ function recuperar(e: EstadoIncursao, m: MembroIncursao, fracao: { pv: number; p
   m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * fracao.pm));
 }
 
-/** Nunca derruba: deixa no mínimo 1 de PV. */
+/** Só a pedra derruba, e nunca o último de pé. */
 function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
+  const qual = evento.armadilha ?? 'espinhos';
+  e.resolvidos.push(evento.id);
   const danos: Record<string, number> = {};
-  for (const m of vivos(e)) {
-    const bruto = Math.round(atributosNaTorre(e, m.personagem).pv * X.danoArmadilha);
-    const dano = Math.min(bruto, m.pv - 1);
+  let caiu: string | undefined;
+  /** Fere um dos que estão de pé, sem derrubar. */
+  const ferir = (m: MembroIncursao, fracao: number): void => {
+    const dano = Math.min(Math.round(atributosNaTorre(e, m.personagem).pv * fracao), m.pv - 1);
     m.pv -= dano;
     danos[m.personagem.id] = dano;
+  };
+  const dePe = vivos(e);
+  const alvo = sortear(criarRng(derivarSemente(e.semente, e.andar, evento.id, 'alvo')), dePe);
+  if (qual === 'espinhos') {
+    ferir(alvo, ARMADILHAS.espinhos.dano);
+  } else if (qual === 'veneno') {
+    for (const m of dePe) m.veneno = ARMADILHAS.veneno.vezes;
+  } else if (qual === 'gelo') {
+    e.gelado = true;
+  } else if (qual === 'alarme') {
+    atenderAlarme(e, evento.posicao);
+  } else if (dePe.length === 1) {
+    ferir(alvo, ARMADILHAS.pedra.dano);
+  } else {
+    caiu = alvo.personagem.id;
+    danos[caiu] = alvo.pv;
+    alvo.pv = 0;
+    alvo.veneno = 0;
   }
-  e.resolvidos.push(evento.id);
-  saida.push({ tipo: 'armadilha', danos });
+  saida.push({ tipo: 'armadilha', evento, qual, danos, ...(caiu !== undefined && { caiu }) });
 }
 
 function abrirBau(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
@@ -409,12 +464,15 @@ function usarPocao(
   const maximo = atributosNaTorre(e, m.personagem);
   const vida = item === 'pocao_mista' || item === 'pocao_vida' ? X.pocaoVida : item === 'pocao_reviver' ? X.pocaoReviver : 0;
   const mana = item === 'pocao_mista' || item === 'pocao_mana' ? X.pocaoMana : 0;
-  if ((vida === 0 || m.pv >= maximo.pv) && (mana === 0 || m.pm >= maximo.pm)) {
+  if ((vida === 0 || (m.pv >= maximo.pv && m.veneno === 0)) && (mana === 0 || m.pm >= maximo.pm)) {
     throw new Error('Já está tudo cheio');
   }
   m.pv = Math.min(maximo.pv, m.pv + Math.round(maximo.pv * vida));
   m.pm = Math.min(maximo.pm, m.pm + Math.round(maximo.pm * mana));
-  if (vida > 0) m.perdaCobrada = false;
+  if (vida > 0) {
+    m.perdaCobrada = false;
+    m.veneno = 0;
+  }
   e.inventario[item]--;
   saida.push({ tipo: 'usou_pocao', item, alvo, pv: m.pv, pm: m.pm });
 }
@@ -437,8 +495,12 @@ function descansar(e: EstadoIncursao, saida: Acontecimento[]): void {
   const lugar = noAcampamento(e);
   if (!lugar || !podeDescansar(e)) throw new Error('Não há onde descansar aqui');
   const tudo = { pv: 1, pm: 1 };
-  for (const m of vivos(e)) recuperar(e, m, tudo);
+  for (const m of vivos(e)) {
+    recuperar(e, m, tudo);
+    m.veneno = 0;
+  }
   e.descansado = true;
+  e.gelado = false;
   e.resolvidos.push(lugar.id);
   saida.push({ tipo: 'recuperou', ...tudo });
 }
