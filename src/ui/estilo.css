@@ -1363,16 +1363,37 @@ image.reflexo,
   flex-direction: column;
   justify-content: space-evenly;
   gap: 8px;
+  z-index: 1;
+  container-type: size;
+  /* O que vai embaixo do desenho do inimigo: nome, barras, número e uma linha de efeitos. */
+  --embaixo: 104px;
+  --maior-inimigo: 92px;
+}
+/* A fileira das criaturas também precisa caber. */
+.centro.com-criaturas {
+  --embaixo: 132px;
+}
+.com-criaturas .inimigos .valor {
+  display: none;
 }
 
 /* Quantos forem, cabem numa linha. */
 .inimigos .lutador {
   flex: 0 1 112px;
 }
+/* Só o desenho encolhe, para as barras não passarem por trás das cartas de baixo; o nome segue inteiro. */
+.inimigos .moldura {
+  width: min(100%, clamp(56px, 100cqh - var(--embaixo), var(--maior-inimigo)));
+  margin-inline: auto;
+}
 
 @media (max-height: 740px) {
-  .inimigos .lutador {
-    flex-basis: 72px;
+  .centro {
+    --embaixo: 76px;
+    --maior-inimigo: 68px;
+  }
+  .centro.com-criaturas {
+    --embaixo: 128px;
   }
   .inimigos .nome {
     min-height: 0;

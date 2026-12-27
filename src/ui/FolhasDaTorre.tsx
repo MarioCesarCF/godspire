@@ -142,7 +142,7 @@ function Alvos({ item, cena, aoAgir }: Props & { item: TipoPocao }) {
 }
 
 /** Com o grupo cheio: escolher quem sai não cabe na faixa das setas, que cuida do convite com lugar. */
-export function Convite({ cena, aoAgir }: Props) {
+export function Convite({ cena, podeResponder, aoAgir }: Props & { podeResponder: boolean }) {
   const { convite, grupo, idPrincipal } = cena;
   if (!convite) return null;
   return (
@@ -157,12 +157,16 @@ export function Convite({ cena, aoAgir }: Props) {
         {grupo
           .filter((m) => m.personagem.id !== idPrincipal)
           .map(({ personagem: p }) => (
-            <button key={p.id} onClick={() => aoAgir({ tipo: 'responder_convite', aceitar: true, substituir: p.id })}>
+            <button
+              key={p.id}
+              disabled={!podeResponder}
+              onClick={() => aoAgir({ tipo: 'responder_convite', aceitar: true, substituir: p.id })}
+            >
               Trocar por {p.nome}
             </button>
           ))}
       </div>
-      <button className="texto" onClick={() => aoAgir({ tipo: 'responder_convite', aceitar: false })}>
+      <button className="texto" disabled={!podeResponder} onClick={() => aoAgir({ tipo: 'responder_convite', aceitar: false })}>
         Seguir sem {convite.nome}
       </button>
     </Folha>

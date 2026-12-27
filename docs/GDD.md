@@ -161,7 +161,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   saiu com o encontro por contato); andar para outro lado também é ficar, e voltar na direção do perigo o mostra
   de novo. Convite com
   lugar no grupo: a carta do aventureiro com "Recusar | Aceitar"; com o grupo cheio, escolher quem sai segue em
-  folha. A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo), com a última linha do log por cima
+  folha. Nos dois, os botões só valem 0,8 s depois de aparecer: um segundo toque no "Continuar" da luta aceitava
+  sem querer (27/12). A luta toma o lugar do mapa e das cartas (a arena já mostra o grupo), com a última linha do log por cima
   (tocar abre a luta inteira); "1× | 2×" e "Pular", e no fim o desfecho e "Continuar", ficam na faixa, com as
   setas apagadas. Mochila, cristal e fim da incursão seguem em folha.
 - **Decidido — exploração em primeira pessoa** (26/12, `planos/primeira-pessoa.md`): o grupo vê o caminho à frente; as

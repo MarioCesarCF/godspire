@@ -56,6 +56,8 @@ const ACORDAR_MS = 700;
 const PISADA_MS = 400;
 /** Com a aba escondida o relógio dos inimigos para; na volta, não passa mais que isto de uma vez. */
 const MAIOR_ESPERA_MS = 1000;
+/** O convite nasce onde estava o "Continuar" da luta: um segundo toque ali não pode responder por engano. */
+const CONVITE_MS = 800;
 
 /** O XP só vem de luta vencida: cada `subiu_nivel` é da luta que veio antes dele. */
 function lutasDe(as: Acontecimento[]): Luta[] {
@@ -352,6 +354,17 @@ export function Torre({ jogo, aoMudar }: Props) {
   useMusica(luta ? undefined : sono === 'dormindo' ? null : 'torre');
   const parado = !emCurso && !sono;
 
+  const convite = parado ? cena.convite : null;
+  const [podeResponder, setPodeResponder] = useState(false);
+  useEffect(() => {
+    if (!convite) return;
+    const relogio = setTimeout(() => setPodeResponder(true), CONVITE_MS);
+    return () => {
+      clearTimeout(relogio);
+      setPodeResponder(false);
+    };
+  }, [convite]);
+
   // Os inimigos andam sozinhos com o grupo parado; com uma folha aberta, o tempo para.
   const relogioAndando = parado && !mochila && !preparando && !historico && !mapaAberto && !cena.convite && cena.situacao === 'explorando';
   useEffect(() => {
@@ -399,7 +412,8 @@ export function Torre({ jogo, aoMudar }: Props) {
           ladosViram={!deCima}
           velocidade={velocidade}
           aoMudarVelocidade={setVelocidade}
-          aoTerminar={() => setEmCurso({ ...emCurso, lutas: outrasLutas })}
+          // Depois da última, direto ao resultado: voltar ao mapa antes dele mostraria a vida de antes da luta.
+          aoTerminar={() => (outrasLutas.length > 0 ? setEmCurso({ ...emCurso, lutas: outrasLutas }) : concluir(emCurso))}
         />
       </main>
     );
@@ -426,7 +440,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     agir({ tipo: 'descansar' });
   };
   // O convite cabe na faixa; com o grupo cheio, escolher quem sai pede a folha.
-  const conviteNaFaixa = parado && cena.convite && cena.grupo.length < GRUPO.maximo ? cena.convite : null;
+  const conviteNaFaixa = cena.grupo.length < GRUPO.maximo ? convite : null;
 
   return (
     <main className="tela torre">
@@ -471,8 +485,14 @@ export function Torre({ jogo, aoMudar }: Props) {
             <>
               <Carta p={conviteNaFaixa} />
               <div className="lado-a-lado">
-                <button onClick={() => agir({ tipo: 'responder_convite', aceitar: false })}>Recusar</button>
-                <button className="principal" onClick={() => agir({ tipo: 'responder_convite', aceitar: true })}>
+                <button disabled={!podeResponder} onClick={() => agir({ tipo: 'responder_convite', aceitar: false })}>
+                  Recusar
+                </button>
+                <button
+                  className="principal"
+                  disabled={!podeResponder}
+                  onClick={() => agir({ tipo: 'responder_convite', aceitar: true })}
+                >
                   Aceitar
                 </button>
               </div>
@@ -531,7 +551,7 @@ export function Torre({ jogo, aoMudar }: Props) {
         </button>
       )}
       {mochila && <Mochila cena={cena} aoAgir={agir} aoFechar={() => setMochila(false)} />}
-      {parado && cena.convite && !conviteNaFaixa && <Convite cena={cena} aoAgir={agir} />}
+      {convite && !conviteNaFaixa && <Convite cena={cena} podeResponder={podeResponder} aoAgir={agir} />}
       {parado && cena.situacao !== 'explorando' && (
         <Folha titulo={TITULO_DO_FIM[cena.situacao === 'venceu' && !jogo.conquistou ? 'conquista' : cena.situacao]}>
           {cena.situacao === 'venceu' && !jogo.conquistou ? (
