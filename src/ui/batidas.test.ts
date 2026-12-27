@@ -56,8 +56,8 @@ describe('agruparEmBatidas', () => {
     expect(b).toMatchObject({ forma: 'magia', elemento: 'fogo', preparo: TEMPOS.preparo, duracao: TEMPOS.preparo + TEMPOS.impacto });
   });
 
-  it('Labareda e Sopro de Fogo têm desenho de fogo, mas o golpe segue sem elemento', () => {
-    for (const habilidade of ['labareda', 'sopro_de_fogo']) {
+  it('golpes de inimigo que são fogo só no nome têm o desenho de fogo e seguem sem elemento', () => {
+    for (const habilidade of ['labareda', 'sopro_de_fogo', 'chuva_infernal', 'fogo_sagrado', 'chamas_negras']) {
       const b = umaBatida(acao(habilidade), dano('x', 10));
       expect(b).toMatchObject({ forma: 'magia', elemento: 'fogo', alvos: [{ golpes: [{ elemento: null }] }] });
     }

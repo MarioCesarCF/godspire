@@ -132,7 +132,13 @@ function alvosDe(eventos: EventoCombate[], momentos: Momento[], ator: string | n
 }
 
 /** Golpes de inimigo que são fogo só no nome: ganham o desenho, sem o elemento, que mudaria o dano. */
-const SO_DESENHO: Partial<Record<string, Elemento>> = { labareda: 'fogo', sopro_de_fogo: 'fogo' };
+const SO_DESENHO: Partial<Record<string, Elemento>> = {
+  labareda: 'fogo',
+  sopro_de_fogo: 'fogo',
+  chuva_infernal: 'fogo',
+  fogo_sagrado: 'fogo',
+  chamas_negras: 'fogo',
+};
 
 function golpeDe(
   e: EventoCombate | undefined,
