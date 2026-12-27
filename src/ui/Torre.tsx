@@ -406,7 +406,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const cabecalho = (
     <header>
       <h1>Andar {cena.andar}</h1>
-      {cena.temChave && <p className="novidade">Com a chave</p>}
+      {cena.temChave && <img className="chave pixel" src={desenho('itens/chave')} alt="Com a chave" width={32} height={32} />}
       {cacando(cena) && <p className="perseguido">Caçados</p>}
       <p className="ouro">{cena.inventario.ouro} de ouro</p>
       <button className="botao-icone" aria-label="Mochila" onClick={() => setMochila(true)} disabled={!parado}>

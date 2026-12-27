@@ -782,6 +782,27 @@ button.abrir:active {
   gap: 12px;
 }
 
+/* Sempre da altura dos botões, mesmo com chave, caçados e muito ouro: se crescesse, a visão desceria. */
+.torre > header {
+  gap: 4px;
+}
+.torre > header h1 {
+  white-space: nowrap;
+}
+.torre > header .ouro {
+  line-height: 1.1;
+  text-align: right;
+}
+.torre > header .perseguido,
+.torre > header .perseguido ~ .ouro {
+  font-size: 0.8rem;
+}
+/* O desenho tem folga dos lados. */
+.torre .chave {
+  flex: none;
+  margin-inline: -4px;
+}
+
 /* O mapa e a última linha do log, por cima dele. */
 .vista {
   position: relative;
