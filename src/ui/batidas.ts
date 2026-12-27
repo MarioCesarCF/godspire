@@ -131,6 +131,9 @@ function alvosDe(eventos: EventoCombate[], momentos: Momento[], ator: string | n
   return [...alvos.values()];
 }
 
+/** Golpes de inimigo que são fogo só no nome: ganham o desenho, sem o elemento, que mudaria o dano. */
+const SO_DESENHO: Partial<Record<string, Elemento>> = { labareda: 'fogo', sopro_de_fogo: 'fogo' };
+
 function golpeDe(
   e: EventoCombate | undefined,
   alvos: Alvo[],
@@ -141,7 +144,7 @@ function golpeDe(
   for (const x of h.efeitos) {
     if (x.tipo !== 'dano' && x.tipo !== 'veneno') continue;
     const forma = x.natureza === 'magico' ? 'magia' : ehArqueiro(e.ator) ? 'flecha' : 'corpo';
-    return { forma, elemento: x.tipo === 'veneno' ? 'veneno' : (x.elemento ?? null) };
+    return { forma, elemento: x.tipo === 'veneno' ? 'veneno' : (x.elemento ?? SO_DESENHO[e.habilidade] ?? null) };
   }
   return { forma: null, elemento: null };
 }

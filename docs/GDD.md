@@ -588,7 +588,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   São só visuais e somem com "reduzir movimento" no aparelho. O evento de dano do log leva o elemento do golpe.
 - **Decidido — golpes e efeitos na luta** (27/12, `planos/lutas-animadas.md`): no corpo a corpo, a carta avança um pouco na
   direção do alvo e um corte aparece nele; magia e flecha cruzam a arena, uma por alvo, e a magia estoura ao chegar, com
-  um desenho por elemento (sem elemento, uma estrela roxa). Golpes seguidos no mesmo alvo mostram os números em sequência.
+  um desenho por elemento (sem elemento, uma estrela roxa; Labareda e Sopro de Fogo
+  têm só o desenho de fogo, sem o elemento no dano). Golpes seguidos no mesmo alvo mostram os números em sequência.
   Os efeitos ativos ficam em ícones ao lado da carta (nos inimigos, embaixo das barras): seta com a sigla do atributo,
   veneno, ferida e preso, até 4 e "+N"; em tela baixa, os inimigos mostram só as setas. Desenhos do DCSS, menos o corte e
   as setas, feitos em `montar-arte.py`. Com "reduzir movimento", somem voo, corte e avanço.

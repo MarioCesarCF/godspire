@@ -56,6 +56,13 @@ describe('agruparEmBatidas', () => {
     expect(b).toMatchObject({ forma: 'magia', elemento: 'fogo', preparo: TEMPOS.preparo, duracao: TEMPOS.preparo + TEMPOS.impacto });
   });
 
+  it('Labareda e Sopro de Fogo têm desenho de fogo, mas o golpe segue sem elemento', () => {
+    for (const habilidade of ['labareda', 'sopro_de_fogo']) {
+      const b = umaBatida(acao(habilidade), dano('x', 10));
+      expect(b).toMatchObject({ forma: 'magia', elemento: 'fogo', alvos: [{ golpes: [{ elemento: null }] }] });
+    }
+  });
+
   it('golpes repetidos no mesmo alvo ficam em sequência e somam tempo', () => {
     const b = umaBatida(acao('ataque'), dano('x', 10), dano('x', 12), dano('x', 14));
     expect(b?.alvos[0]?.golpes.map((g) => g.valor)).toEqual([10, 12, 14]);
