@@ -1410,18 +1410,144 @@ image.reflexo,
 }
 /* Quem age dá um passo na direção do outro lado. */
 .lutador.agindo .moldura {
-  transform: translateY(-8px);
+  transform: translate(var(--ix, 0), var(--iy, -8px));
   filter: drop-shadow(0 0 6px var(--tocha));
 }
 .inimigos .lutador.agindo .moldura {
-  transform: translateY(6px);
+  transform: translate(var(--ix, 0), var(--iy, 6px));
 }
 
-/* As animações da luta acompanham a velocidade, para acabar antes do próximo momento (250 ms no 2×). */
+/* Os golpes, por cima de todos: o que voa no preparo, o que corta ou estoura no impacto. */
+.golpes {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.golpes img {
+  position: absolute;
+  width: 64px;
+  max-width: none;
+  margin: -32px 0 0 -32px;
+  filter: drop-shadow(0 0 5px var(--cor-golpe, transparent));
+}
+.voo {
+  animation: voo calc(var(--tempo) / var(--velocidade)) ease-in both;
+}
+.corte {
+  animation: corte calc(0.25s / var(--velocidade)) ease-out calc(var(--atraso) / var(--velocidade)) both;
+}
+.estouro {
+  animation: estouro calc(0.3s / var(--velocidade)) ease-out calc(var(--atraso) / var(--velocidade)) both;
+}
+
+@keyframes voo {
+  from {
+    transform: rotate(var(--giro));
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--giro));
+  }
+}
+@keyframes corte {
+  from {
+    transform: scaleX(var(--lado)) translate(-14px, -14px) scale(0.7);
+    opacity: 0;
+  }
+  35% {
+    transform: scaleX(var(--lado)) scale(1.1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(var(--lado)) translate(8px, 8px) scale(1.1);
+    opacity: 0;
+  }
+}
+@keyframes estouro {
+  from {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* Os efeitos ativos: ao lado da carta, para dentro da tela; nos inimigos, embaixo das barras. */
+.arena .lutador {
+  position: relative;
+}
+.arena .canto {
+  position: absolute;
+}
+.efeitos {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  width: max-content;
+  max-width: 100%;
+  translate: -50%;
+  pointer-events: none;
+}
+/* Com duas linhas de ícones, a segunda pode encostar na carta de baixo: fica por cima dela. */
+.centro .efeitos {
+  z-index: 1;
+}
+.canto .efeitos {
+  top: 0;
+  left: calc(100% + 2px);
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  max-width: none;
+  translate: none;
+}
+.canto-2 .efeitos,
+.canto-4 .efeitos {
+  right: calc(100% + 2px);
+  left: auto;
+  align-items: flex-end;
+}
+.efeito {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: rgb(5 7 11 / 0.72);
+  color: var(--pergaminho);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 12px;
+}
+.efeito img {
+  width: 12px;
+  height: 12px;
+}
+/* Tela baixa: uma linha só, sem as siglas, para não cobrir as criaturas do grupo. */
+@media (max-height: 740px) {
+  .centro .efeitos {
+    flex-wrap: nowrap;
+    max-width: none;
+  }
+  .centro .sigla {
+    display: none;
+  }
+}
+
+/* As animações da luta acompanham a velocidade, para acabar junto com a batida (os tempos estão em batidas.ts). */
 .golpe-dano,
 .golpe-cura,
 .golpe-esquiva {
   position: relative;
+  /* O número passa por cima da carta vizinha e dos ícones. */
+  z-index: 2;
 }
 .golpe-dano {
   animation: apanhar calc(0.28s / var(--velocidade));
@@ -1478,12 +1604,17 @@ image.reflexo,
     0 1px 0 var(--carvao),
     0 0 4px var(--carvao);
   pointer-events: none;
-  animation: numero calc(0.5s / var(--velocidade)) ease-out forwards;
+  margin-left: var(--desvio, 0);
+  animation: numero calc(0.45s / var(--velocidade)) ease-out calc(var(--atraso, 0ms) / var(--velocidade)) both;
 }
 .numero-cura {
   color: #8ee88a;
 }
-.critico .numero {
+.numero-esquiva {
+  color: var(--nevoa);
+  font-size: 0.85rem;
+}
+.numero-critico {
   font-size: 1.4rem;
 }
 /* O texto diz a reação; a cor só reforça. */
@@ -1542,6 +1673,9 @@ image.reflexo,
   }
   25% {
     transform: translateY(0);
+    opacity: 1;
+  }
+  75% {
     opacity: 1;
   }
   to {
@@ -1901,6 +2035,16 @@ image.reflexo,
   ::backdrop {
     animation: none !important;
     transition: none !important;
+  }
+  /* Sem voo, corte nem impulso; os números de golpes seguidos, um embaixo do outro. */
+  .golpes {
+    display: none;
+  }
+  .arena .lutador.agindo:not(.caido) .moldura {
+    transform: none;
+  }
+  .numero {
+    transform: translateY(calc(var(--k, 0) * 18px));
   }
   /* Sem animação, os letreiros de nível ficariam todos na tela, um sobre o outro: aqui só acendem e apagam. */
   .novo-nivel {

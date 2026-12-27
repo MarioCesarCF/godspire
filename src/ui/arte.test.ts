@@ -10,7 +10,7 @@ import { ENFEITES } from './enfeites';
 import { arquivoDaPeca } from './Pecas';
 import { desenhosDoHeroi } from './Retrato';
 import { peca } from '../engine/cenario-teste';
-import type { ClasseId } from '../engine/types';
+import type { ClasseId, Elemento } from '../engine/types';
 import { CENA } from './TelaDeViagem';
 
 describe('desenhos', () => {
@@ -30,6 +30,12 @@ describe('desenhos', () => {
       expect(lugares).toHaveLength(5);
       for (const nome of lugares.flatMap((l) => Object.keys(l))) expect(desenho(`enfeites/${nome}`)).toBeTruthy();
     }
+  });
+
+  it('todo golpe e todo efeito da luta tem desenho', () => {
+    const elementos: Record<Elemento, true> = { fogo: true, gelo: true, raio: true, luz: true, veneno: true };
+    for (const nome of ['corte', 'flecha', 'arcano', ...Object.keys(elementos)]) expect(desenho(`golpes/${nome}`)).toBeTruthy();
+    for (const nome of ['sobe', 'desce', 'ferida', 'preso', 'veneno']) expect(desenho(`efeitos/${nome}`)).toBeTruthy();
   });
 
   it('todo item da mochila tem ícone', () => {

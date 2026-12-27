@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageColor, ImageDraw, ImageEnhance, ImageOps
+from PIL import Image, ImageColor, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 PACOTE = Path(sys.argv[1])
 NOVO = 'Nov-2015'
@@ -1217,8 +1217,95 @@ def parte(tile):
     return nome
 
 
+def corte():
+    """Risco curvo de lâmina: some nas pontas e tem o fio branco."""
+    im, _ = tela()
+    px = im.load()
+    for y in range(32):
+        for x in range(32):
+            # Entre dois círculos que se cruzam sobra uma lua que afina até as pontas.
+            fora = 17 - ((x - 6) ** 2 + (y - 26) ** 2) ** 0.5
+            dentro = 20 - ((x - 1) ** 2 + (y - 31) ** 2) ** 0.5
+            if fora >= 0 and dentro < 0:
+                px[x, y] = (255, 255, 255, 255) if fora < 2 else (170, 192, 210, 255)
+    return im
+
+
+def raio():
+    """O risco do pacote tem um ponto de largura: ganha volta laranja para aparecer no celular."""
+    risco = trocar_cor(abrir('effect/zap2'), lambda h, s, v: True, lambda h, s, v: (54, s * 0.6, 1))
+    volta = Image.new('RGBA', risco.size, '#f0a020')
+    volta.putalpha(risco.getchannel('A').filter(ImageFilter.MaxFilter(3)))
+    volta.alpha_composite(risco)
+    return volta
+
+
+def golpes():
+    """O que cruza a tela na luta. Os que têm ponta apontam para a direita: a UI gira até o alvo."""
+    tudo = lambda h, s, v: True
+    efeito = lambda nome: abrir(f'effect/{nome}')
+    return {
+        'corte': corte(),
+        'flecha': ImageOps.mirror(efeito('arrow6')),
+        'arcano': efeito('magic_dart3'),
+        'fogo': efeito('flame1'),
+        'gelo': efeito('frost0'),
+        'raio': raio(),
+        'luz': trocar_cor(efeito('searing_ray3'), tudo, lambda h, s, v: (46, s * 0.55, v + 0.25)),
+        'veneno': efeito('cloud_poison0'),
+    }
+
+
+SETA = """
+............
+.....cc.....
+....cbbc....
+...cbLLbc...
+..cbLLLLbc..
+.cbLLLLLLSc.
+.cccLLLLccc.
+...cLLLSc...
+...cLLLSc...
+...cLLLSc...
+...cSSSSc...
+....cccc....
+"""
+
+
+def seta(cor):
+    im = Image.new('RGBA', (12, 12))
+    tons = {'c': CONTORNO, 'b': '#ffffff', 'L': cor, 'S': tuple(round(c * 0.6) for c in ImageColor.getrgb(cor))}
+    for y, linha in enumerate(SETA.split()):
+        assert len(linha) == 12, f'linha {y} da seta com {len(linha)} pontos'
+        for x, letra in enumerate(linha):
+            if letra in tons:
+                ImageDraw.Draw(im).point((x, y), fill=tons[letra])
+    return im
+
+
+def efeitos():
+    """Ícones de 12×12 na carta do lutador, enquanto o efeito dura."""
+    def icone(nome):
+        im = abrir(f'misc/icons/{nome}')
+        im = im.crop(im.getbbox())
+        base = Image.new('RGBA', (12, 12))
+        base.alpha_composite(im, ((12 - im.width) // 2, (12 - im.height) // 2))
+        return base
+
+    # Ferida corta a cura: o coração rachado.
+    ferida = icone('heart')
+    ImageDraw.Draw(ferida).line([(6, 1), (4, 4), (7, 6), (5, 10)], fill=CONTORNO, width=2)
+    return {
+        'sobe': seta('#4cc45a'),
+        'desce': ImageOps.flip(seta('#e0503c')),
+        'ferida': ferida,
+        'preso': icone('constricted'),
+        'veneno': icone('poison'),
+    }
+
+
 if __name__ == '__main__':
     montar_herois()
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao()), ('armaduras', armaduras_no_corpo())):
+    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao()), ('armaduras', armaduras_no_corpo()), ('golpes', golpes()), ('efeitos', efeitos())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')
