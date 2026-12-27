@@ -102,6 +102,7 @@ Fase 4b → criar o repositório público e ligar o Pages pelo workflow → push
 
 - `src/ui/Instalar.tsx`: a linha de instalação virou componente próprio. No iPhone ela aparece também
   na criação do herói, porque lá o aplicativo instalado não recebe o jogo salvo no navegador.
+  Desde 27/12/2026, o botão do Android também aparece nessa tela.
 - `public/icone-mascara-512.png`: ícone com folga, para o formato redondo do Android não cortar a torre.
 - `.claude/launch.json`: servidor `godspire-final`, que serve a versão final em `/godspire/`.
 

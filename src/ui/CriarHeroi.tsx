@@ -4,7 +4,6 @@ import type { NovoHeroi } from '../engine/jogo';
 import type { ClasseId, Visao } from '../engine/types';
 import { Moldura } from './Carta';
 import { RESUMO_CLASSE } from './descricoes';
-import { useInstalacao } from './instalacao';
 import { Instalar } from './Instalar';
 import { Retrato } from './Retrato';
 
@@ -20,8 +19,6 @@ export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi, visao: Vis
   const [retrato, setRetrato] = useState(0);
   const [nome, setNome] = useState('');
   const [visao, setVisao] = useState<Visao>('primeira_pessoa');
-  // No iPhone, instalar depois de começar perderia o jogo: o aviso vem antes.
-  const avisarAntes = useInstalacao() === 'instrucao_iphone';
 
   return (
     <main className="tela criar">
@@ -32,7 +29,8 @@ export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi, visao: Vis
           entre eles.
         </p>
       </header>
-      {avisarAntes && <Instalar />}
+      {/* No iPhone, instalar depois de começar perderia o jogo: a oferta vem antes. */}
+      <Instalar />
       <form
         onSubmit={(ev) => {
           ev.preventDefault();
