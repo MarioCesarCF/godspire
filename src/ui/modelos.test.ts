@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { ENFEITES } from './enfeites';
+import { VARIACOES_DO_MODELO, modelo, temModelo, type Vetor } from './modelos';
+
+const DO_ACAMPAMENTO = ['fogueira', 'assento', 'tenda', 'lenha', 'cama'];
+
+describe('modelos dos enfeites', () => {
+  it('todo objeto encostado de cada bioma tem modelo, e há sempre um pequeno para os corredores', () => {
+    for (const { encosto, chao } of Object.values(ENFEITES)) {
+      for (const nome of Object.keys(encosto)) expect(temModelo('grande', nome), nome).toBe(true);
+      expect(Object.keys(chao).some((nome) => temModelo('pequeno', nome))).toBe(true);
+    }
+  });
+
+  it('cabem numa casa, em pé no chão e abaixo do teto', () => {
+    const nomes = [...DO_ACAMPAMENTO, ...Object.values(ENFEITES).flatMap((e) => Object.keys(e.encosto))];
+    for (const nome of new Set(nomes)) {
+      for (let v = 0; v < VARIACOES_DO_MODELO; v++) {
+        const pontos = modelo('grande', nome, v).flatMap((f) => f.pontos);
+        const eixo = (i: 0 | 1 | 2) => pontos.map((p: Vetor) => p[i]);
+        expect(Math.min(...eixo(2)), nome).toBeGreaterThan(-0.06);
+        expect(Math.max(...eixo(2)), nome).toBeLessThan(0.75);
+        for (const i of [0, 1] as const) expect(Math.max(...eixo(i).map(Math.abs)), nome).toBeLessThan(0.55);
+      }
+    }
+  });
+
+  it('as faces de cima olham para cima', () => {
+    for (const nome of ['pedras0', 'cogumelos']) {
+      const malha = modelo('pequeno', nome);
+      const topo = Math.max(...malha.flatMap((f) => f.pontos.map((p) => p[2])));
+      const doTopo = malha.filter((f) => f.pontos.some((p) => p[2] === topo));
+      expect(doTopo.length).toBeGreaterThan(0);
+      for (const f of doTopo) expect(f.normal[2], nome).toBeGreaterThan(0);
+    }
+  });
+});

@@ -40,12 +40,14 @@ interface Props {
   niveis: { id: string; nivel: number }[];
   /** O cenário atrás dos inimigos: o que o grupo via ao começar a luta. */
   fundo: ReactNode;
+  /** As setas apagadas, iguais às da exploração. */
+  ladosViram: boolean;
   velocidade: number;
   aoMudarVelocidade: (v: number) => void;
   aoTerminar: () => void;
 }
 
-export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
+export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, ladosViram, velocidade, aoMudarVelocidade, aoTerminar }: Props) {
   const momentos = useMemo(() => reproduzir(resultado), [resultado]);
   /** -1 = antes da primeira ação. */
   const [atual, setAtual] = useState(-1);
@@ -183,7 +185,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, velo
         </button>
       </div>
       <footer className="comando">
-        <Setas />
+        <Setas ladosViram={ladosViram} />
         <div className="acao">
           {acabou ? (
             <>

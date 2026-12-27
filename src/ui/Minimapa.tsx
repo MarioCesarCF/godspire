@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { ehLuta, eventosVisiveis, posicaoDe, revelada, transitavel } from '../engine/exploracao';
+import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, posicaoDe, revelada } from '../engine/exploracao';
 import type { EstadoIncursao, EventoMapa, Ponto } from '../engine/types';
 
 /** Casas em cada direção a partir do grupo. */
@@ -13,10 +13,12 @@ const COR: Partial<Record<EventoMapa['tipo'], string>> = {
   invasores: '#c9a2ff',
   armadilha: '#f0702c',
   bau: '#ffd65a',
-  descanso: '#6fd08c',
   aventureiro: '#6fd08c',
 };
 const INIMIGO = '#ff5a48';
+const FOGUEIRA = '#ff9a3c';
+/** Verde enquanto dá para descansar. */
+const PEDRA = { livre: '#6fd08c', usada: '#b9ad96' };
 
 /** Em volta do grupo, com o norte sempre para cima; a seta mostra para onde ele olha. Tocar abre o mapa inteiro. */
 export function Minimapa({ cena, giro, aoAbrir }: { cena: EstadoIncursao; giro: number; aoAbrir: () => void }) {
@@ -33,11 +35,16 @@ export function Minimapa({ cena, giro, aoAbrir }: { cena: EstadoIncursao; giro: 
     for (let y = cy - RAIO; y <= cy + RAIO; y++) {
       for (let x = cx - RAIO; x <= cx + RAIO; x++) {
         if (x < 0 || y < 0 || x >= cena.mapa.lado || y >= cena.mapa.lado || !revelada(cena, { x, y })) continue;
-        casa({ x, y }, transitavel(cena, { x, y }) ? '#8a7a5c' : '#2c3140');
+        casa({ x, y }, aberta(cena, { x, y }) ? '#8a7a5c' : '#2c3140');
       }
     }
     const escada = cena.temChave ? cena.mapa.eventos.find((ev) => ev.tipo === 'boss') : undefined;
     if (escada) casa(escada.posicao, '#ffffff', 1);
+    const fogo = fogueira(cena);
+    if (fogo) {
+      for (const p of assentos(cena, fogo)) casa(p, cena.resolvidos.includes(fogo.id) ? PEDRA.usada : PEDRA.livre, 2);
+      casa(fogo.posicao, FOGUEIRA, 1);
+    }
     for (const ev of eventosVisiveis(cena)) {
       const cor = COR[ev.tipo] ?? (ehLuta(ev) ? INIMIGO : undefined);
       if (cor) casa(posicaoDe(cena, ev), cor, 1);

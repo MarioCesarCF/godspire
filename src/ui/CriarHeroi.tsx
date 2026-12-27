@@ -1,19 +1,25 @@
 import { useState } from 'react';
 import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
 import type { NovoHeroi } from '../engine/jogo';
-import type { ClasseId } from '../engine/types';
+import type { ClasseId, Visao } from '../engine/types';
 import { Moldura } from './Carta';
 import { RESUMO_CLASSE } from './descricoes';
 import { useInstalacao } from './instalacao';
 import { Instalar } from './Instalar';
 import { Retrato } from './Retrato';
 
+const VISOES: { id: Visao; nome: string; resumo: string }[] = [
+  { id: 'primeira_pessoa', nome: 'Primeira pessoa', resumo: 'Você vê a torre pelos olhos do grupo, com um minimapa.' },
+  { id: 'de_cima', nome: 'De cima', resumo: 'Você vê o andar do alto, com o seu herói no meio.' },
+];
+
 const IDS = Object.keys(CLASSES) as ClasseId[];
 
-export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi) => void }) {
+export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi, visao: Visao) => void }) {
   const [classe, setClasse] = useState<ClasseId>('guerreiro');
   const [retrato, setRetrato] = useState(0);
   const [nome, setNome] = useState('');
+  const [visao, setVisao] = useState<Visao>('primeira_pessoa');
   // No iPhone, instalar depois de começar perderia o jogo: o aviso vem antes.
   const avisarAntes = useInstalacao() === 'instrucao_iphone';
 
@@ -30,7 +36,7 @@ export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi) => void })
       <form
         onSubmit={(ev) => {
           ev.preventDefault();
-          if (nome.trim()) aoCriar({ nome, classe, retrato });
+          if (nome.trim()) aoCriar({ nome, classe, retrato }, visao);
         }}
       >
         <div className="criar-retrato">
@@ -68,6 +74,19 @@ export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi) => void })
               </label>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Visão da torre</legend>
+          <div className="opcoes visoes">
+            {VISOES.map((v) => (
+              <label key={v.id} className="opcao">
+                <input type="radio" name="visao" checked={visao === v.id} onChange={() => setVisao(v.id)} />
+                <span>{v.nome}</span>
+              </label>
+            ))}
+          </div>
+          <p className="suave">{VISOES.find((v) => v.id === visao)?.resumo} Só dá para mudar começando outro jogo.</p>
         </fieldset>
 
         <label className="campo">

@@ -36,7 +36,12 @@ export function gerarMapa(semente: number, andar: number, garantirAventureiro = 
 
   const blocos = rng.embaralhar(Array.from({ length: M.malha ** 2 }, (_, i) => i));
   const quantidade = rng.inteiro(M.salasMin, M.salasMax - 1);
-  const salas = blocos.slice(0, quantidade).map((bloco) => sortearSala(bloco, rng));
+  const temDescanso = andar < M.descansoRaroDesde || andar % M.descansoUmACada === 0;
+  // A primeira é a entrada; a segunda, num bloco qualquer, é a do acampamento.
+  const salas = blocos
+    .slice(0, quantidade)
+    .map((bloco, i) => sortearSala(bloco, rng, temDescanso && i === 1 ? M.ladoAcampamento : undefined));
+  const acampamento = temDescanso ? salas[1] : undefined;
   for (const sala of salas) cavarSala(grade, sala);
   ligarSalas(grade, salas, rng);
 
@@ -52,14 +57,14 @@ export function gerarMapa(semente: number, andar: number, garantirAventureiro = 
     casas: grade.map((linha) => linha.join('')),
     salas: salaSecreta ? [...salas, salaSecreta.sala] : salas,
     entrada,
-    eventos: posicionarEventos(grade, salas, salaSecreta, entrada, garantirAventureiro, rng, andar),
+    eventos: posicionarEventos(grade, salas, acampamento, salaSecreta, entrada, garantirAventureiro, rng, andar),
   };
 }
 
 /** Sala dentro do bloco, sempre com uma parede de folga em volta. */
-function sortearSala(bloco: number, rng: Rng): Sala {
-  const largura = rng.inteiro(M.ladoSalaMin, M.ladoSalaMax);
-  const altura = rng.inteiro(M.ladoSalaMin, M.ladoSalaMax);
+function sortearSala(bloco: number, rng: Rng, lado?: number): Sala {
+  const largura = lado ?? rng.inteiro(M.ladoSalaMin, M.ladoSalaMax);
+  const altura = lado ?? rng.inteiro(M.ladoSalaMin, M.ladoSalaMax);
   return {
     x: (bloco % M.malha) * M.bloco + rng.inteiro(1, M.bloco - 1 - largura),
     y: Math.floor(bloco / M.malha) * M.bloco + rng.inteiro(1, M.bloco - 1 - altura),
@@ -252,6 +257,7 @@ function passosDesde(grade: Grade, origem: Ponto): Map<number, number> {
 function posicionarEventos(
   grade: Grade,
   salas: Sala[],
+  acampamento: Sala | undefined,
   secreta: SalaSecreta | null,
   entrada: Ponto,
   garantirAventureiro: boolean,
@@ -272,17 +278,21 @@ function posicionarEventos(
 
   const passos = passosDesde(grade, entrada);
   const longe = (s: Sala): number => passos.get(indiceDe(LADO, centro(s))) ?? 0;
-  const [salaBoss, ...outras] = salas.slice(1).sort((a, b) => longe(b) - longe(a));
+  const [salaBoss, ...outras] = salas
+    .slice(1)
+    .filter((s) => s !== acampamento)
+    .sort((a, b) => longe(b) - longe(a));
   if (!salaBoss) throw new Error('Mapa sem sala para o boss');
   por('boss', [centro(salaBoss)]);
 
-  // Uma sala para o descanso, outras para as lutas: o descanso nunca fica guardado.
-  const [salaDescanso, ...livres] = rng.embaralhar(outras);
-  const andarSemDescanso = andar >= M.descansoRaroDesde && andar % M.descansoUmACada !== 0;
-  if (salaDescanso && !andarSemDescanso) por('descanso', [centro(salaDescanso)]);
-  for (const sala of livres.slice(0, M.lutas)) por('luta', casasDaSala(sala));
+  // O acampamento é uma sala à parte das lutas: nunca fica guardado. As pedras em volta do fogo ficam livres.
+  if (acampamento) {
+    por('descanso', [centro(acampamento)]);
+    for (const pedra of vizinhos(LADO, centro(acampamento))) ocupadas.add(indiceDe(LADO, pedra));
+  }
+  for (const sala of rng.embaralhar(outras).slice(0, M.lutas)) por('luta', casasDaSala(sala));
 
-  const comuns = outras.flatMap((s) => casasDaSala(s));
+  const comuns = [...outras, ...(acampamento ? [acampamento] : [])].flatMap((s) => casasDaSala(s));
   for (let i = 0; i < M.baus; i++) por('bau', comuns);
   if (rng.chance(M.chanceAventureiro) || garantirAventureiro) por('aventureiro', comuns);
   if (secreta) {

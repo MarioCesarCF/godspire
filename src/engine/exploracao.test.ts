@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
 import { raioDaTocha } from './eventos';
-import { caminho, casasIluminadas } from './exploracao';
-import { agir } from './incursao';
+import { assentos, caminho, casasIluminadas, transitavel } from './exploracao';
+import { agir, podeDescansar, podePreparar } from './incursao';
 import type { EventoMapa } from './types';
 
 const CORREDOR = ['#'.repeat(22), `#${'.'.repeat(20)}#`, '#'.repeat(22)];
@@ -23,6 +23,37 @@ describe('tocha', () => {
     expect(raioDaTocha(e)).toBeGreaterThan(comum);
     const caido = { ...e, grupo: e.grupo.map((m) => ({ ...m, pv: 0 })) };
     expect(raioDaTocha(caido)).toBe(comum);
+  });
+});
+
+describe('acampamento', () => {
+  const fogo: EventoMapa = { id: 'descanso-1', tipo: 'descanso', posicao: { x: 3, y: 3 } };
+  const ACAMPAMENTO = ['#######', '#######', '##...##', '#....##', '##...##', '#######'];
+  const chegada = (() => {
+    const e = tudoRevelado(incursaoEm(mapaDe(ACAMPAMENTO, { x: 1, y: 3 }, [fogo])));
+    return { ...e, conhecidos: [fogo.id] };
+  })();
+  const ir = (x: number, y: number) => agir(chegada, { tipo: 'mover', destino: { x, y } }).estado;
+
+  it('ninguém pisa na fogueira, mas a luz passa por ela', () => {
+    expect(transitavel(chegada, fogo.posicao)).toBe(false);
+    expect(() => ir(3, 3)).toThrow('fora de alcance');
+    expect(casasIluminadas(ir(2, 3), 2)).toContainEqual({ x: 4, y: 3 });
+  });
+
+  it('descansa em qualquer das quatro pedras, e em nenhuma outra casa', () => {
+    expect(assentos(chegada, fogo)).toHaveLength(4);
+    for (const { x, y } of assentos(chegada, fogo)) expect(podeDescansar(ir(x, y))).toBe(true);
+    for (const [x, y] of [[2, 2], [4, 4]] as const) expect(podeDescansar(ir(x, y))).toBe(false);
+  });
+
+  it('descansa uma vez só; prepara o grupo em outra pedra e de novo na volta', () => {
+    let e = agir(ir(2, 3), { tipo: 'descansar' }).estado;
+    for (const destino of [{ x: 4, y: 3 }, { x: 1, y: 3 }, { x: 2, y: 3 }]) {
+      e = agir(e, { tipo: 'mover', destino }).estado;
+      expect(podeDescansar(e)).toBe(false);
+      expect(podePreparar(e)).toBe(destino.x !== 1);
+    }
   });
 });
 

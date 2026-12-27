@@ -438,6 +438,11 @@ button.texto {
   padding: 6px;
 }
 
+.opcoes.visoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
 .rostos .retrato {
   width: 64px;
   height: 64px;
@@ -1248,6 +1253,11 @@ image.reflexo,
   bottom: 8px;
   left: 50%;
   translate: -50% 0;
+}
+
+/* O fogo do acampamento ilumina em volta, no mapa de cima. */
+.clarao-da-fogueira {
+  fill: rgb(255 150 60 / 0.16);
 }
 
 /* O inimigo desliza de casa em casa; a posição vem do motor, a cada passo dele. */

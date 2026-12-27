@@ -79,12 +79,17 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — recuperação** (14/12): 10% do PV e 5% do PM após cada vitória, e uma sala de descanso por andar,
   de uso único, que recupera tudo. Nenhuma das duas revive quem caiu. Eram 25% dos dois: com menos, o grupo
   depende das poções (as de mana mais ainda) e volta mais vezes à cidade.
-- **Decidido — preparar o grupo no descanso** (18/12, `planos/descanso-editar.md`): depois de descansar, parado na
-  casa do descanso, o botão "Preparar o grupo" abre a ordem da linha e a preparação de cada um: sequência, passivas
+- **Decidido — acampamento** (27/12, `planos/visao-e-acampamento.md`): o descanso é uma fogueira com quatro pedras em
+  volta, numa sala própria de 3 × 3. Sentado em qualquer pedra (parado na casa dela), o grupo descansa, uma vez por
+  andar, e depois prepara o grupo quantas vezes quiser, também saindo e voltando. Ninguém pisa na fogueira, mas a luz
+  passa por ela. Ela segue acesa e no minimapa depois de usada. Em andar salvo antes disso, com sala menor, a fogueira
+  não bloqueia o caminho e as pedras ficam só onde há chão.
+- **Decidido — preparar o grupo no descanso** (18/12, `planos/descanso-editar.md`): depois de descansar, numa das
+  pedras do acampamento, o botão "Preparar o grupo" abre a ordem da linha e a preparação de cada um: sequência, passivas
   e vestir uma peça achada nesta incursão. Serve para se ajustar ao bioma e reagir à ferida e aos golpes no mais
   fraco. A peça que sai vai para a mochila e, numa derrota, fica na torre (a tela avisa). Sem tirar peça, sem
   trocar classe avançada (custa ouro, é da cidade) e sem trocar quem está no grupo (a taverna é da cidade). Sair
-  da casa encerra a chance. A ordem deixada na torre vale na volta à cidade.
+  da pedra não encerra a chance: é só voltar a uma delas. A ordem deixada na torre vale na volta à cidade.
 - **Decidido — cura ao subir de nível** (18/12): além do PV e do PM que o máximo cresceu, quem sobe de nível de pé
   recupera 20% do PV e 10% do PM, o dobro do após a vitória. Quem caiu não volta: reviver segue pedindo a poção.
 - **Decidido — limite de XP por andar:** um personagem para de ganhar XP num andar ao atingir
@@ -125,6 +130,10 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   sempre o mesmo no mesmo andar) vai atrás do grupo que vê a até 2 casas, contando diagonal. Perseguindo, anda uma
   casa a cada 0,35 s, mais devagar que o grupo (0,25 s): dá para fugir. Com o grupo a mais de 4 casas, larga e
   volta para a origem.
+- **Decidido — visão à escolha** (27/12): ao criar o herói, o jogador escolhe ver a torre em primeira pessoa (o que já
+  vem marcado) ou de cima. A escolha fica no jogo salvo e só muda começando outro; quem já jogava segue em primeira
+  pessoa. Na visão de cima, as quatro setas andam nas quatro direções e não há minimapa. Regras, andares, cartas nos
+  cantos e luta são os mesmos nas duas.
 - **Decidido — controle: quatro setas** (20/12): anda-se só pelas setas em cruz na metade esquerda da faixa de
   controle. Tocar numa seta anda uma casa; segurar anda seguido, uma casa por passo, e soltar para; deslizar o dedo
   para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. O mapa não anda por toque nem por
@@ -598,6 +607,14 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — enfeites:** rachaduras, teias, caixas, ossos, estalactites e outros, próprios de cada bioma
   (`src/ui/enfeites.ts`). São só visuais: não bloqueiam o movimento, saem da semente do andar e não
   cobrem nem denunciam evento ou segredo. Bioma novo precisa dos seus.
+- **Decidido — enfeites com volume** (27/12): na primeira pessoa, caixotes, barris, vasos, cogumelos, pedras, colunas,
+  cristais, plantas e afins são modelos 3D de poucas faces, feitos por código (`src/ui/modelos.ts`), com texturas na
+  escala de ponto das paredes. Ficam sempre encostados: os grandes nas salas, de preferência nos cantos, às vezes com
+  um pequeno ao lado; nos corredores, só os pequenos (`objetosDoAndar` em `src/ui/enfeites.ts`). O que é plano segue
+  pintado no chão e na parede (rachaduras, ossos, folhas, estandartes). A visão de cima mantém os desenhos dela.
+- **Decidido — arte do acampamento** (27/12): fogo animado sobre lenha e brasa, pedras de sentar, e nos cantos fechados
+  da sala uma tenda, uma pilha de lenha e uma cama. O clarão do fogo ilumina chão, paredes, objetos e inimigos em volta,
+  sem atravessar parede, e a fogueira já achada se vê além do alcance da tocha. Ao descansar, o grupo se vira para ela.
 - **Decidido — desempenho do mapa:** o andar é desenhado inteiro uma vez, ao entrar (`src/ui/cenario.ts`), e
   uma camada de escuridão esconde o não revelado. Detalhe de cenário novo entra nesse desenho, para não
   pesar ao andar.

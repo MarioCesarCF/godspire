@@ -16,12 +16,14 @@ export type Conversao =
   /** `versao_nova`: salvo por um app mais novo que este. */
   | { problema: 'versao_nova' | 'ilegivel' };
 
-/** Na versão 14 o formato é o atual, mas o grupo podia ter 5. */
-type JogoV14 = EstadoJogo;
+/** Na versão 15, todos jogavam em primeira pessoa: não havia `visao`. */
+type JogoV15 = Omit<EstadoJogo, 'visao'>;
+/** Na versão 14 o formato é o da 15, mas o grupo podia ter 5. */
+type JogoV14 = JogoV15;
 // Nos personagens, `arma` e `armadura` só existem da versão 3 em diante, e `avancada`, da 4.
 /** Na versão 13, ninguém descia a torre atrás do grupo: não havia `invasoes`. */
 type IncursaoV13 = Omit<EstadoIncursao, 'invasoes'>;
-type JogoV13 = Omit<EstadoJogo, 'invasoes' | 'incursao'> & { incursao: IncursaoV13 | null };
+type JogoV13 = Omit<JogoV15, 'invasoes' | 'incursao'> & { incursao: IncursaoV13 | null };
 /** Na versão 12 o formato é o da 13, mas as peças não tinham `encantamento`. */
 type JogoV12 = JogoV13;
 /** Na versão 11 o formato é o da 12, mas a sequência se fechava ao tirar e podia ter menos de 4. */
@@ -62,11 +64,12 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 14) return { jogo: daVersao14(salvo as JogoV14) };
-    if (versao === 13) return { jogo: daVersao14(daVersao13(salvo as JogoV13)) };
-    if (versao === 12) return { jogo: daVersao14(daVersao13(daVersao12(salvo as JogoV12))) };
-    if (versao === 11) return { jogo: daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11)))) };
-    if (versao === 10) return { jogo: daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10))))) };
+    if (versao === 15) return { jogo: daVersao15(salvo as JogoV15) };
+    if (versao === 14) return { jogo: daVersao15(daVersao14(salvo as JogoV14)) };
+    if (versao === 13) return { jogo: daVersao15(daVersao14(daVersao13(salvo as JogoV13))) };
+    if (versao === 12) return { jogo: daVersao15(daVersao14(daVersao13(daVersao12(salvo as JogoV12)))) };
+    if (versao === 11) return { jogo: daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11))))) };
+    if (versao === 10) return { jogo: daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10)))))) };
     const v9 = (): JogoV9 => {
       if (versao === 9) return salvo as JogoV9;
       if (versao === 8) return daVersao8(salvo as JogoV8);
@@ -78,7 +81,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
       const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
       return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
     };
-    return { jogo: daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9())))))) };
+    return { jogo: daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9()))))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -271,7 +274,7 @@ function daVersao13(antigo: JogoV13): JogoV14 {
  * A versão 15 baixou o limite do grupo de 5 para 4. Quem passa dele vai morar na casa com as suas peças, mesmo sem
  * lugar: a taverna só guarda por um dia, e ninguém pode se perder na troca.
  */
-function daVersao14(antigo: JogoV14): EstadoJogo {
+function daVersao14(antigo: JogoV14): JogoV15 {
   const { incursao, idPrincipal } = antigo;
   /** O último da linha; se for o principal, o de antes dele. */
   const sobra = (grupo: Personagem[]): Personagem[] =>
@@ -297,6 +300,11 @@ function daVersao14(antigo: JogoV14): EstadoJogo {
     reserva: [...antigo.reserva, ...saem],
     incursao: { ...incursao, grupo, naCidade: incursao.naCidade.filter((c) => !semVaga.includes(c)) },
   };
+}
+
+/** A versão 16 trouxe a escolha da visão, feita ao criar o jogo: quem já jogava segue como estava. */
+function daVersao15(antigo: JogoV15): EstadoJogo {
+  return { ...antigo, versao: 16, visao: 'primeira_pessoa' };
 }
 
 type ComPersonagens = Pick<JogoV4, 'grupo' | 'reserva' | 'taverna'> & {

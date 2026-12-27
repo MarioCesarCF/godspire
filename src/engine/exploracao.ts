@@ -15,12 +15,41 @@ export function eventosVisiveis(e: EstadoIncursao): EventoMapa[] {
   );
 }
 
-/** Casa em que dá para pisar. Porta secreta só depois de descoberta. */
-export function transitavel(e: EstadoIncursao, p: Ponto): boolean {
+/** Casa sem parede: a luz passa. Porta secreta só depois de descoberta. */
+export function aberta(e: EstadoIncursao, p: Ponto): boolean {
   const casa = e.mapa.casas[p.y]?.[p.x];
   if (casa === CHAO) return true;
   if (casa !== PORTA_SECRETA) return false;
   return e.mapa.eventos.some((ev) => mesmoPonto(ev.posicao, p) && e.conhecidos.includes(ev.id));
+}
+
+/** Casa em que dá para pisar. */
+export const transitavel = (e: EstadoIncursao, p: Ponto): boolean => aberta(e, p) && !queima(e, p);
+
+/** A fogueira do acampamento, que o jogador já achou: continua acesa depois do descanso. */
+export const fogueira = (e: EstadoIncursao): EventoMapa | undefined =>
+  e.mapa.eventos.find((ev) => ev.tipo === 'descanso' && e.conhecidos.includes(ev.id));
+
+/** As pedras em volta da fogueira: uma de cada lado, onde há chão. */
+export const assentos = (e: EstadoIncursao, fogo: EventoMapa): Ponto[] =>
+  vizinhos(e.mapa.lado, fogo.posicao).filter((p) => aberta(e, p));
+
+/**
+ * O grupo está no acampamento: numa das pedras. Em cima da fogueira também vale, porque andares salvos antes das
+ * pedras deixavam parar nela.
+ */
+export function noAcampamento(e: EstadoIncursao): EventoMapa | undefined {
+  const fogo = fogueira(e);
+  return fogo && [fogo.posicao, ...assentos(e, fogo)].some((p) => mesmoPonto(p, e.posicao)) ? fogo : undefined;
+}
+
+/**
+ * Ninguém pisa na fogueira se dá para dar a volta nela. Num andar salvo de sala menor não dá, e bloquear fecharia
+ * o caminho.
+ */
+function queima(e: EstadoIncursao, p: Ponto): boolean {
+  if (!e.mapa.eventos.some((ev) => ev.tipo === 'descanso' && mesmoPonto(ev.posicao, p))) return false;
+  return [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => e.mapa.casas[p.y + dy]?.[p.x + dx] === CHAO));
 }
 
 export const revelada = (e: EstadoIncursao, p: Ponto): boolean =>
@@ -60,7 +89,7 @@ export function temLinhaDeVisao(e: EstadoIncursao, de: Ponto, ate: Ponto): boole
   const p = { ...de };
   let erro = dx + dy;
   while (!mesmoPonto(p, ate)) {
-    if (!mesmoPonto(p, de) && !transitavel(e, p)) return false;
+    if (!mesmoPonto(p, de) && !aberta(e, p)) return false;
     const dobro = 2 * erro;
     if (dobro >= dy) {
       erro += dy;

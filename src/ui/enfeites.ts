@@ -1,6 +1,7 @@
-import { CHAO, PORTA_SECRETA, indiceDe, mesmoPonto, pontoDe } from '../engine/mapa';
+import { CHAO, PORTA_SECRETA, distancia, indiceDe, mesmoPonto, pontoDe } from '../engine/mapa';
 import { criarRng, derivarSemente, sortearPorPeso } from '../engine/rng';
 import type { EstadoIncursao, Ponto } from '../engine/types';
+import { VARIACOES_DO_MODELO, temModelo, type Porte } from './modelos';
 
 /**
  * Onde o enfeite cabe: solto no chão; encostado na parede de cima de uma sala; pendurado dela; no
@@ -122,6 +123,118 @@ export function enfeitesDasOutrasFaces(
   });
 }
 
+/** Um objeto com volume, na primeira pessoa. */
+export interface Objeto {
+  porte: Porte;
+  nome: string;
+  variacao: number;
+  /** Em casas, a partir do canto do mapa. */
+  x: number;
+  y: number;
+  /** Em radianos. */
+  giro: number;
+  escala: number;
+}
+
+/** Por casa com parede ao lado: nos cantos das salas, no resto da parede delas e nos corredores. */
+const CHANCE_DO_OBJETO = { canto: 0.62, parede: 0.22, corredor: 0.14 };
+/** Do meio da casa até o objeto: perto da parede, para deixar o caminho livre, sem entrar nela. */
+const AO_PE_DA_PAREDE = { grande: 0.25, pequeno: 0.31 };
+const LADOS = [
+  { x: 0, y: -1 },
+  { x: 1, y: 0 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+] as const;
+
+type Andar = Pick<EstadoIncursao, 'mapa' | 'semente' | 'andar'>;
+
+/**
+ * Os objetos com volume da primeira pessoa, sempre encostados em parede: os grandes nas salas, de preferência nos
+ * cantos e às vezes com um pequeno ao lado; nos corredores, só os pequenos. Casa com evento, ao lado de porta secreta
+ * ou do acampamento fica sem nenhum.
+ */
+export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): Objeto[] {
+  const opcoes = ENFEITES[bioma];
+  if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
+  const comModelo = (porte: Porte, pesos: Record<string, number>): Record<string, number> =>
+    Object.fromEntries(Object.entries(pesos).filter(([nome]) => temModelo(porte, nome)));
+  const nomes = { grande: comModelo('grande', opcoes.encosto), pequeno: comModelo('pequeno', opcoes.chao) };
+  const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
+  const fogo = mapa.eventos.find((ev) => ev.tipo === 'descanso')?.posicao;
+
+  return Array.from({ length: mapa.lado ** 2 }, (_, i) => pontoDe(mapa.lado, i)).flatMap((em): Objeto[] => {
+    if (casa(em) !== CHAO || mapa.eventos.some((ev) => mesmoPonto(ev.posicao, em))) return [];
+    if (fogo && distancia(fogo, em) <= 1) return [];
+    const vizinha = (dx: number, dy: number): string | undefined => casa({ x: em.x + dx, y: em.y + dy });
+    if (LADOS.some((l) => vizinha(l.x, l.y) === PORTA_SECRETA)) return [];
+    const paredes = LADOS.filter((l) => vizinha(l.x, l.y) !== CHAO);
+    const [parede] = paredes;
+    if (!parede) return [];
+    const deSala = [-1, 1].some((dx) => [-1, 1].some((dy) => [vizinha(dx, 0), vizinha(0, dy), vizinha(dx, dy)].every((c) => c === CHAO)));
+    const doLado = paredes.find((l) => l.x * parede.x + l.y * parede.y === 0);
+
+    const rng = criarRng(derivarSemente(semente, andar, 'objeto', indiceDe(mapa.lado, em)));
+    if (!rng.chance(!deSala ? CHANCE_DO_OBJETO.corredor : doLado ? CHANCE_DO_OBJETO.canto : CHANCE_DO_OBJETO.parede)) return [];
+    const por = (porte: Porte, paraX: number, paraY: number): Objeto => ({
+      porte,
+      nome: sortearPorPeso(rng, nomes[porte]),
+      variacao: rng.inteiro(0, VARIACOES_DO_MODELO - 1),
+      x: em.x + 0.5 + paraX,
+      y: em.y + 0.5 + paraY,
+      // De frente para o meio da casa, um pouco torto.
+      giro: Math.atan2(parede.y, parede.x) - Math.PI / 2 + rng.entre(-0.3, 0.3),
+      escala: rng.entre(1.1, 1.3),
+    });
+    const porte: Porte = deSala ? 'grande' : 'pequeno';
+    const longe = AO_PE_DA_PAREDE[porte];
+    if (doLado) {
+      const objetos = [por(porte, (parede.x + doLado.x) * longe, (parede.y + doLado.y) * longe)];
+      // O pequeno fica junto da mesma parede, do outro lado da casa.
+      if (deSala && rng.chance(0.4)) {
+        const p = AO_PE_DA_PAREDE.pequeno;
+        objetos.push(por('pequeno', parede.x * p - doLado.x * 0.24, parede.y * p - doLado.y * 0.24));
+      }
+      return objetos;
+    }
+    // Ao longo da parede, em qualquer ponto dela.
+    const desvio = rng.entre(-0.2, 0.2);
+    return [por(porte, parede.x * longe + parede.y * desvio, parede.y * longe + parede.x * desvio)];
+  });
+}
+
+/** O que o acampamento tem em volta da fogueira, um em cada canto da sala. */
+const DO_ACAMPAMENTO = ['tenda', 'lenha', 'cama'];
+
+/**
+ * A fogueira, as pedras de sentar e, nos cantos fechados da sala, a tenda, a lenha e a cama. A casa que tem outro
+ * evento fica livre.
+ */
+export function objetosDoAcampamento({ mapa }: Pick<EstadoIncursao, 'mapa'>, fogo: Ponto, pedras: Ponto[]): Objeto[] {
+  const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
+  const livre = (p: Ponto): boolean => !mapa.eventos.some((ev) => mesmoPonto(ev.posicao, p));
+  const por = (nome: string, x: number, y: number, giro: number, variacao = 0): Objeto => ({
+    porte: 'grande', nome, variacao, x: x + 0.5, y: y + 0.5, giro, escala: 1,
+  });
+  const cantos = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }].filter(({ x, y }) => {
+    const em = { x: fogo.x + x, y: fogo.y + y };
+    const fechado = [{ x: em.x + x, y: em.y }, { x: em.x, y: em.y + y }].every((p) => casa(p) !== CHAO && casa(p) !== PORTA_SECRETA);
+    return casa(em) === CHAO && livre(em) && fechado;
+  });
+  return [
+    por('fogueira', fogo.x, fogo.y, 0),
+    // Um pouco mais perto do fogo que o meio da casa: quem senta fica logo atrás da sua.
+    ...pedras.filter(livre).map((p, i) => {
+      const [dx, dy] = [fogo.x - p.x, fogo.y - p.y];
+      return por('assento', p.x + dx * 0.08, p.y + dy * 0.08, Math.atan2(dy, dx), i % VARIACOES_DO_MODELO);
+    }),
+    ...cantos.slice(0, DO_ACAMPAMENTO.length).map(({ x, y }, i) =>
+      // A boca da tenda (o -y do modelo) fica virada para o fogo.
+      por(DO_ACAMPAMENTO[i] ?? 'lenha', fogo.x + x * 1.14, fogo.y + y * 1.14, Math.atan2(y, x) - Math.PI / 2),
+    ),
+  ];
+}
+
 /**
  * Só visual: nenhum enfeite muda o movimento. Saem da semente do andar, então são os mesmos a cada
  * visita. Casa com evento fica limpa, e uma porta secreta conta como parede: nada a denuncia.
@@ -150,9 +263,12 @@ export function enfeitesDoAndar(
   };
 
   const enfeites: Enfeite[] = [];
+  const fogo = mapa.eventos.find((ev) => ev.tipo === 'descanso')?.posicao;
   for (let i = 0; i < mapa.lado ** 2; i++) {
     const em = pontoDe(mapa.lado, i);
     if (mapa.eventos.some((ev) => mesmoPonto(ev.posicao, em))) continue;
+    // Nas pedras do acampamento não cabe mais nada.
+    if (fogo && casa(em) === CHAO && distancia(fogo, em) <= 1) continue;
     const rng = criarRng(derivarSemente(semente, andar, 'enfeite', indiceDe(mapa.lado, em)));
     const achado = lugarDe(em).find(({ lugar }) => rng.chance(CHANCE[lugar]));
     if (!achado) continue;

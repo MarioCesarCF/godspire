@@ -88,6 +88,19 @@ describe('gerarMapa', () => {
     expect([60, 61, 62].every(tem)).toBe(true);
   });
 
+  it('o acampamento tem chão em toda a volta e as pedras livres, e dá para ir a tudo sem pisar no fogo', () => {
+    for (const m of MAPAS) {
+      const fogo = m.eventos.find((e) => e.tipo === 'descanso')?.posicao;
+      if (!fogo) throw new Error('andar sem descanso');
+      for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) expect(m.casas[fogo.y + dy]?.[fogo.x + dx]).toBe(CHAO);
+      const pedras = vizinhos(m.lado, fogo).map((p) => indiceDe(m.lado, p));
+      const ocupadas = [m.entrada, ...m.eventos.map((e) => e.posicao)].map((p) => indiceDe(m.lado, p));
+      expect(pedras.filter((p) => ocupadas.includes(p))).toEqual([]);
+      const casas = m.casas.map((linha, y) => [...linha].map((c, x) => (x === fogo.x && y === fogo.y ? PAREDE : c)).join(''));
+      expect(alcance({ ...m, casas }, true).size).toBe(alcance(m, true).size - 1);
+    }
+  });
+
   it('do andar 51 em diante há duas emboscadas', () => {
     for (let semente = 1; semente <= 100; semente++) {
       const quantas = (andar: number): number =>
