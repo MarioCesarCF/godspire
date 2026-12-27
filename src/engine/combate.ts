@@ -350,7 +350,7 @@ function aplicarEfeito(
       const dano = Math.max(B.danoMinimo, Math.round(ataque * efeito.poder * multiplicadorDe(reacao, ator)));
       alvo.venenos = alvo.venenos.filter((v) => v.origem !== origem);
       alvo.venenos.push({ dano, turnosRestantes: efeito.duracao, origem });
-      log.push({ tipo: 'veneno', alvo: alvo.id, dano, duracao: efeito.duracao, ...(reacao && { reacao }) });
+      log.push({ tipo: 'veneno', alvo: alvo.id, dano, duracao: efeito.duracao, origem, ...(reacao && { reacao }) });
       return true;
     }
     case 'ferida':
@@ -380,6 +380,7 @@ function aplicarEfeito(
         atributo: efeito.atributo,
         valor: efeito.valor,
         duracao: efeito.duracao,
+        origem,
       });
       return true;
     }

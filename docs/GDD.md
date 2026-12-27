@@ -387,7 +387,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 ## 9. Combate
 
 - **Decidido:** automático. O jogador define uma sequência de ações por personagem, repetida em
-  loop; assiste ao log (dano, buffs, debuffs) até o fim. Cartas com barras de PV e PM, velocidade 1×, 2× e pular.
+  loop; assiste à luta até o fim, e o log inteiro fica a um toque. Cartas com barras de PV e PM, velocidade 1×, 2× e pular.
+- **Decidido — ritmo da luta na tela** (27/12, `planos/lutas-animadas.md`): cada ação é um momento só, de 0,7 s em 1×, com
+  todos os efeitos juntos (antes, cada linha do log tinha a sua pausa, e quase todo mundo pulava as lutas). Golpe repetido
+  no mesmo alvo soma 0,15 s e cada queda, 0,3 s; veneno e vez perdida levam 0,25 s. Os tempos estão em `TEMPOS`
+  (`src/ui/batidas.ts`). Medido no andar 100 (100 sementes, grupo Lendário com peças Épicas +3): a luta típica foi de
+  ~2min25 para 49 s, e o grande chefe, de ~5min15 para 1min45; em 2×, metade. Luta típica dos andares 10, 25, 63 e 99:
+  12, 17, 32 e 53 s. Ferramenta: `scripts/duracao-lutas.ts`. Velocidade 3×: só se 2× ainda parecer lenta.
 - **Proposto:** ordem de turno por AGI (quem é mais rápido age mais vezes).
 - **Decidido — linha:** o grupo tem ordem. O primeiro de pé é o alvo dos golpes no "inimigo da frente";
   o jogador muda a ordem na cidade e no descanso da torre. Quem caiu e ficou para trás ao subir de andar volta ao lugar de antes na linha
@@ -580,6 +586,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   velocidade, para acabar antes do próximo momento. No mapa, a armadilha dá um clarão vermelho e uma tremida no
   herói e mostra o dano nas cartas do grupo; o baú dá um brilho dourado e um pulo. A armadilha desarmada não anima.
   São só visuais e somem com "reduzir movimento" no aparelho. O evento de dano do log leva o elemento do golpe.
+- **Decidido — golpes e efeitos na luta** (27/12, `planos/lutas-animadas.md`): no corpo a corpo, a carta avança um pouco na
+  direção do alvo e um corte aparece nele; magia e flecha cruzam a arena, uma por alvo, e a magia estoura ao chegar, com
+  um desenho por elemento (sem elemento, uma estrela roxa). Golpes seguidos no mesmo alvo mostram os números em sequência.
+  Os efeitos ativos ficam em ícones ao lado da carta (nos inimigos, embaixo das barras): seta com a sigla do atributo,
+  veneno, ferida e preso, até 4 e "+N"; em tela baixa, os inimigos mostram só as setas. Desenhos do DCSS, menos o corte e
+  as setas, feitos em `montar-arte.py`. Com "reduzir movimento", somem voo, corte e avanço.
 - **Decidido — sono, nível e viagens** (16/12, `planos/descanso-nivel-viagens.md`): ao descansar, o grupo dorme
   por ~3 s: pálpebras fecham a tela (0,8 s), "z z z" sobe sobre o herói no escuro (1,5 s) e a tela reabre (0,7 s)
   com as barras de vida e mana enchendo; um toque pula, e nada se faz durante o sono. Quem sobe de nível ganha, na

@@ -4,6 +4,7 @@ import { executarCombate } from '../engine/combate';
 import { inimigo } from '../engine/dados/inimigos';
 import { fichaDeCombate } from '../engine/personagem';
 import type { AvancadaId, ClasseId } from '../engine/types';
+import { lutaComDeTudo } from './luta-teste';
 import { reproduzir } from './reproducao';
 
 const CLASSES: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'mago', 'clerigo'];
@@ -82,6 +83,24 @@ describe('reproduzir', () => {
       });
     }
     for (const n of Object.values(vistos)) expect(n).toBeGreaterThan(0);
+  });
+
+  it('acompanha buffs, venenos, ferida e preso até o mesmo fim do motor', () => {
+    const vistos = { modificador: 0, veneno: 0, ferida: 0, preso: 0, perdeu_vez: 0 };
+    const sobraram = { modificadores: 0, venenos: 0, ferida: 0, preso: 0 };
+    for (let semente = 1; semente <= 60; semente++) {
+      const r = lutaComDeTudo(semente);
+      for (const e of r.log) if (e.tipo in vistos) vistos[e.tipo as keyof typeof vistos]++;
+      const fim = reproduzir(r).at(-1)?.efeitos;
+      r.combatentes.forEach(({ modificadores, venenos, ferida, preso }, i) => {
+        expect(fim?.[i]).toEqual({ modificadores, venenos, ...(ferida && { ferida }), ...(preso && { preso }) });
+        sobraram.modificadores += modificadores.length;
+        sobraram.venenos += venenos.length;
+        sobraram.ferida += ferida ? 1 : 0;
+        sobraram.preso += preso ? 1 : 0;
+      });
+    }
+    for (const n of [...Object.values(vistos), ...Object.values(sobraram)]) expect(n).toBeGreaterThan(0);
   });
 
   it('termina com o mesmo PV e PM que o motor calculou', () => {

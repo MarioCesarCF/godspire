@@ -1,7 +1,7 @@
 import { HABILIDADES } from './dados/habilidades';
 import type { AtributoModificavel, EventoCombate, Reacao, ResultadoCombate } from './types';
 
-const NOME_ATRIBUTO: Record<AtributoModificavel, string> = {
+export const NOME_ATRIBUTO: Record<AtributoModificavel, string> = {
   atq: 'ATQ',
   def: 'DEF',
   atm: 'ATM',

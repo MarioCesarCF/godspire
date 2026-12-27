@@ -285,8 +285,9 @@ export type EventoCombate =
   | { tipo: 'esquiva'; alvo: string }
   | { tipo: 'cura'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'mana'; alvo: string; valor: number; pmRestante: number }
-  | { tipo: 'modificador'; alvo: string; atributo: AtributoModificavel; valor: number; duracao: number }
-  | { tipo: 'veneno'; alvo: string; dano: number; duracao: number; reacao?: Reacao }
+  /** `origem`: a habilidade ou passiva que o causou; de novo a mesma renova em vez de somar. */
+  | { tipo: 'modificador'; alvo: string; atributo: AtributoModificavel; valor: number; duracao: number; origem: string }
+  | { tipo: 'veneno'; alvo: string; dano: number; duracao: number; origem: string; reacao?: Reacao }
   | { tipo: 'dano_veneno'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'ferida'; alvo: string; corte: number; duracao: number }
   | { tipo: 'queda'; alvo: string }
