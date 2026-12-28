@@ -2,7 +2,7 @@
  * Joga um andar como um jogador cuidadoso: explora tudo o que dá, enfrenta todas as lutas que vê,
  * descansa quando precisa e deixa o boss por último. Só usa o que está revelado.
  */
-import { alcancaveis, assentos, ehLuta, eventosVisiveis, noAcampamento, perigosoPara, posicaoDe, revelada } from '../src/engine/exploracao';
+import { alcancaveis, armadilhaEm, assentos, ehLuta, eventosVisiveis, noAcampamento, perigosoPara, posicaoDe, revelada } from '../src/engine/exploracao';
 import { agir } from '../src/engine/incursao';
 import { escadaDe, indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
 import { ARMADILHAS, ELIXIRES, EXPLORACAO } from '../src/engine/dados/balanceamento';
@@ -94,9 +94,14 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
     const escada = escadaDe(e.mapa);
     return escada && !mesmoPonto(escada.pe, e.posicao) ? ir(escada.pe) : null;
   }
-  // Só sobra chão além de uma armadilha conhecida.
   const alemDoPerigo = beiraDoDesconhecido(e, todas);
   if (alemDoPerigo) return ir(alemDoPerigo);
+  // Só sobra chão além de uma armadilha conhecida: chega ao lado dela e tenta desarmar.
+  for (const i of todas) {
+    const p = pontoDe(lado, i);
+    const armadilha = vizinhos(lado, p).map((v) => armadilhaEm(e, v)).find((ev) => ev !== undefined);
+    if (armadilha) return mesmoPonto(p, e.posicao) ? { tipo: 'desarmar', evento: armadilha.id } : ir(p);
+  }
   // O inimigo que falta saiu da parte já vista: espera ele voltar.
   if (eventosVisiveis(e).some(ehLuta)) return { tipo: 'esperar', ms: EXPLORACAO.passoGrupoMs };
   throw new Error(`Sem ação possível (semente ${e.semente}, andar ${e.andar})`);

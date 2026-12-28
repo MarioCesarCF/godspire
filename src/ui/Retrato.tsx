@@ -27,6 +27,19 @@ export function desenhosDoHeroi(p: Aparencia): string[] {
 
 export const desenhoDoInimigo = (chave: string): string => desenho(`inimigos/${chave}`);
 
+/** Os que voam ou nadam: ficam acima do chão, subindo e descendo. Em scripts/montar-arte.py são os `NO_AR`. */
+const FLUTUAM = new Set([
+  'agua_viva',
+  'fantasma',
+  'morcego',
+  'morcego_de_fogo',
+  'vespa',
+  'diabrete_rubro',
+  'elemental_de_fogo',
+  'elemental_de_gelo',
+]);
+export const flutua = (chave: string): boolean => FLUTUAM.has(chave);
+
 /** As criaturas usam os desenhos dos inimigos parecidos. */
 const DESENHO_CRIATURA: Record<CriaturaId, string> = {
   lobo: 'lobo',
@@ -53,7 +66,7 @@ export function Retrato({ p }: { p: Aparencia }) {
 }
 
 export function RetratoInimigo({ chave }: { chave: string }) {
-  return <img className="retrato pixel" src={desenhoDoInimigo(chave)} alt="" draggable={false} />;
+  return <img className={`retrato pixel ${flutua(chave) ? 'no-ar' : ''}`} src={desenhoDoInimigo(chave)} alt="" draggable={false} />;
 }
 
 export function RetratoCriatura({ id }: { id: CriaturaId }) {

@@ -36,6 +36,9 @@ function ehArqueiro(id: string, grupo: Personagem[]): boolean {
   return heroi ? heroi.classe === 'arqueiro' : id.startsWith('arqueiro_elfo');
 }
 
+/** Quantas cabem entre as cartas de baixo; as outras ficam numa fila atrás. A largura é a de `.criaturas`. */
+const CRIATURAS_POR_FILA = 3;
+
 /** Golpes seguidos no mesmo alvo: um pouco para cada lado, para um número não cobrir o outro. */
 const DESVIO = [0, -22, 22];
 
@@ -214,8 +217,8 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, lado
     );
   });
 
-  // Desde o começo da luta, para os inimigos não mudarem de tamanho quando ela for chamada.
-  const temCriaturas = resultado.combatentes.some((c) => c.lado === 'aliado' && c.criatura);
+  // Desde o começo da luta, para os inimigos não mudarem de lugar quando a quarta criatura for chamada.
+  const duasFilas = resultado.combatentes.filter((c) => c.lado === 'aliado' && c.criatura).length > CRIATURAS_POR_FILA;
   const ultimaLinha = batida?.linha ?? (surpresa ? EMBOSCADA : 'A luta começa.');
 
   // Dentro da tela da torre: a arena no lugar do mapa, com a última linha do log por cima, e os controles na faixa
@@ -226,10 +229,10 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, lado
       <div className="vista luta" style={{ '--velocidade': velocidade } as CSSProperties}>
         <div className="arena" ref={arenaRef}>
           {fundo}
-          <div className={temCriaturas ? 'centro com-criaturas' : 'centro'}>
+          <div className={duasFilas ? 'centro duas-filas' : 'centro'}>
             <ul className="fileira inimigos">{noCentro((c) => c.lado === 'inimigo')}</ul>
-            <ul className="fileira criaturas">{noCentro((c) => c.lado === 'aliado' && c.criatura !== undefined)}</ul>
           </div>
+          <ul className="fileira criaturas">{noCentro((c) => c.lado === 'aliado' && c.criatura !== undefined)}</ul>
           <ul className="cantos">{nosCantos}</ul>
           {batida && <Golpes key={atual} batida={batida} impacto={impacto} lugares={lugares} />}
         </div>

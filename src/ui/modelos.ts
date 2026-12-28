@@ -447,6 +447,321 @@ const ossos = (restos: (rng: Rng) => Malha) => (rng: Rng): Malha => [
   ...colocar(osso(rng.entre(0.13, 0.18)), { x: 0.16, y: rng.entre(-0.16, -0.06), giro: rng.entre(1.6, 2.6) }),
 ];
 
+/* Fundo d'água e musgo */
+
+const NACAR = material((x, y) => vezes(cor(x % 4 === 0 ? '#a07a6c' : '#e2c4b2'), 0.85 + 0.25 * grao(x, y >> 1)));
+const ESTRELA = manchado('#d8703f', 0.2);
+/** Leque de abas arredondadas, meio enterrado. */
+const concha = (r: number): Malha =>
+  torno([[r, 0], [r * 0.86, r * 0.42], [r * 0.45, r * 0.72], [0, r * 0.8]], NACAR, { lados: 10, voltas: 3, raio: (i) => (i % 2 ? 0.86 : 1.06) });
+/** Cinco braços, mais alta no meio. */
+function estrelaDoMar(r: number): Malha {
+  const em = (i: number, longe: number, z: number): Vetor => [Math.cos((i / 10) * 2 * Math.PI) * longe, Math.sin((i / 10) * 2 * Math.PI) * longe, z];
+  const borda = (i: number): Vetor => (i % 2 ? em(i, r * 0.36, r * 0.12) : em(i, r, 0.004));
+  return Array.from({ length: 10 }, (_, i) => face([[0, 0, r * 0.3], borda(i), borda(i + 1)], [[8, 8], [15, 3], [15, 13]], ESTRELA, [0, 0, -9]));
+}
+const conchas = (rng: Rng): Malha => [
+  ...colocar(concha(0.11), { x: -0.1, y: 0.06, giro: rng.entre(0, 6), tombo: 0.35 }),
+  ...colocar(concha(0.075), { x: 0.07, y: 0.12, giro: rng.entre(0, 6), tombo: -0.3 }),
+  ...colocar(estrelaDoMar(0.13), { x: 0.09, y: -0.12, giro: rng.entre(0, 6) }),
+];
+
+const ALGA = material((x, y) => vezes(cor('#3f8a5a'), (0.75 + 0.4 * grao(x, y >> 1)) * (x === 7 || x === 8 ? 1.35 : 1)));
+/** Fitas compridas que sobem ondulando, cada uma virada para um lado. */
+const algas = (rng: Rng): Malha =>
+  Array.from({ length: 8 }, (_, i) => {
+    const [alto, meia, fase] = [i === 0 ? 0.5 : rng.entre(0.2, 0.42), rng.entre(0.022, 0.034), rng.entre(0, 6)];
+    const trechos = 4;
+    const no = (k: number) => ({ y: Math.sin(fase + k * 1.5) * 0.035 * Math.min(1, k), z: (k / trechos) * alto, meia: meia * (1 - (k / trechos) ** 3 * 0.9) });
+    const fita = Array.from({ length: trechos }, (_, k) => {
+      const [a, b] = [no(k), no(k + 1)];
+      const pontos: Vetor[] = [[-a.meia, a.y, a.z], [a.meia, a.y, a.z], [b.meia, b.y, b.z], [-b.meia, b.y, b.z]];
+      return { ...face(pontos, [[4, a.z * 32], [12, a.z * 32], [12, b.z * 32], [4, b.z * 32]], ALGA, [0, -9, 0]), doisLados: true };
+    });
+    const longe = i === 0 ? 0 : rng.entre(0.05, 0.17);
+    return colocar(fita, { x: Math.cos(i * 2.4) * longe, y: Math.sin(i * 2.4) * longe, giro: rng.entre(0, 3) });
+  }).flat();
+
+const MUSGO = manchado('#4a6b32', 0.42);
+/** Almofadas baixas que se juntam. */
+const musgo = (rng: Rng): Malha =>
+  monte(rng, 6, 0.14, (i) => {
+    const r = i === 0 ? 0.13 : rng.entre(0.06, 0.11);
+    return torno([[r, 0], [r * 0.9, r * 0.3], [r * 0.5, r * 0.55], [0, r * 0.62]], MUSGO, { lados: 8 });
+  });
+
+/* Na parede: a face dela é o plano y = 0, o lado de fora é -y e o pé do chão é z = 0. */
+
+const ELO = manchado('#7d818a', 0.2);
+/** Aro de seis lados em pé, de frente para quem olha: a face, a borda de fora e a de dentro. */
+function aro(raio: number, grossura: number, fundo: number, mat = ELO): Malha {
+  const lados = 8;
+  const em = (i: number, r: number, y: number): Vetor => [Math.sin(((i + 0.5) / lados) * 2 * Math.PI) * r, y, -Math.cos(((i + 0.5) / lados) * 2 * Math.PI) * r];
+  const [r0, r1, meio] = [raio - grossura, raio, -fundo / 2];
+  return Array.from({ length: lados }, (_, i) => {
+    const centro = em(i + 0.5, (r0 + r1) / 2, meio);
+    const uv: Face['uv'] = [[0, 0], [3, 0], [3, 1], [0, 1]];
+    return [
+      face([em(i, r0, -fundo), em(i + 1, r0, -fundo), em(i + 1, r1, -fundo), em(i, r1, -fundo)], uv, mat, centro),
+      face([em(i, r1, 0), em(i + 1, r1, 0), em(i + 1, r1, -fundo), em(i, r1, -fundo)], uv, mat, centro),
+      face([em(i, r0, 0), em(i + 1, r0, 0), em(i + 1, r0, -fundo), em(i, r0, -fundo)], uv, mat, centro),
+    ];
+  }).flat();
+}
+/** Duas algemas penduradas de chapas presas na pedra, saindo um pouco dela. */
+const correntes = (rng: Rng): Malha =>
+  ([[-0.17, 6], [0.16, 3]] as const).flatMap(([x, elos]) => {
+    const passo = 0.075;
+    const fim = 0.86 - elos * passo;
+    return [
+      ...colocar(bloco(0.15, 0.035, 0.09, FERRO, true), { x, y: -0.0175, z: 0.86 }),
+      // Um elo de frente e um de lado, como numa corrente.
+      ...Array.from({ length: elos }, (_, i) => colocar(bloco(i % 2 ? 0.02 : 0.05, i % 2 ? 0.05 : 0.02, passo * 0.94, ELO, true), { x, y: -0.035, z: 0.86 - (i + 1) * passo })).flat(),
+      ...colocar(aro(0.1, 0.032, 0.05), { x, y: -0.015, z: fim - 0.09, giro: rng.entre(-0.12, 0.12) }),
+      // A sombra delas na pedra, um pouco para baixo: destaca o ferro da parede cinza.
+      ...colocar(aro(0.118, 0.062, 0.004, ESCURO), { x: x + 0.012, z: fim - 0.105 }),
+      ...colocar(bloco(0.075, 0.008, elos * passo, ESCURO, true), { x: x + 0.012, z: fim - 0.01 }),
+    ];
+  });
+
+/** O pano em ondas, pendurado de uma vara com dois suportes: o olho no meio e a barra rasgada. */
+const estandarte = (pano: string) => (): Malha => {
+  const [largo, alto, topo] = [14, 21, 0.86];
+  const RASGO = [6, 3, 5, 2, 0, 1, 4, 6, 5, 3, 4, 1, 2, 5];
+  const pinta = (x: number, y: number): Cor | null => {
+    if (x >= largo || y >= alto - (RASGO[x] ?? 0)) return null;
+    const [ex, ey] = [(x - 6.5) / 4, (y - 7.5) / 3];
+    if (ex * ex + ey * ey <= 1) return x === 6 || x === 7 ? cor('#1d1510') : cor('#c9a14a');
+    return vezes(cor(pano), (0.9 + 0.18 * grao(x, y)) * (x === 0 || x === largo - 1 ? 0.7 : 1));
+  };
+  // A textura tem 16 pontos de lado: o pano vai em duas partes.
+  const partes = [0, 1].map((k) => material((x, y) => pinta(x, y + k * 11)));
+  const onda = (i: number, z: number): number => -0.045 - (i % 2 ? 0.035 : 0) * (topo - z + 0.25);
+  const colunas = 4;
+  return [
+    ...colocar(torno([[0.016, 0], [0.016, 0.56]], TABUA, { lados: 6 }), { x: -0.28, y: -0.05, z: topo + 0.01, giro: DEITADO * 3, tombo: -DEITADO }),
+    ...[-0.24, 0.24].flatMap((x) => colocar(bloco(0.035, 0.06, 0.045, FERRO, true), { x, y: -0.03, z: topo - 0.012 })),
+    ...partes.flatMap((mat, k) =>
+      Array.from({ length: colunas }, (_, i) => {
+        const [y0, y1] = k === 0 ? [0, 11] : [11, alto];
+        const [x0, x1] = [(i / colunas) * largo, ((i + 1) / colunas) * largo];
+        const [z0, z1] = [topo - y0 / 32, topo - y1 / 32];
+        const em = (n: number, px: number, z: number): Vetor => [(px - largo / 2) / 32, onda(n, z), z];
+        const pontos = [em(i, x0, z1), em(i + 1, x1, z1), em(i + 1, x1, z0), em(i, x0, z0)];
+        const v = y1 - y0 - 0.01;
+        return { ...face(pontos, [[x0, v], [x1 - 0.01, v], [x1 - 0.01, 0], [x0, 0]], mat, [0, 9, z0]), doisLados: true };
+      }),
+    ),
+  ];
+};
+
+/* A porta da escada: fica na parede como os de cima, com o vão entrando nela (y positivo). */
+
+/** O vão: meia largura, onde o arco começa e quanto ele sobe. */
+const VAO = { meia: 0.265, reto: 0.56, arco: 0.26 } as const;
+/** Largura das pedras do batente, quanto elas saem da parede e a que profundidade fica a porta. */
+const BATENTE = { largura: 0.115, saida: 0.09, recuo: 0.2 } as const;
+/** Até onde a passagem entra, com a porta aberta. */
+const FIM_DA_PASSAGEM = 0.92;
+const LUZ_DA_ESCADA = '#ffdf9a';
+
+/** A parede não é pintada aqui: por este buraco se vê o vão. As pedras do batente cobrem a beirada. */
+export function noVaoDaPorta(x: number, z: number): boolean {
+  const [meia, arco] = [VAO.meia + 0.04, VAO.arco + 0.04];
+  if (Math.abs(x) >= meia) return false;
+  return z <= VAO.reto || ((z - VAO.reto) / arco) ** 2 + (x / meia) ** 2 < 1;
+}
+
+/** Pedra do batente, madeira da folha e metal das ferragens, a combinar com a parede de cada bioma. */
+const CORES_DA_PORTA: Record<string, { pedra: string; folha: string; metal: string }> = {
+  goblins: { pedra: '#94897a', folha: '#8c5a2e', metal: '#7d818c' },
+  catacumbas: { pedra: '#949284', folha: '#66503c', metal: '#74736c' },
+  gelo: { pedra: '#a9cfdf', folha: '#5f8098', metal: '#dcebf2' },
+  ruinas: { pedra: '#869686', folha: '#55705a', metal: '#b08a4c' },
+  bosque: { pedra: '#7c6240', folha: '#86642f', metal: '#6c8a42' },
+  vulcao: { pedra: '#6a5754', folha: '#4a3c38', metal: '#c8662e' },
+  cidadela: { pedra: '#888e96', folha: '#5c636e', metal: '#aeb5bf' },
+  elfos: { pedra: '#796492', folha: '#4a3666', metal: '#b793d6' },
+  abismo: { pedra: '#7c3f39', folha: '#4a2422', metal: '#c09a50' },
+  deuses: { pedra: '#e0d6bc', folha: '#b8954c', metal: '#f4e2a0' },
+};
+
+/** O contorno do vão, afastado `folga` para fora: o pé, a ombreira em pedaços iguais, o arco e a outra ombreira. */
+function contornoDoVao(folga: number): [number, number][] {
+  const ombreira = Array.from({ length: 4 }, (_, i): [number, number] => [VAO.meia + folga, (i / 4) * VAO.reto]);
+  const arco = Array.from({ length: 8 }, (_, i): [number, number] => {
+    const angulo = (i / 7) * Math.PI;
+    return [Math.cos(angulo) * (VAO.meia + folga), VAO.reto + Math.sin(angulo) * (VAO.arco + folga)];
+  });
+  return [...ombreira, ...arco, ...ombreira.map(([x, z]): [number, number] => [-x, z]).reverse()];
+}
+
+function portaDaEscada(bioma: string, aberta: boolean): Malha {
+  const cores = CORES_DA_PORTA[bioma];
+  if (!cores) throw new Error(`Bioma sem porta: ${bioma}`);
+  const tom = (hex: string, f: number): string =>
+    `#${cor(hex).map((c) => Math.min(255, Math.round(c * f)).toString(16).padStart(2, '0')).join('')}`;
+  const pedras = [manchado(cores.pedra, 0.2), manchado(tom(cores.pedra, 0.84), 0.2, 3)];
+  const lateral = manchado(tom(cores.pedra, 0.6), 0.2);
+  const [dentro, fora, sombra] = [contornoDoVao(0), contornoDoVao(BATENTE.largura), contornoDoVao(BATENTE.largura + 0.025)];
+  /** Uma faixa que acompanha o contorno, de `y0` a `y1`; `sinal` 1 mostra o lado de fora do arco e -1, o de dentro. */
+  const faixa = (linha: [number, number][], i: number, y0: number, y1: number, mat: Material, sinal: 1 | -1): Face => {
+    const [[x0, z0], [x1, z1]] = [linha[i] ?? [0, 0], linha[i + 1] ?? [0, 0]];
+    const comprido = Math.hypot(x1 - x0, z1 - z0) * 32;
+    const meio: Vetor = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+    // Do eixo do vão para fora, ou o contrário.
+    const eixo: Vetor = [meio[0] * (1 - sinal * 0.5), meio[1], VAO.reto / 2 + (meio[2] - VAO.reto / 2) * (1 - sinal * 0.5)];
+    return face([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [[0, 0], [comprido, 0], [comprido, (y1 - y0) * 32], [0, (y1 - y0) * 32]], mat, eixo);
+  };
+  const frente = (a: [number, number][], b: [number, number][], i: number, y: number, mat: Material): Face => {
+    const pontos = [a[i], a[i + 1], b[i + 1], b[i]].map(([x, z] = [0, 0]): Vetor => [x, y, z]);
+    return face(pontos, pontos.map(([x, , z]) => [x * 32, -z * 32] as const), mat, [0, 9, 0.5]);
+  };
+
+  const ultimo = dentro.length - 1;
+  const batente = Array.from({ length: ultimo }, (_, i) => {
+    // Uma pedra mais saltada que a outra; a do meio do arco, a chave, mais que todas.
+    const chave = i === (ultimo - 1) / 2;
+    const saida = -(chave ? BATENTE.saida + 0.035 : i % 2 ? BATENTE.saida : BATENTE.saida - 0.02);
+    const mat = pedras[chave ? 0 : i % 2] ?? lateral;
+    const ate = aberta ? FIM_DA_PASSAGEM : BATENTE.recuo;
+    return [
+      frente(dentro, fora, i, saida, mat),
+      faixa(fora, i, saida, 0, mat, 1),
+      faixa(dentro, i, saida, 0, mat, -1),
+      // Vão adentro, a pedra escurece.
+      faixa(dentro, i, 0, BATENTE.recuo, lateral, -1),
+      ...(aberta ? [faixa(dentro, i, BATENTE.recuo, ate, manchado(tom(cores.pedra, 0.42), 0.2), -1)] : []),
+      frente(dentro, sombra, i, -0.003, ESCURO),
+      // O topo de cada pedra que passa da vizinha.
+      ...(i > 0 ? [junta(dentro[i], fora[i], saida, mat), junta(dentro[i], fora[i], -(BATENTE.saida - 0.02), mat)] : []),
+    ];
+  }).flat();
+  /** O lado entre duas pedras vizinhas, visto de qualquer lado. */
+  function junta(a: [number, number] | undefined, b: [number, number] | undefined, y: number, mat: Material): Face {
+    const [[xa, za], [xb, zb]] = [a ?? [0, 0], b ?? [0, 0]];
+    return { ...face([[xa, y, za], [xb, y, zb], [xb, 0, zb], [xa, 0, za]], [[0, 0], [4, 0], [4, 3], [0, 3]], mat, [0, 0, -9]), doisLados: true };
+  }
+  const chao = (y0: number, y1: number, z: number, mat: Material): Face =>
+    face([[-VAO.meia, y0, z], [VAO.meia, y0, z], [VAO.meia, y1, z], [-VAO.meia, y1, z]], [[0, 0], [17, 0], [17, (y1 - y0) * 32], [0, (y1 - y0) * 32]], mat, [0, y0, -9]);
+  const base = [
+    ...batente,
+    ...colocar(bloco(0.84, 0.17, 0.035, pedras[1] ?? lateral, true), { y: -0.085 }),
+    chao(0, BATENTE.recuo, 0.035, lateral),
+  ];
+
+  const metal = manchado(cores.metal, 0.16);
+  const madeira = (f: number): Material => material((x, y) => vezes(cor(cores.folha), f * (0.84 + 0.3 * grao(x, y >> 2))));
+  const alturaDoArco = (x: number): number => VAO.reto + VAO.arco * Math.sqrt(Math.max(0, 1 - (x / VAO.meia) ** 2));
+
+  if (aberta) {
+    const degraus = 5;
+    const [y0, y1] = [BATENTE.recuo + 0.1, FIM_DA_PASSAGEM - 0.1];
+    const [fundo, alto] = [(y1 - y0) / degraus, 0.082];
+    // Cada degrau mais claro que o de baixo: a luz vem de cima.
+    const escada = Array.from({ length: degraus }, (_, i) => {
+      const claro = 0.55 + i * 0.16;
+      const [y, z] = [y0 + i * fundo, 0.035 + i * alto];
+      const espelho = manchado(tom(cores.pedra, claro * 0.72), 0.14);
+      return [
+        face([[-VAO.meia, y, z], [VAO.meia, y, z], [VAO.meia, y, z + alto], [-VAO.meia, y, z + alto]], [[0, 2.6], [17, 2.6], [17, 0], [0, 0]], espelho, [0, 9, z]),
+        chao(y, i === degraus - 1 ? FIM_DA_PASSAGEM : y + fundo, z + alto, manchado(tom(cores.pedra, claro * 1.1), 0.14)),
+      ];
+    }).flat();
+    const clarao = material((x, y) => vezes(cor(LUZ_DA_ESCADA), 1 - 0.035 * y - 0.02 * Math.abs(x - 7.5)), true);
+    const luz = face(
+      [[-VAO.meia, FIM_DA_PASSAGEM, 0], [VAO.meia, FIM_DA_PASSAGEM, 0], [VAO.meia, FIM_DA_PASSAGEM, 1], [-VAO.meia, FIM_DA_PASSAGEM, 1]],
+      INTEIRA.map(([u, v]) => [u * 0.99, v * 0.99] as const), clarao, [0, 9, 0.5],
+    );
+    // As folhas abertas para dentro, com a espessura à vista, quase encostadas nos lados.
+    const folha = (lado: 1 | -1): Malha => {
+      const [grossura, abertura] = [0.045, 0.24];
+      const em = (longe: number, espessura: number, z: number): Vetor => [
+        lado * (VAO.meia - 0.01 - longe * Math.sin(abertura) - espessura * Math.cos(abertura)),
+        BATENTE.recuo + 0.02 + longe * Math.cos(abertura) - espessura * Math.sin(abertura),
+        z,
+      ];
+      const [largo, meio] = [VAO.meia * 0.96, VAO.meia * 0.5];
+      const topo = (longe: number): number => alturaDoArco(VAO.meia - longe) - 0.02;
+      const centro = em(meio, grossura / 2, 0.3);
+      const pano = (de: number, ate: number, f: number): Face =>
+        face([em(de, grossura, 0.04), em(ate, grossura, 0.04), em(ate, grossura, topo(ate)), em(de, grossura, topo(de))], [[de * 32, 20], [ate * 32, 20], [ate * 32, 0], [de * 32, 0]], madeira(f), centro);
+      const cinta = (z: number): Face =>
+        face([em(0, grossura + 0.012, z), em(largo, grossura + 0.012, z), em(largo, grossura + 0.012, z + 0.05), em(0, grossura + 0.012, z + 0.05)], [[0, 1.6], [8, 1.6], [8, 0], [0, 0]], metal, centro);
+      return [
+        pano(0, meio, 0.8),
+        pano(meio, largo, 0.95),
+        face([em(largo, 0, 0.04), em(largo, grossura, 0.04), em(largo, grossura, topo(largo)), em(largo, 0, topo(largo))], [[0, 20], [1.5, 20], [1.5, 0], [0, 0]], madeira(1.2), centro),
+        face([em(0, 0, 0.04), em(0, grossura, 0.04), em(0, grossura, topo(0)), em(0, 0, topo(0))], [[0, 20], [1.5, 20], [1.5, 0], [0, 0]], madeira(0.6), centro),
+        cinta(0.16),
+        cinta(0.46),
+      ];
+    };
+    return [...base, chao(BATENTE.recuo, y0, 0.035, lateral), ...escada, luz, ...folha(1), ...folha(-1)];
+  }
+
+  // Seis tábuas, uma mais funda que a outra; mais escuras em cima e nos cantos, na sombra do batente.
+  const tabuas = 6;
+  const alturas = [0.03, 0.42, 0.58, 0.7, 1];
+  const largura = (2 * VAO.meia) / tabuas;
+  const folha = Array.from({ length: tabuas }, (_, i) => {
+    const [x0, x1, y] = [-VAO.meia + i * largura, -VAO.meia + (i + 1) * largura, BATENTE.recuo - (i % 2 ? 0.014 : 0)];
+    const canto = i === 0 || i === tabuas - 1 ? 0.72 : 1;
+    const topo = (x: number, z: number): number => Math.min(z, alturaDoArco(x) + 0.05);
+    return alturas.slice(1).map((z1, k) => {
+      const z0 = alturas[k] ?? 0;
+      const pontos: Vetor[] = [[x0, y, topo(x0, z0)], [x1, y, topo(x1, z0)], [x1, y, topo(x1, z1)], [x0, y, topo(x0, z1)]];
+      return face(pontos, pontos.map(([x, , z]) => [(x - x0) * 32 + i * 5, -z * 32] as const), madeira(canto * ([1.08, 0.92, 0.7, 0.5][k] ?? 1) * (i % 2 ? 1.08 : 0.95)), [0, 9, 0.4]);
+    });
+  }).flat();
+  const y = BATENTE.recuo;
+  const cravo = (x: number, z: number): Malha => colocar(bloco(0.03, 0.02, 0.03, metal, true), { x, y: y - 0.045, z });
+  return [
+    ...base,
+    ...folha,
+    // A fresta entre as duas folhas.
+    ...colocar(bloco(0.014, 0.018, 0.8, ESCURO, true), { y: y - 0.008, z: 0.03 }),
+    ...[0.15, 0.5].flatMap((z) => [
+      ...colocar(bloco(2 * VAO.meia, 0.03, 0.055, metal, true), { y: y - 0.022, z }),
+      ...[-0.2, -0.1, 0.1, 0.2].flatMap((x) => cravo(x, z + 0.0125)),
+    ]),
+    // A fechadura: é dela que o guardião tem a chave.
+    ...colocar(bloco(0.15, 0.05, 0.13, FECHADURA, true), { y: y - 0.035, z: 0.29 }),
+    ...colocar(bloco(0.028, 0.012, 0.06, ESCURO), { y: y - 0.062, z: 0.32 }),
+  ];
+}
+const FECHADURA = manchado('#f0cf7a', 0.12);
+
+/* No teto: descem de z = 1. */
+
+/** Cones irregulares de ponta para baixo, um maior no meio. */
+const pontas = (hex: string, raio = 0.24) => (rng: Rng): Malha => {
+  const base = cor(hex);
+  const mat = material((x, y) => vezes(base, (x % 5 === 0 ? 1.25 : 0.85) + 0.3 * grao(x, y >> 2)));
+  return monte(rng, 6, 0.17, (i) => {
+    const alto = i === 0 ? rng.entre(0.36, 0.46) : rng.entre(0.13, 0.28);
+    const r = alto * raio;
+    const fatores = Array.from({ length: 6 }, () => rng.entre(0.8, 1.2));
+    return colocar(torno([[0, 0], [r * 0.45, alto * 0.45], [r, alto]], mat, { lados: 6, voltas: 1, raio: (k) => fatores[k] ?? 1 }), { z: 1 - alto });
+  });
+};
+const CIPO = material((x, y) => vezes(cor('#3d5a26'), 0.7 + 0.5 * grao(x, y >> 1)));
+const FOLHA = material((x, y) => (Math.abs(x - 7.5) > 7.5 - Math.abs(y - 6) * 0.8 ? null : vezes(cor('#8fb548'), (0.8 + 0.35 * grao(x, y)) * (x === 7 ? 0.7 : 1))));
+/** Hastes finas com folhas dos dois lados, alternadas. */
+const cipos = (rng: Rng): Malha =>
+  monte(rng, 5, 0.18, (i) => {
+    const alto = i === 0 ? rng.entre(0.4, 0.48) : rng.entre(0.18, 0.38);
+    const folha = (k: number): Face => {
+      const [z, lado] = [1 - alto + k * 0.075, k % 2 ? 1 : -1];
+      const pontos: Vetor[] = [[0, -0.03, z + 0.03], [0, 0.03, z + 0.03], [lado * 0.085, 0.03, z], [lado * 0.085, -0.03, z]];
+      return { ...face(pontos, [[0, 0], [15.9, 0], [15.9, 12], [0, 12]], FOLHA, [0, 0, -9]), doisLados: true };
+    };
+    return [
+      ...colocar(torno([[0.008, 0], [0.013, alto]], CIPO, { lados: 4, voltas: 1 }), { z: 1 - alto }),
+      ...Array.from({ length: Math.floor(alto / 0.075) }, (_, k) => folha(k)),
+    ];
+  });
+
 /* Acampamento */
 
 const TORA = (comprimento: number, raio: number): Malha => torno([[raio, 0], [raio, comprimento]], CASCA, { lados: 7, tampa: ANEIS });
@@ -618,13 +933,46 @@ const PEQUENOS: Record<string, (rng: Rng) => Malha> = {
   sucata1: sucata,
   engrenagem,
   tabuas,
+  conchas,
+  algas,
+  musgo0: musgo,
+  musgo1: musgo,
   ossos0: ossos((rng) => [...colocar(cranio(), { x: 0.02, y: 0.03 }), ...colocar(osso(0.2), { y: -0.14, giro: rng.entre(1, 2) })]),
   ossos1: ossos(costelas),
   ossos2: ossos(() => colocar(cranio(), { x: 0.03 })),
 };
 
-export type Porte = 'grande' | 'pequeno';
-const DO_PORTE = { grande: GRANDES, pequeno: PEQUENOS };
+/** Presos numa face de parede. A fenda é parte da pedra: fica pintada nela. */
+const DE_PAREDE: Record<string, (rng: Rng) => Malha> = {
+  correntes,
+  estandarte: estandarte('#8a2f27'),
+  estandarte_elfo: estandarte('#4d2c6b'),
+  estandarte_rubro: estandarte('#6c1a1a'),
+  estandarte_celeste: estandarte('#d9d2bd'),
+  ...Object.fromEntries(
+    Object.keys(CORES_DA_PORTA).flatMap((bioma) => [
+      [`porta_fechada_${bioma}`, () => portaDaEscada(bioma, false)],
+      [`porta_aberta_${bioma}`, () => portaDaEscada(bioma, true)],
+    ]),
+  ),
+};
+
+/** Pendurados do teto. */
+const DE_TETO: Record<string, (rng: Rng) => Malha> = {
+  estalactites0: pontas('#7d7468'),
+  estalactites1: pontas('#7d7468'),
+  pingentes0: pontas('#b4dcf0', 0.17),
+  pingentes1: pontas('#b4dcf0', 0.17),
+  pontas_basalto0: pontas('#5c4644'),
+  pontas_basalto1: pontas('#5c4644'),
+  pontas_marmore0: pontas('#e0d7be', 0.19),
+  pontas_marmore1: pontas('#e0d7be', 0.19),
+  cipos0: cipos,
+  cipos1: cipos,
+};
+
+export type Porte = 'grande' | 'pequeno' | 'parede' | 'teto';
+const DO_PORTE = { grande: GRANDES, pequeno: PEQUENOS, parede: DE_PAREDE, teto: DE_TETO };
 
 export const temModelo = (porte: Porte, nome: string): boolean => nome in DO_PORTE[porte];
 

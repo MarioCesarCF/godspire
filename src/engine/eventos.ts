@@ -1,5 +1,5 @@
 import { sortearAventureiro } from './aventureiros';
-import { BAU, ELIXIRES, INVASORES, INVENTARIO_VAZIO, EXPLORACAO as X } from './dados/balanceamento';
+import { BAU, DESARME, ELIXIRES, INVASORES, INVENTARIO_VAZIO, EXPLORACAO as X } from './dados/balanceamento';
 import { biomaDoAndar, ehAndarDeGrandeChefe } from './dados/biomas';
 import { ENCONTROS } from './dados/encontros';
 import { EQUIPAMENTO } from './dados/equipamento';
@@ -67,6 +67,25 @@ export function chancePercepcao(e: EstadoIncursao, evento: EventoMapa): number {
 export function percebe(e: EstadoIncursao, evento: EventoMapa): boolean {
   return rngDoEvento(e, evento, 'percepcao').chance(chancePercepcao(e, evento));
 }
+
+/** Chance de um personagem desarmar uma armadilha neste andar. */
+export function chanceDeDesarmar(andar: number, p: Personagem): number {
+  const { pesoDaSorte, esperada, base, porForca, ladino, minima, maxima } = DESARME;
+  const { agi, sor } = atributosFinais(p);
+  const forca = (agi + sor * pesoDaSorte) / (esperada.inicial + esperada.porAndar * (andar - 1));
+  const chance = base + porForca * (forca - 1) + (p.classe === 'ladino' ? ladino : 0);
+  return Math.min(maxima, Math.max(minima, chance));
+}
+
+/** Quem tenta desarmar: o de pé com a maior chance. */
+export function quemDesarma(e: EstadoIncursao): { personagem: Personagem; chance: number } | undefined {
+  return vivos(e)
+    .map(({ personagem }) => ({ personagem, chance: chanceDeDesarmar(e.andar, personagem) }))
+    .reduce<{ personagem: Personagem; chance: number } | undefined>((melhor, x) => (melhor && melhor.chance >= x.chance ? melhor : x), undefined);
+}
+
+export const conseguiuDesarmar = (e: EstadoIncursao, evento: EventoMapa, chance: number): boolean =>
+  rngDoEvento(e, evento, 'desarme').chance(chance);
 
 const ehGrandeChefe = (e: EstadoIncursao, evento: EventoMapa): boolean =>
   evento.tipo === 'boss' && ehAndarDeGrandeChefe(e.andar);

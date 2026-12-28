@@ -867,6 +867,30 @@ button.abrir:active {
   -webkit-line-clamp: 3;
 }
 
+.acao .desarme {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  line-height: 1.1;
+}
+/* Nome comprido encolhe; a chance aparece sempre. */
+.acao .desarme span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acao .desarme strong {
+  color: var(--ouro);
+}
+.lado-a-lado.desigual {
+  grid-template-columns: auto 1fr;
+}
+.lado-a-lado.desigual button {
+  padding-inline: 8px;
+  line-height: 1.1;
+}
+
 .acao .carta {
   grid-template-columns: 40px 1fr;
   gap: 8px;
@@ -1440,6 +1464,22 @@ image.reflexo,
   stroke: #05070b;
 }
 
+/* O minimapa ampliado, entre a linha do log e o botão de fechar. */
+.mapa-inteiro {
+  position: absolute;
+  inset: var(--topo) 0 60px;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+}
+.mapa-inteiro canvas {
+  max-width: 100%;
+  max-height: 100%;
+  border: 1px solid var(--aresta);
+  border-radius: 6px;
+  background: rgb(5 7 11 / 0.6);
+}
+
 .fechar-mapa {
   position: absolute;
   bottom: 8px;
@@ -1466,6 +1506,30 @@ image.reflexo,
 @keyframes respirar {
   to {
     transform: translateY(-2px);
+  }
+}
+
+/* Na cena da luta, quem pisa no chão estica sem sair dele, e quem voa ou nada sobe e desce. */
+.arena .lutador:not(.canto, .caido) .retrato {
+  transform-origin: 50% 100%;
+  animation-name: respirar-no-chao;
+}
+.arena .lutador:not(.canto, .caido) .retrato.no-ar {
+  animation: flutuar 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes respirar-no-chao {
+  to {
+    transform: scaleY(1.03);
+  }
+}
+
+@keyframes flutuar {
+  from {
+    transform: translateY(-9%);
+  }
+  to {
+    transform: translateY(-16%);
   }
 }
 
@@ -1547,26 +1611,20 @@ image.reflexo,
   inset: 0;
 }
 
-/* Os inimigos entre as cartas de cima e as de baixo; as criaturas do grupo, à frente deles. */
+/* Os inimigos entre as cartas de cima e as de baixo. */
 .centro {
   position: absolute;
   inset: calc(var(--topo) + var(--alto-da-carta)) 8px calc(var(--alto-da-carta) + 8px);
   display: flex;
   flex-direction: column;
-  justify-content: space-evenly;
-  gap: 8px;
+  /* Embaixo, para os pés caírem no piso da cena e não no meio da parede; sobra a linha dos efeitos. */
+  justify-content: flex-end;
+  padding-bottom: 18px;
   z-index: 1;
   container-type: size;
-  /* O que vai embaixo do desenho do inimigo: nome, barras, número e uma linha de efeitos. */
-  --embaixo: 104px;
+  /* O que vai embaixo do desenho do inimigo: nome, barras e número. */
+  --embaixo: 86px;
   --maior-inimigo: 92px;
-}
-/* A fileira das criaturas também precisa caber. */
-.centro.com-criaturas {
-  --embaixo: 132px;
-}
-.com-criaturas .inimigos .valor {
-  display: none;
 }
 
 /* Quantos forem, cabem numa linha. */
@@ -1581,11 +1639,11 @@ image.reflexo,
 
 @media (max-height: 740px) {
   .centro {
-    --embaixo: 76px;
+    --embaixo: 58px;
     --maior-inimigo: 68px;
   }
-  .centro.com-criaturas {
-    --embaixo: 128px;
+  .centro.duas-filas {
+    bottom: calc(2 * var(--criatura) + 26px);
   }
   .inimigos .nome {
     min-height: 0;
@@ -1595,9 +1653,30 @@ image.reflexo,
   }
 }
 
-/* Criatura invocada: só o desenho e a vida, para caber entre os inimigos e as cartas; o log diz o nome dela. */
+/*
+ * As criaturas invocadas ficam ao lado do grupo, no vão entre as cartas de baixo: três na fila da frente e as outras
+ * atrás. Só o desenho e a vida, para caber; o log diz o nome delas.
+ */
+.vista {
+  --criatura: 48px;
+}
+@media (max-height: 740px) {
+  .vista {
+    --criatura: 40px;
+  }
+}
+.criaturas {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  flex-wrap: wrap-reverse;
+  gap: 4px;
+  width: calc(3 * var(--criatura) + 8px);
+  translate: -50%;
+  pointer-events: none;
+}
 .lutador.criatura {
-  flex: 0 1 48px;
+  flex: 0 0 var(--criatura);
 }
 .lutador.criatura .nome,
 .lutador.criatura .valor {
@@ -1611,11 +1690,35 @@ image.reflexo,
 }
 
 /* Em pixel art, o lutador pisa no chão da cena; a raridade é a luz embaixo dele. */
-.centro .moldura {
+.centro .moldura,
+.criaturas .moldura {
+  position: relative;
   overflow: visible;
   border: 0;
-  background: radial-gradient(ellipse 46% 13% at 50% 88%, var(--cor), transparent);
+  background: radial-gradient(ellipse 50% 15% at 50% 92%, var(--cor), transparent);
   clip-path: none;
+}
+/* A sombra onde os pés tocam o chão: sem ela, o desenho parece colado na frente da cena. */
+.centro .moldura::before,
+.criaturas .moldura::before {
+  position: absolute;
+  bottom: -5%;
+  left: 8%;
+  width: 84%;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.75) 35%, transparent);
+  content: '';
+}
+.centro .retrato,
+.criaturas .retrato {
+  position: relative;
+}
+/* Longe do chão, menor e mais fraca. */
+.moldura:has(> .no-ar)::before {
+  left: 22%;
+  width: 56%;
+  opacity: 0.7;
 }
 
 .lutador .moldura {
@@ -1748,7 +1851,7 @@ image.reflexo,
   width: 24px;
   height: 24px;
 }
-/* Tela baixa: uma linha só, sem as siglas, para não cobrir as criaturas do grupo. */
+/* Tela baixa: uma linha só, sem as siglas, para não passar por trás das cartas de baixo. */
 @media (max-height: 740px) {
   .centro .efeitos {
     flex-wrap: nowrap;

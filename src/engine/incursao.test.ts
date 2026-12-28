@@ -3,12 +3,12 @@ import { emLoop, heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste
 import { ARMADILHAS, BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balanceamento';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { armaDe } from './equipamento';
-import { atributosNaTorre } from './eventos';
+import { atributosNaTorre, chanceDeDesarmar, quemDesarma } from './eventos';
 import { armadilhasUsadas, eventosVisiveis, transitavel } from './exploracao';
 import { agir, iniciarIncursao } from './incursao';
 import { agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { vizinhos } from './mapa';
-import { atributosFinais, fichaDeCombate, prepararPadrao } from './personagem';
+import { atributosFinais, criarPersonagem, fichaDeCombate, prepararPadrao } from './personagem';
 import type { ArmadilhaId, EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
 
 const SALA = ['########', '#......#', '########'];
@@ -584,6 +584,63 @@ describe('armadilhas', () => {
       expect(pvs(revivido).every((pv) => pv > 0)).toBe(true);
     }
     expect(alvos).toEqual(new Set(['h', 'b']));
+  });
+
+  const aoLado = (e: EstadoIncursao) => ({ ...e, posicao: { x: 3, y: 1 } });
+  const desarmar = (e: EstadoIncursao) => agir(aoLado(e), { tipo: 'desarmar', evento: 'armadilha-1' });
+
+  it('à vista, fecha o caminho: só se passa tentando desarmar, e só ao lado dela', () => {
+    const e = cenario([armadilha('espinhos')]);
+    expect(() => irAoFim(e)).toThrow('fora de alcance');
+    expect(() => agir(aoLado(e), { tipo: 'mover', destino: { x: 4, y: 1 } })).toThrow('fora de alcance');
+    expect(() => agir(e, { tipo: 'desarmar', evento: 'armadilha-1' })).toThrow('desarmar');
+    // Quem não a viu não tenta desarmar.
+    expect(() => desarmar({ ...e, conhecidos: [], testados: ['armadilha-1'] })).toThrow('desarmar');
+  });
+
+  it('desarmada, não fere; se falha, fere como na pisada; nos dois casos abre o caminho', () => {
+    const vistos = new Set<boolean>();
+    for (let semente = 1; semente <= 40; semente++) {
+      const e = { ...cenario([armadilha('espinhos')], dupla()), semente };
+      const { estado, acontecimentos } = desarmar(e);
+      const [usada] = armadilhasUsadas(estado);
+      vistos.add(usada?.desarmada ?? false);
+      expect(estado.posicao).toEqual({ x: 4, y: 1 });
+      if (usada?.desarmada) {
+        expect(acontecimentos).toContainEqual(expect.objectContaining({ tipo: 'armadilha_desarmada', por: 'h' }));
+        expect(pvs(estado)).toEqual([cheio, cheio]);
+      } else {
+        expect(acontecimentos).toContainEqual(expect.objectContaining({ tipo: 'armadilha', falhou: 'h' }));
+        expect(pvs(estado)).toEqual(pvs(pisar(e).estado));
+      }
+      expect(irAoFim(estado).estado.posicao).toEqual(fim);
+    }
+    expect(vistos).toEqual(new Set([true, false]));
+  });
+
+  it('tenta quem está de pé com a maior chance', () => {
+    const e = cenario([armadilha('espinhos')], [forte(), forte({ id: 'l', classe: 'ladino' }), forte({ id: 'a', classe: 'arqueiro' })]);
+    expect(quemDesarma(e)?.personagem.id).toBe('l');
+    expect(quemDesarma(comMembro(e, 1, { pv: 0 }))?.personagem.id).toBe('a');
+  });
+
+  it.each([1, 25, 50, 75, 100])('no andar %i, a chance fica perto de 30, 45 e 77%', (andar) => {
+    const chance = (classe: Personagem['classe'], raridade: Personagem['raridade'] = 'comum') =>
+      chanceDeDesarmar(andar, criarPersonagem({ id: 'x', nome: 'X', classe, raridade, semente: 1, nivel: andar }));
+    for (const classe of ['guerreiro', 'mago', 'clerigo'] as const) {
+      expect(chance(classe)).toBeGreaterThan(0.24);
+      expect(chance(classe)).toBeLessThan(0.36);
+    }
+    expect(chance('arqueiro')).toBeGreaterThan(0.41);
+    expect(chance('arqueiro', 'lendario')).toBeLessThan(0.55);
+    expect(chance('ladino')).toBeGreaterThan(0.72);
+    expect(chance('ladino', 'lendario')).toBeLessThan(0.93);
+  });
+
+  it('a chance nunca sai de 10 a 95%', () => {
+    const p = (nivel: number, classe: Personagem['classe']) => criarPersonagem({ id: 'x', nome: 'X', classe, raridade: 'lendario', semente: 1, nivel });
+    expect(chanceDeDesarmar(100, p(1, 'clerigo'))).toBe(0.1);
+    expect(chanceDeDesarmar(1, p(100, 'ladino'))).toBe(0.95);
   });
 
   it('com um só de pé, a pedra fere e não derruba', () => {

@@ -7,13 +7,13 @@ import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
 import { desenho, variacoes } from './arte';
 import { variacaoDe } from './cenario';
 import { tocarDoLado } from './audio';
-import { enfeitesDasOutrasFaces, enfeitesDoAndar, objetosDoAcampamento, objetosDoAndar, type Objeto } from './enfeites';
+import { enfeitesDasOutrasFaces, enfeitesDoAndar, naFace, objetosDoAcampamento, objetosDoAndar, objetosSuspensos, type Objeto } from './enfeites';
 import { PASSO_MS } from './gesto';
 import { desenhoDoBotao, GOLPE_DA_ARMADILHA, marcasDeArmadilha, poeiraDoTeto, quedaDaPedra, RESTO_DOS_ESPINHOS, saidaDosEspinhos } from './armadilhas';
 import type { Sinal } from './Mapa';
-import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, colocar, espinhos, labareda, modelo, pedraNaCorrente, poeira, temModelo } from './modelos';
+import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, colocar, espinhos, labareda, modelo, noVaoDaPorta, pedraNaCorrente, poeira, temModelo, type Porte } from './modelos';
 import { giroDe, ladoForaDaVista, type Lado } from './olhar';
-import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
+import { desenhoDoInimigo, desenhosDoHeroi, flutua } from './Retrato';
 import { assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa, type Solido } from './visao';
 
 /** Quanto leva virar um quarto de volta. */
@@ -151,12 +151,15 @@ function placasDaCena(
     const chave = inimigosDoEvento(cena, ev)[0];
     const [x, y] = inimigos.get(ev.id)?.em(agora) ?? [];
     if (x === undefined || y === undefined) continue;
-    const respiro = Math.floor(agora / 550) % 2 ? 0.02 : 0;
+    // Quem voa ou nada sobe e desce; os outros respiram sem tirar o pé do chão.
+    const noAr = chave !== undefined && flutua(chave);
+    const base = noAr ? 0.1 + (semAnimar ? 0 : Math.sin(agora / 420) * 0.03) : 0;
+    const respiro = !noAr && !semAnimar && Math.floor(agora / 550) % 2 ? 0.02 : 0;
     por(
       { x, y },
       chave ? [desenhoDoInimigo(chave)] : desenhosDoHeroi(principal),
-      ev.tipo === 'boss' ? 0.95 : 0.8,
-      { base: respiro, brilhoMinimo: 0.3, sombra: true },
+      (ev.tipo === 'boss' ? 0.95 : 0.8) + respiro,
+      { base, brilhoMinimo: 0.3, sombra: true },
       chave ? undefined : FILTRO_REFLEXO,
     );
   }
@@ -193,11 +196,10 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
 
   const portas = visiveis.filter((ev) => ev.tipo === 'porta_secreta').map((ev) => ev.id).join();
   const enfeites = useMemo(
-    () => ({
-      soltos: enfeitesDoAndar(cena, bioma),
-      nasFaces: enfeitesDasOutrasFaces(cena, bioma),
-      objetos: objetosDoAndar(cena, bioma),
-    }),
+    () => {
+      const [soltos, nasFaces] = [enfeitesDoAndar(cena, bioma), enfeitesDasOutrasFaces(cena, bioma)];
+      return { soltos, nasFaces, objetos: [...objetosDoAndar(cena, bioma), ...objetosSuspensos(soltos, nasFaces, cena.mapa.lado)] };
+    },
     [cena.mapa, bioma],
   );
   const solida = useMemo(
@@ -263,9 +265,9 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
       const [x = 0, y = 0] = c.andar.em(agora);
       const [g = 0] = c.girar.em(agora);
       const lugar: Camera = { x: x + 0.5, y: y + 0.5, giro: g };
-      const { cenario, penduradas } = montarCenario(atual);
+      const cenario = montarCenario(atual);
       const solidos = [...cenario.solidos, ...solidosDasArmadilhas(atual.cena, golpe.current, agora)];
-      pintarVisao(canvas, lugar, { ...cenario, solidos }, [...penduradas, ...placasDaCena(atual.cena, atual.principal, inimigos.current, agora, semAnimar)], {
+      pintarVisao(canvas, lugar, { ...cenario, solidos }, placasDaCena(atual.cena, atual.principal, inimigos.current, agora, semAnimar), {
         alcance: raioDaTocha(atual.cena) + PENUMBRA,
         cor: corDaLuz(canvas),
         forca: semAnimar ? 1 : oscilar(agora, CHAMA),
@@ -340,7 +342,7 @@ interface NaCena {
 }
 
 /** Um pouco mais larga que o objeto. */
-const RAIO_DA_SOMBRA = { grande: 0.27, pequeno: 0.2 };
+const RAIO_DA_SOMBRA: Record<Porte, number> = { grande: 0.27, pequeno: 0.2, parede: 0, teto: 0 };
 /** Até onde se procura chão iluminado pela fogueira, em casas. */
 const VOLTA_DO_FOGO = 3;
 
@@ -358,10 +360,10 @@ function acampamentoDe(cena: EstadoIncursao) {
   return { x: x + 0.5, y: y + 0.5, casas, objetos: objetosDoAcampamento(cena, ev.posicao, assentos(cena, ev)) };
 }
 
-let montado: { de: unknown[]; feito: { cenario: Cenario; penduradas: Placa[] } } | null = null;
+let montado: { de: unknown[]; feito: Cenario } | null = null;
 
 /** As texturas do andar. Refeito enquanto alguma ainda carrega e quando o andar muda. */
-function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): { cenario: Cenario; penduradas: Placa[] } {
+function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): Cenario {
   const de = [cena.mapa, solida, cena.conhecidos, cena.resolvidos, portaAberta];
   if (montado?.de.every((v, i) => v === de[i])) return montado.feito;
   const { lado } = cena.mapa;
@@ -376,42 +378,48 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
   const tetos = variacoes(`cenario/${bioma}/teto`).map(pegar);
   const sobreposta: Cenario['sobreposta'] = new Map();
   const naParede: Cenario['naParede'] = new Map();
-  const penduradas: Placa[] = [];
+  const vaos: Cenario['vaos'] = new Map();
+  const portas: Objeto[] = [];
   for (const { em, nome, lugar } of enfeites.soltos) {
-    // Os que têm volume estão em `enfeites.objetos`, encostados nas paredes.
-    if (lugar === 'encosto' || (lugar === 'chao' && temModelo('pequeno', nome))) continue;
+    // Os que têm volume estão em `enfeites.objetos`.
+    if (lugar === 'encosto' || lugar === 'teto' || temModelo(lugar === 'parede' ? 'parede' : 'pequeno', nome)) continue;
     const t = pegar(desenho(`enfeites/${nome}`));
     if (!t) continue;
     if (lugar === 'chao') sobreposta.set(indiceDe(lado, em), t);
     else if (lugar === 'parede') naParede.set(chaveDaFace(indiceDe(lado, em), 2), t);
-    // Junto da parede do norte, para deixar o meio da casa livre.
-    else if (lugar === 'teto') penduradas.push({ x: em.x + 0.5, y: em.y + 0.2, textura: t, altura: 0.5, base: 0.5, brilhoMinimo: 0 });
   }
   for (const { em, face, nome } of enfeites.nasFaces) {
+    if (temModelo('parede', nome)) continue;
     const t = pegar(desenho(`enfeites/${nome}`));
     if (t) naParede.set(chaveDaFace(indiceDe(lado, em), face), t);
   }
   const escada = escadaDe(cena.mapa);
   if (escada) {
     const { porta, pe } = escada;
-    const t = pegar(desenho(`objetos/${portaAberta ? 'escada_aberta' : 'escada_fechada'}`));
-    if (t) naParede.set(chaveDaFace(indiceDe(lado, porta), giroDe({ x: pe.x - porta.x, y: pe.y - porta.y })), t);
+    const face = giroDe({ x: pe.x - porta.x, y: pe.y - porta.y });
+    // Sem parede livre num andar salvo antigo, a porta e o pé são a mesma casa: não há face onde pôr.
+    if (face >= 0) {
+      vaos.set(chaveDaFace(indiceDe(lado, porta), face), noVaoDaPorta);
+      const nome = `${portaAberta ? 'porta_aberta' : 'porta_fechada'}_${bioma}`;
+      portas.push({ porte: 'parede', nome, variacao: 0, ...naFace(porta, face), escala: 1 });
+    }
   }
   const fogo = acampamentoDe(cena);
-  const feito = {
-    cenario: {
-      lado,
-      solida,
-      pedra: solida.map((parede, i) => (parede ? muros : pisos)[variacaoDe(pontoDe(lado, i))]),
-      teto: solida.map((_, i) => tetos[variacaoDe(pontoDe(lado, i))]),
-      sobreposta,
-      naParede,
-      solidos: [...enfeites.objetos, ...(fogo?.objetos ?? [])].map(({ porte, nome, variacao, x, y, giro, escala }) =>
-        assentar(colocar(modelo(porte, nome, variacao), { x, y, giro, escala }), x, y, RAIO_DA_SOMBRA[porte] * escala, fogo?.casas.has(indiceDe(lado, { x: Math.floor(x), y: Math.floor(y) })) ? fogo : undefined),
-      ),
-      fogo,
-    },
-    penduradas,
+  const feito: Cenario = {
+    lado,
+    solida,
+    pedra: solida.map((parede, i) => (parede ? muros : pisos)[variacaoDe(pontoDe(lado, i))]),
+    teto: solida.map((_, i) => tetos[variacaoDe(pontoDe(lado, i))]),
+    sobreposta,
+    naParede,
+    vaos,
+    solidos: [...enfeites.objetos, ...portas, ...(fogo?.objetos ?? [])].map(({ porte, nome, variacao, x, y, giro, escala }) => {
+      // Na divisa das duas casas, a luz que vale é a da casa da frente.
+      const fora = porte === 'parede' ? 0.1 : 0;
+      const casa = { x: Math.floor(x + Math.sin(giro) * fora), y: Math.floor(y - Math.cos(giro) * fora) };
+      return assentar(colocar(modelo(porte, nome, variacao), { x, y, giro, escala }), x, y, RAIO_DA_SOMBRA[porte] * escala, fogo?.casas.has(indiceDe(lado, casa)) ? fogo : undefined);
+    }),
+    fogo,
   };
   montado = falta ? null : { de, feito };
   return feito;

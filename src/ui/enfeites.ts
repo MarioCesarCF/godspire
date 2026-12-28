@@ -38,7 +38,7 @@ export const ENFEITES: Record<string, Record<Lugar, Record<string, number>>> = {
     parede: { fenda0: 1, fenda1: 1 },
   },
   ruinas: {
-    chao: { rachadura0: 2, rachadura1: 2, conchas: 3, musgo0: 2, musgo1: 2, pedras0: 2, pedras1: 2, ossos2: 1, tabuas: 1 },
+    chao: { rachadura0: 2, rachadura1: 2, conchas: 3, algas: 4, pedras0: 2, pedras1: 2, ossos2: 1, tabuas: 1 },
     encosto: { coluna0: 3, coluna1: 3, arbusto: 3, vaso0: 1, vaso1: 2 },
     teto: { estalactites0: 1, estalactites1: 1 },
     canto: { teia: 1 },
@@ -124,6 +124,29 @@ export function enfeitesDasOutrasFaces(
   });
 }
 
+/**
+ * Os enfeites presos numa parede ou no teto que têm volume, na primeira pessoa: os de parede no plano da face, virados
+ * para fora dela; os de teto perto da parede do norte, para deixar o meio da casa livre.
+ */
+export function objetosSuspensos(soltos: Enfeite[], nasFaces: { em: Ponto; face: number; nome: string }[], lado: number): Objeto[] {
+  const daParede = [...soltos.filter((e) => e.lugar === 'parede').map(({ em, nome }) => ({ em, nome, face: 2 })), ...nasFaces];
+  const variacao = (em: Ponto): number => indiceDe(lado, em) % VARIACOES_DO_MODELO;
+  return [
+    ...daParede
+      .filter(({ nome }) => temModelo('parede', nome))
+      .map(({ em, nome, face }): Objeto => ({ porte: 'parede', nome, variacao: variacao(em), ...naFace(em, face), escala: 1 })),
+    ...soltos
+      .filter(({ nome, lugar }) => lugar === 'teto' && temModelo('teto', nome))
+      .map(({ em, nome }): Objeto => ({ porte: 'teto', nome, variacao: variacao(em), x: em.x + 0.5, y: em.y + 0.26, giro: 0, escala: 1 })),
+  ];
+}
+
+/** O meio de uma face da parede (0 norte, 1 leste, 2 sul, 3 oeste), com o -y do modelo virado para fora dela. */
+export function naFace(parede: Ponto, face: number): { x: number; y: number; giro: number } {
+  const giro = (face * Math.PI) / 2;
+  return { x: parede.x + 0.5 + Math.sin(giro) / 2, y: parede.y + 0.5 - Math.cos(giro) / 2, giro };
+}
+
 /** Um objeto com volume, na primeira pessoa. */
 export interface Objeto {
   porte: Porte;
@@ -179,7 +202,7 @@ export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
 
     const rng = criarRng(derivarSemente(semente, andar, 'objeto', indiceDe(mapa.lado, em)));
     if (!rng.chance(!deSala ? CHANCE_DO_OBJETO.corredor : doLado ? CHANCE_DO_OBJETO.canto : CHANCE_DO_OBJETO.parede)) return [];
-    const por = (porte: Porte, paraX: number, paraY: number): Objeto => ({
+    const por = (porte: 'grande' | 'pequeno', paraX: number, paraY: number): Objeto => ({
       porte,
       nome: sortearPorPeso(rng, nomes[porte]),
       variacao: rng.inteiro(0, VARIACOES_DO_MODELO - 1),
@@ -189,7 +212,7 @@ export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
       giro: Math.atan2(parede.y, parede.x) - Math.PI / 2 + rng.entre(-0.3, 0.3),
       escala: rng.entre(1.1, 1.3),
     });
-    const porte: Porte = deSala ? 'grande' : 'pequeno';
+    const porte = deSala ? 'grande' : 'pequeno';
     const longe = AO_PE_DA_PAREDE[porte];
     if (doLado) {
       const objetos = [por(porte, (parede.x + doLado.x) * longe, (parede.y + doLado.y) * longe)];

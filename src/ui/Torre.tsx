@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { GRUPO } from '../engine/dados/balanceamento';
 import { ANDAR_DO_TOPO } from '../engine/dados/biomas';
-import { atributosNaTorre, raioDaTocha } from '../engine/eventos';
-import { alcanca, caminho, casasIluminadas, eventosVisiveis, noAcampamento, revelada, transitavel } from '../engine/exploracao';
+import { atributosNaTorre, quemDesarma, raioDaTocha } from '../engine/eventos';
+import { armadilhaEm, caminho, casasIluminadas, noAcampamento, revelada, transitavel } from '../engine/exploracao';
 import { efeitosDeArmadilha, podeDescansar, podePreparar } from '../engine/incursao';
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
@@ -33,7 +33,7 @@ import { frenteDe, giroDe, giroInicial } from './olhar';
 import { GIRO_MS, PrimeiraPessoa } from './PrimeiraPessoa';
 import { Setas } from './Setas';
 import { Mapa, type Sinal } from './Mapa';
-import { Minimapa } from './Minimapa';
+import { MapaInteiro, Minimapa } from './Minimapa';
 import { AVISO_DA_ARMADILHA, avisoDeInvasao, narrar } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
@@ -95,7 +95,7 @@ function sinalDe(as: Acontecimento[], vez: number): Sinal | null {
   return as.some((a) => a.tipo === 'bau') ? { tipo: 'bau', vez } : null;
 }
 
-/** O que não para quem segura a seta. Armadilha à vista também não: pisar nela já pede confirmação. */
+/** O que não para quem segura a seta. Armadilha à vista também não: desarmar já é uma escolha. */
 const SEM_PARAR: Acontecimento['tipo'][] = ['andou', 'revelou', 'armadilha_desarmada'];
 const interrompe = (a: Acontecimento): boolean => !SEM_PARAR.includes(a.tipo);
 
@@ -150,8 +150,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [preparando, setPreparando] = useState(false);
   /** A folha com as linhas guardadas do log. */
   const [historico, setHistorico] = useState(false);
-  /** Armadilha no caminho, esperando "Ficar | Passar". */
-  const [perigo, setPerigo] = useState<{ destino: Ponto; qual: ArmadilhaId } | null>(null);
+  /** Armadilha no caminho, esperando "Ficar | Desarmar armadilha". */
+  const [perigo, setPerigo] = useState<{ evento: string; qual: ArmadilhaId } | null>(null);
   /** O passo da seta segurada, no mapa ou em relação ao olhar: na primeira pessoa, `y` -1 é para a frente. */
   const [rumo, setRumo] = useState<Ponto | null>(null);
   /** Para onde o grupo olha, em quartos de volta. Só da tela: nenhuma regra depende disso. */
@@ -165,7 +165,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   /** Conta os giros; enquanto a câmera vira, o grupo não anda. */
   const [virando, setVirando] = useState(0);
   const mapaDoGiro = useRef(atual.mapa);
-  /** O mapa do andar visto de cima, no lugar da visão. */
+  /** O mapa do andar inteiro, no lugar da visão. */
   const [mapaAberto, setMapaAberto] = useState(false);
   /** O grupo parou com a seta segurada: só volta a andar depois que o dedo sair dela. */
   const esperandoSoltar = useRef(false);
@@ -241,6 +241,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (!depois) return;
     if (passo.acontecimentos.some(interrompe)) {
       setPerigo(null);
+      setMapaAberto(false);
       mostrar(passo, acao);
       return;
     }
@@ -325,19 +326,18 @@ export function Torre({ jogo, aoMudar }: Props) {
 
   const tocar = (destino: Ponto): void => {
     if (emCurso || sono || golpe || cena.situacao !== 'explorando' || mesmoPonto(destino, cena.posicao)) return;
-    const rota = revelada(cena, destino) ? caminho(cena, destino) : null;
-    if (!rota) {
-      setLinhas((antes) => (antes.at(-1) === dica ? antes : [...antes, dica]));
+    const armadilha = armadilhaEm(cena, destino);
+    if (armadilha) {
+      pararDeAndar();
+      setPerigo({ evento: armadilha.id, qual: armadilha.armadilha ?? 'espinhos' });
       return;
     }
     // Inimigo não pergunta: encostar já é a luta.
-    const evento = eventosVisiveis(cena).find(
-      (ev) => ev.tipo === 'armadilha' && rota.some((p) => alcanca(cena, ev, p)),
-    );
-    if (evento) {
-      pararDeAndar();
-      setPerigo({ destino, qual: evento.armadilha ?? 'espinhos' });
-    } else agir({ tipo: 'mover', destino });
+    if (!revelada(cena, destino) || !caminho(cena, destino)) {
+      setLinhas((antes) => (antes.at(-1) === dica ? antes : [...antes, dica]));
+      return;
+    }
+    agir({ tipo: 'mover', destino });
   };
 
   /** Uma casa na direção da seta; na primeira pessoa, para a frente ou para trás, sem deixar de olhar para onde olha. */
@@ -417,7 +417,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   }, [convite]);
 
   // Os inimigos andam sozinhos com o grupo parado; com uma folha aberta, o tempo para.
-  const relogioAndando = parado && !mochila && !preparando && !historico && !mapaAberto && !cena.convite && cena.situacao === 'explorando';
+  const relogioAndando = parado && !mochila && !preparando && !historico && !cena.convite && cena.situacao === 'explorando';
   useEffect(() => {
     const incursao = vivo.current.incursao;
     if (!relogioAndando || !incursao) return;
@@ -503,7 +503,7 @@ export function Torre({ jogo, aoMudar }: Props) {
       <div className="vista">
         {mapaAberto ? (
           <>
-            <Mapa cena={cena} principal={principal} portaAberta={portaAberta} sinal={null} aoAndar={() => undefined} />
+            <MapaInteiro cena={cena} giro={giro} />
             <button className="fechar-mapa" autoFocus onClick={() => setMapaAberto(false)}>
               Fechar o mapa
             </button>
@@ -538,8 +538,9 @@ export function Torre({ jogo, aoMudar }: Props) {
           {perigo ? (
             <PerigoNaFaixa
               qual={perigo.qual}
+              cena={cena}
               aoFicar={() => setPerigo(null)}
-              aoSeguir={() => agir({ tipo: 'mover', destino: perigo.destino })}
+              aoDesarmar={() => agir({ tipo: 'desarmar', evento: perigo.evento })}
             />
           ) : conviteNaFaixa ? (
             <>
@@ -687,21 +688,28 @@ function Membro({ m, canto, cena, sinal, vindo }: { m: MembroIncursao; canto: nu
 
 interface PropsPerigo {
   qual: ArmadilhaId;
+  cena: EstadoIncursao;
   aoFicar: () => void;
-  aoSeguir: () => void;
+  aoDesarmar: () => void;
 }
 
-/** Confirma, na faixa, antes de pisar numa armadilha que o jogador já vê. Andar para outro lado também é ficar. */
-function PerigoNaFaixa({ qual, aoFicar, aoSeguir }: PropsPerigo) {
+/** A armadilha à vista fecha o caminho: na faixa, quem vai tentar desarmar e a chance. Andar para outro lado também é ficar. */
+function PerigoNaFaixa({ qual, cena, aoFicar, aoDesarmar }: PropsPerigo) {
+  const tentativa = quemDesarma(cena);
   return (
     <>
       <p className="aviso" aria-live="polite">
         {AVISO_DA_ARMADILHA[qual]}
       </p>
-      <div className="lado-a-lado">
+      {tentativa && (
+        <p className="desarme">
+          <span>{tentativa.personagem.nome} tenta:</span> <strong>{Math.round(tentativa.chance * 100)}%</strong>
+        </p>
+      )}
+      <div className="lado-a-lado desigual">
         <button onClick={aoFicar}>Ficar</button>
-        <button className="principal" onClick={aoSeguir}>
-          Passar
+        <button className="principal" onClick={aoDesarmar}>
+          Desarmar armadilha
         </button>
       </div>
     </>

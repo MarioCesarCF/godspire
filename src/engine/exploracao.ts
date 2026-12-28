@@ -22,6 +22,10 @@ export function armadilhasUsadas(e: EstadoIncursao): { evento: EventoMapa; desar
     .map((evento) => ({ evento, desarmada: e.desarmadas.includes(evento.id) }));
 }
 
+/** A armadilha que o jogador vê nesta casa: fecha o caminho até alguém tentar desarmá-la. */
+export const armadilhaEm = (e: EstadoIncursao, p: Ponto): EventoMapa | undefined =>
+  eventosVisiveis(e).find((ev) => ev.tipo === 'armadilha' && mesmoPonto(ev.posicao, p));
+
 /** Casa sem parede: a luz passa. Porta secreta só depois de descoberta. */
 export function aberta(e: EstadoIncursao, p: Ponto): boolean {
   const casa = e.mapa.casas[p.y]?.[p.x];
@@ -112,18 +116,19 @@ export function temLinhaDeVisao(e: EstadoIncursao, de: Ponto, ate: Ponto): boole
 
 /**
  * Casas reveladas alcançáveis, da mais perto para a mais longe, com a casa anterior de cada uma.
- * Não entra nas `evitadas`.
+ * Não entra nas `evitadas` nem em armadilha à vista.
  */
 export function alcancaveis(
   e: EstadoIncursao,
   evitadas: (p: Ponto) => boolean = () => false,
 ): Map<number, number> {
   const { lado } = e.mapa;
+  const armadilhas = eventosVisiveis(e).filter((ev) => ev.tipo === 'armadilha');
   const anterior = new Map([[indiceDe(lado, e.posicao), -1]]);
   for (const atual of anterior.keys()) {
     for (const v of vizinhos(lado, pontoDe(lado, atual))) {
       const i = indiceDe(lado, v);
-      if (!anterior.has(i) && revelada(e, v) && transitavel(e, v) && !evitadas(v)) {
+      if (!anterior.has(i) && revelada(e, v) && transitavel(e, v) && !evitadas(v) && !armadilhas.some((ev) => mesmoPonto(ev.posicao, v))) {
         anterior.set(i, atual);
       }
     }
@@ -144,7 +149,7 @@ export function perigosoPara(e: EstadoIncursao, destino?: Ponto): (p: Ponto) => 
 
 /**
  * Caminho por casas reveladas, sem a casa atual. Desvia dos perigos visíveis quando há outro
- * caminho; `null` se o destino não é alcançável.
+ * caminho; `null` se o destino não é alcançável ou se só dá para chegar por uma armadilha à vista.
  */
 export function caminho(e: EstadoIncursao, destino: Ponto): Ponto[] | null {
   const { lado } = e.mapa;

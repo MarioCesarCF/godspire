@@ -234,10 +234,56 @@ def rainha_do_gelo():
     return coroar(empilhar(*camadas))
 
 
+# Bichos de quatro patas, desenhados na diagonal: a sombra pintada ao lado os descola do chão. O número é quanto as
+# patas de trás estão acima das da frente, em pontos.
+NO_CHAO = {
+    'lobo': 7, 'lobo_branco': 7, 'cao_infernal': 6, 'rato_gigante': 2, 'caranguejo': 0, 'yeti': 0, 'slime': 0,
+    'cultista': 0, 'diabrete_de_ferro': 0, 'urso': 0, 'aranha': 0,
+}
+# Os que voam ou nadam: a tela os levanta do chão e faz a sombra embaixo deles.
+NO_AR = ['agua_viva', 'fantasma', 'morcego', 'morcego_de_fogo', 'vespa', 'diabrete_rubro', 'elemental_de_fogo', 'elemental_de_gelo']
+
+
+def sem_sombra(im):
+    """Tira a sombra preta pintada no desenho; fica só o contorno, os pontos pretos encostados na figura."""
+    im = im.convert('RGBA')
+    ponto = lambda x, y: im.getpixel((x, y)) if 0 <= x < im.width and 0 <= y < im.height else (0, 0, 0, 0)
+    preto = lambda c: c[3] > 0 and max(c[:3]) < 12
+    figura = lambda c: c[3] > 127 and not preto(c)
+    limpo = im.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            if preto(ponto(x, y)) and not any(figura(ponto(x + dx, y + dy)) for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0))):
+                limpo.putpixel((x, y), (0, 0, 0, 0))
+    return limpo
+
+
+def tapar(im, cor):
+    """Pinta os buracos cercados pela figura, os que não chegam à beirada do desenho."""
+    fora = Image.new('L', (im.width + 2, im.height + 2), 0)
+    fora.paste(im.getchannel('A').point(lambda a: 255 if a else 0), (1, 1))
+    ImageDraw.floodfill(fora, (0, 0), 128)
+    buraco = fora.crop((1, 1, im.width + 1, im.height + 1)).point(lambda v: 255 if v == 0 else 0)
+    return Image.composite(Image.new('RGBA', im.size, cor), im, buraco)
+
+
+def pisar(im, desnivel=0):
+    """Os pés na última linha do desenho; `desnivel` baixa aos poucos o lado direito, o das patas de trás."""
+    im = sem_sombra(im)
+    nivelado = Image.new('RGBA', (im.width, im.height * 2))
+    x0, _, x1, _ = im.getbbox()
+    for x in range(x0, x1):
+        # O focinho fica: o declive vai das patas da frente às de trás.
+        queda = round(desnivel * min(1, max(0, (x - x0) / (x1 - x0) - 0.3) / 0.5))
+        nivelado.paste(im.crop((x, 0, x + 1, im.height)), (x, queda))
+    pe = nivelado.getbbox()[3]
+    return nivelado.crop((0, pe - im.height, im.width, pe))
+
+
 def inimigos():
     esverdear = lambda im: trocar_cor(im, lambda h, s, v: 170 < h < 260, lambda h, s, v: (158, s * 0.75, v))
     dourar = lambda im: trocar_cor(im, lambda h, s, v: 170 < h < 260, lambda h, s, v: (42, s + 0.4, v * 1.05))
-    return {
+    todos = {
         'slime': esverdear(abrir('mon/amorphous/azure_jelly')),
         'goblin': pele_verde(abrir('mon/goblin')),
         'goblin_xama': pele_verde(abrir('mon/orc_sorcerer')),
@@ -309,6 +355,11 @@ def inimigos():
         'serafim': abrir('mon/holy/seraph'),
         'avatar_dos_deuses': coroar(abrir('mon/holy/daeva')),
     }
+    for nome, desnivel in [*NO_CHAO.items(), *((nome, 0) for nome in NO_AR)]:
+        todos[nome] = pisar(todos[nome], desnivel)
+    # O escuro embaixo da geleia é dela, não sombra.
+    todos['slime'] = tapar(todos['slime'], '#10261d')
+    return todos
 
 
 # Desenho próprio: o pacote não tem fogueira. Cada letra é um ponto de 2×2.
@@ -705,6 +756,17 @@ def conchas():
     return im
 
 
+def algas():
+    """Fitas que sobem do chão alagado."""
+    im, d = tela()
+    for x, topo, cor in ((8, 15, '#2f6b46'), (12, 8, '#3f8a5a'), (17, 5, '#2f6b46'), (21, 11, '#3f8a5a'), (25, 17, '#2f6b46')):
+        for y in range(topo, 27):
+            onda = (0, 1, 1, 0, -1, -1)[(y + x) % 6]
+            d.line((x + onda - 1, y, x + onda + 2, y), fill=CONTORNO)
+            d.line((x + onda, y, x + onda + 1, y), fill=cor)
+    return im
+
+
 def estandarte(pano='#7a2620', dobra='#a03a2e'):
     im, d = tela()
     d.line((7, 4, 24, 4), fill=CONTORNO, width=3)
@@ -810,6 +872,7 @@ def enfeites():
         'cogumelos': cogumelos(),
         'velas': velas(),
         'conchas': conchas(),
+        'algas': algas(),
         'musgo0': clarear(abrir('UNUSED/other/mold_large1', ANTIGO), 0.75, 0.6),
         'musgo1': clarear(abrir('UNUSED/other/mold_large3', ANTIGO), 0.75, 0.6),
         'coluna0': coluna(4),

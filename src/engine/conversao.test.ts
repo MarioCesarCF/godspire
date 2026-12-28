@@ -12,7 +12,8 @@ import { fichaDeCombate } from './personagem';
 import { atributosDaPeca, serveEm } from './equipamento';
 import { armadilhasUsadas, caminho, posicaoDe, transitavel } from './exploracao';
 import { podeDescansar, podePreparar } from './incursao';
-import type { EstadoJogo, Inventario, Peca } from './types';
+import { mesmoPonto, vizinhos } from './mapa';
+import type { AcaoIncursao, EstadoIncursao, EstadoJogo, Inventario, Peca } from './types';
 
 const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
@@ -664,10 +665,16 @@ describe('converter da versão 16', () => {
     expect(armadilhasUsadas(j.incursao)).toMatchObject([{ evento: { id: 'armadilha-1', armadilha: 'espinhos' }, desarmada: false }]);
     const outra = j.incursao.mapa.eventos.find((ev) => ev.id === 'armadilha-2');
     if (!outra) throw new Error('sem a outra armadilha');
-    // Até ela pode haver lutas: o grupo insiste até pisar.
+    // Até ela pode haver lutas: o grupo insiste até chegar. À vista, ela fecha a casa: vai ao lado e tenta desarmar.
+    const irAteEla = (e: EstadoIncursao): AcaoIncursao => {
+      if (!e.conhecidos.includes(outra.id)) return { tipo: 'mover', destino: outra.posicao };
+      const ladoALado = vizinhos(e.mapa.lado, outra.posicao);
+      if (ladoALado.some((p) => mesmoPonto(p, e.posicao))) return { tipo: 'desarmar', evento: outra.id };
+      return { tipo: 'mover', destino: ladoALado.find((p) => caminho(e, p)) ?? outra.posicao };
+    };
     let jogo = j;
     for (let i = 0; i < 40 && jogo.incursao?.situacao === 'explorando' && !jogo.incursao.resolvidos.includes(outra.id); i++) {
-      jogo = agirNaTorre(jogo, jogo.incursao.convite ? { tipo: 'responder_convite', aceitar: false } : { tipo: 'mover', destino: outra.posicao }).jogo;
+      jogo = agirNaTorre(jogo, jogo.incursao.convite ? { tipo: 'responder_convite', aceitar: false } : irAteEla(jogo.incursao)).jogo;
     }
     expect(jogo.incursao?.resolvidos).toContain(outra.id);
     expect(voltarACidade(agirNaTorre(jogo, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
@@ -755,10 +762,11 @@ describe('salvo de antes dos biomas', () => {
         recorde: andar,
         reveladas: incursao.reveladas.map(() => true),
         conhecidos: incursao.mapa.eventos.map((ev) => ev.id),
+        // À vista, as armadilhas fechariam o caminho.
+        resolvidos: [...incursao.resolvidos, ...incursao.mapa.eventos.filter((ev) => ev.tipo === 'armadilha').map((ev) => ev.id)],
       },
     };
     const lutas = [];
-    // As armadilhas do caminho interrompem a caminhada.
     for (let i = 0; i < 20 && lutas.length === 0 && acima.incursao; i++) {
       const passo = agirNaTorre(acima, { tipo: 'mover', destino: posicaoDe(acima.incursao, luta) });
       acima = passo.jogo;

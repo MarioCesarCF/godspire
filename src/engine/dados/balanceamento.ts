@@ -276,6 +276,21 @@ export const ARMADILHAS = {
   alarme: { desde: 61, alcance: 10, passos: 40 },
 } as const;
 
+/**
+ * Chance de desarmar uma armadilha à vista: `base + porForca × (força ÷ esperada no andar − 1) + ladino`, entre os dois
+ * limites. A força é AGI + `pesoDaSorte` × SOR. A esperada cresce como a de quem não é de Agilidade (Guerreiro, Mago e
+ * Clérigo) no nível do andar: subir a torre não deixa as armadilhas mais fáceis.
+ */
+export const DESARME = {
+  pesoDaSorte: 0.25,
+  esperada: { inicial: 10.5, porAndar: 0.4 },
+  base: 0.3,
+  porForca: 0.45,
+  ladino: 0.2,
+  minima: 0.1,
+  maxima: 0.95,
+} as const;
+
 /** Monstros de biomas acima que descem a torre atrás do grupo, uma vez por bioma. */
 export const INVASORES = {
   /** `chancePorAndar` se soma a cada andar do bioma pisado sem eles. */

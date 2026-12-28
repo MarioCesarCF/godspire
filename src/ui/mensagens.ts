@@ -19,7 +19,7 @@ const ACHADO: Record<TipoEventoMapa, string> = {
 
 const fracao = (x: number): string => `${Math.round(Math.abs(x) * 100)}%`;
 
-/** O que cada armadilha faz, para quem decide se passa por ela. */
+/** O que cada armadilha faz se o desarme falhar. */
 export const AVISO_DA_ARMADILHA: Record<ArmadilhaId, string> = {
   espinhos: `Espinhos: um do grupo perde até ${fracao(ARMADILHAS.espinhos.dano)} da vida.`,
   veneno: `Veneno: todos perdem até ${fracao(ARMADILHAS.veneno.dano * ARMADILHAS.veneno.vezes)} da vida, aos poucos.`,
@@ -89,14 +89,16 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       ];
       return perdido.length > 0 ? `Ficou na torre: ${juntar(perdido)}.` : null;
     }
-    case 'armadilha':
+    case 'armadilha': {
+      if (a.falhou !== undefined) return `${nome(a.falhou)} falhou! ${narrar({ ...a, falhou: undefined }, e)}`;
       if (a.caiu !== undefined) return `Uma pedra caiu do teto e derrubou ${nome(a.caiu)}!`;
       if (a.qual === 'veneno') return 'Veneno! O grupo está envenenado.';
       if (a.qual === 'gelo') return 'Runa de gelo! O grupo ficou mais lento.';
       if (a.qual === 'alarme') return 'O alarme tocou! Os inimigos por perto ouviram.';
       return `Armadilha! ${juntar(Object.entries(a.danos).map(([id, dano]) => `${nome(id)} perdeu ${dano}`))} de vida.`;
+    }
     case 'armadilha_desarmada':
-      return 'O grupo desarmou a armadilha.';
+      return a.por === undefined ? 'O grupo desarmou a armadilha.' : `${nome(a.por)} desarmou a armadilha!`;
     case 'bau':
       return `No baú: ${listarConteudo(a.conteudo)}.`;
     case 'achou_peca':

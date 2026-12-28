@@ -49,6 +49,11 @@ export interface Cenario {
   sobreposta: Map<number, Textura>;
   /** Pintado na parede, por `chaveDaFace`. */
   naParede: Map<number, Textura>;
+  /**
+   * Buracos na parede, por `chaveDaFace`: `true` onde a pedra não é pintada, com a posição a partir do meio da face e a
+   * altura. Quem abre o buraco põe em `solidos` tudo o que se vê por ele.
+   */
+  vaos: Map<number, (x: number, z: number) => boolean>;
   solidos: Solido[];
   /** A fogueira e as casas que o clarão dela alcança, sem atravessar parede. */
   fogo?: { x: number; y: number; casas: ReadonlySet<number> };
@@ -82,7 +87,8 @@ export function assentar(malha: Malha, x: number, y: number, raioDaSombra: numbe
       const deFrente = (f.normal[0] * dx + f.normal[1] * dy + f.normal[2] * dz) / longe;
       return { ...f, quente: clarao(longe) * (0.2 + Math.max(0, f.doisLados ? Math.abs(deFrente) : deFrente)) };
     }),
-    sombra: [1.1, 0.8].map((parte) =>
+    // O que não toca o chão não faz sombra nele.
+    sombra: (raioDaSombra > 0 ? [1.1, 0.8] : []).map((parte) =>
       Array.from({ length: 10 }, (_, i) => {
         const angulo = (i / 10) * 2 * Math.PI;
         return [x + Math.cos(angulo) * raioDaSombra * parte, y + Math.sin(angulo) * raioDaSombra * parte, 0] as const;
@@ -153,7 +159,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   if (!p || L === 0 || A === 0) return;
   const quadro = p.createImageData(L, A);
   const saida = quadro.data;
-  const { lado, solida, pedra, sobreposta, naParede, teto, solidos, fogo } = cenario;
+  const { lado, solida, pedra, sobreposta, naParede, vaos, teto, solidos, fogo } = cenario;
 
   const angulo = (camera.giro * Math.PI) / 2;
   const [fx, fy] = [Math.sin(angulo), -Math.cos(angulo)];
@@ -188,6 +194,8 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     return { z, brilho: claridade(z) };
   });
   const fundo = new Float32Array(L);
+  /** Pontos da tela em que se vê além da parede. */
+  const furados: number[] = [];
 
   for (let x = 0; x < L; x++) {
     const desvio = ((2 * (x + 0.5)) / L - 1) * ABERTURA;
@@ -232,10 +240,15 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       const u = ponto(lugar - Math.floor(lugar));
       const face = vertical ? (passoX < 0 ? 1 : 3) : passoY < 0 ? 2 : 0;
       const enfeite = naParede.get(chaveDaFace(casa, face));
+      const vao = vaos.get(chaveDaFace(casa, face));
       const brilho = claridade(z) * (vertical ? LADO_ESCURO : 1);
       const diante = indiceDe(lado, vertical ? { x: mx - passoX, y: my } : { x: mx, y: my - passoY });
       const quente = aoFogo(diante, cx + rx * z, cy + ry * z);
       for (let y = topo; y < pe; y++) {
+        if (vao?.(lugar - Math.floor(lugar) - 0.5, 0.5 - (y + 0.5 - meio) / altura)) {
+          furados.push(y * L + x);
+          continue;
+        }
         const j = (ponto((y + 0.5 - meio) / altura + 0.5) * PONTOS + u) * 4;
         pintar((y * L + x) * 4, enfeite && (enfeite[j + 3] ?? 0) > 127 ? enfeite : muro, j, brilho, quente);
       }
@@ -269,6 +282,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   /** O que já está pintado em cada ponto, para um objeto cobrir o outro. */
   const profundidade = new Float32Array(L * A);
   for (let y = 0; y < A; y++) profundidade.set(fundo, y * L);
+  for (const i of furados) profundidade[i] = Infinity;
 
   /** Na tela: posição e, sobre `z`, os valores que variam em linha reta. */
   interface NaTela {

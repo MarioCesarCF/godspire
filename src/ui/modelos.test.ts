@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENFEITES } from './enfeites';
 import { ARMADILHAS } from '../engine/dados/balanceamento';
-import { VARIACOES_DO_MODELO, espinhos, modelo, pedraNaCorrente, temModelo, type Malha, type Vetor } from './modelos';
+import { VARIACOES_DO_MODELO, espinhos, noVaoDaPorta, modelo, pedraNaCorrente, temModelo, type Malha, type Vetor } from './modelos';
 
 const DO_ACAMPAMENTO = ['fogueira', 'assento', 'tenda', 'lenha', 'cama'];
 
@@ -24,6 +24,49 @@ describe('modelos dos enfeites', () => {
         for (const i of [0, 1] as const) expect(Math.max(...eixo(i).map(Math.abs)), nome).toBeLessThan(0.55);
       }
     }
+  });
+
+  it('o que pende da parede e do teto tem volume; só rachadura, fenda e teia são da superfície', () => {
+    for (const { parede, teto } of Object.values(ENFEITES)) {
+      const lisos = [
+        ...Object.keys(parede).filter((nome) => !temModelo('parede', nome)),
+        ...Object.keys(teto).filter((nome) => !temModelo('teto', nome)),
+      ];
+      for (const nome of lisos) expect(nome).toMatch(/^(rachadura|fenda|teia)/);
+      for (const nome of Object.keys(parede).filter((n) => temModelo('parede', n))) {
+        for (const [x, y, z] of modelo('parede', nome).flatMap((f) => f.pontos)) {
+          expect(Math.abs(x), nome).toBeLessThan(0.5);
+          // Presa à parede, com pouco relevo: não entra nela nem toma o corredor.
+          expect(y, nome).toBeLessThan(0.01);
+          expect(y, nome).toBeGreaterThan(-0.15);
+          expect(z, nome).toBeGreaterThan(0.05);
+          expect(z, nome).toBeLessThan(1);
+        }
+      }
+      for (const nome of Object.keys(teto).filter((n) => temModelo('teto', n))) {
+        const alturas = modelo('teto', nome).flatMap((f) => f.pontos.map((p) => p[2]));
+        expect(Math.max(...alturas), nome).toBeLessThan(1.05);
+        expect(Math.min(...alturas), nome).toBeGreaterThan(0.4);
+      }
+    }
+  });
+
+  it('a porta da escada existe em todo bioma, sai da parede, entra nela e cobre a beirada do vão', () => {
+    for (const bioma of Object.keys(ENFEITES)) {
+      for (const nome of [`porta_fechada_${bioma}`, `porta_aberta_${bioma}`]) {
+        const malha = modelo('parede', nome);
+        const pontos = malha.flatMap((f) => f.pontos);
+        expect(Math.min(...pontos.map((p) => p[1])), nome).toBeLessThan(-0.08);
+        expect(Math.max(...pontos.map((p) => p[1])), nome).toBeGreaterThan(0.15);
+        expect(Math.max(...pontos.map((p) => p[1])), nome).toBeLessThan(1);
+        expect(Math.max(...pontos.map((p) => p[2])), nome).toBeLessThanOrEqual(1);
+        // As pedras do batente passam do buraco em toda a volta.
+        const deFora = pontos.filter((p) => p[1] < -0.02);
+        expect(noVaoDaPorta(Math.max(...deFora.map((p) => p[0])), 0.3)).toBe(false);
+        expect(noVaoDaPorta(0, Math.max(...deFora.map((p) => p[2])))).toBe(false);
+      }
+    }
+    expect(noVaoDaPorta(0, 0.4)).toBe(true);
   });
 
   it('os ossos ficam rentes ao chão, dentro da casa', () => {

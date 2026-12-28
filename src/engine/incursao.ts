@@ -4,6 +4,7 @@ import {
   andarDosInimigos,
   atributosNaTorre,
   aventureiroDoEvento,
+  conseguiuDesarmar,
   conteudoDoBau,
   ehReflexo,
   fichasDosInimigos,
@@ -12,6 +13,7 @@ import {
   pecaDoBoss,
   pecaDosInvasores,
   percebe,
+  quemDesarma,
   raioDaTocha,
   temUtilitaria,
   vivos,
@@ -33,7 +35,7 @@ import { atenderAlarme, avancarTempo, voltarAOrigem } from './inimigos';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { espacoDe, serveEm } from './equipamento';
 import { biomaDosInvasores, chamarInvasores, reflexoDe, reforcar } from './invasores';
-import { escadaDe, gerarMapa, indiceDe, mesmoPonto } from './mapa';
+import { escadaDe, gerarMapa, indiceDe, mesmoPonto, vizinhos } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { criarRng, derivarSemente, sortear } from './rng';
 import type {
@@ -147,6 +149,9 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
     case 'mover':
       mover(e, acao.destino, acontecimentos);
       break;
+    case 'desarmar':
+      desarmar(e, acao.evento, acontecimentos);
+      break;
     case 'esperar':
       if (!(acao.ms >= 0) || !Number.isFinite(acao.ms)) throw new Error('Tempo inválido');
       passarTempo(e, acao.ms, e.posicao, acontecimentos);
@@ -189,7 +194,30 @@ function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void 
   const rota = revelada(e, destino) ? caminho(e, destino) : null;
   if (!rota) throw new Error('Destino fora de alcance');
   // Quem já escolheu enfrentar um perigo só para no meio se aparecer outro perigo.
-  const decidido = rota.some(perigosoPara(e));
+  percorrer(e, rota, rota.some(perigosoPara(e)), saida);
+}
+
+/** Tenta quem tem mais chance, e o grupo avança para a casa: se falhou, a armadilha dispara como em quem não a viu. */
+function desarmar(e: EstadoIncursao, id: string, saida: Acontecimento[]): void {
+  const evento = e.mapa.eventos.find((ev) => ev.id === id);
+  const visivel = evento?.tipo === 'armadilha' && e.conhecidos.includes(id) && !e.resolvidos.includes(id);
+  if (!visivel || !vizinhos(e.mapa.lado, e.posicao).some((p) => mesmoPonto(p, evento.posicao))) throw new Error('Não há armadilha para desarmar aqui');
+  const tentativa = quemDesarma(e);
+  if (!tentativa) throw new Error('Ninguém de pé para desarmar');
+  const por = tentativa.personagem.id;
+  const conseguiu = conseguiuDesarmar(e, evento, tentativa.chance);
+  if (conseguiu) marcarDesarmada(e, evento, saida, por);
+  percorrer(e, [evento.posicao], true, saida, conseguiu ? undefined : por);
+}
+
+function marcarDesarmada(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[], por?: string): void {
+  e.resolvidos.push(evento.id);
+  e.desarmadas.push(evento.id);
+  saida.push({ tipo: 'armadilha_desarmada', evento, ...(por !== undefined && { por }) });
+}
+
+/** `falhou`: quem acabou de tentar desarmar a armadilha da casa. */
+function percorrer(e: EstadoIncursao, rota: Ponto[], decidido: boolean, saida: Acontecimento[], falhou?: string): void {
   const andado: Ponto[] = [];
   const inimigos: EstadoIncursao['inimigos'][] = [];
   saida.push({ tipo: 'andou', caminho: andado, inimigos });
@@ -199,7 +227,7 @@ function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void 
     andado.push(casa);
     sofrerVeneno(e);
     const novos = iluminar(e, saida);
-    let disparou = dispararEventos(e, casaAnterior, saida);
+    let disparou = dispararEventos(e, casaAnterior, saida, falhou);
     // Enquanto o grupo dá o passo, os inimigos também andam.
     if (!disparou && e.situacao === 'explorando') {
       const depois = passarTempo(e, X.passoGrupoMs, casaAnterior, saida);
@@ -243,9 +271,7 @@ function iluminar(e: EstadoIncursao, saida: Acontecimento[]): EventoMapa[] {
     e.conhecidos.push(evento.id);
     saida.push({ tipo: 'revelou', evento });
     if (evento.tipo === 'armadilha' && temUtilitaria(e, 'desarmar_armadilhas')) {
-      e.resolvidos.push(evento.id);
-      e.desarmadas.push(evento.id);
-      saida.push({ tipo: 'armadilha_desarmada', evento });
+      marcarDesarmada(e, evento, saida);
     }
     novos.push(evento);
   }
@@ -253,7 +279,7 @@ function iluminar(e: EstadoIncursao, saida: Acontecimento[]): EventoMapa[] {
 }
 
 /** Resolve os eventos da casa atual. Devolve se algum disparou. */
-function dispararEventos(e: EstadoIncursao, casaAnterior: Ponto, saida: Acontecimento[]): boolean {
+function dispararEventos(e: EstadoIncursao, casaAnterior: Ponto, saida: Acontecimento[], falhou?: string): boolean {
   let disparou = false;
   for (const evento of e.mapa.eventos) {
     if (e.resolvidos.includes(evento.id) || !alcanca(e, evento, e.posicao)) continue;
@@ -263,7 +289,7 @@ function dispararEventos(e: EstadoIncursao, casaAnterior: Ponto, saida: Aconteci
       if (lutar(e, evento, casaAnterior, saida) !== 'aliado') return true;
     } else if (evento.tipo === 'armadilha') {
       disparou = true;
-      cairNaArmadilha(e, evento, saida);
+      cairNaArmadilha(e, evento, saida, falhou);
     } else if (evento.tipo === 'bau') {
       disparou = true;
       abrirBau(e, evento, saida);
@@ -401,7 +427,7 @@ function recuperar(e: EstadoIncursao, m: MembroIncursao, fracao: { pv: number; p
 }
 
 /** Só a pedra derruba, e nunca o último de pé. */
-function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
+function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[], falhou?: string): void {
   const qual = evento.armadilha ?? 'espinhos';
   e.resolvidos.push(evento.id);
   const danos: Record<string, number> = {};
@@ -430,7 +456,7 @@ function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecim
     alvo.pv = 0;
     alvo.veneno = 0;
   }
-  saida.push({ tipo: 'armadilha', evento, qual, danos, ...(caiu !== undefined && { caiu }) });
+  saida.push({ tipo: 'armadilha', evento, qual, danos, ...(caiu !== undefined && { caiu }), ...(falhou !== undefined && { falhou }) });
 }
 
 function abrirBau(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {

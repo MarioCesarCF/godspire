@@ -139,7 +139,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. O mapa não anda por toque nem por
   deslizar (fica livre para olhar); no desktop, as setas do teclado também andam. A câmera segue o grupo. Luta,
   armadilha, baú ou convite param o grupo: para seguir, é preciso soltar e tocar de novo. Um perigo que aparece não
-  para (no teste no celular parecia travamento); pisar numa armadilha pede confirmação, e encostar num inimigo já
+  para (no teste no celular parecia travamento); a armadilha à vista pergunta se é para desarmar, e encostar num inimigo já
   é a luta. O grupo segue um token só (a fila
   atrás do principal foi testada e descartada).
 - **Testado e descartado — joysticks** (17/12 a 20/12): o deslizar no mapa e o joystick flutuante da faixa (o anel
@@ -157,7 +157,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   em `montar-arte.py`: o pacote só tem saco sem licença conhecida), o log virou uma linha sobre o mapa
   (tocar abre as linhas guardadas) e as cartas do grupo perderam o nome.
 - **Decidido — interações na faixa** (17/12): as decisões do caminho aparecem no lugar do botão de ação, ao lado
-  das setas, sem folha por cima do mapa. Armadilha: o efeito do tipo com "Ficar | Passar" (o "Ficar | Lutar" dos inimigos
+  das setas, sem folha por cima do mapa. Armadilha: o efeito do tipo com "Ficar | Desarmar armadilha" (era "Passar" até 28/12; o "Ficar | Lutar" dos inimigos
   saiu com o encontro por contato); andar para outro lado também é ficar, e voltar na direção do perigo o mostra
   de novo. Convite com
   lugar no grupo: a carta do aventureiro com "Recusar | Aceitar"; com o grupo cheio, escolher quem sai segue em
@@ -166,13 +166,17 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   (tocar abre a luta inteira); "1× | 2×", e no fim o desfecho e "Continuar", ficam na faixa, com as
   setas apagadas. O botão "Pular" saiu em 27/12, por enquanto: as lutas estão com bom ritmo; se isso mudar, ele volta. Mochila, cristal e fim da incursão seguem em folha.
 - **Decidido — exploração em primeira pessoa** (26/12, `planos/primeira-pessoa.md`): o grupo vê o caminho à frente; as
-  setas de cima e de baixo andam e as dos lados viram 90°. O minimapa fica sempre na tela, tocar nele abre a vista de
-  cima, e a borda fica vermelha do lado de um inimigo por perto que não está à vista. Ainda na branch
+  setas de cima e de baixo andam e as dos lados viram 90°. O minimapa fica sempre na tela, tocar nele abre o mapa
+  inteiro, e a borda fica vermelha do lado de um inimigo por perto que não está à vista. Ainda na branch
   `primeira-pessoa`: a versão publicada segue com o mapa visto de cima.
+- **Decidido — mapa inteiro** (28/12): tocar no minimapa mostra tudo o que já foi visto do andar encaixado na tela, nas
+  mesmas cores do minimapa, com o grupo numa seta branca; "Fechar o mapa" volta. Os inimigos vistos seguem andando, como
+  com o grupo parado: se um encosta, o mapa fecha e a luta começa. Não revela nada que o grupo não tenha visto.
 - **Decidido — cartas nos cantos** (26/12): o rosto, o nome, as barras e a vida de cada um ficam nos cantos da vista, na
   ordem da linha (1º e 2º em cima, 3º e 4º embaixo), iguais na
-  exploração e na luta. A luta acontece sobre a visão de onde o grupo está, com os inimigos numa linha no centro e as
-  criaturas invocadas logo à frente deles, só com o desenho e a vida. Quem entrou na luta já caído continua no seu
+  exploração e na luta. A luta acontece sobre a visão de onde o grupo está, com os inimigos numa linha no centro, com
+  os pés no piso da cena. As criaturas invocadas ficam ao lado do grupo, entre as cartas de baixo, só com o desenho e a
+  vida: até três numa fila e as outras numa fila atrás, com o espírito por último (28/12; antes, coladas nos inimigos). Quem entrou na luta já caído continua no seu
   canto, apagado. O minimapa fica em cima, entre as cartas. Em tela baixa (até 740 px), a carta fica só com o rosto e as
   barras. Substitui a fileira embaixo do mapa e a arena com o chão do bioma.
 - **Decidido — andares para a primeira pessoa** (26/12): salas de 2 a 3 casas de lado (eram 4 a 6, e no meio delas não se
@@ -228,7 +232,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   - **Pedra:** quem cai segue a regra de XP do §4. Se ninguém a percebeu, cai poeira do teto quando o grupo está a um passo.
   - **Alarme:** quem corre vai até o ponto, não atrás do grupo, mas encostar é luta. Sem achar ninguém, volta. O
     guardião, os invasores e a emboscada ainda escondida não atendem.
-  - Pisar numa armadilha percebida pede confirmação, com o efeito do tipo no aviso. Desarmar Armadilhas vale para os cinco.
+  - **Desarmar** (28/12): não se passa por cima de uma armadilha percebida; ou se desarma, ou se fica. Tenta quem está
+    de pé e tem a maior chance, e o aviso mostra o efeito do tipo, quem tenta e a chance. Conta a AGI, com 25% da SOR,
+    contra o esperado do andar, e o Ladino e as avançadas dele têm +20 pontos: perto de 30% para quem é ruim nisso, 50%
+    para o médio e 75% para o Ladino, sempre entre 10 e 95% (`DESARME`). Deu certo, ninguém se fere; falhou, ela dispara
+    como sempre. Nos dois casos fica gasta e o caminho, livre. A não percebida dispara na pisada, sem teste.
+  - A habilidade Desarmar Armadilhas vale para os cinco tipos e desarma sozinha as percebidas.
     A já pisada ou desarmada deixa só a marca: não para o grupo nem entra no desvio do caminho.
   - Num andar começado antes desta versão, as armadilhas são de espinhos.
 - **Medido — armadilhas** (27/12, `npm run simular -- 400 --armadilhas`; andar completo, peças Comuns, 400 sementes,
@@ -243,7 +252,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   | 65 | 53,0 → 52,0% | 95,3 → 94,8% | 2,0 → 2,0% | 27,0 → 23,0% |
   | 85 | 0,0 → 0,0% | 14,5 → 14,0% | 0,3 → 0,0% | 0,3 → 0,3% |
 
-  As diferenças cabem na margem: a dificuldade quase não mudou. O jogador automático desvia do que percebe e, com Ladino
+  As diferenças cabem na margem: a dificuldade quase não mudou. Com o desarmar (28/12), também não: nenhuma célula andou
+  mais de 1 ponto. O jogador automático desvia do que percebe e, com Ladino
   no grupo, aciona cada tipo em 2 a 5% dos andares do 55 em diante. A pedra derruba alguém em 1 a 3% dos andares no
   grupo esperado e em 3 a 10% no sem percepção.
 - **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (12%), poção mista (5%),
@@ -668,7 +678,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — porta da escada** (27/12): a escada fica atrás de uma porta trancada numa parede da sala do guardião
   (`escadaDe`, em `src/engine/mapa.ts`), e não mais onde ele estava. Ao vencê-lo e pegar a chave, o grupo se vira para
   ela e a porta se abre, com os degraus à vista; sobe-se da casa em frente. O lugar sai só do mapa: vale também para
-  andares já salvos. Fechada, já aparece no mapa e no minimapa depois de vista.
+  andares já salvos. Fechada, já aparece no mapa e no minimapa depois de vista. Desde 28/12, na primeira pessoa ela é um
+  modelo 3D (`portaDaEscada`, em `src/ui/modelos.ts`): batente de pedra saliente, vão aberto na parede (`vaos`, em
+  `visao.ts`), folha recuada e, aberta, os degraus subindo para a luz. As cores vêm de cada bioma, que precisa das suas.
+- **Decidido — pés no chão** (28/12): quem anda pisa na última linha do próprio desenho, e respira esticando, sem sair do
+  chão. Lobos, cão infernal e rato, desenhados na diagonal, tiveram as patas de trás baixadas, e a sombra preta pintada
+  saiu (`NO_CHAO` e `NO_AR` em `montar-arte.py`). Quem voa ou nada (`FLUTUAM`, em `Retrato.tsx`) fica acima do chão,
+  subindo e descendo. Na luta, todos têm sombra no piso.
 - **Decidido — enfeites:** rachaduras, teias, caixas, ossos, estalactites e outros, próprios de cada bioma
   (`src/ui/enfeites.ts`). São só visuais: não bloqueiam o movimento, saem da semente do andar e não
   cobrem nem denunciam evento ou segredo. Bioma novo precisa dos seus.
@@ -676,8 +692,10 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — enfeites com volume** (27/12): na primeira pessoa, caixotes, barris, vasos, cogumelos, pedras, colunas,
   cristais, plantas e afins são modelos 3D de poucas faces, feitos por código (`src/ui/modelos.ts`), com texturas na
   escala de ponto das paredes. Ficam sempre encostados: os grandes nas salas, de preferência nos cantos, às vezes com
-  um pequeno ao lado; nos corredores, só os pequenos (`objetosDoAndar` em `src/ui/enfeites.ts`). O que é plano segue
-  pintado no chão e na parede (rachaduras, ossos, folhas, estandartes). A visão de cima mantém os desenhos dela.
+  um pequeno ao lado; nos corredores, só os pequenos (`objetosDoAndar` em `src/ui/enfeites.ts`). Desde 28/12
+  também têm volume as conchas, as algas e o musgo, as algemas e os estandartes da parede, e o que pende do teto
+  (estalactites, gelo, basalto, mármore e cipós). Só o que é da superfície segue pintado (rachaduras, fendas, folhas e
+  cinzas). A visão de cima mantém os desenhos dela.
 - **Decidido — arte do acampamento** (27/12): fogo animado sobre lenha e brasa, pedras de sentar, e nos cantos fechados
   da sala uma tenda, uma pilha de lenha e uma cama. O clarão do fogo ilumina chão, paredes, objetos e inimigos em volta,
   sem atravessar parede, e a fogueira já achada se vê além do alcance da tocha. Ao descansar, o grupo se vira para ela.

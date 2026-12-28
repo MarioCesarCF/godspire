@@ -476,6 +476,8 @@ export type AcaoIncursao =
   | { tipo: 'mover'; destino: Ponto }
   /** O tempo passa com o grupo parado: os inimigos andam. */
   | { tipo: 'esperar'; ms: number }
+  /** Tenta desarmar a armadilha à vista ao lado do grupo e pisa na casa dela. */
+  | { tipo: 'desarmar'; evento: string }
   | { tipo: 'usar_pocao'; item: Pocao; alvo: string }
   | { tipo: 'usar_elixir'; item: Elixir }
   | { tipo: 'descansar' }
@@ -500,9 +502,10 @@ export type Acontecimento =
   | { tipo: 'recuperou'; pv: number; pm: number }
   /** Derrota: o que fica na torre. */
   | { tipo: 'perdeu_espolio'; perdido: Inventario; pecas: Peca[] }
-  /** `danos`: só de quem ela feriu na hora. `caiu`: quem a pedra derrubou. */
-  | { tipo: 'armadilha'; evento: EventoMapa; qual: ArmadilhaId; danos: Record<string, number>; caiu?: string }
-  | { tipo: 'armadilha_desarmada'; evento: EventoMapa }
+  /** `danos`: só de quem ela feriu na hora. `caiu`: quem a pedra derrubou. `falhou`: quem tentou desarmar. */
+  | { tipo: 'armadilha'; evento: EventoMapa; qual: ArmadilhaId; danos: Record<string, number>; caiu?: string; falhou?: string }
+  /** `por`: quem tentou; ausente quando foi a habilidade Desarmar Armadilhas. */
+  | { tipo: 'armadilha_desarmada'; evento: EventoMapa; por?: string }
   | { tipo: 'bau'; conteudo: Inventario }
   | { tipo: 'achou_peca'; peca: Peca }
   | { tipo: 'usou_pocao'; item: Pocao; alvo: string; pv: number; pm: number }
