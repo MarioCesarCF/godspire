@@ -195,8 +195,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   de lava (Vulcão), malha reta em volta de um poço de energia (Cidadela), galerias simétricas de 2 casas (Elfos), passagens com vazio dos
   lados (Abismo) e avenida de 3 casas da entrada ao trono (Deuses). Substitui, onde diferem, os tamanhos de sala e de corredor de 26/12.
   Lava, água e vazio são casas (`~`) que se veem e não se pisam; só enfeitam, não ferem. A média de passos até a escada
-  segue a de antes, com folga de 10% (38 passos; 53 nos Deuses), e as lutas, baús e armadilhas são as mesmas. A chance de
-  completar o andar não foi medida de novo. Uma incursão já começada segue na planta antiga até subir (versão 21).
+  segue a de antes, com folga de 10% (38 passos; 53 nos Deuses), e as lutas, baús e armadilhas são as mesmas. Uma
+  incursão já começada segue na planta antiga até subir (versão 21). Medido (andares 3 e 8 de cada bioma, 200 sementes por
+  andar, peças Comuns): andar completo de 35,2% para 35,6% (±2) no nível do andar sem poções, e de 82,8% para 82,3% (±2)
+  dois níveis acima com poções; nenhum bioma mudou além da margem dele (até ±7). Chegar à escada sem passar perto de uma luta (a mais
+  de 2 casas) ficou mais fácil no Vulcão (50 → 82% dos andares) e nos Deuses (69 → 85%), e mais difícil nas Catacumbas (54 → 43%), nas
+  Ruínas (58 → 45%) e na Cidadela (56 → 43%). O jogador automático enfrenta toda luta que vê: fugir e desviar não entram na conta.
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — emboscadas de 4 no meio da torre** (18/12): do andar 31 em diante toda emboscada tem 4 inimigos,
