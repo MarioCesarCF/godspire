@@ -7,7 +7,9 @@ export const PAREDE = '#';
 export const CHAO = '.';
 export const PORTA_SECRETA = '+';
 
-const LADO = M.malha * M.bloco;
+/** As medidas do andar: as do topo são maiores. */
+const medidasDe = (andar: number) => (andar >= M.topo.desde ? { ...M, ...M.topo } : M);
+type Medidas = ReturnType<typeof medidasDe>;
 
 type Grade = string[][];
 
@@ -63,27 +65,27 @@ export function escadaDe({ lado, casas, salas, eventos }: Mapa): Escada | undefi
   return { porta: melhor.porta, pe: melhor.pe };
 }
 
-/** A parede ao lado da armadilha, de onde os espinhos saem. Um andar antigo pode ter armadilha longe das paredes. */
-export function paredeDosEspinhos(mapa: Mapa, armadilha: Ponto): Ponto | undefined {
+/** A parede ao lado da armadilha, de onde saem os espinhos ou o fogo. Um andar antigo pode ter armadilha longe das paredes. */
+export function paredeDaArmadilha(mapa: Mapa, armadilha: Ponto): Ponto | undefined {
   const porta = escadaDe(mapa)?.porta;
   return vizinhos(mapa.lado, armadilha).find(
     (p) => mapa.casas[p.y]?.[p.x] === PAREDE && !(porta && mesmoPonto(p, porta)),
   );
 }
 
-const podeTerArmadilha = (id: ArmadilhaId, andar: number): boolean => {
-  const { desde, foraDe = [] }: { desde: number; foraDe?: readonly BiomaId[] } = ARMADILHAS[id];
-  return andar >= desde && !foraDe.includes(biomaDoAndar(andar).id);
-};
+type RegraDeArmadilha = { desde: number; bioma?: BiomaId; maximoPorAndar?: number; foraDe?: readonly BiomaId[] };
 
 /** O tipo de cada armadilha do andar. Semente própria: não muda o resto do mapa. */
 function tiposDeArmadilha(semente: number, andar: number): ArmadilhaId[] {
   const rng = criarRng(derivarSemente(semente, andar, 'armadilhas'));
-  const abertas = (Object.keys(ARMADILHAS) as ArmadilhaId[]).filter((id) => podeTerArmadilha(id, andar));
-  const tipos: ArmadilhaId[] = [];
-  for (let i = 0; i < M.armadilhas; i++) {
-    const pedras = tipos.filter((t) => t === 'pedra').length;
-    tipos.push(sortear(rng, abertas.filter((id) => id !== 'pedra' || pedras < ARMADILHAS.pedra.maximoPorAndar)));
+  const bioma = biomaDoAndar(andar).id;
+  const regras = Object.entries(ARMADILHAS) as [ArmadilhaId, RegraDeArmadilha][];
+  const abertas = regras.filter(([, r]) => andar >= r.desde && !r.foraDe?.includes(bioma));
+  const daqui = abertas.find(([, r]) => r.bioma === bioma)?.[0];
+  const tipos: ArmadilhaId[] = daqui && rng.chance(M.chanceArmadilhaDoBioma) ? [daqui] : [];
+  while (tipos.length < medidasDe(andar).armadilhas) {
+    const cabem = abertas.filter(([id, r]) => tipos.filter((t) => t === id).length < (r.maximoPorAndar ?? Infinity));
+    tipos.push(sortear(rng, cabem.map(([id]) => id)));
   }
   return tipos;
 }
@@ -97,9 +99,9 @@ export function comPatrulhas(mapa: Mapa): Mapa {
   const grade = mapa.casas.map((linha) => [...linha]);
   for (const alarme of mapa.eventos.filter((ev) => ev.armadilha === 'alarme')) {
     const perto = [...passosDesde(grade, alarme.posicao)].find(
-      ([i, passos]) => passos >= ARMADILHAS.alarme.patrulhaLonge && !eventos.some((ev) => mesmoPonto(ev.posicao, pontoDe(LADO, i))),
+      ([i, passos]) => passos >= ARMADILHAS.alarme.patrulhaLonge && !eventos.some((ev) => mesmoPonto(ev.posicao, pontoDe(mapa.lado, i))),
     );
-    if (perto) eventos.push({ id: `${PREFIXO_PATRULHA}${alarme.id}`, tipo: 'luta', posicao: pontoDe(LADO, perto[0]) });
+    if (perto) eventos.push({ id: `${PREFIXO_PATRULHA}${alarme.id}`, tipo: 'luta', posicao: pontoDe(mapa.lado, perto[0]) });
   }
   return { ...mapa, eventos };
 }
@@ -108,45 +110,57 @@ export function comPatrulhas(mapa: Mapa): Mapa {
 export const patrulhaDe = (mapa: Mapa, alarme: EventoMapa): EventoMapa | undefined =>
   mapa.eventos.find((ev) => ev.id === `${PREFIXO_PATRULHA}${alarme.id}`);
 
+/** Onde cai quem vem de `de`, no andar de cima: a casa mais perto dali, longe dos inimigos. */
+export function casaDaQueda(mapa: Mapa, de: Ponto): Ponto {
+  const grade = mapa.casas.map((linha) => [...linha]);
+  const longe = (a: Ponto, b: Ponto): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  const casas = [...passosDesde(grade, mapa.entrada).keys()]
+    .map((i) => pontoDe(mapa.lado, i))
+    .filter((p) => mapa.eventos.every((ev) => distancia(ev.posicao, p) >= ARMADILHAS.alcapao.longeDeInimigo));
+  return casas.reduce((melhor, p) => (longe(p, de) < longe(melhor, de) ? p : melhor), casas[0] ?? mapa.entrada);
+}
+
 /** Andar completo a partir da semente da incursão e do número do andar. */
 export function gerarMapa(semente: number, andar: number, garantirAventureiro = false): Mapa {
   const rng = criarRng(derivarSemente(semente, andar, 'mapa'));
-  const grade: Grade = Array.from({ length: LADO }, () => Array<string>(LADO).fill(PAREDE));
+  const medidas = medidasDe(andar);
+  const lado = medidas.malha * M.bloco;
+  const grade: Grade = Array.from({ length: lado }, () => Array<string>(lado).fill(PAREDE));
 
-  const blocos = rng.embaralhar(Array.from({ length: M.malha ** 2 }, (_, i) => i));
-  const quantidade = rng.inteiro(M.salasMin, M.salasMax - 1);
+  const blocos = rng.embaralhar(Array.from({ length: medidas.malha ** 2 }, (_, i) => i));
+  const quantidade = rng.inteiro(medidas.salasMin, medidas.salasMax - 1);
   const temDescanso = andar < M.descansoRaroDesde || andar % M.descansoUmACada === 0;
   // A primeira é a entrada; a segunda, num bloco qualquer, é a do acampamento.
   const salas = blocos
     .slice(0, quantidade)
-    .map((bloco, i) => sortearSala(bloco, rng, temDescanso && i === 1 ? M.ladoAcampamento : undefined));
+    .map((bloco, i) => sortearSala(bloco, medidas, rng, temDescanso && i === 1 ? M.ladoAcampamento : undefined));
   const acampamento = temDescanso ? salas[1] : undefined;
   for (const sala of salas) cavarSala(grade, sala);
-  ligarSalas(grade, salas, rng);
+  ligarSalas(grade, salas, medidas, rng);
 
   const salaSecreta = rng.chance(M.chanceSalaSecreta)
-    ? criarSalaSecreta(grade, blocos.slice(quantidade), rng)
+    ? criarSalaSecreta(grade, blocos.slice(quantidade), medidas, rng)
     : null;
 
   const primeira = salas[0];
   if (!primeira) throw new Error('Mapa sem salas');
   const entrada = centro(primeira);
   return {
-    lado: LADO,
+    lado,
     casas: grade.map((linha) => linha.join('')),
     salas: salaSecreta ? [...salas, salaSecreta.sala] : salas,
     entrada,
-    eventos: posicionarEventos(grade, salas, acampamento, salaSecreta, entrada, garantirAventureiro, rng, andar, tiposDeArmadilha(semente, andar)),
+    eventos: posicionarEventos(grade, salas, acampamento, salaSecreta, entrada, garantirAventureiro, rng, andar, medidas, tiposDeArmadilha(semente, andar)),
   };
 }
 
 /** Sala dentro do bloco, sempre com uma parede de folga em volta. */
-function sortearSala(bloco: number, rng: Rng, lado?: number): Sala {
+function sortearSala(bloco: number, { malha }: Medidas, rng: Rng, lado?: number): Sala {
   const largura = lado ?? rng.inteiro(M.ladoSalaMin, M.ladoSalaMax);
   const altura = lado ?? rng.inteiro(M.ladoSalaMin, M.ladoSalaMax);
   return {
-    x: (bloco % M.malha) * M.bloco + rng.inteiro(1, M.bloco - 1 - largura),
-    y: Math.floor(bloco / M.malha) * M.bloco + rng.inteiro(1, M.bloco - 1 - altura),
+    x: (bloco % malha) * M.bloco + rng.inteiro(1, M.bloco - 1 - largura),
+    y: Math.floor(bloco / malha) * M.bloco + rng.inteiro(1, M.bloco - 1 - altura),
     largura,
     altura,
   };
@@ -177,10 +191,10 @@ function cavarSala(grade: Grade, sala: Sala): void {
 }
 
 /** Liga cada sala à mais próxima já ligada e soma alguns corredores extras. */
-function ligarSalas(grade: Grade, salas: Sala[], rng: Rng): void {
+function ligarSalas(grade: Grade, salas: Sala[], { corredoresExtras }: Medidas, rng: Rng): void {
   const [primeira, ...restantes] = salas;
   if (!primeira) return;
-  const rocha = sortearRocha(rng);
+  const rocha = sortearRocha(grade.length, rng);
   const ligadas = [primeira];
   const passos = (a: Sala, b: Sala): number => {
     const [p, q] = [centro(a), centro(b)];
@@ -199,7 +213,7 @@ function ligarSalas(grade: Grade, salas: Sala[], rng: Rng): void {
     cavarCorredor(grade, rocha, centro(melhor.de), centro(sala), M.corredor.chaoAoLigar);
     ligadas.push(sala);
   }
-  for (let i = 0; i < M.corredoresExtras; i++) {
+  for (let i = 0; i < corredoresExtras; i++) {
     const [a, b] = maiorVolta(grade, salas);
     cavarCorredor(grade, rocha, centro(a), centro(b), M.corredor.chaoAoDarVolta);
   }
@@ -207,13 +221,14 @@ function ligarSalas(grade: Grade, salas: Sala[], rng: Rng): void {
 
 /** As duas salas que mais ganham com um atalho: perto em linha reta, longe a pé. */
 function maiorVolta(grade: Grade, salas: Sala[]): [Sala, Sala] {
+  const lado = grade.length;
   let melhor: { par: [Sala, Sala]; ganho: number } | undefined;
   for (const [i, a] of salas.entries()) {
     const p = centro(a);
     const passos = passosDesde(grade, p);
     for (const b of salas.slice(i + 1)) {
       const q = centro(b);
-      const ganho = (passos.get(indiceDe(LADO, q)) ?? 0) - Math.abs(p.x - q.x) - Math.abs(p.y - q.y);
+      const ganho = (passos.get(indiceDe(lado, q)) ?? 0) - Math.abs(p.x - q.x) - Math.abs(p.y - q.y);
       if (!melhor || ganho > melhor.ganho) melhor = { par: [a, b], ganho };
     }
   }
@@ -222,8 +237,8 @@ function maiorVolta(grade: Grade, salas: Sala[]): [Sala, Sala] {
 }
 
 /** Quanto custa cavar cada casa: diferenças pequenas fazem o corredor serpentear. */
-function sortearRocha(rng: Rng): number[] {
-  return Array.from({ length: LADO ** 2 }, () => rng.inteiro(1, M.corredor.variacao));
+function sortearRocha(lado: number, rng: Rng): number[] {
+  return Array.from({ length: lado ** 2 }, () => rng.inteiro(1, M.corredor.variacao));
 }
 
 /** Cavar aqui abriria um vão de 2 × 2, e o corredor deixaria de ser estreito. */
@@ -237,36 +252,36 @@ function alargaria(grade: Grade, { x, y }: Ponto): boolean {
   return false;
 }
 
-/** Leste, sul, oeste e norte, como diferença de índice na grade. */
-const PASSOS = [1, LADO, -1, -LADO];
-
 /**
  * Caminho mais barato entre duas casas (Dijkstra por casa e direção de chegada), com uma casa de largura.
  * `custoChao` baixo aproveita o que já está cavado; alto abre um caminho novo, que dá a volta.
  */
 function cavarCorredor(grade: Grade, rocha: number[], a: Ponto, b: Ponto, custoChao: number): void {
+  const lado = grade.length;
+  /** Leste, sul, oeste e norte, como diferença de índice na grade. */
+  const passos = [1, lado, -1, -lado];
   const custos = rocha.map((custo, i) => {
-    const p = pontoDe(LADO, i);
-    if (p.x < 1 || p.y < 1 || p.x > LADO - 2 || p.y > LADO - 2) return 0;
+    const p = pontoDe(lado, i);
+    if (p.x < 1 || p.y < 1 || p.x > lado - 2 || p.y > lado - 2) return 0;
     if (ler(grade, p) === CHAO) return custoChao;
     return custo + (alargaria(grade, p) ? M.corredor.alargar : 0);
   });
-  const [inicio, fim] = [indiceDe(LADO, a), indiceDe(LADO, b)];
-  const total = new Int32Array(LADO ** 2 * 4).fill(-1);
-  const anterior = new Int32Array(LADO ** 2 * 4).fill(-1);
+  const [inicio, fim] = [indiceDe(lado, a), indiceDe(lado, b)];
+  const total = new Int32Array(lado ** 2 * 4).fill(-1);
+  const anterior = new Int32Array(lado ** 2 * 4).fill(-1);
   // Uma fila por custo, que é sempre inteiro.
-  const filas: number[][] = [PASSOS.map((_, d) => inicio * 4 + d)];
+  const filas: number[][] = [passos.map((_, d) => inicio * 4 + d)];
   for (const estado of filas[0] ?? []) total[estado] = 0;
   for (let custo = 0; custo < filas.length; custo++) {
     for (const estado of filas[custo] ?? []) {
       if (total[estado] !== custo) continue;
       const casa = estado >> 2;
       if (casa === fim) {
-        for (let e = estado; e >= 0; e = anterior[e] ?? -1) escrever(grade, pontoDe(LADO, e >> 2), CHAO);
+        for (let e = estado; e >= 0; e = anterior[e] ?? -1) escrever(grade, pontoDe(lado, e >> 2), CHAO);
         return;
       }
       for (let d = 0; d < 4; d++) {
-        const vizinha = casa + (PASSOS[d] ?? 0);
+        const vizinha = casa + (passos[d] ?? 0);
         const daCasa = custos[vizinha] ?? 0;
         // Zero é a borda do mapa.
         if (daCasa === 0) continue;
@@ -291,26 +306,27 @@ interface SalaSecreta {
  * Sala num bloco livre, ligada ao resto só por uma porta secreta. O corredor dela fica atrás da
  * porta e nunca encosta em outro chão. Devolve `null` se nenhum bloco servir.
  */
-function criarSalaSecreta(grade: Grade, blocosLivres: number[], rng: Rng): SalaSecreta | null {
+function criarSalaSecreta(grade: Grade, blocosLivres: number[], medidas: Medidas, rng: Rng): SalaSecreta | null {
+  const lado = grade.length;
   const encostaNoChao = (p: Ponto): boolean =>
-    vizinhos(LADO, p).some((v) => ler(grade, v) === CHAO);
+    vizinhos(lado, p).some((v) => ler(grade, v) === CHAO);
 
   for (const bloco of blocosLivres) {
-    const sala = sortearSala(bloco, rng);
+    const sala = sortearSala(bloco, medidas, rng);
     if (casasDaSala(sala, -1).some((p) => ler(grade, p) !== PAREDE)) continue;
 
     // Busca em largura a partir da sala, por dentro da parede, até encostar num chão existente.
-    const daSala = new Set(casasDaSala(sala).map((p) => indiceDe(LADO, p)));
+    const daSala = new Set(casasDaSala(sala).map((p) => indiceDe(lado, p)));
     const anterior = new Map<number, number>([...daSala].map((i) => [i, -1]));
     for (const atual of anterior.keys()) {
-      for (const v of vizinhos(LADO, pontoDe(LADO, atual))) {
-        const i = indiceDe(LADO, v);
-        const naBorda = v.x === 0 || v.y === 0 || v.x === LADO - 1 || v.y === LADO - 1;
+      for (const v of vizinhos(lado, pontoDe(lado, atual))) {
+        const i = indiceDe(lado, v);
+        const naBorda = v.x === 0 || v.y === 0 || v.x === lado - 1 || v.y === lado - 1;
         if (anterior.has(i) || naBorda) continue;
         anterior.set(i, atual);
         if (!encostaNoChao(v)) continue;
         for (let c = atual; !daSala.has(c); c = anterior.get(c) ?? -1) {
-          escrever(grade, pontoDe(LADO, c), CHAO);
+          escrever(grade, pontoDe(lado, c), CHAO);
         }
         cavarSala(grade, sala);
         escrever(grade, v, PORTA_SECRETA);
@@ -323,10 +339,11 @@ function criarSalaSecreta(grade: Grade, blocosLivres: number[], rng: Rng): SalaS
 
 /** Quantos passos de cada casa de chão até a origem, sem passar por porta secreta. */
 function passosDesde(grade: Grade, origem: Ponto): Map<number, number> {
-  const passos = new Map([[indiceDe(LADO, origem), 0]]);
+  const lado = grade.length;
+  const passos = new Map([[indiceDe(lado, origem), 0]]);
   for (const [atual, d] of passos) {
-    for (const v of vizinhos(LADO, pontoDe(LADO, atual))) {
-      const i = indiceDe(LADO, v);
+    for (const v of vizinhos(lado, pontoDe(lado, atual))) {
+      const i = indiceDe(lado, v);
       if (ler(grade, v) === CHAO && !passos.has(i)) passos.set(i, d + 1);
     }
   }
@@ -342,24 +359,27 @@ function posicionarEventos(
   garantirAventureiro: boolean,
   rng: Rng,
   andar: number,
+  { lutas }: Medidas,
   armadilhas: ArmadilhaId[],
 ): EventoMapa[] {
+  const lado = grade.length;
   const eventos: EventoMapa[] = [];
-  const ocupadas = new Set([indiceDe(LADO, entrada)]);
+  const ocupadas = new Set([indiceDe(lado, entrada)]);
   const contagem = new Map<string, number>();
   const por = (tipo: TipoEventoMapa, candidatas: Ponto[], prefixo: string = tipo, armadilha?: ArmadilhaId): void => {
-    // Os espinhos precisam de uma parede ao lado.
-    const serve = (p: Ponto): boolean => armadilha !== 'espinhos' || vizinhos(LADO, p).some((v) => ler(grade, v) === PAREDE);
-    const posicao = rng.embaralhar(candidatas).find((p) => !ocupadas.has(indiceDe(LADO, p)) && serve(p));
+    // Os espinhos e o fogo precisam de uma parede ao lado.
+    const daParede = armadilha === 'espinhos' || armadilha === 'jato';
+    const serve = (p: Ponto): boolean => !daParede || vizinhos(lado, p).some((v) => ler(grade, v) === PAREDE);
+    const posicao = rng.embaralhar(candidatas).find((p) => !ocupadas.has(indiceDe(lado, p)) && serve(p));
     if (!posicao) return;
     const n = (contagem.get(prefixo) ?? 0) + 1;
     contagem.set(prefixo, n);
-    ocupadas.add(indiceDe(LADO, posicao));
+    ocupadas.add(indiceDe(lado, posicao));
     eventos.push({ id: `${prefixo}-${n}`, tipo, posicao, ...(armadilha && { armadilha }) });
   };
 
   const passos = passosDesde(grade, entrada);
-  const longe = (s: Sala): number => passos.get(indiceDe(LADO, centro(s))) ?? 0;
+  const longe = (s: Sala): number => passos.get(indiceDe(lado, centro(s))) ?? 0;
   const [salaBoss, ...outras] = salas
     .slice(1)
     .filter((s) => s !== acampamento)
@@ -370,9 +390,9 @@ function posicionarEventos(
   // O acampamento é uma sala à parte das lutas: nunca fica guardado. As pedras em volta do fogo ficam livres.
   if (acampamento) {
     por('descanso', [centro(acampamento)]);
-    for (const pedra of vizinhos(LADO, centro(acampamento))) ocupadas.add(indiceDe(LADO, pedra));
+    for (const pedra of vizinhos(lado, centro(acampamento))) ocupadas.add(indiceDe(lado, pedra));
   }
-  for (const sala of rng.embaralhar(outras).slice(0, M.lutas)) por('luta', casasDaSala(sala));
+  for (const sala of rng.embaralhar(outras).slice(0, lutas)) por('luta', casasDaSala(sala));
 
   const comuns = [...outras, ...(acampamento ? [acampamento] : [])].flatMap((s) => casasDaSala(s));
   for (let i = 0; i < M.baus; i++) por('bau', comuns);
@@ -382,10 +402,10 @@ function posicionarEventos(
     por('bau', casasDaSala(secreta.sala), 'bau_secreto');
   }
 
-  const deSala = new Set(salas.flatMap((s) => casasDaSala(s)).map((p) => indiceDe(LADO, p)));
+  const deSala = new Set(salas.flatMap((s) => casasDaSala(s)).map((p) => indiceDe(lado, p)));
   const corredores = [...passos.keys()]
     .filter((i) => !deSala.has(i))
-    .map((i) => pontoDe(LADO, i))
+    .map((i) => pontoDe(lado, i))
     .filter((p) => distancia(p, entrada) > M.folgaDaEntrada);
   const emboscadas = M.emboscadas + (andar >= M.emboscadaExtraDesde ? 1 : 0);
   for (let i = 0; i < emboscadas; i++) por('emboscada', corredores);

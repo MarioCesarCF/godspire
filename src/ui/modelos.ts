@@ -821,7 +821,7 @@ const cama = (): Malha => [
 /* Armadilhas */
 
 /** As mesmas cores de scripts/montar-arte.py. */
-const COR_DO_BOTAO: Record<ArmadilhaId, string> = { espinhos: '#e0503c', veneno: '#5cc04a', gelo: '#6cc4ec', pedra: '#e08a3c', alarme: '#f0cf5a' };
+const COR_DO_BOTAO: Record<ArmadilhaId, string> = { espinhos: '#e0503c', veneno: '#5cc04a', gelo: '#6cc4ec', pedra: '#e08a3c', alarme: '#f0cf5a', jato: '#f0702c', dreno: '#a45cf0', alcapao: '#8f9cc8' };
 const LAJE = manchado('#5e5a58', 0.2);
 const APAGADO = manchado('#3c3734', 0.2);
 
@@ -849,9 +849,21 @@ const botaoQuebrado = (rng: Rng): Malha => {
   ];
 };
 
+/** O jato não tem botão: só o chão queimado embaixo dele. */
+const chaoQueimado = (): Malha => torno([[0.34, 0], [0.3, 0.004]], manchado('#2b211c', 0.3), { lados: 11, tampa: manchado('#1c1512', 0.3) });
+/** O buraco que fica depois da queda, com a borda de laje. */
+const alcapaoAberto = (): Malha => [
+  ...bloco(0.9, 0.9, 0.012, LAJE, true),
+  ...colocar(bloco(0.78, 0.78, 0.004, ESCURO, true), { z: 0.012 }),
+];
+
 const ACO = material((x, y) => vezes(cor('#8d95a3'), (0.85 + 0.25 * grao(x, y)) * (x % 6 < 2 ? 1.35 : 1)));
 /** Até onde a ponta chega, em casas: da parede até o peito de quem está no meio da casa. */
 const ALCANCE_DOS_ESPINHOS = 0.52;
+
+/** De onde sai o fogo: apontada para cima, com a base na parede. */
+export const bocaDoJato = (): Malha =>
+  torno([[0.13, 0], [0.13, 0.035], [0.09, 0.07], [0.06, 0.07]], ACO, { lados: 10, tampa: ESCURO });
 
 /** Três fileiras em volta do meio, apontadas para cima; `saida` diz quanto já saíram, de 0 a 1. */
 export function espinhos(saida: number): Malha {
@@ -909,6 +921,8 @@ const GRANDES: Record<string, (rng: Rng) => Malha> = {
   tenda,
   cama,
   ...Object.fromEntries((Object.keys(COR_DO_BOTAO) as ArmadilhaId[]).map((qual) => [`botao_${qual}`, () => botao(qual)])),
+  botao_jato: chaoQueimado,
+  alcapao_aberto: alcapaoAberto,
   botao_acionado: botaoAcionado,
   botao_quebrado: botaoQuebrado,
   pedra_do_teto: pedraDoTeto,

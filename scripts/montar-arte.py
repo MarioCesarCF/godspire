@@ -481,7 +481,7 @@ def porta_da_escada(aberta):
 
 
 # A cor do botão de cada armadilha; as mesmas em src/ui/modelos.ts.
-CORES_DA_ARMADILHA = {'espinhos': '#e0503c', 'veneno': '#5cc04a', 'gelo': '#6cc4ec', 'pedra': '#e08a3c', 'alarme': '#f0cf5a'}
+CORES_DA_ARMADILHA = {'espinhos': '#e0503c', 'veneno': '#5cc04a', 'gelo': '#6cc4ec', 'pedra': '#e08a3c', 'alarme': '#f0cf5a', 'dreno': '#a45cf0', 'alcapao': '#8f9cc8'}
 
 
 def botao(cor=None, quebrado=False):
@@ -515,6 +515,39 @@ def botao(cor=None, quebrado=False):
     return im
 
 
+def chao_queimado():
+    """O jato de fogo não tem botão: só o chão chamuscado embaixo dele."""
+    im = Image.new('RGBA', (32, 32))
+    d = ImageDraw.Draw(im)
+    d.ellipse((5, 4, 26, 25), fill=(30, 22, 18, 150))
+    d.ellipse((9, 7, 22, 20), fill=(20, 14, 12, 190))
+    for x, y in ((11, 12), (18, 9), (15, 17), (21, 15)):
+        d.point((x, y), fill=(210, 90, 30))
+    return im
+
+
+def jato_de_fogo():
+    """A chama inteira, saindo da borda de cima da casa. O mapa gira e encolhe o desenho."""
+    im = Image.new('RGBA', (32, 32))
+    d = ImageDraw.Draw(im)
+    for largo, comprido, tom in ((10, 31, (184, 50, 26)), (8, 28, (238, 122, 30)), (5, 23, (255, 197, 64)), (3, 15, (255, 243, 184))):
+        d.polygon([(16 - largo // 3, 0), (15 + largo // 3, 0), (15 + largo, comprido * 2 // 3), (18, comprido - 3), (16, comprido), (12, comprido - 4), (16 - largo, comprido * 2 // 3)], fill=tom)
+    d.rectangle((11, 0, 20, 2), fill=CONTORNO)
+    d.rectangle((12, 0, 19, 1), fill=(134, 140, 152))
+    return im
+
+
+def alcapao_aberto():
+    im = Image.new('RGBA', (32, 32))
+    d = ImageDraw.Draw(im)
+    d.rectangle((1, 1, 30, 30), fill=CONTORNO)
+    d.rectangle((2, 2, 29, 29), fill=(112, 106, 100))
+    d.rectangle((4, 4, 27, 27), fill=(8, 6, 10))
+    d.rectangle((4, 4, 27, 8), fill=(44, 40, 46))
+    d.line((4, 9, 27, 9), fill=(22, 19, 25))
+    return im
+
+
 def espinhos_da_parede():
     """Saem da borda de cima da casa, a da parede ao norte. O mapa gira o desenho para as outras."""
     im = Image.new('RGBA', (32, 32))
@@ -544,6 +577,9 @@ def pedra_do_teto():
 def objetos():
     return {
         **{f'botao_{tipo}': botao(cor) for tipo, cor in CORES_DA_ARMADILHA.items()},
+        'botao_jato': chao_queimado(),
+        'jato': jato_de_fogo(),
+        'alcapao_aberto': alcapao_aberto(),
         'botao_acionado': botao(),
         'botao_quebrado': botao(quebrado=True),
         'espinhos': espinhos_da_parede(),
@@ -1138,8 +1174,32 @@ def escada_torre():
     return im
 
 
+def queda_no_poco():
+    """Caindo pelo alçapão: as paredes do poço passam e a abertura fica pequena, lá em cima."""
+    im = Image.new('RGBA', (LARGURA, ALTURA), (6, 5, 9, 255))
+    d = ImageDraw.Draw(im)
+    meio, alto = LARGURA // 2, 40
+    # Anéis de pedra, do mais perto para o mais longe.
+    for i in range(12):
+        t = (i / 12) ** 0.6
+        meia_x, meia_y = round(75 * (1 - t) + 9 * t), round(125 * (1 - t) + 9 * t)
+        cy = round(ALTURA / 2 * (1 - t) + alto * t)
+        tom = misturar((16, 14, 20), (92, 84, 104), t)
+        d.rectangle([meio - meia_x, cy - meia_y, meio + meia_x, cy + meia_y], fill=tom, outline=(10, 8, 13))
+    d.rectangle([meio - 8, alto - 8, meio + 8, alto + 8], fill=misturar(LUZ, FOGO, 0.3))
+    brilho(im, (meio, alto), 26, LUZ, 0.5)
+    d = ImageDraw.Draw(im)
+    # Pedaços do piso caindo junto, com o rastro.
+    sorte = random.Random(3)
+    for _ in range(16):
+        x, y, lado = sorte.randrange(6, LARGURA - 8), sorte.randrange(62, ALTURA - 14), sorte.randrange(2, 6)
+        d.line((x + lado // 2, y - 9, x + lado // 2, y), fill=(60, 54, 68))
+        d.rectangle((x, y, x + lado, y + lado), fill=(122, 114, 130), outline=(24, 21, 30))
+    return im
+
+
 def viagens():
-    return {'estrada_cidade': estrada_cidade(), 'estrada_torre': estrada_torre(), 'escada': escada_torre()}
+    return {'queda': queda_no_poco(), 'estrada_cidade': estrada_cidade(), 'estrada_torre': estrada_torre(), 'escada': escada_torre()}
 
 
 # Letreiros: texto em pixel art, letra preta com contorno dourado. Só as letras que os letreiros usam.

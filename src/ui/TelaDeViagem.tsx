@@ -7,6 +7,7 @@ export const CENA: Record<TipoViagem, string> = {
   cidade: 'viagens/estrada_cidade',
   torre: 'viagens/estrada_torre',
   andar: 'viagens/escada',
+  queda: 'viagens/queda',
 };
 
 export function TelaDeViagem() {

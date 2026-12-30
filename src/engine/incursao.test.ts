@@ -4,10 +4,11 @@ import { ARMADILHAS, BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balance
 import { EQUIPAMENTO } from './dados/equipamento';
 import { armaDe } from './equipamento';
 import { atributosNaTorre, chanceDeDesarmar, quemDesarma } from './eventos';
-import { armadilhasUsadas, eventosVisiveis, transitavel } from './exploracao';
+import { armadilhasUsadas, eventosVisiveis, ritmoDoJato, transitavel } from './exploracao';
 import { agir, iniciarIncursao } from './incursao';
 import { agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
-import { vizinhos } from './mapa';
+import { proximoPasso } from './inimigos';
+import { distancia, escadaDe, vizinhos } from './mapa';
 import { atributosFinais, criarPersonagem, fichaDeCombate, prepararPadrao } from './personagem';
 import type { ArmadilhaId, EstadoIncursao, EventoMapa, Personagem, TipoEventoMapa } from './types';
 
@@ -264,7 +265,7 @@ describe('eventos do caminho', () => {
       expect(estado.pecas[0]).toMatchObject({ nivel: 1, melhoria: 0 });
       expect(acontecimentos).toContainEqual({ tipo: 'achou_peca', peca: estado.pecas[0] });
     }
-  });
+  }, 30_000);
 
   it('o grande chefe sempre dá peça Rara ou melhor; os outros bosses, nenhuma', () => {
     const vencer = (andar: number, semente: number) => {
@@ -661,5 +662,116 @@ describe('armadilhas', () => {
     const e = comMembro(cenario([armadilha('pedra')], dupla()), 1, { pv: 0 });
     expect(pvs(pisar(e).estado)).toEqual([cheio - Math.round(cheio * ARMADILHAS.pedra.dano), 0]);
     expect(pvs(pisar(comMembro(e, 0, { pv: 1 })).estado)).toEqual([1, 0]);
+  });
+});
+
+describe('armadilhas dos biomas altos', () => {
+  const dupla = (): Personagem[] => [forte(), forte({ id: 'b', classe: 'mago' })];
+  const com = (qual: ArmadilhaId, grupo = dupla()): EstadoIncursao => cenario([{ ...ev('armadilha'), armadilha: qual }], grupo);
+  const maximos = (e: EstadoIncursao) => e.grupo.map((m) => atributosNaTorre(e, m.personagem));
+
+  it('a runa sombria tira mana de todos, e nenhuma vida', () => {
+    const e = { ...com('dreno'), conhecidos: [], testados: ['armadilha-1'] };
+    const quase = comMembro(e, 0, { pm: 2 });
+    const { estado, acontecimentos } = irAoFim(quase);
+    const [, mago] = maximos(e);
+    const perda = Math.round((mago?.pm ?? 0) * ARMADILHAS.dreno.pm);
+    expect(estado.grupo.map((m) => m.pm)).toEqual([0, (mago?.pm ?? 0) - perda]);
+    expect(estado.grupo.map((m) => m.pv)).toEqual(e.grupo.map((m) => m.pv));
+    expect(acontecimentos).toContainEqual(expect.objectContaining({ qual: 'dreno', danos: {}, mana: { h: 2, b: perda } }));
+  });
+
+  describe('jato de fogo', () => {
+    const casa = { x: 4, y: 1 };
+    const { acesoMs, apagadoMs, dano } = ARMADILHAS.jato;
+    /** O relógio com que falta isto para o jato acender. */
+    const faltando = (ms: number): number => (ritmoDoJato(casa, 0).falta + (ritmoDoJato(casa, 0).aceso ? apagadoMs : 0) - ms + acesoMs + apagadoMs) % (acesoMs + apagadoMs);
+    const aoLado = (ms: number): EstadoIncursao => ({ ...com('jato'), posicao: { x: 3, y: 1 }, relogio: faltando(ms) });
+    const passar = (e: EstadoIncursao) => agir(e, { tipo: 'mover', destino: casa });
+    const queimados = (e: EstadoIncursao) => maximos(e).map(({ pv }) => pv - Math.round(pv * dano));
+    const pvs = (e: EstadoIncursao) => e.grupo.map((m) => m.pv);
+
+    it('acende e apaga no ritmo', () => {
+      expect(ritmoDoJato(casa, faltando(1))).toEqual({ aceso: false, falta: 1 });
+      expect(ritmoDoJato(casa, faltando(0))).toEqual({ aceso: true, falta: acesoMs });
+      expect(ritmoDoJato(casa, faltando(0) + acesoMs)).toEqual({ aceso: false, falta: apagadoMs });
+    });
+
+    it('vê-se sem percepção e não fecha o caminho nem aceita desarme', () => {
+      const e = { ...com('jato'), conhecidos: [] };
+      const { estado, acontecimentos } = agir(e, { tipo: 'mover', destino: { x: 2, y: 1 } });
+      expect(acontecimentos).toContainEqual(expect.objectContaining({ tipo: 'revelou' }));
+      expect(estado.conhecidos).toEqual(['armadilha-1']);
+      expect(() => agir({ ...estado, posicao: { x: 3, y: 1 } }, { tipo: 'desarmar', evento: 'armadilha-1' })).toThrow('desarmar');
+    });
+
+    it('apagado, deixa passar; aceso, queima todos, para o grupo e não se gasta', () => {
+      const livre = passar(aoLado(EXPLORACAO.passoGrupoMs + 50));
+      expect(livre.acontecimentos.some((a) => a.tipo === 'armadilha')).toBe(false);
+      expect(livre.estado.relogio).toBe(faltando(EXPLORACAO.passoGrupoMs + 50) + EXPLORACAO.passoGrupoMs);
+
+      const e = aoLado(EXPLORACAO.passoGrupoMs - 50);
+      const { estado, acontecimentos } = agir(e, { tipo: 'mover', destino: fim });
+      expect(acontecimentos).toContainEqual(expect.objectContaining({ tipo: 'armadilha', qual: 'jato' }));
+      expect(estado.posicao).toEqual(casa);
+      expect(pvs(estado)).toEqual(queimados(e));
+      expect(estado.resolvidos).toEqual([]);
+      // Sair da casa não queima de novo.
+      expect(pvs(agir(estado, { tipo: 'mover', destino: { x: 5, y: 1 } }).estado)).toEqual(queimados(e));
+    });
+
+    it('quem fica na casa se queima cada vez que ele acende, e nunca cai', () => {
+      const e = { ...aoLado(300), posicao: casa };
+      expect(proximoPasso(e)).toBe(300);
+      expect(pvs(agir(e, { tipo: 'esperar', ms: 299 }).estado)).toEqual(pvs(e));
+      const { estado } = agir(e, { tipo: 'esperar', ms: 300 });
+      expect(pvs(estado)).toEqual(queimados(e));
+      expect(proximoPasso(estado)).toBe(acesoMs + apagadoMs);
+      expect(agir(comMembro(e, 0, { pv: 1 }), { tipo: 'esperar', ms: 300 }).estado.grupo[0]?.pv).toBe(1);
+    });
+  });
+
+  describe('alçapão', () => {
+    /** Um andar de verdade do Abismo, com o alçapão ao lado da entrada. */
+    const noAbismo = (semente = 1): EstadoIncursao => {
+      const { estado } = iniciarIncursao({ semente, andar: 85, recorde: 86, grupo: dupla().map((p) => ({ ...p, nivel: 100 })), idPrincipal: 'h', invasoes: { abismo: { vencidos: 0 } } });
+      const ao = vizinhos(estado.mapa.lado, estado.posicao).find((p) => transitavel(estado, p));
+      if (!ao) throw new Error('Entrada sem saída');
+      const buraco: EventoMapa = { id: 'buraco', tipo: 'armadilha', armadilha: 'alcapao', posicao: ao };
+      return { ...estado, mapa: { ...estado.mapa, eventos: [buraco, ...estado.mapa.eventos] }, testados: [...estado.testados, 'buraco'] };
+    };
+    const buracoDe = (e: EstadoIncursao) => e.mapa.eventos[0]?.posicao ?? inicio;
+    const cair = (e: EstadoIncursao) => agir(e, { tipo: 'mover', destino: buracoDe(e) });
+
+    it('derruba o grupo no andar de baixo, já vencido, longe dos inimigos, com um pouco de dano', () => {
+      for (let semente = 1; semente <= 20; semente++) {
+        const e = noAbismo(semente);
+        const { estado, acontecimentos } = cair(e);
+        expect(acontecimentos.map((a) => a.tipo)).toEqual(expect.arrayContaining(['andou', 'armadilha', 'caiu_andar']));
+        expect(estado).toMatchObject({ andar: 84, recorde: 86, temChave: true, relogio: 0, invasoes: e.invasoes });
+        expect(estado.grupo.map((m) => m.pv)).toEqual(maximos(e).map(({ pv }) => pv - Math.round(pv * ARMADILHAS.alcapao.dano)));
+        expect(estado.mapa.eventos.every((v) => ['luta', 'emboscada', 'boss'].includes(v.tipo))).toBe(true);
+        expect(eventosVisiveis(estado).some((v) => v.tipo === 'boss')).toBe(false);
+        expect(Math.min(...estado.mapa.eventos.map((v) => distancia(v.posicao, estado.posicao)))).toBeGreaterThanOrEqual(ARMADILHAS.alcapao.longeDeInimigo);
+        expect(transitavel(estado, estado.posicao)).toBe(true);
+      }
+    });
+
+    it('a escada de baixo leva de volta ao andar como ele estava, na entrada, com o buraco à vista', () => {
+      const antes = noAbismo();
+      const { estado: embaixo } = cair({ ...antes, resolvidos: ['luta-1'] });
+      const salvo = JSON.parse(JSON.stringify(embaixo)) as EstadoIncursao;
+      const pe = escadaDe(embaixo.mapa)?.pe;
+      if (!pe) throw new Error('andar sem escada');
+      const { estado } = agir({ ...salvo, posicao: pe }, { tipo: 'subir' });
+      expect(estado).toMatchObject({ andar: 85, recorde: 86, temChave: false, acima: null, posicao: antes.mapa.entrada, mapa: antes.mapa });
+      expect(estado.resolvidos).toEqual(['luta-1', 'buraco']);
+      expect(armadilhasUsadas(estado)).toMatchObject([{ evento: { id: 'buraco' }, desarmada: false }]);
+      for (const m of embaixo.mapa.eventos) expect(estado.inimigos[m.id]?.passos ?? 0).toBe(0);
+    });
+
+    it('não derruba quem está com pouca vida', () => {
+      expect(cair(comMembro(noAbismo(), 0, { pv: 3 })).estado.grupo[0]?.pv).toBe(1);
+    });
   });
 });

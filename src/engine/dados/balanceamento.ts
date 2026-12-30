@@ -205,6 +205,10 @@ export const MAPA = {
   armadilhas: 2,
   baus: 2,
   chanceAventureiro: 0.2,
+  /** Chance de a primeira armadilha do andar ser a do bioma (`bioma` em `ARMADILHAS`). */
+  chanceArmadilhaDoBioma: 0.6,
+  /** O último bioma: andar maior, com mais salas, lutas e armadilhas. Troca as medidas de cima. */
+  topo: { desde: 91, malha: 5, salasMin: 12, salasMax: 17, corredoresExtras: 6, lutas: 5, armadilhas: 4 },
   /** Do andar `descansoRaroDesde` em diante só tem sala de descanso em 1 andar a cada `descansoUmACada`. */
   descansoRaroDesde: 70,
   descansoUmACada: 3,
@@ -277,7 +281,16 @@ export const ARMADILHAS = {
    * uma patrulha que não estava no andar, de pelo menos `patrulhaLonge` casas de caminho.
    */
   alarme: { desde: 61, alcance: 18, passos: 40, patrulhaLonge: 8 },
-} as const satisfies Record<ArmadilhaId, { desde: number; foraDe?: readonly BiomaId[]; [regra: string]: unknown }>;
+  /**
+   * Da parede, em todos. Sempre à vista e sem desarme: acende por `acesoMs`, apaga por `apagadoMs`, e só queima quem
+   * está na casa aceso. Não se gasta.
+   */
+  jato: { desde: 51, bioma: 'vulcao', dano: 0.15, acesoMs: 1200, apagadoMs: 1700, foraDe: ['elfos'] },
+  /** Em todos: tira esta fração da mana máxima. */
+  dreno: { desde: 71, bioma: 'elfos', pm: 0.35 },
+  /** O grupo cai no andar de baixo, a pelo menos `longeDeInimigo` casas de quem estiver lá. */
+  alcapao: { desde: 81, bioma: 'abismo', dano: 0.1, maximoPorAndar: 1, longeDeInimigo: 4 },
+} as const satisfies Record<ArmadilhaId, { desde: number; bioma?: BiomaId; maximoPorAndar?: number; foraDe?: readonly BiomaId[]; [regra: string]: unknown }>;
 
 /**
  * Chance de desarmar uma armadilha à vista: `base + porForca × (força ÷ esperada no andar − 1) + ladino`, entre os dois

@@ -19,7 +19,7 @@ const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
 // Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
-// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b, a52fc88 e bf1cff1).
+// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b, a52fc88, bf1cff1 e a5add76).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -41,6 +41,7 @@ const SALVOS_V14 = ler(14) as Record<'semCasa' | 'cidade' | 'principalAtras' | '
 const SALVOS_V15 = ler(15) as Record<'cidade' | 'naFogueira' | 'naFogueiraApertada' | 'antesDeDescansar', EstadoJogo>;
 const SALVOS_V16 = ler(16) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V17 = ler(17) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V18 = ler(18) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -62,16 +63,18 @@ function comQuintoEmCasa<J extends EstadoJogo>(salvo: J): J {
   };
 }
 
-/** O que as versões 13, 14, 16 e 17 acrescentaram. */
-const NOVOS = ['encantamento', 'invasoes', 'visao', 'armadilha', 'desarmadas', 'gelado', 'veneno'];
+/** O que as versões 13, 14, 16, 17 e 19 acrescentaram. */
+const NOVOS = ['encantamento', 'invasoes', 'visao', 'armadilha', 'desarmadas', 'gelado', 'veneno', 'relogio', 'acima'];
 
-/** O que a versão 17 fez com o andar em curso. */
+/** O que as versões 17 e 19 fizeram com o andar em curso. */
 const comEspinhos = <I extends EstadoJogo['incursao']>(incursao: I) =>
   incursao && {
     ...incursao,
     mapa: { ...incursao.mapa, eventos: incursao.mapa.eventos.map((ev) => (ev.tipo === 'armadilha' ? { ...ev, armadilha: 'espinhos' } : ev)) },
     desarmadas: [],
     gelado: false,
+    relogio: 0,
+    acima: null,
     grupo: incursao.grupo.map((m) => ({ ...m, veneno: 0 })),
   };
 
@@ -690,7 +693,7 @@ describe('converter da versão 17', () => {
     const zerada = { vencidos: 0 };
     const elfos = salvo.incursao ? zerada : 4;
     const invasoes = { vulcao: zerada, cidadela: zerada, elfos };
-    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, invasoes, incursao: salvo.incursao && { ...salvo.incursao, invasoes } });
+    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, invasoes, incursao: salvo.incursao && { ...salvo.incursao, invasoes, relogio: 0, acima: null } });
   });
 
   it('no meio do andar 75, com a caçada em curso, segue e volta à cidade', () => {
@@ -699,6 +702,21 @@ describe('converter da versão 17', () => {
     const depois = agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo;
     expect(depois.incursao).not.toBeNull();
     expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).invasoes.elfos).toEqual({ vencidos: 0 });
+  });
+});
+
+describe('converter da versão 18', () => {
+  it.each(Object.entries(SALVOS_V18))('%s: o andar em curso ganha o relógio e nenhum andar guardado; o resto fica', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, incursao: salvo.incursao && { ...salvo.incursao, relogio: 0, acima: null } });
+  });
+
+  it('no meio do andar 75, o relógio passa a contar, e o grupo volta à cidade', () => {
+    const j = convertido(SALVOS_V18.noMeioDoAndar);
+    expect(agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo.incursao?.relogio).toBe(500);
+    expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
   });
 });
 

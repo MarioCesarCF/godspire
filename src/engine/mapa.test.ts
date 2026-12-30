@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARMADILHAS, MAPA } from './dados/balanceamento';
-import { CHAO, PAREDE, PORTA_SECRETA, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDosEspinhos, pontoDe, vizinhos } from './mapa';
+import { CHAO, PAREDE, PORTA_SECRETA, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe, vizinhos } from './mapa';
 import type { Mapa } from './types';
 
 const MAPAS = Array.from({ length: 300 }, (_, i) => gerarMapa(i + 1, 1 + (i % 10)));
@@ -108,7 +108,7 @@ describe('gerarMapa', () => {
         gerarMapa(semente, andar).eventos.filter((e) => e.tipo === 'emboscada').length;
       expect([1, 50, 51, 100].map(quantas)).toEqual([1, 1, 2, 2]);
     }
-  });
+  }, 30_000);
 
   it('tudo, menos o baú secreto, é alcançável sem porta secreta', () => {
     for (const m of MAPAS) {
@@ -153,24 +153,49 @@ describe('gerarMapa', () => {
   it('os tipos de armadilha se acumulam com os andares, com no máximo uma pedra', () => {
     const tiposEm = (andar: number) => Array.from({ length: 200 }, (_, i) => {
       const armadilhas = gerarMapa(i + 1, andar).eventos.filter((e) => e.tipo === 'armadilha').map((e) => e.armadilha);
-      expect(armadilhas).toHaveLength(MAPA.armadilhas);
+      expect(armadilhas).toHaveLength(andar >= MAPA.topo.desde ? MAPA.topo.armadilhas : MAPA.armadilhas);
+      expect(armadilhas.filter((a) => a === 'alcapao').length).toBeLessThanOrEqual(ARMADILHAS.alcapao.maximoPorAndar);
       expect(armadilhas.filter((a) => a === 'pedra').length).toBeLessThanOrEqual(ARMADILHAS.pedra.maximoPorAndar);
       return armadilhas;
     }).flat();
-    const todos = ['espinhos', 'veneno', 'gelo', 'pedra', 'alarme'];
-    for (const [andar, quantos] of [[1, 1], [10, 1], [11, 2], [20, 2], [21, 3], [50, 3], [61, 5], [80, 5], [100, 5]] as const) {
+    const todos = ['espinhos', 'veneno', 'gelo', 'pedra', 'alarme', 'jato', 'dreno', 'alcapao'];
+    for (const [andar, quantos] of [[1, 1], [10, 1], [11, 2], [20, 2], [21, 3], [50, 3], [61, 6], [70, 6], [91, 8], [100, 8]] as const) {
       expect([...new Set(tiposEm(andar))].sort()).toEqual(todos.slice(0, quantos).sort());
     }
-    // Gelo não combina com lava: nem no Vulcão, nem no Abismo.
-    expect([...new Set(tiposEm(51))].sort()).toEqual(['espinhos', 'pedra', 'veneno']);
-    expect([...new Set(tiposEm(60))].sort()).toEqual(['espinhos', 'pedra', 'veneno']);
-    expect([...new Set(tiposEm(85))].sort()).toEqual(['alarme', 'espinhos', 'pedra', 'veneno']);
+    // Gelo não combina com lava, nem fogo com os elfos.
+    expect([...new Set(tiposEm(51))].sort()).toEqual(['espinhos', 'jato', 'pedra', 'veneno']);
+    expect([...new Set(tiposEm(60))].sort()).toEqual(['espinhos', 'jato', 'pedra', 'veneno']);
+    expect([...new Set(tiposEm(75))].sort()).toEqual(['alarme', 'dreno', 'espinhos', 'gelo', 'pedra', 'veneno']);
+    expect([...new Set(tiposEm(85))].sort()).toEqual(['alarme', 'alcapao', 'dreno', 'espinhos', 'jato', 'pedra', 'veneno']);
+  }, 30_000);
+
+  it('a armadilha do bioma aparece na maioria dos andares dele', () => {
+    for (const [andar, qual] of [[55, 'jato'], [75, 'dreno'], [85, 'alcapao']] as const) {
+      const com = Array.from({ length: 200 }, (_, i) => gerarMapa(i + 1, andar)).filter((m) => m.eventos.some((e) => e.armadilha === qual));
+      expect(com.length / 200).toBeGreaterThan(MAPA.chanceArmadilhaDoBioma - 0.05);
+    }
+  }, 30_000);
+
+  it('do andar 91 em diante o andar é maior, com tudo ao alcance, e a borda segue fechada', () => {
+    for (let semente = 1; semente <= 60; semente++) {
+      const m = gerarMapa(semente, 91 + (semente % 10));
+      expect(m.lado).toBe(MAPA.topo.malha * MAPA.bloco);
+      expect(m.casas).toHaveLength(m.lado);
+      expect([m.casas[0], m.casas[m.lado - 1], ...m.casas.map((l) => `${l[0]}${l[m.lado - 1]}`)].join('')).toMatch(/^#+$/);
+      expect(m.salas.length).toBeGreaterThanOrEqual(MAPA.topo.salasMin);
+      expect(m.salas.length).toBeLessThanOrEqual(MAPA.topo.salasMax);
+      expect(m.eventos.filter((e) => e.tipo === 'luta')).toHaveLength(MAPA.topo.lutas);
+      const ate = alcance(m, true);
+      expect(m.eventos.every((e) => ate.has(indiceDe(m.lado, e.posicao)))).toBe(true);
+      for (const jato of m.eventos.filter((e) => e.armadilha === 'jato')) expect(paredeDaArmadilha(m, jato.posicao)).toBeDefined();
+    }
+    expect(gerarMapa(1, 90).lado).toBe(MAPA.malha * MAPA.bloco);
   }, 30_000);
 
   it('os espinhos sempre têm uma parede ao lado, que não é a da porta da escada', () => {
     for (const m of MAPAS) {
       for (const ev of m.eventos.filter((e) => e.armadilha === 'espinhos')) {
-        const parede = paredeDosEspinhos(m, ev.posicao);
+        const parede = paredeDaArmadilha(m, ev.posicao);
         if (!parede) throw new Error('espinhos sem parede');
         expect(m.casas[parede.y]?.[parede.x]).toBe(PAREDE);
         expect(parede).not.toEqual(escadaDe(m)?.porta);

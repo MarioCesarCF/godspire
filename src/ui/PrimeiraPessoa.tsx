@@ -8,9 +8,9 @@ import { desenho, variacoes } from './arte';
 import { variacaoDe } from './cenario';
 import { tocarDoLado } from './audio';
 import { enfeitesDasOutrasFaces, enfeitesDoAndar, naFace, objetosDoAcampamento, objetosDoAndar, objetosSuspensos, type Objeto } from './enfeites';
-import { desenhoDoBotao, GOLPE_DA_ARMADILHA, marcasDeArmadilha, poeiraDoTeto, quedaDaPedra, RESTO_DOS_ESPINHOS, saidaDosEspinhos } from './armadilhas';
+import { chamaDoJato, desenhoDoBotao, GOLPE_DA_ARMADILHA, marcasDeArmadilha, poeiraDoTeto, quedaDaPedra, RESTO_DOS_ESPINHOS, saidaDosEspinhos } from './armadilhas';
 import type { Sinal } from './Mapa';
-import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, colocar, espinhos, labareda, modelo, noVaoDaPorta, pedraNaCorrente, poeira, temModelo, type Porte } from './modelos';
+import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, bocaDoJato, colocar, espinhos, labareda, modelo, noVaoDaPorta, pedraNaCorrente, poeira, temModelo, type Porte } from './modelos';
 import { giroDe, ladoForaDaVista, type Lado } from './olhar';
 import { desenhoDoInimigo, desenhosDoHeroi, flutua } from './Retrato';
 import { assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa, type Solido } from './visao';
@@ -89,6 +89,13 @@ const DE_FRENTE: Record<string, string> = { porta_secreta: 'porta_secreta_frente
 const labaredas = Array.from({ length: QUADROS_DO_FOGO }, (_, i) => labareda(i));
 const poeiras = Array.from({ length: QUADROS_DA_POEIRA }, (_, i) => poeira(i));
 
+/** A chama do jato, da parede para o meio da casa: a que distância dela, em casas. */
+const CHAMAS_DO_JATO = [0.12, 0.33, 0.54, 0.75];
+/** Até esta distância, o jato faz a tela redesenhar sem parar: a hora de passar tem de ser exata. */
+const DISTANCIA_DO_JATO = 7;
+const jatosAcesos = (cena: EstadoIncursao) =>
+  marcasDeArmadilha(cena).filter((m) => m.qual === 'jato' && m.estado === 'ativa' && distancia(m.em, cena.posicao) <= DISTANCIA_DO_JATO);
+
 /** A armadilha que acabou de disparar e quando. */
 interface Golpe {
   evento: string;
@@ -103,9 +110,13 @@ function solidosDasArmadilhas(cena: EstadoIncursao, golpe: Golpe | null, agora: 
     const [x, y] = [em.x + 0.5, em.y + 0.5];
     const ms = golpe?.evento === marca.id ? agora - golpe.inicio : Infinity;
     const solidos = [assentar(colocar(modelo('grande', desenhoDoBotao(marca).replace('objetos/', '')), { x, y }), x, y, 0)];
+    const [dx, dy] = parede ? [em.x - parede.x, em.y - parede.y] : [0, 0];
+    if (qual === 'jato' && parede) {
+      const boca = colocar(bocaDoJato(), { x: x - dx / 2, y: y - dy / 2, z: 0.4, giro: Math.atan2(dx, -dy), tombo: Math.PI / 2 });
+      solidos.push(assentar(boca, x, y, 0));
+    }
     if (qual === 'espinhos' && estado !== 'ativa') {
       const malha = espinhos(estado === 'quebrada' ? RESTO_DOS_ESPINHOS : saidaDosEspinhos(ms));
-      const [dx, dy] = parede ? [em.x - parede.x, em.y - parede.y] : [0, 0];
       // Deitados, com a base na face da parede e a ponta para o meio da casa.
       const noLugar = parede ? { x: x - dx / 2, y: y - dy / 2, z: 0.5, giro: Math.atan2(dx, -dy), tombo: Math.PI / 2 } : { x, y };
       solidos.push(assentar(colocar(malha, noLugar), x, y, 0));
@@ -123,6 +134,7 @@ function placasDaCena(
   principal: Personagem,
   inimigos: Map<string, Deslize>,
   agora: number,
+  hora: number,
   semAnimar: boolean,
 ): Placa[] {
   const placas: Placa[] = [];
@@ -135,6 +147,16 @@ function placasDaCena(
   if (fogo && chama) {
     const { x, y } = fogo.posicao;
     placas.push({ x: x + 0.5, y: y + 0.5, textura: chama, altura: 0.56, base: 0.06, brilhoMinimo: 1, acesa: true });
+  }
+  for (const { em, parede } of jatosAcesos(cena)) {
+    const tamanho = chamaDoJato(em, hora);
+    if (tamanho === 0 || !parede) continue;
+    CHAMAS_DO_JATO.forEach((longe, i) => {
+      const fogo = labaredas[semAnimar ? 0 : (Math.floor(agora / (LABAREDA_MS / 2)) + i * 2) % QUADROS_DO_FOGO];
+      const t = longe * tamanho - 0.5;
+      const altura = (0.3 + 0.35 * longe) * tamanho;
+      if (fogo) placas.push({ x: em.x + 0.5 + (em.x - parede.x) * t, y: em.y + 0.5 + (em.y - parede.y) * t, textura: fogo, altura, base: 0.44 - altura / 3, brilhoMinimo: 1, acesa: true });
+    });
   }
   const po = poeiraDoTeto(cena);
   const graos = poeiras[semAnimar ? 0 : Math.floor(agora / POEIRA_MS) % QUADROS_DA_POEIRA];
@@ -181,13 +203,15 @@ interface Props {
   /** Cenário da luta: sem os inimigos do mapa, que já estão nela, e sem controles. */
   naLuta?: boolean;
   sinal?: Sinal | null;
+  /** O relógio do andar neste instante: é o ritmo dos jatos de fogo. */
+  hora: () => number;
   /** As setas do teclado: 1 anda para a frente, -1 recua. `tocouAgora` é falso com a tecla segurada. */
   aoAndar?: (sentido: 1 | -1, tocouAgora: boolean) => void;
   /** 1 vira à direita, -1 à esquerda. */
   aoVirar?: (sentido: 1 | -1) => void;
 }
 
-export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = false, sinal, aoAndar, aoVirar }: Props) {
+export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = false, sinal, hora, aoAndar, aoVirar }: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
   const bioma = biomaDoAndar(cena.andar).id;
   const visiveis = eventosVisiveis(cena);
@@ -237,8 +261,8 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
   }, [sinal]);
 
   /** O que o laço de desenho lê a cada quadro. */
-  const agoraNaCena = useRef({ cena, principal, solida, enfeites, bioma, portaAberta });
-  agoraNaCena.current = { cena, principal, solida, enfeites, bioma, portaAberta };
+  const agoraNaCena = useRef({ cena, principal, solida, enfeites, bioma, portaAberta, hora });
+  agoraNaCena.current = { cena, principal, solida, enfeites, bioma, portaAberta, hora };
 
   useEffect(() => {
     const canvas = tela.current;
@@ -256,7 +280,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
       const c = camera.current;
       if (!c) return;
       const mexendo =
-        (golpe.current !== null && ultimo < golpe.current.fim) || poeiraDoTeto(agoraNaCena.current.cena) !== undefined ||
+        (golpe.current !== null && ultimo < golpe.current.fim) || poeiraDoTeto(agoraNaCena.current.cena) !== undefined || jatosAcesos(agoraNaCena.current.cena).length > 0 ||
         c.andar.andando(ultimo) || c.girar.andando(ultimo) || [...inimigos.current.values()].some((d) => d.andando(ultimo));
       if (!mexendo && agora - ultimo < QUADRO_PARADO_MS) return;
       ultimo = agora;
@@ -266,7 +290,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
       const lugar: Camera = { x: x + 0.5, y: y + 0.5, giro: g };
       const cenario = montarCenario(atual);
       const solidos = [...cenario.solidos, ...solidosDasArmadilhas(atual.cena, golpe.current, agora)];
-      pintarVisao(canvas, lugar, { ...cenario, solidos }, placasDaCena(atual.cena, atual.principal, inimigos.current, agora, semAnimar), {
+      pintarVisao(canvas, lugar, { ...cenario, solidos }, placasDaCena(atual.cena, atual.principal, inimigos.current, agora, atual.hora(), semAnimar), {
         alcance: raioDaTocha(atual.cena) + PENUMBRA,
         cor: corDaLuz(canvas),
         forca: semAnimar ? 1 : oscilar(agora, CHAMA),

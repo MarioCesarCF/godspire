@@ -1,6 +1,7 @@
 /** O que as duas visões mostram das armadilhas: a marca de cada uma no andar e o golpe de quem pisou. */
-import { armadilhasUsadas, eventosVisiveis } from '../engine/exploracao';
-import { distancia, paredeDosEspinhos } from '../engine/mapa';
+import { ARMADILHAS } from '../engine/dados/balanceamento';
+import { armadilhasUsadas, eventosVisiveis, ritmoDoJato } from '../engine/exploracao';
+import { distancia, paredeDaArmadilha } from '../engine/mapa';
 import type { ArmadilhaId, EstadoIncursao, EventoMapa, Ponto } from '../engine/types';
 
 export interface MarcaDeArmadilha {
@@ -9,7 +10,7 @@ export interface MarcaDeArmadilha {
   qual: ArmadilhaId;
   /** Percebida, já pisada ou desarmada. */
   estado: 'ativa' | 'acionada' | 'quebrada';
-  /** De onde os espinhos saem; sem ela, eles saem do chão. */
+  /** De onde os espinhos ou o fogo saem; sem ela, os espinhos saem do chão. */
   parede?: Ponto;
 }
 
@@ -17,7 +18,8 @@ const tipoDe = (ev: EventoMapa): ArmadilhaId => ev.armadilha ?? 'espinhos';
 
 export function marcasDeArmadilha(cena: EstadoIncursao): MarcaDeArmadilha[] {
   const marca = (ev: EventoMapa, estado: MarcaDeArmadilha['estado']): MarcaDeArmadilha => {
-    const parede = tipoDe(ev) === 'espinhos' ? paredeDosEspinhos(cena.mapa, ev.posicao) : undefined;
+    const daParede = tipoDe(ev) === 'espinhos' || tipoDe(ev) === 'jato';
+    const parede = daParede ? paredeDaArmadilha(cena.mapa, ev.posicao) : undefined;
     return { id: ev.id, em: ev.posicao, qual: tipoDe(ev), estado, ...(parede && { parede }) };
   };
   return [
@@ -26,8 +28,20 @@ export function marcasDeArmadilha(cena: EstadoIncursao): MarcaDeArmadilha[] {
   ];
 }
 
-export const desenhoDoBotao = ({ qual, estado }: MarcaDeArmadilha): string =>
-  `objetos/botao_${estado === 'ativa' ? qual : estado === 'acionada' ? 'acionado' : 'quebrado'}`;
+export const desenhoDoBotao = ({ qual, estado }: MarcaDeArmadilha): string => {
+  if (qual === 'alcapao' && estado === 'acionada') return 'objetos/alcapao_aberto';
+  return `objetos/botao_${estado === 'ativa' ? qual : estado === 'acionada' ? 'acionado' : 'quebrado'}`;
+};
+
+/** O jato avisa com uma chama pequena na boca, este tempo antes de acender. */
+const AVISO_DO_JATO_MS = 500;
+/** O tamanho da chama do jato desta casa, de 0 a 1, quando o relógio do andar marca `hora`. */
+export function chamaDoJato(em: Ponto, hora: number): number {
+  const { aceso, falta } = ritmoDoJato(em, hora);
+  if (!aceso) return falta < AVISO_DO_JATO_MS ? 0.25 : 0;
+  // Cresce e encolhe depressa: enquanto queima, já se vê grande.
+  return Math.min(1, 0.6 + (ARMADILHAS.jato.acesoMs - falta) / 200, 0.6 + falta / 200);
+}
 
 /** A um passo de uma pedra que ninguém percebeu, cai poeira do teto. */
 export function poeiraDoTeto(cena: EstadoIncursao): Ponto | undefined {
@@ -48,6 +62,10 @@ export const GOLPE_DA_ARMADILHA: Record<ArmadilhaId, { impacto: number; fim: num
   gelo: { impacto: 150, fim: 600 },
   pedra: { impacto: 480, fim: 1600 },
   alarme: { impacto: 150, fim: 700 },
+  // Curto: dá tempo de sair da casa antes de ele acender de novo.
+  jato: { impacto: 60, fim: 450 },
+  dreno: { impacto: 150, fim: 700 },
+  alcapao: { impacto: 150, fim: 800 },
 };
 
 /** Quanto dos espinhos fica fora da parede depois do golpe. */

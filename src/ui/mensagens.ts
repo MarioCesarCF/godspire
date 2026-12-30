@@ -27,6 +27,9 @@ export const AVISO_DA_ARMADILHA: Record<ArmadilhaId, string> = {
   gelo: 'Runa de gelo: o grupo anda e luta mais lento até a próxima luta ou o descanso.',
   pedra: 'Pedra no teto: um do grupo cai na hora.',
   alarme: 'Alarme: os inimigos vêm até aqui.',
+  jato: `Jato de fogo: quem passa com ele aceso perde ${fracao(ARMADILHAS.jato.dano)} da vida.`,
+  dreno: `Runa sombria: todos perdem até ${fracao(ARMADILHAS.dreno.pm)} da mana.`,
+  alcapao: 'Alçapão: o grupo cai no andar de baixo e se machuca.',
 };
 
 /** O começo tem de caber na faixa de uma linha por cima do mapa. */
@@ -95,7 +98,7 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
     case 'convite':
       return null;
     case 'revelou':
-      return ACHADO[a.evento.tipo];
+      return a.evento.armadilha === 'jato' ? 'Um jato de fogo: passe quando ele apagar.' : ACHADO[a.evento.tipo];
     case 'luta':
       return {
         aliado: 'O grupo venceu a luta.',
@@ -127,6 +130,9 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       if (a.qual === 'veneno') return 'Veneno! O grupo está envenenado.';
       if (a.qual === 'gelo') return 'Runa de gelo! O grupo ficou lento até a próxima luta ou o descanso.';
       if (a.qual === 'alarme') return a.patrulha ? 'O alarme tocou! Uma patrulha vem vindo.' : 'O alarme tocou! Os inimigos ouviram e vêm vindo.';
+      if (a.qual === 'jato') return 'O jato de fogo queimou o grupo!';
+      if (a.qual === 'dreno') return 'Runa sombria! Ela sugou a mana do grupo.';
+      if (a.qual === 'alcapao') return 'O chão se abriu!';
       return `Armadilha! ${juntar(Object.entries(a.danos).map(([id, dano]) => `${nome(id)} perdeu ${dano}`))} de vida.`;
     }
     case 'armadilha_desarmada':
@@ -153,6 +159,8 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       return 'A chave é sua: a porta da escada se abriu.';
     case 'subiu_andar':
       return nomeDoAndar(a.andar);
+    case 'caiu_andar':
+      return 'O grupo caiu! A escada daqui está aberta.';
     case 'invasao':
       return avisoDeInvasao(a.origem);
   }

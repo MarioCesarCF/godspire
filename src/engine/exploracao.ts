@@ -6,7 +6,8 @@ const LUTAS: TipoEventoMapa[] = ['luta', 'emboscada', 'boss', 'invasores'];
 const SEGREDOS: TipoEventoMapa[] = ['emboscada', 'armadilha', 'porta_secreta'];
 
 export const ehLuta = (e: EventoMapa): boolean => LUTAS.includes(e.tipo);
-export const ehSegredo = (e: EventoMapa): boolean => SEGREDOS.includes(e.tipo);
+/** O jato de fogo nunca se esconde: passa-se na hora certa. */
+export const ehSegredo = (e: EventoMapa): boolean => SEGREDOS.includes(e.tipo) && e.armadilha !== 'jato';
 
 /** Eventos que o jogador já vê e ainda não resolveu. */
 export function eventosVisiveis(e: EstadoIncursao): EventoMapa[] {
@@ -22,9 +23,22 @@ export function armadilhasUsadas(e: EstadoIncursao): { evento: EventoMapa; desar
     .map((evento) => ({ evento, desarmada: e.desarmadas.includes(evento.id) }));
 }
 
-/** A armadilha que o jogador vê nesta casa: fecha o caminho até alguém tentar desarmá-la. */
+/** A armadilha que o jogador vê nesta casa: fecha o caminho até alguém tentar desarmá-la. O jato não fecha. */
 export const armadilhaEm = (e: EstadoIncursao, p: Ponto): EventoMapa | undefined =>
-  eventosVisiveis(e).find((ev) => ev.tipo === 'armadilha' && mesmoPonto(ev.posicao, p));
+  eventosVisiveis(e).find((ev) => ev.tipo === 'armadilha' && ev.armadilha !== 'jato' && mesmoPonto(ev.posicao, p));
+
+/** O jato de fogo desta casa, que o jogador já viu e ninguém desligou. */
+export const jatoEm = (e: EstadoIncursao, p: Ponto): EventoMapa | undefined =>
+  eventosVisiveis(e).find((ev) => ev.armadilha === 'jato' && mesmoPonto(ev.posicao, p));
+
+/** Em que ponto do ritmo o jato está quando o relógio do andar marca `relogio`, e quanto falta para acender ou apagar. */
+export function ritmoDoJato(em: Ponto, relogio: number): { aceso: boolean; falta: number } {
+  const { acesoMs, apagadoMs } = ARMADILHAS.jato;
+  // Cada um no seu tempo: dois no mesmo corredor não acendem juntos.
+  const atraso = (em.x * 7 + em.y * 13) * 100;
+  const fase = (relogio + atraso) % (acesoMs + apagadoMs);
+  return fase < acesoMs ? { aceso: true, falta: acesoMs - fase } : { aceso: false, falta: acesoMs + apagadoMs - fase };
+}
 
 /** Casa sem parede: a luz passa. Porta secreta só depois de descoberta. */
 export function aberta(e: EstadoIncursao, p: Ponto): boolean {
@@ -123,7 +137,7 @@ export function alcancaveis(
   evitadas: (p: Ponto) => boolean = () => false,
 ): Map<number, number> {
   const { lado } = e.mapa;
-  const armadilhas = eventosVisiveis(e).filter((ev) => ev.tipo === 'armadilha');
+  const armadilhas = eventosVisiveis(e).filter((ev) => ev.tipo === 'armadilha' && ev.armadilha !== 'jato');
   const anterior = new Map([[indiceDe(lado, e.posicao), -1]]);
   for (const atual of anterior.keys()) {
     for (const v of vizinhos(lado, pontoDe(lado, atual))) {

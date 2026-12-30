@@ -1202,6 +1202,12 @@ image.reflexo,
 .sinal-armadilha.de-gelo .clarao {
   fill: rgb(140 215 255 / 0.8);
 }
+.sinal-armadilha.de-jato .clarao {
+  fill: rgb(255 130 40 / 0.8);
+}
+.sinal-armadilha.de-dreno .clarao {
+  fill: rgb(164 92 240 / 0.8);
+}
 .sinal-armadilha.de-alarme .clarao {
   fill: rgb(255 200 70 / 0.8);
   animation-iteration-count: 3;
@@ -1441,6 +1447,16 @@ image.reflexo,
 .clarao-gelo {
   background: radial-gradient(transparent 25%, rgb(170 226 255 / 0.95));
   animation-duration: 1.2s;
+}
+.clarao-jato {
+  background: linear-gradient(to top, rgb(255 90 20 / 0.95), rgb(255 190 60 / 0.6));
+}
+.clarao-dreno {
+  background: radial-gradient(transparent 20%, rgb(140 60 230 / 0.95));
+  animation-duration: 1.2s;
+}
+.clarao-alcapao {
+  background: rgb(255 40 30 / 0.5);
 }
 .clarao-alarme {
   background: rgb(255 190 60 / 0.5);
@@ -1951,6 +1967,9 @@ image.reflexo,
   margin-left: var(--desvio, 0);
   animation: numero calc(0.45s / var(--velocidade)) ease-out calc(var(--atraso, 0ms) / var(--velocidade)) both;
 }
+.numero-mana {
+  color: #8fb8ff;
+}
 .numero-cura {
   color: #8ee88a;
 }
@@ -2348,7 +2367,8 @@ image.reflexo,
 /* A legenda fica embaixo, sobre a estrada ou os degraus, sem cobrir a cidade nem a torre. */
 .viagem-cidade p,
 .viagem-torre p,
-.viagem-andar p {
+.viagem-andar p,
+.viagem-queda p {
   align-self: end;
   margin-bottom: 14dvh;
 }

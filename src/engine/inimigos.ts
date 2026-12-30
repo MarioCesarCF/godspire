@@ -1,6 +1,6 @@
 /** Inimigos que andam pelo andar: rondam a origem e, do andar 51 em diante, alguns perseguem o grupo. */
 import { ARMADILHAS, EXPLORACAO, INVASORES } from './dados/balanceamento';
-import { ehLuta, encostam, posicaoDe, temLinhaDeVisao, transitavel } from './exploracao';
+import { ehLuta, encostam, jatoEm, posicaoDe, ritmoDoJato, temLinhaDeVisao, transitavel } from './exploracao';
 import { distancia, ehPatrulha, indiceDe, mesmoPonto, patrulhaDe, pontoDe, vizinhos } from './mapa';
 import { criarRng, derivarSemente } from './rng';
 import type { EstadoIncursao, EventoMapa, InimigoNoMapa, Ponto } from './types';
@@ -31,9 +31,14 @@ function inimigoDe(e: EstadoIncursao, ev: EventoMapa): InimigoNoMapa {
   return { posicao: ev.posicao, espera: rng.entre(0, I.ritmoRondaMs), perseguindo: false, passos: 0 };
 }
 
-/** Quanto falta para o próximo inimigo dar um passo; `undefined` se nenhum anda. */
+/** Quanto falta para o próximo inimigo dar um passo ou para o jato da casa do grupo acender; `undefined` se nada vem. */
 export function proximoPasso(e: EstadoIncursao): number | undefined {
   const esperas = e.mapa.eventos.filter((ev) => anda(e, ev)).map((ev) => inimigoDe(e, ev).espera);
+  const jato = jatoEm(e, e.posicao);
+  if (jato) {
+    const { aceso, falta } = ritmoDoJato(jato.posicao, e.relogio);
+    esperas.push(falta + (aceso ? ARMADILHAS.jato.apagadoMs : 0));
+  }
   return esperas.length > 0 ? Math.max(0, Math.min(...esperas)) : undefined;
 }
 
@@ -144,10 +149,10 @@ function darPasso(e: EstadoIncursao, ev: EventoMapa, i: InimigoNoMapa): void {
   if (para) i.posicao = para;
 }
 
-/** Chão sem outro inimigo e sem outro evento em aberto; a casa do grupo vale: entrar nela é o contato. */
+/** Chão sem outro inimigo e sem outro evento em aberto, fora o jato, que não os segura; a casa do grupo vale: entrar nela é o contato. */
 function casaLivre(e: EstadoIncursao, quem: EventoMapa): (p: Ponto) => boolean {
   const ocupadas = e.mapa.eventos
-    .filter((ev) => ev.id !== quem.id && !e.resolvidos.includes(ev.id))
+    .filter((ev) => ev.id !== quem.id && ev.armadilha !== 'jato' && !e.resolvidos.includes(ev.id))
     .map((ev) => posicaoDe(e, ev));
   return (p) => transitavel(e, p) && !ocupadas.some((o) => mesmoPonto(o, p));
 }

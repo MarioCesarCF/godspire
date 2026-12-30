@@ -29,20 +29,23 @@ import {
   noAcampamento,
   passoDoGrupo,
   perigosoPara,
+  jatoEm,
   posicaoDe,
   revelada,
+  ritmoDoJato,
 } from './exploracao';
 import { atenderAlarme, avancarTempo, voltarAOrigem } from './inimigos';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { espacoDe, serveEm } from './equipamento';
 import { biomaDosInvasores, chamarInvasores, contarGuardiao, reflexoDe, reforcar } from './invasores';
-import { comPatrulhas, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, vizinhos } from './mapa';
+import { casaDaQueda, comPatrulhas, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, vizinhos } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { criarRng, derivarSemente, sortear } from './rng';
 import type {
   Desfecho,
   AcaoIncursao,
   Acontecimento,
+  AndarDeCima,
   Elixir,
   EstadoIncursao,
   EventoMapa,
@@ -121,13 +124,15 @@ function andarNovo(semente: number, andar: number, tamanhoGrupo: number, antes: 
     desarmadas: [],
     empates: {},
     temChave: false,
+    relogio: 0,
+    acima: null,
     convite: null,
     inimigos: {},
   };
 }
 
 function avisarInvasao(e: EstadoIncursao, saida: Acontecimento[]): void {
-  if (!e.mapa.eventos.some((ev) => ev.tipo === 'invasores')) return;
+  if (!e.mapa.eventos.some((ev) => ev.tipo === 'invasores' && !e.resolvidos.includes(ev.id))) return;
   saida.push({ tipo: 'invasao', origem: biomaDosInvasores(e.andar) });
 }
 
@@ -142,9 +147,9 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
   if (anterior.convite && acao.tipo !== 'responder_convite') {
     throw new Error('Responda ao aventureiro antes');
   }
-  // As funções abaixo alteram esta cópia. O mapa nunca muda, então é compartilhado.
-  const { mapa, reveladas, ...resto } = anterior;
-  const e: EstadoIncursao = { ...structuredClone(resto), mapa, reveladas: [...reveladas] };
+  // As funções abaixo alteram esta cópia. O mapa e o andar de cima nunca mudam, então são compartilhados.
+  const { mapa, acima, reveladas, ...resto } = anterior;
+  const e: EstadoIncursao = { ...structuredClone(resto), mapa, acima, reveladas: [...reveladas] };
   const acontecimentos: Acontecimento[] = [];
   switch (acao.tipo) {
     case 'mover':
@@ -155,7 +160,7 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
       break;
     case 'esperar':
       if (!(acao.ms >= 0) || !Number.isFinite(acao.ms)) throw new Error('Tempo inválido');
-      passarTempo(e, acao.ms, e.posicao, acontecimentos);
+      esperar(e, acao.ms, acontecimentos);
       break;
     case 'usar_pocao':
       usarPocao(e, acao.item, acao.alvo, acontecimentos);
@@ -191,6 +196,15 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
   return { estado: e, acontecimentos };
 }
 
+/** Quem espera na casa de um jato se queima quando ele acende. */
+function esperar(e: EstadoIncursao, ms: number, saida: Acontecimento[]): void {
+  const jato = jatoEm(e, e.posicao);
+  const antes = jato && ritmoDoJato(jato.posicao, e.relogio);
+  const { disparou } = passarTempo(e, ms, e.posicao, saida);
+  if (!jato || !antes || disparou) return;
+  if (ms >= antes.falta + (antes.aceso ? ARMADILHAS.jato.apagadoMs : 0)) queimar(e, jato, saida);
+}
+
 function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void {
   const rota = revelada(e, destino) ? caminho(e, destino) : null;
   if (!rota) throw new Error('Destino fora de alcance');
@@ -201,7 +215,7 @@ function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void 
 /** Tenta quem tem mais chance, e o grupo avança para a casa: se falhou, a armadilha dispara como em quem não a viu. */
 function desarmar(e: EstadoIncursao, id: string, saida: Acontecimento[]): void {
   const evento = e.mapa.eventos.find((ev) => ev.id === id);
-  const visivel = evento?.tipo === 'armadilha' && e.conhecidos.includes(id) && !e.resolvidos.includes(id);
+  const visivel = evento?.tipo === 'armadilha' && evento.armadilha !== 'jato' && e.conhecidos.includes(id) && !e.resolvidos.includes(id);
   if (!visivel || !vizinhos(e.mapa.lado, e.posicao).some((p) => mesmoPonto(p, evento.posicao))) throw new Error('Não há armadilha para desarmar aqui');
   const tentativa = quemDesarma(e);
   if (!tentativa) throw new Error('Ninguém de pé para desarmar');
@@ -224,6 +238,7 @@ function percorrer(e: EstadoIncursao, rota: Ponto[], decidido: boolean, saida: A
   saida.push({ tipo: 'andou', caminho: andado, inimigos });
   for (const casa of rota) {
     const casaAnterior = e.posicao;
+    const { andar, inimigos: osDeAntes } = e;
     // Vale a runa de antes do passo: a que está nesta casa só pega no próximo.
     const ms = passoDoGrupo(e);
     e.posicao = casa;
@@ -236,8 +251,15 @@ function percorrer(e: EstadoIncursao, rota: Ponto[], decidido: boolean, saida: A
       const depois = passarTempo(e, ms, casaAnterior, saida);
       disparou = depois.disparou;
       novos.push(...depois.novos);
+      // Vale a hora em que o grupo chega à casa; sair dela não queima.
+      const jato = jatoEm(e, casa);
+      if (!disparou && jato && ritmoDoJato(casa, e.relogio).aceso) {
+        disparou = true;
+        queimar(e, jato, saida);
+      }
     }
-    inimigos.push(structuredClone(e.inimigos));
+    // Caiu por um alçapão: a tela ainda mostra os do andar de cima.
+    inimigos.push(structuredClone(e.andar === andar ? e.inimigos : osDeAntes));
     if (disparou || novos.some((ev) => !decidido || ehPerigo(ev))) return;
   }
 }
@@ -250,6 +272,7 @@ function passarTempo(
   saida: Acontecimento[],
 ): { disparou: boolean; novos: EventoMapa[] } {
   const encostou = avancarTempo(e, ms);
+  e.relogio += ms;
   const novos = iluminar(e, saida);
   if (encostou) lutar(e, encostou, casaAnterior, saida);
   return { disparou: encostou !== undefined, novos };
@@ -285,14 +308,16 @@ function iluminar(e: EstadoIncursao, saida: Acontecimento[]): EventoMapa[] {
 function dispararEventos(e: EstadoIncursao, casaAnterior: Ponto, saida: Acontecimento[], falhou?: string): boolean {
   let disparou = false;
   for (const evento of e.mapa.eventos) {
-    if (e.resolvidos.includes(evento.id) || !alcanca(e, evento, e.posicao)) continue;
+    if (e.resolvidos.includes(evento.id) || evento.armadilha === 'jato' || !alcanca(e, evento, e.posicao)) continue;
     if (ehLuta(evento)) {
       disparou = true;
       // Derrota encerra a incursão; empate afasta o grupo da casa.
       if (lutar(e, evento, casaAnterior, saida) !== 'aliado') return true;
     } else if (evento.tipo === 'armadilha') {
-      disparou = true;
       cairNaArmadilha(e, evento, saida, falhou);
+      disparou = true;
+      // O resto da lista é do andar de onde o grupo caiu.
+      if (evento.armadilha === 'alcapao') return true;
     } else if (evento.tipo === 'bau') {
       disparou = true;
       abrirBau(e, evento, saida);
@@ -435,13 +460,11 @@ function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecim
   const qual = evento.armadilha ?? 'espinhos';
   e.resolvidos.push(evento.id);
   const danos: Record<string, number> = {};
+  const mana: Record<string, number> = {};
   let caiu: string | undefined;
   let patrulha = false;
-  /** Fere um dos que estão de pé, sem derrubar. */
   const ferir = (m: MembroIncursao, fracao: number): void => {
-    const dano = Math.min(Math.round(atributosNaTorre(e, m.personagem).pv * fracao), m.pv - 1);
-    m.pv -= dano;
-    danos[m.personagem.id] = dano;
+    danos[m.personagem.id] = ferirSemDerrubar(e, m, fracao);
   };
   const dePe = vivos(e);
   const alvo = sortear(criarRng(derivarSemente(e.semente, e.andar, evento.id, 'alvo')), dePe);
@@ -453,6 +476,14 @@ function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecim
     e.gelado = true;
   } else if (qual === 'alarme') {
     patrulha = atenderAlarme(e, evento);
+  } else if (qual === 'dreno') {
+    for (const m of dePe) {
+      const perda = Math.min(m.pm, Math.round(atributosNaTorre(e, m.personagem).pm * ARMADILHAS.dreno.pm));
+      m.pm -= perda;
+      mana[m.personagem.id] = perda;
+    }
+  } else if (qual === 'alcapao') {
+    for (const m of dePe) ferir(m, ARMADILHAS.alcapao.dano);
   } else if (dePe.length === 1) {
     ferir(alvo, ARMADILHAS.pedra.dano);
   } else {
@@ -461,7 +492,48 @@ function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecim
     alvo.pv = 0;
     alvo.veneno = 0;
   }
-  saida.push({ tipo: 'armadilha', evento, qual, danos, ...(patrulha && { patrulha }), ...(caiu !== undefined && { caiu }), ...(falhou !== undefined && { falhou }) });
+  saida.push({ tipo: 'armadilha', evento, qual, danos, ...(qual === 'dreno' && { mana }), ...(patrulha && { patrulha }), ...(caiu !== undefined && { caiu }), ...(falhou !== undefined && { falhou }) });
+  if (qual === 'alcapao') cairUmAndar(e, saida);
+}
+
+/** Tira esta fração da vida máxima, mas quem está de pé continua. Devolve quanto tirou. */
+function ferirSemDerrubar(e: EstadoIncursao, m: MembroIncursao, fracao: number): number {
+  const dano = Math.min(Math.round(atributosNaTorre(e, m.personagem).pv * fracao), m.pv - 1);
+  m.pv -= dano;
+  return dano;
+}
+
+function queimar(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
+  const danos = Object.fromEntries(vivos(e).map((m) => [m.personagem.id, ferirSemDerrubar(e, m, ARMADILHAS.jato.dano)]));
+  saida.push({ tipo: 'armadilha', evento, qual: 'jato', danos });
+}
+
+/**
+ * O andar de baixo já foi vencido: o guardião não está lá e a porta segue aberta. Só os inimigos comuns voltaram. O de
+ * cima fica guardado como está.
+ */
+function cairUmAndar(e: EstadoIncursao, saida: Acontecimento[]): void {
+  const { mapa, reveladas, conhecidos, testados, resolvidos, desarmadas, empates, temChave, relogio } = e;
+  const acima: AndarDeCima = { andar: e.andar, mapa, reveladas, conhecidos, testados, resolvidos, desarmadas, empates, temChave, relogio };
+  const inteiro = gerarMapa(e.semente, e.andar - 1);
+  const embaixo = { ...inteiro, eventos: inteiro.eventos.filter((ev) => ehLuta(ev)) };
+  Object.assign(e, {
+    andar: e.andar - 1,
+    mapa: embaixo,
+    posicao: casaDaQueda(embaixo, e.posicao),
+    reveladas: Array<boolean>(embaixo.lado ** 2).fill(false),
+    conhecidos: [],
+    testados: [],
+    resolvidos: embaixo.eventos.filter((ev) => ev.tipo === 'boss').map((ev) => ev.id),
+    desarmadas: [],
+    empates: {},
+    temChave: true,
+    relogio: 0,
+    inimigos: {},
+    acima,
+  } satisfies Partial<EstadoIncursao>);
+  saida.push({ tipo: 'caiu_andar', andar: e.andar });
+  iluminar(e, saida);
 }
 
 function abrirBau(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
@@ -646,7 +718,9 @@ function subir(e: EstadoIncursao, saida: Acontecimento[]): void {
     if (m.personagem.id === e.idPrincipal) cobrarQueda(e, m, saida);
     else mandarParaCidade(e, i, 'caido', saida);
   }
-  Object.assign(e, andarNovo(e.semente, e.andar + 1, e.grupo.length, e.invasoes));
+  // De volta ao andar de onde caiu, ele está como ficou, e os inimigos dele, nas suas casas.
+  if (e.acima) Object.assign(e, { ...structuredClone({ ...e.acima, mapa: null }), mapa: e.acima.mapa, posicao: e.acima.mapa.entrada, inimigos: {}, acima: null });
+  else Object.assign(e, andarNovo(e.semente, e.andar + 1, e.grupo.length, e.invasoes));
   e.recorde = Math.max(e.recorde, e.andar);
   saida.push({ tipo: 'subiu_andar', andar: e.andar });
   iluminar(e, saida);

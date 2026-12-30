@@ -369,7 +369,7 @@ export type TipoEventoMapa =
   /** Vêm de um bioma acima caçar o grupo, ou são o Reflexo dele (`invasores.ts`). */
   | 'invasores';
 
-export type ArmadilhaId = 'espinhos' | 'veneno' | 'gelo' | 'pedra' | 'alarme';
+export type ArmadilhaId = 'espinhos' | 'veneno' | 'gelo' | 'pedra' | 'alarme' | 'jato' | 'dreno' | 'alcapao';
 
 export interface EventoMapa {
   id: string;
@@ -421,6 +421,12 @@ export interface MembroIncursao {
 
 export type MotivoSaida = 'caido' | 'retirado';
 
+/** O andar de onde o grupo caiu por um alçapão, como ficou. */
+export type AndarDeCima = Pick<
+  EstadoIncursao,
+  'andar' | 'mapa' | 'reveladas' | 'conhecidos' | 'testados' | 'resolvidos' | 'desarmadas' | 'empates' | 'temChave' | 'relogio'
+>;
+
 /** Só dados: pode ser gravado em JSON a cada ação e retomado. */
 export interface EstadoIncursao {
   semente: number;
@@ -448,6 +454,10 @@ export interface EstadoIncursao {
   /** Achadas nesta incursão; dá para vestir no descanso da torre ou na cidade. */
   pecas: Peca[];
   temChave: boolean;
+  /** Quanto tempo passou neste andar, em ms: é o ritmo dos jatos de fogo. */
+  relogio: number;
+  /** Depois de cair por um alçapão: subir leva de volta a este andar. */
+  acima: AndarDeCima | null;
   /** Bônus do Ferreiro: vale para a próxima luta. */
   descansado: boolean;
   /** Pisou na runa de gelo: anda devagar e começa a próxima luta mais lento. */
@@ -511,8 +521,8 @@ export type Acontecimento =
   | { tipo: 'recuperou'; pv: number; pm: number }
   /** Derrota: o que fica na torre. */
   | { tipo: 'perdeu_espolio'; perdido: Inventario; pecas: Peca[] }
-  /** `danos`: só de quem ela feriu na hora. `patrulha`: o alarme trouxe uma. `caiu`: quem a pedra derrubou. `falhou`: quem tentou desarmar. */
-  | { tipo: 'armadilha'; evento: EventoMapa; qual: ArmadilhaId; danos: Record<string, number>; patrulha?: boolean; caiu?: string; falhou?: string }
+  /** `danos` e `mana`: só de quem perdeu na hora. `patrulha`: o alarme trouxe uma. `caiu`: quem a pedra derrubou. `falhou`: quem tentou desarmar. */
+  | { tipo: 'armadilha'; evento: EventoMapa; qual: ArmadilhaId; danos: Record<string, number>; mana?: Record<string, number>; patrulha?: boolean; caiu?: string; falhou?: string }
   /** `por`: quem tentou; ausente quando foi a habilidade Desarmar Armadilhas. */
   | { tipo: 'armadilha_desarmada'; evento: EventoMapa; por?: string }
   | { tipo: 'bau'; conteudo: Inventario }
@@ -524,6 +534,8 @@ export type Acontecimento =
   | { tipo: 'saiu_do_grupo'; id: string; motivo: MotivoSaida }
   | { tipo: 'chave' }
   | { tipo: 'subiu_andar'; andar: number }
+  /** Por um alçapão. */
+  | { tipo: 'caiu_andar'; andar: number }
   /** Os invasores entraram no andar; `origem` nula é o Reflexo. */
   | { tipo: 'invasao'; origem: BiomaId | null }
   | { tipo: 'fim'; situacao: Desfecho };

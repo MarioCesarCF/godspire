@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Viagens entre telas: uma cena em tela cheia (estrada para a cidade, estrada para a torre, escada entre andares)
+ * Viagens entre telas: uma cena em tela cheia (estrada para a cidade, estrada para a torre, escada entre andares, queda por um alçapão)
  * aparece, a troca de tela acontece por trás dela e a cena some. Quem mostra é `TelaDeViagem`.
  */
-export type TipoViagem = 'cidade' | 'torre' | 'andar';
+export type TipoViagem = 'cidade' | 'torre' | 'andar' | 'queda';
 
 export interface Viagem {
   tipo: TipoViagem;
@@ -14,7 +14,7 @@ export interface Viagem {
 /** Aparecendo, parada e sumindo; a troca de tela acontece quando a cena já cobre tudo. */
 export const TEMPOS = {
   entrada: 250,
-  parada: { cidade: 700, torre: 700, andar: 600 } satisfies Record<TipoViagem, number>,
+  parada: { cidade: 700, torre: 700, andar: 600, queda: 700 } satisfies Record<TipoViagem, number>,
   saida: 350,
 };
 

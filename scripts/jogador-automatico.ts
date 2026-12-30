@@ -2,7 +2,7 @@
  * Joga um andar como um jogador cuidadoso: explora tudo o que dá, enfrenta todas as lutas que vê,
  * descansa quando precisa e deixa o boss por último. Só usa o que está revelado.
  */
-import { alcancaveis, armadilhaEm, assentos, ehLuta, eventosVisiveis, noAcampamento, perigosoPara, posicaoDe, revelada } from '../src/engine/exploracao';
+import { alcancaveis, armadilhaEm, assentos, caminho, ehLuta, eventosVisiveis, jatoEm, noAcampamento, passoDoGrupo, perigosoPara, posicaoDe, revelada, ritmoDoJato } from '../src/engine/exploracao';
 import { agir } from '../src/engine/incursao';
 import { escadaDe, indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
 import { ARMADILHAS, ELIXIRES, EXPLORACAO } from '../src/engine/dados/balanceamento';
@@ -58,7 +58,17 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   const elixir = (Object.keys(ELIXIRES) as Elixir[]).find((x) => e.inventario[x] > 0 && !e.buffs.includes(x));
   if (elixires === 'entrada' && elixir) return { tipo: 'usar_elixir', item: elixir };
 
-  const ir = (destino: Ponto): AcaoIncursao => ({ tipo: 'mover', destino });
+  // Para antes de cada jato de fogo e passa quando ele estiver apagado.
+  const ir = (destino: Ponto): AcaoIncursao => {
+    const rota = caminho(e, destino) ?? [];
+    const i = rota.findIndex((p) => jatoEm(e, p));
+    const [casa, antes] = [rota[i], rota[i - 1]];
+    const jato = casa && jatoEm(e, casa);
+    if (!jato || !casa) return { tipo: 'mover', destino };
+    if (antes) return { tipo: 'mover', destino: antes };
+    const passo = passoDoGrupo(e);
+    return ritmoDoJato(casa, e.relogio + passo).aceso ? { tipo: 'esperar', ms: passo } : { tipo: 'mover', destino: casa };
+  };
   const { lado } = e.mapa;
   if (Object.values(e.empates).some((n) => n >= EMPATES_PARA_DESISTIR)) return null;
   const seguras = alcancaveis(e, perigosoPara(e));
@@ -74,6 +84,10 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
       (ev.tipo === 'bau' || ev.tipo === 'aventureiro') && seguras.has(indiceDe(lado, ev.posicao)),
   );
   if (premio) return ir(premio.posicao);
+
+  // Caiu por um alçapão: assim que vê a escada, volta ao andar que está sendo medido.
+  const saida = e.acima && escadaDe(e.mapa)?.pe;
+  if (saida && revelada(e, saida) && todas.has(indiceDe(lado, saida))) return mesmoPonto(saida, e.posicao) ? { tipo: 'subir' } : ir(saida);
 
   const fronteira = beiraDoDesconhecido(e, seguras.keys());
   if (fronteira) return ir(fronteira);

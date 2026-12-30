@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { GRUPO } from '../engine/dados/balanceamento';
 import { ANDAR_DO_TOPO } from '../engine/dados/biomas';
 import { atributosNaTorre, quemDesarma, raioDaTocha } from '../engine/eventos';
-import { armadilhaEm, caminho, casasIluminadas, noAcampamento, passoDoGrupo, revelada, transitavel } from '../engine/exploracao';
+import { armadilhaEm, caminho, casasIluminadas, eventosVisiveis, noAcampamento, passoDoGrupo, revelada, transitavel } from '../engine/exploracao';
 import { efeitosDeArmadilha, podeDescansar, podePreparar } from '../engine/incursao';
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
-import { escadaDe, indiceDe, mesmoPonto, paredeDosEspinhos } from '../engine/mapa';
+import { escadaDe, indiceDe, mesmoPonto, paredeDaArmadilha } from '../engine/mapa';
 import type {
   AcaoIncursao,
   Acontecimento,
@@ -90,7 +90,7 @@ interface EmCurso {
 /** A armadilha desarmada não anima: não pede reação. */
 function sinalDe(as: Acontecimento[], vez: number): Sinal | null {
   const armadilha = as.find((a) => a.tipo === 'armadilha');
-  if (armadilha) return { tipo: 'armadilha', evento: armadilha.evento.id, qual: armadilha.qual, danos: armadilha.danos, vez };
+  if (armadilha) return { tipo: 'armadilha', evento: armadilha.evento.id, qual: armadilha.qual, danos: armadilha.danos, mana: armadilha.mana, vez };
   return as.some((a) => a.tipo === 'bau') ? { tipo: 'bau', vez } : null;
 }
 
@@ -132,6 +132,20 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [cena, setCena] = useState(atual);
   /** O jogo de agora, com os passos dos inimigos que o relógio deu e ainda não foram gravados. */
   const vivo = useRef(jogo);
+  /**
+   * O relógio do andar, que move os jatos de fogo. Com `desde`, corre; o que passou e o motor ainda não sabe entra
+   * antes da próxima ação: senão o jogador passaria por um jato apagado na tela e aceso no motor.
+   */
+  const relogioDoAndar = useRef<{ valor: number; desde: number | null }>({ valor: atual.relogio, desde: null });
+  const hora = (): number => {
+    const { valor, desde } = relogioDoAndar.current;
+    return valor + (desde === null ? 0 : performance.now() - desde);
+  };
+  const acertarRelogio = (valor: number, correndo: boolean): void => {
+    relogioDoAndar.current = { valor, desde: correndo ? performance.now() : null };
+  };
+  /** O tempo que correu na tela e o motor ainda não contou. */
+  const tempoAtrasado = (): number => Math.min(hora() - (vivo.current.incursao?.relogio ?? 0), MAIOR_ESPERA_MS);
   const [emCurso, setEmCurso] = useState<EmCurso | null>(null);
   const [linhas, setLinhas] = useState<string[]>([
     nomeDoAndar(atual.andar),
@@ -210,6 +224,8 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (acao.tipo !== 'usar_pocao' && acao.tipo !== 'usar_elixir') setMochila(false);
     setPerigo(null);
     setSinal(null);
+    // Enquanto o tempo atrasado passava, algo alcançou o grupo: vale isso, e não a ação.
+    if (relogioDoAndar.current.desde !== null && tempoAtrasado() >= 1 && esperar(tempoAtrasado())) return;
     mostrar(agirNaTorre(vivo.current, acao), acao);
   };
 
@@ -237,23 +253,25 @@ export function Torre({ jogo, aoMudar }: Props) {
 
   /**
    * O relógio dos inimigos com o grupo parado. Só passos não gravam: a próxima ação do jogador grava junto. Quem
-   * encosta no grupo começa a luta como qualquer ação.
+   * encosta no grupo começa a luta como qualquer ação. Devolve se algo aconteceu.
    */
-  const esperar = (ms: number): void => {
+  const esperar = (ms: number): boolean => {
     const acao: AcaoIncursao = { tipo: 'esperar', ms };
     const passo = agirNaTorre(vivo.current, acao);
     const depois = passo.jogo.incursao;
-    if (!depois) return;
+    if (!depois) return false;
+    acertarRelogio(depois.relogio, relogioDoAndar.current.desde !== null);
     if (passo.acontecimentos.some(interrompe)) {
       setPerigo(null);
       setMapaAberto(false);
       mostrar(passo, acao);
-      return;
+      return true;
     }
     vivo.current = passo.jogo;
     setCena(depois);
     const linhas = passo.acontecimentos.flatMap((a) => narrar(a, depois) ?? []);
     if (linhas.length > 0) setLinhas((antes) => [...antes, ...linhas].slice(-LINHAS_GUARDADAS));
+    return false;
   };
 
   /** Vira para esta casa, pelo lado mais curto. */
@@ -265,6 +283,12 @@ export function Torre({ jogo, aoMudar }: Props) {
   };
 
   const concluir = (feito: EmCurso): void => {
+    // Caiu por um alçapão: o andar de baixo aparece por trás da cena da queda.
+    if (feito.depois.andar < cena.andar) viajar({ tipo: 'queda', legenda: `Andar ${feito.depois.andar}` }, () => chegar(feito));
+    else chegar(feito);
+  };
+  const chegar = (feito: EmCurso): void => {
+    acertarRelogio(feito.depois.mapa === cena.mapa ? Math.max(hora(), feito.depois.relogio) : feito.depois.relogio, false);
     const escada = feito.depois.temChave && !cena.temChave ? escadaDe(feito.depois.mapa) : undefined;
     if (escada) {
       olharPara(escada.porta);
@@ -273,8 +297,8 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (feito.sinal?.tipo === 'armadilha') {
       const { evento, qual } = feito.sinal;
       const onde = feito.depois.mapa.eventos.find((ev) => ev.id === evento)?.posicao;
-      const parede = qual === 'espinhos' && onde && paredeDosEspinhos(feito.depois.mapa, onde);
-      setGolpe({ qual, vindo: true, giroAntes: giro });
+      const parede = qual === 'espinhos' && onde && paredeDaArmadilha(feito.depois.mapa, onde);
+      setGolpe({ qual, vindo: true, giroAntes: feito.depois.mapa === cena.mapa ? giro : giroInicial(feito.depois) });
       if (parede) olharPara(parede);
     }
     setCena(feito.depois);
@@ -294,6 +318,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (!emCurso) return;
     const [casa, ...rota] = emCurso.rota;
     if (casa) {
+      if (relogioDoAndar.current.desde === null) acertarRelogio(hora(), true);
       // Anda já e espera depois: o gesto responde na hora e a direção seguinte só é lida na chegada.
       setCena((antes) => darPasso(antes, casa));
       // Num aparelho lento o passo começa atrasado: o atraso sai da espera, para não virar parada.
@@ -308,6 +333,7 @@ export function Torre({ jogo, aoMudar }: Props) {
       const relogio = setTimeout(() => setEmCurso({ ...emCurso, rota }), fimDoPasso.current - agora);
       return () => clearTimeout(relogio);
     }
+    acertarRelogio(hora(), false);
     if (emCurso.lutas.length > 0) return;
     if (emCurso.sono) {
       const vista = document.querySelector('.torre .mapa')?.getBoundingClientRect();
@@ -427,14 +453,17 @@ export function Torre({ jogo, aoMudar }: Props) {
   useEffect(() => {
     const incursao = vivo.current.incursao;
     if (!relogioAndando || !incursao) return;
-    const falta = proximoPasso(incursao);
-    if (falta === undefined) return;
-    const inicio = performance.now();
-    const relogio = setTimeout(
-      () => esperar(Math.min(performance.now() - inicio, MAIOR_ESPERA_MS)),
-      Math.max(falta, 16),
-    );
-    return () => clearTimeout(relogio);
+    acertarRelogio(hora(), true);
+    // Com um jato à vista, o motor nunca fica muito atrás da tela.
+    const jato = eventosVisiveis(incursao).some((ev) => ev.armadilha === 'jato');
+    const falta = Math.min(proximoPasso(incursao) ?? Infinity, jato ? MAIOR_ESPERA_MS : Infinity);
+    const relogio = Number.isFinite(falta)
+      ? setTimeout(() => esperar(tempoAtrasado()), Math.max(falta - tempoAtrasado(), 16))
+      : undefined;
+    return () => {
+      clearTimeout(relogio);
+      acertarRelogio(hora(), false);
+    };
   }, [relogioAndando, cena]);
 
   const cabecalho = (
@@ -464,7 +493,7 @@ export function Torre({ jogo, aoMudar }: Props) {
           surpresa={luta.surpresa}
           chefe={luta.evento.tipo === 'boss' || luta.evento.tipo === 'invasores'}
           grupo={cena.grupo.map((m) => m.personagem)}
-          fundo={<PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={cena.temChave} naLuta />}
+          fundo={<PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={cena.temChave} hora={() => cena.relogio} naLuta />}
           niveis={luta.niveis}
           ladosViram={!deCima}
           velocidade={velocidade}
@@ -516,12 +545,12 @@ export function Torre({ jogo, aoMudar }: Props) {
           </>
         ) : deCima ? (
           <>
-            <Mapa cena={cena} principal={principal} portaAberta={portaAberta} sinal={sinal} aoAndar={tocar} />
+            <Mapa cena={cena} principal={principal} portaAberta={portaAberta} sinal={sinal} hora={hora} aoAndar={tocar} />
             {cartas}
           </>
         ) : (
           <>
-            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={portaAberta} sinal={sinal} aoAndar={(sentido, tocouAgora) => andar({ x: 0, y: -sentido }, tocouAgora)} aoVirar={virar} />
+            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={portaAberta} sinal={sinal} hora={hora} aoAndar={(sentido, tocouAgora) => andar({ x: 0, y: -sentido }, tocouAgora)} aoVirar={virar} />
             <Minimapa cena={cena} giro={giro} aoAbrir={() => {
                 if (!parado) return;
                 // A visão some enquanto o mapa está aberto: sem isto, o golpe se repetiria na volta.
@@ -680,10 +709,12 @@ function Membro({ m, canto, cena, sinal, vindo }: { m: MembroIncursao; canto: nu
   // Até o golpe da armadilha chegar, a carta mostra a vida de antes dele.
   const dano = vindo ? undefined : perda;
   const pv = m.pv + (vindo ? (perda ?? 0) : 0);
+  const perdaDeMana = sinal?.tipo === 'armadilha' ? sinal.mana?.[m.personagem.id] : undefined;
+  const mana = vindo ? undefined : perdaDeMana;
   return (
     <li className={`lutador canto canto-${canto + 1}${pv === 0 ? ' caido' : ''}`}>
       {/* A chave muda a cada armadilha para a animação recomeçar. */}
-      <span key={dano ? sinal?.vez : 'parado'} className={dano ? 'golpe-dano' : undefined}>
+      <span key={dano || mana ? sinal?.vez : 'parado'} className={dano ? 'golpe-dano' : undefined}>
         <Moldura raridade={raridade}>
           <Retrato p={m.personagem} />
         </Moldura>
@@ -692,11 +723,16 @@ function Membro({ m, canto, cena, sinal, vindo }: { m: MembroIncursao; canto: nu
             −{dano}
           </span>
         ) : null}
+        {mana ? (
+          <span className="numero numero-mana" aria-hidden="true">
+            −{mana}
+          </span>
+        ) : null}
       </span>
       {pv > 0 && !vindo && <EfeitosAtivos efeitos={{ venenos: [], modificadores: [], ...efeitosDeArmadilha(cena, m) }} />}
       <span className="nome">{nome}</span>
       <Barra tipo="pv" nome={`Vida de ${nome}`} valor={pv} maximo={maximo.pv} />
-      <Barra tipo="pm" nome={`Mana de ${nome}`} valor={m.pm} maximo={maximo.pm} />
+      <Barra tipo="pm" nome={`Mana de ${nome}`} valor={m.pm + (vindo ? (perdaDeMana ?? 0) : 0)} maximo={maximo.pm} />
       <span className="valor">{pv}</span>
     </li>
   );

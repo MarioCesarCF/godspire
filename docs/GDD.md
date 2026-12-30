@@ -113,7 +113,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   agora é preciso andar por ela para achar o que tem.
 - **Decidido:** o jogador escolhe a direção; o conteúdo aparece conforme se aproxima: monstros,
   baús, armadilhas, portas secretas, emboscadas, aventureiros perdidos, descanso, boss.
-- **Decidido — mapa:** grade de 32×32 com 8 a 12 salas pequenas e corredores. O grupo anda até uma casa já
+- **Decidido — mapa:** grade de 32×32 com 8 a 12 salas pequenas e corredores; do andar 91 em diante, 40×40 com 12 a 17
+  salas, 5 lutas (eram 4) e 4 armadilhas (`MAPA.topo`, 30/12). O grupo anda até uma casa já
   revelada, parando ao revelar algo. Se o jogador já escolheu passar por um perigo, só outro perigo
   novo interrompe.
 - **Decidido — encontro por contato** (20/12): a luta começa quando grupo e inimigo se encontram, **na mesma casa**
@@ -225,8 +226,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   (Carrasco, Anjo). As emboscadas comuns não mudaram. Vitória com o grupo cheio, 2 níveis abaixo, com Feiticeiro / com
   Berserker (100 lutas): 55, 84–100 / 66–100%; 65, 53–99 / 66–94%; 75 e 78, 72–89 / 65–87%; 85, 87–99 / 37–78%.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança.
-- **Decidido — armadilhas** (27/12, `planos/armadilhas.md`): cinco tipos, que se acumulam conforme se sobe. São 2 por
-  andar, em corredor, com o tipo sorteado pela semente do andar e no máximo uma pedra. Nenhuma fica em baú. Números em
+- **Decidido — armadilhas** (27/12, `planos/armadilhas.md`): oito tipos (eram cinco até 30/12), que se acumulam conforme se sobe. São 2 por
+  andar (4 do 91 em diante), em corredor, com o tipo sorteado pela semente do andar e no máximo uma pedra e um alçapão. Nenhuma fica em baú. Números em
   `ARMADILHAS` (`balanceamento.ts`). Antes havia um efeito só, que tirava vida e nunca derrubava.
 
   | Tipo | Desde o andar | Efeito |
@@ -236,7 +237,21 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   | Runa de gelo | 21, menos 51–60 e 81–90 | Todos com −25% de AGI nos 3 primeiros turnos da próxima luta, e passo de 0,34 s até lá (o normal é 0,25 s) |
   | Pedra | 51 | Um dos de pé, sorteado, cai na hora, inclusive o principal. Com um só de pé, tira 30% e não derruba |
   | Alarme | 61 | As lutas comuns a até 18 casas, sem contar as paredes, correm até o ponto do alarme, por até 40 passos |
+  | Jato de fogo | 51, menos 71–80 | Sai da parede em ritmo fixo. Aceso, tira 15% da vida máxima de todos. Não derruba |
+  | Runa sombria | 71 | Todos os de pé perdem 35% da mana máxima |
+  | Alçapão | 81 | O grupo cai um andar, e cada um perde 10% da vida máxima. Não derruba |
 
+  - **As dos biomas altos** (30/12, `planos/armadilhas-novas.md`): o jato é do Vulcão, a runa sombria, dos Elfos, e o
+    alçapão, do Abismo. No seu bioma, a primeira armadilha do andar é a dele em 60% das vezes (`chanceArmadilhaDoBioma`).
+    O Reino dos Deuses não tem tipo próprio: repete todos.
+  - **Jato de fogo:** nunca se esconde, não fecha o caminho e não se desarma; só a habilidade Desarmar Armadilhas o desliga.
+    Fica 1,2 s aceso e 1,7 s apagado, no relógio do andar, e avisa com uma chama pequena 0,5 s antes. Vale a hora em que o
+    grupo chega à casa; quem fica nela se queima a cada vez que acende. Não se gasta. Os inimigos passam sem se queimar.
+  - **Runa sombria:** pesa em quem tem mais mana. Quem já está sem ela não perde vida no lugar.
+  - **Alçapão:** o grupo cai no andar de baixo, na casa mais perto do ponto da queda e a pelo menos 4 casas de qualquer
+    inimigo. Esse andar já foi vencido: sem guardião, baú, descanso nem armadilha, com a porta da escada aberta; as lutas
+    comuns e as emboscadas voltaram. Subir leva à entrada do andar de cima, que ficou como estava, com os inimigos de
+    volta às suas casas. O recorde, a chave e a conta da caçada não mudam. Uma caçada em curso espera lá em cima.
   - **Veneno:** andando, para em 1 de vida; na luta, pode derrubar. Parado, não conta. Um veneno novo renova as 25
     vezes, sem somar. Descansar na fogueira cura todos; a poção de vida e a mista curam quem bebe, mesmo com a vida
     cheia. Quem cai perde o veneno.
@@ -251,7 +266,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
     contra o esperado do andar, e o Ladino e as avançadas dele têm +20 pontos: perto de 30% para quem é ruim nisso, 50%
     para o médio e 75% para o Ladino, sempre entre 10 e 95% (`DESARME`). Deu certo, ninguém se fere; falhou, ela dispara
     como sempre. Nos dois casos fica gasta e o caminho, livre. A não percebida dispara na pisada, sem teste.
-  - A habilidade Desarmar Armadilhas vale para os cinco tipos e desarma sozinha as percebidas.
+  - A habilidade Desarmar Armadilhas vale para todos os tipos e desarma sozinha as percebidas.
     A já pisada ou desarmada deixa só a marca: não para o grupo nem entra no desvio do caminho.
   - Num andar começado antes desta versão, as armadilhas são de espinhos.
 - **Medido — armadilhas** (27/12, `npm run simular -- 400 --armadilhas`; andar completo, peças Comuns, 400 sementes,
@@ -270,6 +285,22 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   mais de 1 ponto. O jogador automático desvia do que percebe e, com Ladino
   no grupo, aciona cada tipo em 2 a 5% dos andares do 55 em diante. A pedra derruba alguém em 1 a 3% dos andares no
   grupo esperado e em 3 a 10% no sem percepção.
+- **Medido — armadilhas dos biomas altos e andar maior** (30/12; o grupo de 4 três níveis abaixo do andar, com poções;
+  "magos" é Paladino, Necromante, Feiticeiro e Druida, e "atual", Paladino, Berserker, Necromante e Druida). Andar completo,
+  antes → depois:
+
+  | Andar | Sementes (margem) | Magos | Atual |
+  |---|---|---|---|
+  | 55 | 40 (±8) | 98 → 95% | 98 → 95% |
+  | 75 | 40 (±8) | 28 → 28% | 48 → 43% |
+  | 85 | 40 (±8) | 63 → 63% | 65 → 63% |
+  | 92 | 130 (±4) | 61 → 68% | 35 → 34% |
+  | 95 | 130 (±4) | 77 → 75% | 46 → 45% |
+  | 98 | 130 (±4) | 74 → 73% | 53 → 38% |
+
+  As armadilhas novas quase não mudam a dificuldade: o grupo percebe a maioria, e cada tipo dispara em até 10% dos andares. O
+  jogador automático espera o jato apagar, então o erro de quem joga não está medido. O andar maior é
+  mais longo (cerca de 370 → 580 passos, 6,7 → 7,6 lutas) e pouco mais difícil: a luta a mais também dá poção e experiência.
 - **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (30%), poção mista (5%),
   elixir (35%) e equipamento (§10). As poções eram 40%, 12% e 15%: cederam lugar aos elixires, para o tanque curado e revivido à
   base de poção não ser a única estratégia. A de mana foi de 12% para 30% em 30/12, igual à de vida. O elixir subiu de 20% para 35% em 13/12, para aparecer mais.
@@ -659,12 +690,15 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   São só visuais e somem com "reduzir movimento" no aparelho. O evento de dano do log leva o elemento do golpe.
 - **Decidido — armadilhas na tela** (27/12, `planos/armadilhas.md`), nas duas visões:
   - **Botão no chão:** percebido, inteiro e aceso na cor do tipo (espinhos vermelho, veneno verde, gelo azul, pedra laranja,
-    alarme amarelo); pisado, afundado e apagado; desarmado, quebrado. O não percebido só aparece depois da pisada. As
+    alarme amarelo, runa sombria roxa, alçapão azul-acinzentado); pisado, afundado e apagado; desarmado, quebrado. O não percebido só aparece depois da pisada. As
     marcas ficam até o grupo subir; no minimapa, só a ativa tem cor.
   - **Golpe:** o grupo fica parado de 0,6 a 1,6 s, e a vida só desce na carta quando o golpe chega. Os espinhos saltam da parede,
     com o grupo virado para ela, e ficam um pouco para fora, também na desarmada. A pedra desce numa corrente e volta ao
     teto, à vista. O veneno solta uma fumaça verde que cobre a visão, menos as cartas; o gelo dá um clarão azul e o alarme,
     um dourado. Tempos em `src/ui/armadilhas.ts`.
+  - **Jato, runa sombria e alçapão** (30/12): o jato não tem botão, só o chão queimado e a boca na parede; a chama segue o
+    mesmo relógio que o motor usa para queimar. A runa dá um clarão roxo, e a carta mostra a mana perdida em azul. Na queda, uma cena
+    de poço cobre a troca de andar; na volta, o buraco segue aberto no lugar.
   - **Cartas:** veneno e gelo têm ícone fora da luta e desde o primeiro momento dela.
   - Em jogo salvo antigo a armadilha pode estar longe das paredes: os espinhos saem do chão, em volta do botão.
   - Com "reduzir movimento", ficam só as marcas e os ícones, sem os golpes.

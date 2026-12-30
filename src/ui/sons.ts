@@ -64,6 +64,9 @@ export const SOM_DO_GOLPE: Record<ArmadilhaId, NomeEfeito> = {
   gelo: 'magia',
   pedra: 'queda',
   alarme: 'alerta',
+  jato: 'fogo',
+  dreno: 'magia',
+  alcapao: 'queda',
 };
 
 function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {

@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
 import { assentos, casasIluminadas, ehLuta, eventosVisiveis, fogueira, passoDoGrupo, posicaoDe, revelada } from '../engine/exploracao';
 import { escadaDe, mesmoPonto } from '../engine/mapa';
 import type { ArmadilhaId, EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/types';
 import { desenho } from './arte';
-import { desenhoDoBotao, marcasDeArmadilha, poeiraDoTeto, type MarcaDeArmadilha } from './armadilhas';
+import { chamaDoJato, desenhoDoBotao, marcasDeArmadilha, poeiraDoTeto, type MarcaDeArmadilha } from './armadilhas';
 import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
 import { giroDe } from './olhar';
 import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
@@ -43,8 +43,32 @@ function deslocamento(cena: EstadoIncursao, ev: EventoMapa): CSSProperties | und
   return { transform: `translate(${(agora.x - ev.posicao.x) * CASA}px, ${(agora.y - ev.posicao.y) * CASA}px)` };
 }
 
+/** Segue o relógio do andar a cada quadro, sem redesenhar o mapa. O desenho sai da parede do norte. */
+function ChamaDoJato({ em, parede, hora }: { em: Ponto; parede: Ponto; hora: () => number }) {
+  const chama = useRef<SVGGElement>(null);
+  const horaDeAgora = useRef(hora);
+  horaDeAgora.current = hora;
+  const [x, y] = [(em.x + 0.5) * CASA, (em.y + 0.5) * CASA];
+  const giro = giroDe({ x: parede.x - em.x, y: parede.y - em.y }) * 90;
+  useEffect(() => {
+    let quadro = 0;
+    const desenhar = (): void => {
+      quadro = requestAnimationFrame(desenhar);
+      const tamanho = chamaDoJato(em, horaDeAgora.current());
+      chama.current?.setAttribute('transform', `rotate(${giro} ${x} ${y}) translate(${x} ${y - CASA / 2}) scale(${0.5 + tamanho / 2} ${tamanho}) translate(${-x} ${CASA / 2 - y})`);
+    };
+    desenhar();
+    return () => cancelAnimationFrame(quadro);
+  }, [em.x, em.y, giro]);
+  return (
+    <g ref={chama}>
+      <Marca em={em} href={desenho('objetos/jato')} />
+    </g>
+  );
+}
+
 /** O botão e, depois do golpe, os espinhos; `disparou` anima os que saem agora. */
-function Armadilha({ marca, disparou }: { marca: MarcaDeArmadilha; disparou: boolean }) {
+function Armadilha({ marca, disparou, hora }: { marca: MarcaDeArmadilha; disparou: boolean; hora: () => number }) {
   const { em, qual, estado, parede } = marca;
   const [x, y] = [(em.x + 0.5) * CASA, (em.y + 0.5) * CASA];
   return (
@@ -60,6 +84,7 @@ function Armadilha({ marca, disparou }: { marca: MarcaDeArmadilha; disparou: boo
           />
         </g>
       )}
+      {qual === 'jato' && estado === 'ativa' && parede && <ChamaDoJato em={em} parede={parede} hora={hora} />}
       {qual === 'pedra' && <Marca em={em} href={desenho('objetos/pedra_do_teto')} className={disparou ? 'no-teto disparou' : 'no-teto'} />}
     </>
   );
@@ -67,7 +92,7 @@ function Armadilha({ marca, disparou }: { marca: MarcaDeArmadilha; disparou: boo
 
 /** O que o herói e as cartas do grupo animam quando o passo termina; `vez` recomeça a animação. */
 export type Sinal = (
-  | { tipo: 'armadilha'; evento: string; qual: ArmadilhaId; danos: Record<string, number> }
+  | { tipo: 'armadilha'; evento: string; qual: ArmadilhaId; danos: Record<string, number>; mana?: Record<string, number> }
   | { tipo: 'bau' }
 ) & { vez: number };
 
@@ -78,11 +103,13 @@ interface Props {
   portaAberta: boolean;
   /** Armadilha: o golpe dela, clarão e tremida; baú: brilho dourado e pulo. */
   sinal: Sinal | null;
+  /** O relógio do andar neste instante: é o ritmo dos jatos de fogo. */
+  hora: () => number;
   /** As setas do teclado; no celular, anda-se só pelo controle da faixa. */
   aoAndar: (p: Ponto) => void;
 }
 
-export function Mapa({ cena, principal, portaAberta, sinal, aoAndar }: Props) {
+export function Mapa({ cena, principal, portaAberta, sinal, hora, aoAndar }: Props) {
   const andar = useRef<HTMLCanvasElement>(null);
   const escuridao = useRef<HTMLCanvasElement>(null);
 
@@ -171,6 +198,7 @@ export function Mapa({ cena, principal, portaAberta, sinal, aoAndar }: Props) {
               key={disparada?.evento === marca.id ? `${marca.id}/${disparada.vez}` : marca.id}
               marca={marca}
               disparou={disparada?.evento === marca.id}
+              hora={hora}
             />
           ))}
           {poeira &&

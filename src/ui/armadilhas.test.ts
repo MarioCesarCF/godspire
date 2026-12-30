@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe } from '../engine/cenario-teste';
 import type { ArmadilhaId, EstadoIncursao, EventoMapa } from '../engine/types';
+import { ARMADILHAS } from '../engine/dados/balanceamento';
+import { ritmoDoJato } from '../engine/exploracao';
 import {
   GOLPE_DA_ARMADILHA,
   RESTO_DOS_ESPINHOS,
+  chamaDoJato,
   desenhoDoBotao,
   marcasDeArmadilha,
   poeiraDoTeto,
@@ -27,6 +30,23 @@ describe('marcas das armadilhas', () => {
     expect(botao({ conhecidos: ['a'] })).toEqual(['objetos/botao_veneno']);
     expect(botao({ resolvidos: ['a'] })).toEqual(['objetos/botao_acionado']);
     expect(botao({ conhecidos: ['a'], resolvidos: ['a'], desarmadas: ['a'] })).toEqual(['objetos/botao_quebrado']);
+  });
+
+  it('depois da queda, o alçapão fica aberto', () => {
+    expect(marcasDeArmadilha(cena(armadilha('alcapao'), { resolvidos: ['a'] })).map(desenhoDoBotao)).toEqual(['objetos/alcapao_aberto']);
+  });
+
+  it('a chama do jato só é grande quando ele queima, e avisa antes', () => {
+    const em = { x: 3, y: 1 };
+    const { acesoMs, apagadoMs } = ARMADILHAS.jato;
+    const avisos = new Set<number>();
+    for (let hora = 0; hora < acesoMs + apagadoMs; hora += 20) {
+      const chama = chamaDoJato(em, hora);
+      if (ritmoDoJato(em, hora).aceso) expect(chama).toBeGreaterThanOrEqual(0.6);
+      else avisos.add(chama);
+    }
+    expect(avisos).toEqual(new Set([0, 0.25]));
+    expect(marcasDeArmadilha(cena(armadilha('jato'), { conhecidos: ['a'] }))[0]?.parede).toMatchObject({ x: 3 });
   });
 
   it('armadilha sem tipo, de jogo salvo antigo, é de espinhos, que saem de uma parede ao lado', () => {
