@@ -4,233 +4,52 @@
  */
 import { criarRng, type Rng } from '../engine/rng';
 import type { ArmadilhaId } from '../engine/types';
-
-export type Vetor = readonly [number, number, number];
-
-export interface Material {
-  pontos: Uint8ClampedArray;
-  /** Tem luz própria: não escurece longe da tocha. */
-  aceso: boolean;
-}
-
-export interface Face {
-  pontos: Vetor[];
-  /** Em pontos da textura, que se repete. */
-  uv: (readonly [number, number])[];
-  material: Material;
-  normal: Vetor;
-  /** Folha e pano aparecem pelos dois lados. */
-  doisLados?: boolean;
-}
-
-export type Malha = Face[];
-
-/** Lado das texturas daqui, em pontos. */
-export const LADO_DO_MATERIAL = 16;
-const N = LADO_DO_MATERIAL;
-
-/* Texturas */
-
-type Cor = readonly [number, number, number];
-const cor = (hex: string): Cor => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Cor;
-const vezes = ([r, g, b]: Cor, f: number): Cor => [r * f, g * f, b * f];
-
-/** De 0 a 1, sempre o mesmo para o mesmo ponto. */
-function grao(x: number, y: number, semente = 0): number {
-  let h = Math.imul(x + 17, 374761393) ^ Math.imul(y + 31, 668265263) ^ Math.imul(semente + 7, 1274126177);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-function material(pinta: (x: number, y: number) => Cor | null, aceso = false): Material {
-  const pontos = new Uint8ClampedArray(N * N * 4);
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      const c = pinta(x, y);
-      if (c) pontos.set([...c, 255], (y * N + x) * 4);
-    }
-  }
-  return { pontos, aceso };
-}
-
-/** Manchas de dois pontos com um grão fino por cima: pedra, barro, folhagem. */
-const manchado = (hex: string, forca = 0.3, semente = 0): Material => {
-  const base = cor(hex);
-  return material((x, y) => vezes(base, 1 + (0.6 * grao(x >> 1, y >> 1, semente) + 0.4 * grao(x, y, semente) - 0.5) * 2 * forca));
-};
-const liso = (hex: string, aceso = false): Material => material(() => cor(hex), aceso);
-
-/** Tábuas em pé com a moldura, os pregos e a trava na diagonal. */
-const CAIXOTE = material((x, y) => {
-  const borda = Math.min(x, y, 15 - x, 15 - y);
-  const veio = 0.88 + 0.24 * grao(x, y >> 2);
-  if (borda < 3) {
-    const prego = (x === 1 || x === 14) && (y === 1 || y === 14);
-    return prego ? cor('#3a3230') : vezes(cor('#a8743c'), veio * (borda === 2 ? 0.55 : 1));
-  }
-  if (Math.abs(x - y) < 2) return vezes(cor('#a06c36'), veio * (x - y === -1 ? 0.75 : 1));
-  return vezes(cor('#7a4f27'), veio * (x % 4 === 2 ? 0.55 : 1));
-});
-const TABUA = material((x, y) => vezes(cor('#8a5c30'), (0.8 + 0.35 * grao(x >> 2, y)) * (y === 0 ? 0.6 : 1)));
-const ADUELA = material((x, y) => vezes(cor('#8a5528'), (0.85 + 0.3 * grao(x, y >> 2)) * (x % 4 === 0 ? 0.5 : 1)));
-const FERRO = material((x, y) => vezes(cor('#6c7078'), (0.8 + 0.35 * grao(x, y)) * (y % 8 === 0 ? 0.7 : 1)));
-const ESCURO = liso('#17110d');
-const CASCA = material((x, y) => vezes(cor('#5f4128'), (0.7 + 0.5 * grao(x, y >> 2)) * (x % 5 === 0 ? 0.6 : 1)));
-const ANEIS = material((x, y) => {
-  const r = Math.hypot(x - 7.5, y - 7.5);
-  return vezes(cor('#c09058'), Math.floor(r) % 2 ? 1 : 0.76);
-});
-const BARRO = manchado('#b06a3e', 0.18);
-const FAIXA = material((x, y) => vezes(cor(x % 4 < 2 ? '#e2c08a' : '#7c3a22'), 0.9 + 0.2 * grao(x, y)));
-const CERA = manchado('#eadfbe', 0.1);
-const CHAMA = liso('#ffd06a', true);
-const MARMORE = material((x, y) => vezes(cor('#b9b1a2'), (0.85 + 0.25 * grao(x >> 1, y >> 1)) * (x % 4 === 0 ? 0.68 : 1)));
-const BLOCO = manchado('#aaa294', 0.16);
-const CHAPEU = material((x, y) => (grao(Math.floor(x / 3), Math.floor(y / 3), 4) > 0.86 ? cor('#f3e3c2') : vezes(cor('#b8402c'), 0.88 + 0.24 * grao(x, y))));
-const TALO = manchado('#dccdac', 0.12);
-const FOLHAGEM = material((x, y) => vezes(cor('#4f7a34'), [0.5, 0.8, 1.05, 1.35][Math.floor(grao(x, y, 2) * 4)] ?? 1));
-/** Folíolos dos dois lados da haste, mais curtos perto da ponta. */
-const FRONDE = material((x, y) => {
-  const longe = Math.abs(x - 7.5);
-  if (longe < 1) return cor('#3c5a26');
-  if (longe > 7 * (1 - y / 17) || y % 3 === 2) return null;
-  return vezes(cor('#5f9038'), 0.75 + 0.5 * grao(x, y));
-});
-const PANO = material((x, y) => vezes(cor('#a58a5c'), (0.88 + 0.2 * grao(x >> 1, y)) * (x === 0 ? 0.65 : 1)));
-const COBERTOR = material((x, y) => vezes(cor(y % 8 < 2 ? '#d8b25a' : '#8a3a2c'), 0.85 + 0.25 * grao(x, y)));
-const BRASA = material((x, y) => (grao(x >> 1, y >> 1, 9) > 0.45 ? cor('#ff9a3c') : cor('#a8331a')), true);
-
-const OSSO = manchado('#b5aa8a', 0.18);
-const OSSO_VELHO = manchado('#978b6c', 0.18);
-
-/* Formas */
-
-const menos = (a: Vetor, b: Vetor): Vetor => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const escalar = (a: Vetor, b: Vetor): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-
-/** A normal sempre aponta para longe de `dentro`: as formas daqui são convexas. */
-function face(pontos: Vetor[], uv: Face['uv'], mat: Material, dentro: Vetor): Face {
-  const [a, b, c] = pontos;
-  if (!a || !b || !c) throw new Error('Face sem três pontos');
-  const [u, v] = [menos(b, a), menos(c, a)];
-  const n: Vetor = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-  const tamanho = (Math.hypot(...n) || 1) * (escalar(n, menos(a, dentro)) < 0 ? -1 : 1);
-  return { pontos, uv, material: mat, normal: [n[0] / tamanho, n[1] / tamanho, n[2] / tamanho] };
-}
-
-const INTEIRA: Face['uv'] = [[0, 16], [16, 16], [16, 0], [0, 0]];
-
-/** Caixa com o pé em z = 0. Sem `esticar`, cada lado mostra a textura inteira. */
-function bloco(largura: number, fundo: number, alto: number, mat: Material, esticar = false): Malha {
-  const [x, y] = [largura / 2, fundo / 2];
-  const lado = (pontos: Vetor[], w: number, h: number): Face =>
-    face(pontos, esticar ? [[0, h * 32], [w * 32, h * 32], [w * 32, 0], [0, 0]] : INTEIRA, mat, [0, 0, alto / 2]);
-  return [
-    lado([[-x, -y, 0], [x, -y, 0], [x, -y, alto], [-x, -y, alto]], largura, alto),
-    lado([[-x, y, 0], [x, y, 0], [x, y, alto], [-x, y, alto]], largura, alto),
-    lado([[-x, -y, 0], [-x, y, 0], [-x, y, alto], [-x, -y, alto]], fundo, alto),
-    lado([[x, -y, 0], [x, y, 0], [x, y, alto], [x, -y, alto]], fundo, alto),
-    lado([[-x, -y, alto], [x, -y, alto], [x, y, alto], [-x, y, alto]], largura, fundo),
-    lado([[-x, -y, 0], [x, -y, 0], [x, y, 0], [-x, y, 0]], largura, fundo),
-  ];
-}
-
-interface Torneado {
-  lados?: number;
-  /** Quantas vezes a textura dá a volta. */
-  voltas?: number;
-  /** Aumenta ou diminui o raio de cada lado: pedra irregular, dente de engrenagem. */
-  raio?: (lado: number) => number;
-  /** Sobe ou desce a borda de cima em cada lado: coluna quebrada. */
-  borda?: (lado: number) => number;
-  tampa?: Material;
-}
-
-/** Gira o perfil (raio, altura), de baixo para cima, em volta do eixo. */
-function torno(perfil: (readonly [number, number])[], mat: Material, t: Torneado = {}): Malha {
-  const { lados = 8, voltas = 2, raio = () => 1, borda = () => 0, tampa = mat } = t;
-  const ultimo = perfil.length - 1;
-  const ponto = (anel: number, lado: number): Vetor => {
-    const [r, z] = perfil[anel] ?? [0, 0];
-    const angulo = (lado / lados) * 2 * Math.PI;
-    const longe = r * raio(lado % lados);
-    return [Math.cos(angulo) * longe, Math.sin(angulo) * longe, z + (anel === ultimo ? borda(lado % lados) : 0)];
-  };
-  const malha: Malha = [];
-  let v = 0;
-  for (let anel = 0; anel < ultimo; anel++) {
-    const [[r0, z0], [r1, z1]] = [perfil[anel] ?? [0, 0], perfil[anel + 1] ?? [0, 0]];
-    const [v0, v1] = [v, v + Math.hypot(r1 - r0, z1 - z0) * 32];
-    v = v1;
-    for (let i = 0; i < lados; i++) {
-      const [u0, u1] = [(i / lados) * voltas * N, ((i + 1) / lados) * voltas * N];
-      // Onde o perfil fecha, a face olha para cima; onde abre, para baixo.
-      const dentro: Vetor = [0, 0, (z0 + z1) / 2 + (r1 - r0) * 2];
-      const pontos: Vetor[] = [ponto(anel, i), ponto(anel, i + 1), ponto(anel + 1, i + 1), ponto(anel + 1, i)];
-      const uv: Face['uv'] = [[u0, -v0], [u1, -v0], [u1, -v1], [u0, -v1]];
-      if (r1 === 0) malha.push(face(pontos.slice(0, 3), uv.slice(0, 3), mat, dentro));
-      else if (r0 === 0) malha.push(face([pontos[0]!, pontos[2]!, pontos[3]!], [uv[0]!, uv[2]!, uv[3]!], mat, dentro));
-      else malha.push(face(pontos, uv, mat, dentro));
-    }
-  }
-  const [r, z] = perfil[ultimo] ?? [0, 0];
-  if (r > 0) {
-    const anel = Array.from({ length: lados }, (_, i) => ponto(ultimo, i));
-    const naTampa = ([x, y]: Vetor): readonly [number, number] => [8 + (x / r) * 7.4, 8 + (y / r) * 7.4];
-    anel.forEach((p, i) => {
-      const q = anel[(i + 1) % lados] ?? p;
-      malha.push(face([p, q, [0, 0, z]], [naTampa(p), naTampa(q), [8, 8]], tampa, [0, 0, z - 9]));
-    });
-  }
-  return malha;
-}
-
-interface Colocacao {
-  x?: number;
-  y?: number;
-  z?: number;
-  /** Em volta do eixo vertical, em radianos. */
-  giro?: number;
-  /** Tomba para a frente antes de girar; meia volta de π deita o que estava em pé. */
-  tombo?: number;
-  escala?: number;
-}
-
-export function colocar(malha: Malha, { x = 0, y = 0, z = 0, giro = 0, tombo = 0, escala = 1 }: Colocacao): Malha {
-  const [cg, sg, ct, st] = [Math.cos(giro), Math.sin(giro), Math.cos(tombo), Math.sin(tombo)];
-  const virar = ([a, b, c]: Vetor): Vetor => {
-    const [b2, c2] = [b * ct - c * st, b * st + c * ct];
-    return [a * cg - b2 * sg, a * sg + b2 * cg, c2];
-  };
-  return malha.map((f) => ({
-    ...f,
-    normal: virar(f.normal),
-    pontos: f.pontos.map((p) => {
-      const [a, b, c] = virar(p);
-      return [a * escala + x, b * escala + y, c * escala + z] as const;
-    }),
-  }));
-}
-
-const DEITADO = Math.PI / 2;
-
-function pedra(rng: Rng, raio: number, alto: number, mat: Material): Malha {
-  const fatores = Array.from({ length: 7 }, () => rng.entre(0.78, 1.18));
-  return torno([[raio * 0.85, 0], [raio, alto * 0.35], [raio * 0.8, alto * 0.78], [raio * 0.4, alto]], mat, {
-    lados: 7,
-    raio: (i) => fatores[i] ?? 1,
-  });
-}
-
-/** Várias cópias em volta do meio, cada uma com seu tamanho. */
-function monte(rng: Rng, quantas: number, raio: number, fazer: (i: number) => Malha): Malha {
-  const inicio = rng.entre(0, 6);
-  return Array.from({ length: quantas }, (_, i) => {
-    const angulo = inicio + (i / quantas) * 2 * Math.PI + rng.entre(-0.4, 0.4);
-    const longe = i === 0 ? 0 : raio * rng.entre(0.75, 1.1);
-    return colocar(fazer(i), { x: Math.cos(angulo) * longe, y: Math.sin(angulo) * longe, giro: rng.entre(0, 6) });
-  }).flat();
-}
+import {
+  ADUELA,
+  ANEIS,
+  BARRO,
+  BLOCO,
+  bloco,
+  BRASA,
+  CAIXOTE,
+  CASCA,
+  CERA,
+  CHAMA,
+  CHAPEU,
+  COBERTOR,
+  colocar,
+  cone,
+  type Cor,
+  cor,
+  DEITADO,
+  ESCURO,
+  type Face,
+  face,
+  FAIXA,
+  FERRO,
+  FOLHAGEM,
+  FRONDE,
+  grao,
+  INTEIRA,
+  liso,
+  type Malha,
+  manchado,
+  MARMORE,
+  type Material,
+  material,
+  monte,
+  OSSO,
+  OSSO_VELHO,
+  PANO,
+  pedra,
+  TABUA,
+  TALO,
+  torno,
+  tubo,
+  type Vetor,
+  vezes,
+} from './malhas';
+import { GRANDES_DOS_TEMAS, LUZES_DA_PAREDE } from './objetosDosTemas';
 
 const pedras = (hex: string) => (rng: Rng): Malha => {
   const mat = manchado(hex, 0.28);
@@ -384,6 +203,31 @@ const basalto = (rng: Rng): Malha => {
   );
 };
 
+/** As mais altas do canto, quase até o teto. */
+const colunasDeBasalto = (rng: Rng): Malha => {
+  const [lateral, topo] = [manchado('#4a4041', 0.25), manchado('#776a67', 0.18)];
+  return ([[0, 0.12, 0.9], [0.2, 0.1, 0.68], [-0.2, 0.12, 0.74], [0.1, -0.06, 0.42], [-0.1, -0.06, 0.56], [0.29, -0.06, 0.2], [-0.28, -0.05, 0.28], [0, -0.23, 0.12]] as const).flatMap(
+    ([x, y, alto]) => colocar(torno([[0.112, 0], [0.108, alto * rng.entre(0.85, 1.08)]], lateral, { lados: 6, tampa: topo }), { x, y, giro: Math.PI / 6 }),
+  );
+};
+
+const bigorna = (): Malha => [
+  ...torno([[0.17, 0], [0.16, 0.17]], CASCA, { lados: 9, tampa: ANEIS }),
+  ...colocar(bloco(0.2, 0.14, 0.05, FERRO, true), { z: 0.17 }),
+  ...colocar(bloco(0.1, 0.09, 0.07, FERRO, true), { z: 0.22 }),
+  ...colocar(bloco(0.3, 0.14, 0.08, FERRO, true), { z: 0.29 }),
+  ...colocar(cone(0.045, 0.16, FERRO), { x: 0.14, z: 0.335, giro: -DEITADO, tombo: -DEITADO }),
+  // O martelo largado em cima.
+  ...colocar(bloco(0.025, 0.24, 0.025, TABUA, true), { x: -0.03, z: 0.372, giro: 0.7 }),
+  ...colocar(bloco(0.1, 0.055, 0.055, FERRO), { x: -0.1, y: 0.08, z: 0.37, giro: 0.7 }),
+];
+
+const lingotes = (rng: Rng): Malha =>
+  [[-0.15, 0, 0], [0, 0, 0], [0.15, 0, 0], [-0.075, 0.01, 0.075], [0.08, 0, 0.075], [0, 0.01, 0.15]].flatMap(([x = 0, y = 0, z = 0]) =>
+    colocar(bloco(0.13, 0.3, 0.07, z > 0.1 ? COBRE : FERRO, true), { x, y, z, giro: rng.entre(-0.07, 0.07) }),
+  );
+const COBRE = manchado('#b5673a', 0.2);
+
 const roda = (raio: number): Malha => [
   ...torno([[raio, 0], [raio, 0.05]], FERRO, { lados: 20, voltas: 4, raio: (i) => (i % 4 < 2 ? 1 : 0.8) }),
   ...torno([[raio * 0.3, 0.05], [raio * 0.25, 0.08]], FERRO, { lados: 8, tampa: ESCURO }),
@@ -440,6 +284,24 @@ function costelas(rng: Rng): Malha {
     ...[-0.12, -0.05, 0.02, 0.09].flatMap((y, i) => ([-1, 1] as const).filter(() => rng.chance(0.85)).flatMap((lado) => costela(lado, y, 1 - i * 0.1))),
   ];
 }
+/** O corpo da vértebra de dragão, com a espinha para cima e as duas asas. */
+export function vertebra(raio: number): Malha {
+  return [
+    ...colocar(torno([[raio * 0.62, 0], [raio * 0.5, raio * 0.6], [raio * 0.62, raio * 1.2]], OSSO, { lados: 8 }), { y: raio * 0.6, z: raio * 0.6, tombo: DEITADO }),
+    ...tubo([[0, 0, raio], [0, raio * 0.2, raio * 1.7], [0, raio * 0.5, raio * 2.1]], [raio * 0.22, raio * 0.16, 0.004], OSSO_VELHO),
+    ...([-1, 1] as const).flatMap((l) => tubo([[l * raio * 0.5, 0, raio * 0.7], [l * raio * 1.2, raio * 0.1, raio * 0.75], [l * raio * 1.5, raio * 0.3, raio * 0.5]], [raio * 0.2, raio * 0.14, 0.004], OSSO_VELHO)),
+  ];
+}
+const vertebras = (rng: Rng): Malha => [
+  ...colocar(vertebra(0.17), { x: -0.07, y: 0.05, giro: rng.entre(-0.4, 0.4) }),
+  ...colocar(vertebra(0.13), { x: 0.17, y: -0.12, giro: rng.entre(0.8, 1.6) }),
+];
+/** Sobe pela parede e curva para o meio da sala, por cima das cabeças. */
+const costela = (rng: Rng): Malha => {
+  const x = rng.entre(-0.08, 0.08);
+  return tubo([[x, -0.07, 0], [x, -0.05, 0.3], [x, -0.08, 0.6], [x, -0.17, 0.82], [x, -0.33, 0.94], [x, -0.5, 0.95]], [0.075, 0.06, 0.056, 0.052, 0.042, 0.012], OSSO, 7);
+};
+
 /** Baixinhos, espalhados no piso. */
 const ossos = (restos: (rng: Rng) => Malha) => (rng: Rng): Malha => [
   ...restos(rng),
@@ -913,6 +775,11 @@ const GRANDES: Record<string, (rng: Rng) => Malha> = {
   cristal_sombrio1: cristais('#6f4bb8'),
   basalto0: basalto,
   basalto1: basalto,
+  colunas_basalto: colunasDeBasalto,
+  bigorna,
+  lingotes,
+  vertebras,
+  ...GRANDES_DOS_TEMAS,
   pedras_rubras0: basalto,
   pedras_rubras1: pedras('#7c3b30'),
   fogueira,
@@ -959,6 +826,8 @@ const PEQUENOS: Record<string, (rng: Rng) => Malha> = {
 /** Presos numa face de parede. A fenda é parte da pedra: fica pintada nela. */
 const DE_PAREDE: Record<string, (rng: Rng) => Malha> = {
   correntes,
+  ...LUZES_DA_PAREDE,
+  costela,
   estandarte: estandarte('#8a2f27'),
   estandarte_elfo: estandarte('#4d2c6b'),
   estandarte_rubro: estandarte('#6c1a1a'),

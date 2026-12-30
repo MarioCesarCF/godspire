@@ -5,8 +5,9 @@ import { NOMES_PECA } from '../engine/dados/equipamento';
 import { BIOMAS } from '../engine/dados/biomas';
 import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
 import { INIMIGOS } from '../engine/dados/inimigos';
-import { desenho, nomeDeArquivo, variacoes } from './arte';
+import { desenho, nomeDeArquivo, temDesenho, variacoes } from './arte';
 import { ENFEITES } from './enfeites';
+import { temModelo } from './modelos';
 import { arquivoDaPeca } from './Pecas';
 import { desenhosDoHeroi } from './Retrato';
 import { peca } from '../engine/cenario-teste';
@@ -24,11 +25,13 @@ describe('desenhos', () => {
     for (const chave of Object.keys(INIMIGOS)) expect(desenho(`inimigos/${chave}`)).toBeTruthy();
   });
 
-  it('todo bioma tem enfeites, e todo enfeite tem desenho', () => {
+  it('todo bioma tem enfeites, e todo enfeite tem desenho ou modelo', () => {
     for (const { id } of BIOMAS) {
       const lugares = Object.values(ENFEITES[id] ?? {});
       expect(lugares).toHaveLength(5);
-      for (const nome of lugares.flatMap((l) => Object.keys(l))) expect(desenho(`enfeites/${nome}`)).toBeTruthy();
+      for (const nome of lugares.flatMap((l) => Object.keys(l))) {
+        expect(temDesenho(`enfeites/${nome}`) || temModelo('parede', nome), nome).toBe(true);
+      }
     }
   });
 

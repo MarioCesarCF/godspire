@@ -135,6 +135,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   vem marcado) ou de cima. A escolha fica no jogo salvo e só muda começando outro; quem já jogava segue em primeira
   pessoa. Na visão de cima, as quatro setas andam nas quatro direções e não há minimapa. Regras, andares, cartas nos
   cantos e luta são os mesmos nas duas.
+- **Decidido — só primeira pessoa** (30/12): a visão de cima está desligada. Criar o herói não pergunta mais, e o jogo
+  salvo que estava nela passa para a primeira pessoa (versão 20). O código dela fica guardado para o caso de voltar
+  (`ligada` em `src/ui/CriarHeroi.tsx`), mas não recebe mais nada novo: o que só tem modelo 3D não aparece de cima.
 - **Decidido — controle: quatro setas** (20/12): anda-se só pelas setas em cruz na metade esquerda da faixa de
   controle. Tocar numa seta anda uma casa; segurar anda seguido, uma casa por passo, e soltar para; deslizar o dedo
   para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. O mapa não anda por toque nem por
@@ -653,7 +656,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   em pé.
 - **Decidido — pixel art:** desenhos de 32×32 do Dungeon Crawl Stone Soup (domínio público, CC0),
   montados por `scripts/montar-arte.py`, que recusa os que o pacote lista como sem licença conhecida.
-  A luta é uma cena só, com os dois lados no cenário do bioma. Inimigo, bioma ou classe novos precisam de
+  A luta é uma cena só, com os dois lados no cenário do lugar. Inimigo, bioma ou classe novos precisam de
   desenho: `src/ui/arte.test.ts` cobra.
 - **Decidido — mochila em grade** (17/12): poções e elixires viram ícones em pixel art (16 × 16, desenhados em
   `montar-arte.py`: poção em frasco redondo, elixir em vidro comprido, cada um na sua cor; a mista é metade azul,
@@ -729,6 +732,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   inimigos que andam). Substitui a ronda só visual de 14/12, em que a luta ficava presa à casa do evento. O aventureiro perdido é um
   viajante de capuz verde, sem arma, com uma tocha (montado com peças do kit em `montar-arte.py`): o de
   antes, armado, parecia inimigo.
+- **Decidido — cenários de luta** (30/12): a luta não mostra onde o grupo está, e sim um cenário próprio, em pixel art de
+  240 × 360. São três por bioma, conforme o lugar do encontro (`lugarDaLuta`, em `src/ui/CenarioDaLuta.tsx`): sala,
+  corredor (também as emboscadas e os invasores que alcançam o grupo ali) e guardião da escada. Valem nas duas visões.
+  As cenas saem de `scripts/cenarios/cenas.py`; bioma novo precisa das três. Antes, o fundo era a primeira pessoa parada.
+- **Decidido — contorno nos inimigos** (30/12): todo inimigo tem contorno preto fechado em volta. Os tiles do DCSS trazem o
+  deles em parte dos desenhos; `contornar`, em `montar-arte.py`, completa os outros.
 - **Decidido — arte da primeira pessoa** (26/12): cada bioma tem teto próprio (4 variações, nunca a pedra da parede,
   para a quina de cima aparecer). A passagem secreta tem desenho de frente; o visto do alto segue no mapa
   de cima. Os enfeites de parede saem nas quatro faces, e a porta secreta segue sem nada que a denuncie. Figuras em pé
@@ -758,6 +767,15 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — arte do acampamento** (27/12): fogo animado sobre lenha e brasa, pedras de sentar, e nos cantos fechados
   da sala uma tenda, uma pilha de lenha e uma cama. O clarão do fogo ilumina chão, paredes, objetos e inimigos em volta,
   sem atravessar parede, e a fogueira já achada se vê além do alcance da tocha. Ao descansar, o grupo se vira para ela.
+- **Decidido — salas com tema** (30/12, `planos/andares-com-detalhes.md`): nos 10 biomas, cada sala tem um tema, sem
+  repetir no andar enquanto houver outro: três por bioma, e um só da sala do guardião (tabela no plano). O acampamento
+  fica sem tema. O marco da sala fica num **nicho** aberto na rocha, que se vê e não se pisa: é só visual, não muda o mapa
+  nem os jogos salvos, e nunca toma a porta da escada nem uma passagem secreta. Os objetos da sala seguem o tema. Temas em
+  `src/ui/temas.ts`, marcos em `src/ui/nichos/<bioma>.ts`, objetos em `src/ui/objetosDosTemas.ts`.
+- **Decidido — luz própria** (30/12): o marco de cada sala ilumina o que está em volta, na cor dele, sem atravessar parede, e
+  se vê além da tocha, até 14 casas. Nos corredores, cada bioma tem a sua luz de parede: tocha (Goblins), tocha verde
+  (Catacumbas), cristal (Gelo e Elfos), líquen (Ruínas), fungos (Bosque), rachadura acesa (Vulcão e Abismo), lâmpada
+  (Cidadela) e sol (Deuses). É calculada uma vez por andar. A fogueira usa o mesmo sistema.
 - **Decidido — desempenho do mapa:** o andar é desenhado inteiro uma vez, ao entrar (`src/ui/cenario.ts`), e
   uma camada de escuridão esconde o não revelado. Detalhe de cenário novo entra nesse desenho, para não
   pesar ao andar.

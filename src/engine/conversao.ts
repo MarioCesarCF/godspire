@@ -16,8 +16,10 @@ export type Conversao =
   /** `versao_nova`: salvo por um app mais novo que este. */
   | { problema: 'versao_nova' | 'ilegivel' };
 
+/** Na versão 19 o formato é o da 20, mas dava para jogar com a visão de cima. */
+type JogoV19 = EstadoJogo;
 type IncursaoV18 = Omit<EstadoIncursao, 'relogio' | 'acima'>;
-type JogoV18 = Omit<EstadoJogo, 'incursao'> & { incursao: IncursaoV18 | null };
+type JogoV18 = Omit<JogoV19, 'incursao'> & { incursao: IncursaoV18 | null };
 /** Na versão 17, os invasores vinham uma vez por bioma e não voltavam. */
 type InvasoesV17 = Partial<Record<BiomaId, number | 'vieram'>>;
 type IncursaoV17 = Omit<IncursaoV18, 'invasoes'> & { invasoes: InvasoesV17 };
@@ -73,15 +75,16 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 18) return { jogo: daVersao18(salvo as JogoV18) };
-    if (versao === 17) return { jogo: daVersao18(daVersao17(salvo as JogoV17)) };
-    if (versao === 16) return { jogo: daVersao18(daVersao17(daVersao16(salvo as JogoV16))) };
-    if (versao === 15) return { jogo: daVersao18(daVersao17(daVersao16(daVersao15(salvo as JogoV15)))) };
-    if (versao === 14) return { jogo: daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(salvo as JogoV14))))) };
-    if (versao === 13) return { jogo: daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(salvo as JogoV13)))))) };
-    if (versao === 12) return { jogo: daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(salvo as JogoV12))))))) };
-    if (versao === 11) return { jogo: daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11)))))))) };
-    if (versao === 10) return { jogo: daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10))))))))) };
+    if (versao === 19) return { jogo: daVersao19(salvo as JogoV19) };
+    if (versao === 18) return { jogo: daVersao19(daVersao18(salvo as JogoV18)) };
+    if (versao === 17) return { jogo: daVersao19(daVersao18(daVersao17(salvo as JogoV17))) };
+    if (versao === 16) return { jogo: daVersao19(daVersao18(daVersao17(daVersao16(salvo as JogoV16)))) };
+    if (versao === 15) return { jogo: daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(salvo as JogoV15))))) };
+    if (versao === 14) return { jogo: daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(salvo as JogoV14)))))) };
+    if (versao === 13) return { jogo: daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(salvo as JogoV13))))))) };
+    if (versao === 12) return { jogo: daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(salvo as JogoV12)))))))) };
+    if (versao === 11) return { jogo: daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11))))))))) };
+    if (versao === 10) return { jogo: daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10)))))))))) };
     const v9 = (): JogoV9 => {
       if (versao === 9) return salvo as JogoV9;
       if (versao === 8) return daVersao8(salvo as JogoV8);
@@ -93,7 +96,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
       const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
       return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
     };
-    return { jogo: daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9())))))))))) };
+    return { jogo: daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9()))))))))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -352,9 +355,14 @@ function daVersao17(antigo: JogoV17): JogoV18 {
 }
 
 /** A versão 19 trouxe o jato de fogo, que segue o relógio do andar, e o alçapão, que guarda o andar de cima. */
-function daVersao18(antigo: JogoV18): EstadoJogo {
+function daVersao18(antigo: JogoV18): JogoV19 {
   const { incursao } = antigo;
   return { ...antigo, versao: 19, incursao: incursao && { ...incursao, relogio: 0, acima: null } };
+}
+
+/** Na versão 20 só se joga em primeira pessoa: quem via de cima passa para ela, no mesmo ponto do jogo. */
+function daVersao19(antigo: JogoV19): EstadoJogo {
+  return { ...antigo, versao: 20, visao: 'primeira_pessoa' };
 }
 
 type ComPersonagens = Pick<JogoV4, 'grupo' | 'reserva' | 'taverna'> & {

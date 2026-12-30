@@ -7,10 +7,12 @@ import { RESUMO_CLASSE } from './descricoes';
 import { Instalar } from './Instalar';
 import { Retrato } from './Retrato';
 
-const VISOES: { id: Visao; nome: string; resumo: string }[] = [
-  { id: 'primeira_pessoa', nome: 'Primeira pessoa', resumo: 'Você vê a torre pelos olhos do grupo, com um minimapa.' },
-  { id: 'de_cima', nome: 'De cima', resumo: 'Você vê o andar do alto, com o seu herói no meio.' },
+/** A visão de cima está guardada: o código dela segue no projeto. Para oferecer de novo, basta `ligada: true`. */
+const TODAS_AS_VISOES: { id: Visao; nome: string; resumo: string; ligada: boolean }[] = [
+  { id: 'primeira_pessoa', nome: 'Primeira pessoa', resumo: 'Você vê a torre pelos olhos do grupo, com um minimapa.', ligada: true },
+  { id: 'de_cima', nome: 'De cima', resumo: 'Você vê o andar do alto, com o seu herói no meio.', ligada: false },
 ];
+const VISOES = TODAS_AS_VISOES.filter((v) => v.ligada);
 
 const IDS = Object.keys(CLASSES) as ClasseId[];
 
@@ -74,18 +76,20 @@ export function CriarHeroi({ aoCriar }: { aoCriar: (heroi: NovoHeroi, visao: Vis
           </div>
         </fieldset>
 
-        <fieldset>
-          <legend>Visão da torre</legend>
-          <div className="opcoes visoes">
-            {VISOES.map((v) => (
-              <label key={v.id} className="opcao">
-                <input type="radio" name="visao" checked={visao === v.id} onChange={() => setVisao(v.id)} />
-                <span>{v.nome}</span>
-              </label>
-            ))}
-          </div>
-          <p className="suave">{VISOES.find((v) => v.id === visao)?.resumo} Só dá para mudar começando outro jogo.</p>
-        </fieldset>
+        {VISOES.length > 1 && (
+          <fieldset>
+            <legend>Visão da torre</legend>
+            <div className="opcoes visoes">
+              {VISOES.map((v) => (
+                <label key={v.id} className="opcao">
+                  <input type="radio" name="visao" checked={visao === v.id} onChange={() => setVisao(v.id)} />
+                  <span>{v.nome}</span>
+                </label>
+              ))}
+            </div>
+            <p className="suave">{VISOES.find((v) => v.id === visao)?.resumo} Só dá para mudar começando outro jogo.</p>
+          </fieldset>
+        )}
 
         <label className="campo">
           Nome

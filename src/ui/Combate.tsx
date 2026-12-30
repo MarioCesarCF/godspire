@@ -50,7 +50,7 @@ interface Props {
   grupo: Personagem[];
   /** Quem subiu de nível com o XP desta luta: ganha o aviso no fim. */
   niveis: { id: string; nivel: number }[];
-  /** O cenário atrás dos inimigos: o que o grupo via ao começar a luta. */
+  /** O cenário atrás dos inimigos. */
   fundo: ReactNode;
   /** As setas apagadas, iguais às da exploração. */
   ladosViram: boolean;

@@ -6,6 +6,7 @@ Só precisa rodar quando uma receita daqui muda. Exige Python com Pillow e uma c
 """
 import colorsys
 import json
+import math
 import random
 import re
 import sys
@@ -280,6 +281,34 @@ def pisar(im, desnivel=0):
     return nivelado.crop((0, pe - im.height, im.width, pe))
 
 
+def contornar(im, limite=127):
+    """Contorno preto em volta da figura toda, onde o desenho não traz o dele: no escuro, sem ele, ela se perde."""
+    im = im.convert('RGBA')
+    figura = lambda c: c[3] > limite and max(c[:3]) >= 40
+    vizinhos = ((0, 1), (0, -1), (1, 0), (-1, 0))
+    # Quem encosta na beirada sem contorno anda um ponto para o lado que tem folga.
+    x0, y0, x1, y1 = im.getbbox()
+    coluna = lambda x: any(figura(im.getpixel((x, y))) for y in range(im.height))
+    linha = lambda y: any(figura(im.getpixel((x, y))) for x in range(im.width))
+    dx = 1 if coluna(0) and x1 < im.width else -1 if coluna(im.width - 1) and x0 > 0 else 0
+    dy = 1 if linha(0) and y1 < im.height else -1 if linha(im.height - 1) and y0 > 0 else 0
+    movida = Image.new('RGBA', im.size)
+    movida.paste(im, (dx, dy))
+    contorno = Image.new('RGBA', im.size)
+    saida = movida.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            if figura(movida.getpixel((x, y))):
+                # Sem folga nenhuma, o contorno toma o lugar do último ponto.
+                if x in (0, im.width - 1) or y in (0, im.height - 1):
+                    saida.putpixel((x, y), (0, 0, 0, 255))
+                continue
+            if any(0 <= x + a < im.width and 0 <= y + b < im.height and figura(movida.getpixel((x + a, y + b))) for a, b in vizinhos):
+                contorno.putpixel((x, y), (0, 0, 0, 255))
+    contorno.alpha_composite(saida)
+    return contorno
+
+
 def inimigos():
     esverdear = lambda im: trocar_cor(im, lambda h, s, v: 170 < h < 260, lambda h, s, v: (158, s * 0.75, v))
     dourar = lambda im: trocar_cor(im, lambda h, s, v: 170 < h < 260, lambda h, s, v: (42, s + 0.4, v * 1.05))
@@ -359,7 +388,8 @@ def inimigos():
         todos[nome] = pisar(todos[nome], desnivel)
     # O escuro embaixo da geleia é dela, não sombra.
     todos['slime'] = tapar(todos['slime'], '#10261d')
-    return todos
+    # O fantasma some aos poucos na cauda: conta até o quase transparente.
+    return {nome: contornar(im, 20 if nome == 'fantasma' else 127) for nome, im in todos.items()}
 
 
 # Desenho próprio: o pacote não tem fogueira. Cada letra é um ponto de 2×2.
@@ -924,6 +954,14 @@ def enfeites():
         **{f'basalto{i}': pedras('#3b3335', '#6b5c5a', i) for i in range(2)},
         **{f'pontas_basalto{i}': pontas('#2f282b', '#6a3a2e', i) for i in range(2)},
         'cinzas': cinzas(),
+        'bigorna': bigorna(),
+        'lingotes': lingotes(),
+        'colunas_basalto': colunas_basalto(),
+        'vertebras': vertebras(),
+        'veio': veio(),
+        'fornalha': fornalha(),
+        'cranio_dragao': cranio_dragao(),
+        **{f'lava{i}': lava(i) for i in range(4)},
         # Cidadela de Ferro
         **{f'sucata{i}': pedras('#4c5258', '#9aa2aa', i) for i in range(2)},
         'engrenagem': engrenagem(),
@@ -941,6 +979,101 @@ def enfeites():
         'estandarte': estandarte(),
         'correntes': correntes(),
     }
+
+
+# Coração do Vulcão: o que há nas salas com tema, na visão de cima.
+def bigorna():
+    im, d = tela()
+    d.ellipse((6, 22, 27, 29), fill=(0, 0, 0, 90))
+    d.rectangle((11, 19, 21, 26), fill='#6b4a28', outline=CONTORNO)
+    d.line((13, 21, 13, 25), fill='#8a6338')
+    d.polygon(((3, 9), (9, 8), (24, 8), (24, 13), (19, 14), (20, 18), (12, 18), (13, 14), (8, 13)), fill='#70757f', outline=CONTORNO)
+    d.line((9, 9, 23, 9), fill='#a4abb8')
+    d.line((14, 6, 24, 3), fill='#8a5c30', width=2)
+    d.rectangle((11, 4, 15, 8), fill='#555a63', outline=CONTORNO)
+    return im
+
+
+def lingotes():
+    im, d = tela()
+    d.ellipse((4, 21, 29, 29), fill=(0, 0, 0, 90))
+    for x, y, cor, luz in ((4, 19, '#70757f', '#a4abb8'), (16, 19, '#70757f', '#a4abb8'), (10, 12, '#b5673a', '#e39a62')):
+        d.polygon(((x + 2, y), (x + 9, y), (x + 11, y + 7), (x, y + 7)), fill=cor, outline=CONTORNO)
+        d.line((x + 3, y + 1, x + 8, y + 1), fill=luz)
+    return im
+
+
+def colunas_basalto():
+    im, d = tela()
+    d.ellipse((3, 22, 29, 30), fill=(0, 0, 0, 90))
+    for x, y in ((11, 1), (4, 7), (18, 6), (11, 13), (22, 16), (3, 18)):
+        d.rectangle((x, y + 3, x + 7, 27), fill='#463b3c', outline=CONTORNO)
+        d.line((x + 2, y + 6, x + 2, 26), fill='#5f5152')
+        d.polygon(((x + 2, y), (x + 5, y), (x + 7, y + 3), (x + 5, y + 6), (x + 2, y + 6), (x, y + 3)), fill='#8d7d77', outline=CONTORNO)
+    return im
+
+
+def vertebras():
+    im, d = tela()
+    for x, y in ((4, 12), (17, 16)):
+        d.ellipse((x, y + 8, x + 12, y + 13), fill=(0, 0, 0, 90))
+        d.polygon(((x, y + 5), (x + 4, y + 3), (x + 6, y - 3), (x + 8, y + 3), (x + 12, y + 5), (x + 8, y + 7), (x + 8, y + 11), (x + 4, y + 11), (x + 4, y + 7)), fill='#b5aa8a', outline=CONTORNO)
+        d.point([(x + 6, y), (x + 6, y + 2), (x + 5, y + 5), (x + 6, y + 5)], fill='#e6dcbc')
+    return im
+
+
+def veio():
+    im = Image.new('RGBA', (32, 32))
+    d = ImageDraw.Draw(im)
+    ramos = ([(20, 2), (17, 8), (20, 13), (14, 18), (16, 24), (12, 30)], [(20, 13), (25, 17)], [(14, 18), (8, 21)])
+    for cor, largura in (('#7c1f0e', 4), ('#f0761c', 2), ('#ffe07a', 1)):
+        for ramo in ramos:
+            d.line(ramo, fill=cor, width=largura)
+    return im
+
+
+def lava(variacao):
+    """Emenda com ela mesma e com as outras: o desenho é o mesmo, só o grão muda."""
+    rng = random.Random(variacao)
+    im = Image.new('RGBA', (32, 32))
+    for y in range(32):
+        for x in range(32):
+            a, b = x / 32 * 2 * math.pi, y / 32 * 2 * math.pi
+            v = math.sin(a + 1.3 * math.sin(2 * b)) + 0.7 * math.sin(3 * b + a + 1.1 * math.sin(2 * a)) + (rng.random() - 0.5) * 0.5
+            cor = '#8a2410' if v > 1.15 else '#c9431a' if v > 0.6 else '#f0761c' if v > -0.1 else '#ffa62e' if v > -0.9 else '#ffe07a'
+            im.putpixel((x, y), ImageColor.getrgb(cor) + (255,))
+    return im
+
+
+def fornalha():
+    im, d = tela()
+    d.rectangle((2, 3, 29, 30), fill='#6e4a40', outline=CONTORNO)
+    for y in range(8, 30, 5):
+        d.line((3, y, 28, y), fill='#4c312a')
+    d.rectangle((0, 7, 31, 11), fill='#70757f', outline=CONTORNO)
+    d.line((1, 8, 30, 8), fill='#a4abb8')
+    d.pieslice((7, 13, 24, 32), 180, 360, fill='#b8321a', outline=CONTORNO)
+    d.rectangle((7, 22, 24, 29), fill='#b8321a')
+    d.polygon(((9, 29), (11, 20), (14, 24), (16, 16), (19, 23), (21, 20), (23, 29)), fill='#ffa62e')
+    d.polygon(((12, 29), (16, 22), (20, 29)), fill='#ffe07a')
+    for x in (10, 15, 20):
+        d.line((x, 15, x, 29), fill='#33363c')
+    return im
+
+
+def cranio_dragao():
+    im, d = tela()
+    for x1, y1, x2, y2 in ((21, 9, 31, 2), (23, 12, 31, 10), (22, 16, 30, 18)):
+        d.line((x1, y1, x2, y2), fill=CONTORNO, width=4)
+        d.line((x1, y1, x2, y2), fill='#978b6c', width=2)
+    d.polygon(((1, 15), (11, 9), (18, 6), (25, 9), (25, 18), (16, 20), (2, 20)), fill='#b5aa8a', outline=CONTORNO)
+    d.polygon(((3, 25), (17, 23), (23, 18), (24, 22), (18, 28), (4, 28)), fill='#978b6c', outline=CONTORNO)
+    d.line((5, 14, 17, 8), fill='#e6dcbc')
+    d.polygon(((14, 13), (20, 11), (20, 15), (15, 16)), fill='#17110d')
+    d.point([(17, 13), (18, 13)], fill='#ffa62e')
+    for x in (4, 8, 12, 15):
+        d.line((x, 20, x, 23), fill='#e6dcbc')
+    return im
 
 
 def alagar(im):

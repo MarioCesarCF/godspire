@@ -42,6 +42,7 @@ const SALVOS_V15 = ler(15) as Record<'cidade' | 'naFogueira' | 'naFogueiraAperta
 const SALVOS_V16 = ler(16) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V17 = ler(17) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V18 = ler(18) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V19 = ler(19) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -655,17 +656,17 @@ describe('converter da versão 15', () => {
 });
 
 describe('converter da versão 16', () => {
-  it.each(Object.entries(SALVOS_V16))('%s: só muda as armadilhas, e a visão escolhida fica', (_nome, salvo) => {
+  it.each(Object.entries(SALVOS_V16))('%s: só muda as armadilhas, e a visão passa a primeira pessoa', (_nome, salvo) => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, incursao: comEspinhos(salvo.incursao) });
+    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa', incursao: comEspinhos(salvo.incursao) });
   });
 
   it('no andar 15 em curso, a armadilha pisada conta como acionada e a outra vira espinhos', () => {
     const j = convertido(SALVOS_V16.noMeioDoAndar);
     if (!j.incursao) throw new Error('sem incursão');
-    expect(j.visao).toBe('de_cima');
+    expect(j.visao).toBe('primeira_pessoa');
     expect(armadilhasUsadas(j.incursao)).toMatchObject([{ evento: { id: 'armadilha-1', armadilha: 'espinhos' }, desarmada: false }]);
     const outra = j.incursao.mapa.eventos.find((ev) => ev.id === 'armadilha-2');
     if (!outra) throw new Error('sem a outra armadilha');
@@ -716,6 +717,22 @@ describe('converter da versão 18', () => {
   it('no meio do andar 75, o relógio passa a contar, e o grupo volta à cidade', () => {
     const j = convertido(SALVOS_V18.noMeioDoAndar);
     expect(agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo.incursao?.relogio).toBe(500);
+    expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
+  });
+});
+
+describe('converter da versão 19', () => {
+  it.each(Object.entries(SALVOS_V19))('%s: passa para a primeira pessoa, e o resto fica', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa' });
+  });
+
+  it('quem via de cima segue no mesmo andar e volta à cidade', () => {
+    expect(SALVOS_V19.noMeioDoAndar?.visao).toBe('de_cima');
+    const j = convertido(SALVOS_V19.noMeioDoAndar);
+    expect(agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo.incursao).not.toBeNull();
     expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
   });
 });

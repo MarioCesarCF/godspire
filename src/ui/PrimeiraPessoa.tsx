@@ -1,19 +1,22 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
-import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, passoDoGrupo, posicaoDe, temLinhaDeVisao } from '../engine/exploracao';
+import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, passoDoGrupo, posicaoDe } from '../engine/exploracao';
 import { distancia, escadaDe, indiceDe, pontoDe } from '../engine/mapa';
 import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
 import { desenho, variacoes } from './arte';
 import { variacaoDe } from './cenario';
 import { tocarDoLado } from './audio';
-import { enfeitesDasOutrasFaces, enfeitesDoAndar, naFace, objetosDoAcampamento, objetosDoAndar, objetosSuspensos, type Objeto } from './enfeites';
+import { costelasDoAndar, enfeitesDasOutrasFaces, enfeitesDoAndar, naFace, objetosDoAcampamento, objetosDoAndar, objetosSuspensos, type Objeto } from './enfeites';
 import { chamaDoJato, desenhoDoBotao, GOLPE_DA_ARMADILHA, marcasDeArmadilha, poeiraDoTeto, quedaDaPedra, RESTO_DOS_ESPINHOS, saidaDosEspinhos } from './armadilhas';
 import type { Sinal } from './Mapa';
-import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, bocaDoJato, colocar, espinhos, labareda, modelo, noVaoDaPorta, pedraNaCorrente, poeira, temModelo, type Porte } from './modelos';
+import { colocar } from './malhas';
+import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, bocaDoJato, espinhos, labareda, modelo, noVaoDaPorta, pedraNaCorrente, poeira, temModelo, type Porte } from './modelos';
+import { nicho as modeloDoNicho } from './nichos';
 import { giroDe, ladoForaDaVista, type Lado } from './olhar';
 import { desenhoDoInimigo, desenhosDoHeroi, flutua } from './Retrato';
-import { assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa, type Solido } from './visao';
+import { LUZES, TEMAS, espalhar, focosDosNichos, focosDasParedes, meioDoNicho, praFora, temasDoAndar, vaoDoNicho, type Foco, type SalaComTema } from './temas';
+import { acender, assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa, type Solido } from './visao';
 
 /** Quanto leva virar um quarto de volta. */
 export const GIRO_MS = 200;
@@ -29,6 +32,8 @@ const QUADRO_PARADO_MS = 160;
 const DISTANCIA_DO_ALERTA = 4;
 /** A chama da tocha: quanto a luz sobe e desce, e em que ritmos. Dois juntos não parecem um pisca-pisca. */
 const CHAMA = { forca: 0.035, ritmosMs: [190, 470] } as const;
+/** O clarão da fogueira: a cor, a força ao lado dela e até quantas casas chega. */
+const CLARAO_DA_FOGUEIRA = { cor: [1.25, 0.78, 0.4], forca: 0.95, raio: 3.8, z: 0.25 } as const;
 /** A fogueira oscila mais que a tocha. */
 const FOGUEIRA = { forca: 0.13, ritmosMs: [130, 310] } as const;
 const LABAREDA_MS = 150;
@@ -200,8 +205,6 @@ interface Props {
   giro: number;
   /** A porta da escada já se abriu. */
   portaAberta: boolean;
-  /** Cenário da luta: sem os inimigos do mapa, que já estão nela, e sem controles. */
-  naLuta?: boolean;
   sinal?: Sinal | null;
   /** O relógio do andar neste instante: é o ritmo dos jatos de fogo. */
   hora: () => number;
@@ -211,17 +214,19 @@ interface Props {
   aoVirar?: (sentido: 1 | -1) => void;
 }
 
-export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = false, sinal, hora, aoAndar, aoVirar }: Props) {
+export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora, aoAndar, aoVirar }: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
   const bioma = biomaDoAndar(cena.andar).id;
   const visiveis = eventosVisiveis(cena);
-  const andantes = naLuta ? [] : visiveis.filter(ehLuta);
+  const andantes = visiveis.filter(ehLuta);
 
   const portas = visiveis.filter((ev) => ev.tipo === 'porta_secreta').map((ev) => ev.id).join();
   const enfeites = useMemo(
     () => {
       const [soltos, nasFaces] = [enfeitesDoAndar(cena, bioma), enfeitesDasOutrasFaces(cena, bioma)];
-      return { soltos, nasFaces, objetos: [...objetosDoAndar(cena, bioma), ...objetosSuspensos(soltos, nasFaces, cena.mapa.lado)] };
+      const luzes = [...soltos.filter((e) => e.lugar === 'parede').map(({ em, nome }) => ({ em, nome, face: 2 })), ...nasFaces].filter((e) => e.nome in LUZES);
+      const objetos = [...objetosDoAndar(cena, bioma), ...objetosSuspensos(soltos, nasFaces, cena.mapa.lado), ...costelasDoAndar(cena, bioma)];
+      return { soltos, nasFaces, luzes, temas: temasDoAndar(cena, bioma), objetos };
     },
     [cena.mapa, bioma],
   );
@@ -295,6 +300,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
         cor: corDaLuz(canvas),
         forca: semAnimar ? 1 : oscilar(agora, CHAMA),
         forcaDoFogo: semAnimar ? 1 : oscilar(agora, FOGUEIRA),
+        tempo: semAnimar ? 0 : agora / 1000,
       });
     };
     medir.observe(canvas);
@@ -328,13 +334,9 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
     <div
       className={`mapa visao bioma-${bioma}`}
       style={{ '--passo': `${passoDoGrupo(cena)}ms` } as CSSProperties}
-      {...(naLuta
-        ? { 'aria-hidden': true }
-        : {
-            role: 'application',
-            'aria-label': 'O caminho à frente. Setas para cima e para baixo andam; para os lados, viram.',
-            tabIndex: 0,
-          })}
+      role="application"
+      aria-label="O caminho à frente. Setas para cima e para baixo andam; para os lados, viram."
+      tabIndex={0}
       onKeyDown={(ev) => {
         const tecla = TECLAS[ev.key];
         if (!tecla) return;
@@ -358,6 +360,8 @@ interface NaCena {
   enfeites: {
     soltos: ReturnType<typeof enfeitesDoAndar>;
     nasFaces: ReturnType<typeof enfeitesDasOutrasFaces>;
+    luzes: { em: Ponto; face: number; nome: string }[];
+    temas: SalaComTema[];
     objetos: Objeto[];
   };
   bioma: string;
@@ -366,21 +370,15 @@ interface NaCena {
 
 /** Um pouco mais larga que o objeto. */
 const RAIO_DA_SOMBRA: Record<Porte, number> = { grande: 0.27, pequeno: 0.2, parede: 0, teto: 0 };
-/** Até onde se procura chão iluminado pela fogueira, em casas. */
-const VOLTA_DO_FOGO = 3;
-
-/** A fogueira já achada, o que há em volta e as casas em que o clarão bate. */
-function acampamentoDe(cena: EstadoIncursao) {
-  const ev = fogueira(cena);
-  if (!ev) return undefined;
-  const { lado } = cena.mapa;
-  const { x, y } = ev.posicao;
-  const casas = new Set<number>();
-  for (let i = 0; i < lado ** 2; i++) {
-    const p = pontoDe(lado, i);
-    if (distancia(p, ev.posicao) <= VOLTA_DO_FOGO && aberta(cena, p) && temLinhaDeVisao(cena, ev.posicao, p)) casas.add(i);
-  }
-  return { x: x + 0.5, y: y + 0.5, casas, objetos: objetosDoAcampamento(cena, ev.posicao, assentos(cena, ev)) };
+/** O que o nicho tem dentro, com a luz da lava dele. */
+function solidoDoNicho({ tema, nicho }: SalaComTema): Solido[] {
+  if (!nicho) return [];
+  const { x, y, giro } = meioDoNicho(nicho);
+  const fora = praFora(nicho.face);
+  const malha = modeloDoNicho(tema, nicho.casas.length, nicho.fundo, (nicho.casas[0]?.x ?? 0) + (nicho.casas[0]?.y ?? 0));
+  const { cor, forca } = TEMAS[tema].luz;
+  const dentro: Foco = { cor, forca: forca * 1.1, raio: nicho.fundo + 2, x: x - fora.x * nicho.fundo * 0.45, y: y - fora.y * nicho.fundo * 0.45, z: 0.05 };
+  return [assentar(colocar(malha, { x, y, giro }), x, y, 0, [dentro], Math.max(nicho.casas.length / 2, nicho.fundo))];
 }
 
 let montado: { de: unknown[]; feito: Cenario } | null = null;
@@ -427,7 +425,16 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
       portas.push({ porte: 'parede', nome, variacao: 0, ...naFace(porta, face), escala: 1 });
     }
   }
-  const fogo = acampamentoDe(cena);
+  for (const { nicho } of enfeites.temas) {
+    nicho?.casas.forEach((casa, i) => vaos.set(chaveDaFace(indiceDe(lado, casa), nicho.face), vaoDoNicho(nicho, i)));
+  }
+  const fogo = fogueira(cena);
+  const focos = [
+    ...(fogo ? [espalhar(cena, { ...CLARAO_DA_FOGUEIRA, x: fogo.posicao.x + 0.5, y: fogo.posicao.y + 0.5 }, fogo.posicao)] : []),
+    ...focosDosNichos(cena, enfeites.temas),
+    ...focosDasParedes(cena, enfeites.luzes),
+  ];
+  const doAcampamento = fogo ? objetosDoAcampamento(cena, fogo.posicao, assentos(cena, fogo)) : [];
   const feito: Cenario = {
     lado,
     solida,
@@ -436,13 +443,14 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
     sobreposta,
     naParede,
     vaos,
-    solidos: [...enfeites.objetos, ...portas, ...(fogo?.objetos ?? [])].map(({ porte, nome, variacao, x, y, giro, escala }) => {
+    solidos: enfeites.temas.flatMap(solidoDoNicho).concat([...enfeites.objetos, ...portas, ...doAcampamento].map(({ porte, nome, variacao, x, y, giro, escala }) => {
       // Na divisa das duas casas, a luz que vale é a da casa da frente.
       const fora = porte === 'parede' ? 0.1 : 0;
       const casa = { x: Math.floor(x + Math.sin(giro) * fora), y: Math.floor(y - Math.cos(giro) * fora) };
-      return assentar(colocar(modelo(porte, nome, variacao), { x, y, giro, escala }), x, y, RAIO_DA_SOMBRA[porte] * escala, fogo?.casas.has(indiceDe(lado, casa)) ? fogo : undefined);
-    }),
-    fogo,
+      const solido = assentar(colocar(modelo(porte, nome, variacao), { x, y, giro, escala }), x, y, RAIO_DA_SOMBRA[porte] * escala, focos.filter((f) => f.casas.has(indiceDe(lado, casa))));
+      return { ...solido, noPiso: porte === 'grande' || porte === 'pequeno' };
+    })),
+    luzes: acender(focos, lado),
   };
   montado = falta ? null : { de, feito };
   return feito;

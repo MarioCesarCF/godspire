@@ -2,6 +2,7 @@ import { CHAO, PORTA_SECRETA, distancia, escadaDe, indiceDe, mesmoPonto, pontoDe
 import { criarRng, derivarSemente, sortearPorPeso } from '../engine/rng';
 import type { EstadoIncursao, Ponto } from '../engine/types';
 import { VARIACOES_DO_MODELO, temModelo, type Porte } from './modelos';
+import { LUZES, TEMAS, faceTomada, naSala, paredesDasCostelas, temasDoAndar } from './temas';
 
 /**
  * Onde o enfeite cabe: solto no chão; encostado na parede de cima de uma sala; pendurado dela; no
@@ -21,71 +22,71 @@ export const ENFEITES: Record<string, Record<Lugar, Record<string, number>>> = {
     encosto: { caixa0: 3, caixa1: 2, barril: 3, vaso0: 1, vaso1: 1 },
     teto: { estalactites0: 1, estalactites1: 1 },
     canto: { teia: 1 },
-    parede: { fenda0: 2, fenda1: 2, estandarte: 2, correntes: 1 },
+    parede: { fenda0: 2, fenda1: 2, estandarte: 2, correntes: 1, tocha: 4 },
   },
   catacumbas: {
     chao: { rachadura0: 3, rachadura1: 3, pedras0: 1, pedras1: 1, ossos0: 3, ossos1: 3, ossos2: 3 },
     encosto: { vaso0: 3, vaso1: 3, velas: 3, caixa1: 1, raizes: 1 },
     teto: { estalactites0: 1, estalactites1: 1 },
     canto: { teia: 1 },
-    parede: { fenda0: 2, fenda1: 2, correntes: 3 },
+    parede: { fenda0: 2, fenda1: 2, correntes: 3, tocha_verde: 4 },
   },
   gelo: {
     chao: { rachadura0: 2, rachadura1: 2, neve0: 4, neve1: 4, ossos1: 1, ossos2: 1 },
     encosto: { cristal0: 4, cristal1: 4, caixa1: 1, barril: 1 },
     teto: { pingentes0: 1, pingentes1: 1 },
     canto: { pingentes0: 2, pingentes1: 2, teia: 1 },
-    parede: { fenda0: 1, fenda1: 1 },
+    parede: { fenda0: 1, fenda1: 1, cristal_gelo: 4 },
   },
   ruinas: {
     chao: { rachadura0: 2, rachadura1: 2, conchas: 3, algas: 4, pedras0: 2, pedras1: 2, ossos2: 1, tabuas: 1 },
     encosto: { coluna0: 3, coluna1: 3, arbusto: 3, vaso0: 1, vaso1: 2 },
     teto: { estalactites0: 1, estalactites1: 1 },
     canto: { teia: 1 },
-    parede: { fenda0: 2, fenda1: 2, correntes: 1 },
+    parede: { fenda0: 2, fenda1: 2, correntes: 1, liquen: 4 },
   },
   bosque: {
     chao: { folhas: 5, cogumelos: 3, musgo0: 2, musgo1: 2, pedras0: 1, pedras1: 1, ossos2: 1, tabuas: 1 },
     encosto: { toco: 4, samambaia: 4, arbusto: 3, raizes: 2 },
     teto: { cipos0: 1, cipos1: 1 },
     canto: { teia: 3, cipos0: 1 },
-    parede: { fenda0: 1, fenda1: 1 },
+    parede: { fenda0: 1, fenda1: 1, fungos: 4 },
   },
-  // Nada aceso: brasa no chão pareceria armadilha ou fogueira.
+  // Nada aceso no chão: brasa nele pareceria armadilha ou fogueira.
   vulcao: {
     chao: { rachadura0: 3, rachadura1: 3, basalto0: 3, basalto1: 3, cinzas: 4, ossos0: 1, ossos1: 1 },
     encosto: { basalto0: 2, basalto1: 2, coluna0: 1, coluna1: 1, vaso1: 1 },
     teto: { pontas_basalto0: 1, pontas_basalto1: 1 },
     canto: { pontas_basalto0: 1, pontas_basalto1: 1 },
-    parede: { fenda0: 2, fenda1: 2, correntes: 2 },
+    parede: { fenda0: 1, fenda1: 1, correntes: 2, veio: 4 },
   },
   cidadela: {
     chao: { rachadura0: 2, rachadura1: 2, sucata0: 3, sucata1: 3, engrenagem: 3, tabuas: 1 },
     encosto: { barril: 3, caixa0: 3, caixa1: 2, coluna0: 1, coluna1: 1 },
     teto: { estalactites0: 1, estalactites1: 1 },
     canto: { teia: 1 },
-    parede: { fenda0: 1, fenda1: 1, correntes: 4, estandarte: 1 },
+    parede: { fenda0: 1, fenda1: 1, correntes: 4, estandarte: 1, lampada: 4 },
   },
   elfos: {
     chao: { rachadura0: 2, rachadura1: 2, pedras_sombrias0: 3, pedras_sombrias1: 3, cogumelos: 2, ossos2: 1 },
     encosto: { cristal_sombrio0: 4, cristal_sombrio1: 4, vaso0: 2, velas: 2, coluna1: 1 },
     teto: { estalactites0: 1, estalactites1: 1 },
     canto: { teia: 3 },
-    parede: { fenda0: 1, fenda1: 1, estandarte_elfo: 4 },
+    parede: { fenda0: 1, fenda1: 1, estandarte_elfo: 4, cristal_lua: 4 },
   },
   abismo: {
     chao: { rachadura0: 3, rachadura1: 3, pedras_rubras0: 3, pedras_rubras1: 3, ossos0: 2, ossos1: 2, ossos2: 2, cinzas: 2 },
     encosto: { pedras_rubras0: 2, pedras_rubras1: 2, coluna0: 1, coluna1: 1, vaso1: 2 },
     teto: { pontas_basalto0: 1, pontas_basalto1: 1 },
     canto: { pontas_basalto0: 1, pontas_basalto1: 1 },
-    parede: { fenda0: 2, fenda1: 2, correntes: 3, estandarte_rubro: 2 },
+    parede: { fenda0: 2, fenda1: 2, correntes: 3, estandarte_rubro: 2, veio_rubro: 4 },
   },
   deuses: {
     chao: { rachadura0: 1, rachadura1: 1, pedras_douradas0: 3, pedras_douradas1: 3 },
     encosto: { coluna0: 4, coluna1: 4, vaso0: 3, velas: 3 },
     teto: { pontas_marmore0: 1, pontas_marmore1: 1 },
     canto: { pontas_marmore0: 1, pontas_marmore1: 1 },
-    parede: { fenda0: 1, fenda1: 1, estandarte_celeste: 4 },
+    parede: { fenda0: 1, fenda1: 1, estandarte_celeste: 4, sol: 4 },
   },
 };
 
@@ -114,10 +115,11 @@ export function enfeitesDasOutrasFaces(
   if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
   const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
   const escada = escadaDe(mapa);
+  const tomada = faceTomada({ mapa }, temasDoAndar({ mapa, semente, andar }, bioma));
   return Array.from({ length: mapa.lado ** 2 }, (_, i) => pontoDe(mapa.lado, i)).flatMap((em) => {
     if (casa(em) === CHAO || casa(em) === PORTA_SECRETA || (escada && mesmoPonto(escada.porta, em))) return [];
     return OUTRAS_FACES.flatMap(({ face, dx, dy }) => {
-      if (casa({ x: em.x + dx, y: em.y + dy }) !== CHAO) return [];
+      if (casa({ x: em.x + dx, y: em.y + dy }) !== CHAO || tomada(em, face)) return [];
       const rng = criarRng(derivarSemente(semente, andar, 'face', indiceDe(mapa.lado, em), face));
       return rng.chance(CHANCE.parede) ? [{ em, face, nome: sortearPorPeso(rng, opcoes.parede) }] : [];
     });
@@ -131,15 +133,23 @@ export function enfeitesDasOutrasFaces(
 export function objetosSuspensos(soltos: Enfeite[], nasFaces: { em: Ponto; face: number; nome: string }[], lado: number): Objeto[] {
   const daParede = [...soltos.filter((e) => e.lugar === 'parede').map(({ em, nome }) => ({ em, nome, face: 2 })), ...nasFaces];
   const variacao = (em: Ponto): number => indiceDe(lado, em) % VARIACOES_DO_MODELO;
+  // Pendem junto da parede do norte da casa: ali não podem ficar na frente de uma luz.
+  const tapaLuz = ({ x, y }: Ponto): boolean => daParede.some(({ em, nome, face }) => face === 2 && nome in LUZES && em.x === x && em.y === y - 1);
   return [
     ...daParede
       .filter(({ nome }) => temModelo('parede', nome))
       .map(({ em, nome, face }): Objeto => ({ porte: 'parede', nome, variacao: variacao(em), ...naFace(em, face), escala: 1 })),
     ...soltos
-      .filter(({ nome, lugar }) => lugar === 'teto' && temModelo('teto', nome))
+      .filter(({ em, nome, lugar }) => lugar === 'teto' && temModelo('teto', nome) && !tapaLuz(em))
       .map(({ em, nome }): Objeto => ({ porte: 'teto', nome, variacao: variacao(em), x: em.x + 0.5, y: em.y + 0.26, giro: 0, escala: 1 })),
   ];
 }
+
+/** As costelas da ossada, subindo pelas paredes da sala do guardião. */
+export const costelasDoAndar = (andar: Andar, bioma: string): Objeto[] =>
+  paredesDasCostelas(andar, temasDoAndar(andar, bioma)).map(({ em, face }): Objeto => ({
+    porte: 'parede', nome: 'costela', variacao: indiceDe(andar.mapa.lado, em) % VARIACOES_DO_MODELO, ...naFace(em, face), escala: 1,
+  }));
 
 /** O meio de uma face da parede (0 norte, 1 leste, 2 sul, 3 oeste), com o -y do modelo virado para fora dela. */
 export function naFace(parede: Ponto, face: number): { x: number; y: number; giro: number } {
@@ -187,6 +197,8 @@ export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
   const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
   const fogo = mapa.eventos.find((ev) => ev.tipo === 'descanso')?.posicao;
   const escada = escadaDe(mapa);
+  const temas = temasDoAndar({ mapa, semente, andar }, bioma);
+  const tomada = faceTomada({ mapa }, temas);
 
   return Array.from({ length: mapa.lado ** 2 }, (_, i) => pontoDe(mapa.lado, i)).flatMap((em): Objeto[] => {
     if (casa(em) !== CHAO || mapa.eventos.some((ev) => mesmoPonto(ev.posicao, em))) return [];
@@ -194,17 +206,22 @@ export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
     if (escada && mesmoPonto(escada.pe, em)) return [];
     const vizinha = (dx: number, dy: number): string | undefined => casa({ x: em.x + dx, y: em.y + dy });
     if (LADOS.some((l) => vizinha(l.x, l.y) === PORTA_SECRETA)) return [];
-    const paredes = LADOS.filter((l) => vizinha(l.x, l.y) !== CHAO);
+    const dono = temas.find(({ sala }) => naSala(sala, em));
+    const tema = dono && TEMAS[dono.tema];
+    // Nada tapa o nicho. A face que dá para cá é a do lado oposto: ao norte daqui fica uma parede vista pelo sul.
+    const doNicho = (l: Ponto, i: number): boolean => dono?.nicho?.face === (i + 2) % 4 && tomada({ x: em.x + l.x, y: em.y + l.y }, (i + 2) % 4);
+    const paredes = LADOS.filter((l, i) => vizinha(l.x, l.y) !== CHAO && !doNicho(l, i));
     const [parede] = paredes;
     if (!parede) return [];
-    const deSala = [-1, 1].some((dx) => [-1, 1].some((dy) => [vizinha(dx, 0), vizinha(0, dy), vizinha(dx, dy)].every((c) => c === CHAO)));
+    const deSala = tema !== undefined || [-1, 1].some((dx) => [-1, 1].some((dy) => [vizinha(dx, 0), vizinha(0, dy), vizinha(dx, dy)].every((c) => c === CHAO)));
     const doLado = paredes.find((l) => l.x * parede.x + l.y * parede.y === 0);
 
     const rng = criarRng(derivarSemente(semente, andar, 'objeto', indiceDe(mapa.lado, em)));
-    if (!rng.chance(!deSala ? CHANCE_DO_OBJETO.corredor : doLado ? CHANCE_DO_OBJETO.canto : CHANCE_DO_OBJETO.parede)) return [];
+    const chance = tema?.chance ?? CHANCE_DO_OBJETO;
+    if (!rng.chance(!deSala ? CHANCE_DO_OBJETO.corredor : doLado ? chance.canto : chance.parede)) return [];
     const por = (porte: 'grande' | 'pequeno', paraX: number, paraY: number): Objeto => ({
       porte,
-      nome: sortearPorPeso(rng, nomes[porte]),
+      nome: sortearPorPeso(rng, porte === 'grande' && tema ? tema.objetos : nomes[porte]),
       variacao: rng.inteiro(0, VARIACOES_DO_MODELO - 1),
       x: em.x + 0.5 + paraX,
       y: em.y + 0.5 + paraY,
@@ -272,12 +289,14 @@ export function enfeitesDoAndar(
   const opcoes = ENFEITES[bioma];
   if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
   const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
+  const temas = temasDoAndar({ mapa, semente, andar }, bioma);
+  const tomada = faceTomada({ mapa }, temas);
 
   const lugarDe = (p: Ponto): { lugar: Lugar; espelhado?: boolean }[] => {
     const chao = (dx: number, dy: number): boolean => casa({ x: p.x + dx, y: p.y + dy }) === CHAO;
     if (casa(p) === PORTA_SECRETA) return [];
-    if (casa(p) !== CHAO) return chao(0, 1) ? [{ lugar: 'parede' }] : [];
-    if (chao(0, -1)) return [{ lugar: 'chao' }];
+    if (casa(p) !== CHAO) return chao(0, 1) && !tomada(p, 2) ? [{ lugar: 'parede' }] : [];
+    if (chao(0, -1) || tomada({ x: p.x, y: p.y - 1 }, 2)) return [{ lugar: 'chao' }];
     const lugares: { lugar: Lugar; espelhado?: boolean }[] = [];
     if (!chao(-1, 0) || !chao(1, 0)) lugares.push({ lugar: 'canto', espelhado: chao(-1, 0) });
     // Num corredor, um objeto pareceria fechar a passagem.
@@ -286,6 +305,11 @@ export function enfeitesDoAndar(
     if (deSala && !atrasDePorta) lugares.push({ lugar: 'encosto' });
     lugares.push({ lugar: 'teto' }, { lugar: 'chao' });
     return lugares;
+  };
+
+  const doTema = (em: Ponto): Record<string, number> | undefined => {
+    const dono = temas.find(({ sala }) => naSala(sala, em));
+    return dono && TEMAS[dono.tema].objetos;
   };
 
   const enfeites: Enfeite[] = [];
@@ -303,7 +327,7 @@ export function enfeitesDoAndar(
     const { lugar } = achado;
     enfeites.push({
       em,
-      nome: sortearPorPeso(rng, opcoes[lugar]),
+      nome: sortearPorPeso(rng, (lugar === 'encosto' && doTema(em)) || opcoes[lugar]),
       lugar,
       espelhado: achado.espelhado ?? rng.chance(0.5),
       subida: lugar === 'encosto' ? SUBIDA_DO_ENCOSTO : 0,

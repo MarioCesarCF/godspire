@@ -1639,6 +1639,18 @@ image.reflexo,
   inset: 0;
   margin: 0;
 }
+/* Dois pontos da tela por ponto do desenho, como na primeira pessoa; em tela grande, estica até cobrir. */
+.cenario-da-luta {
+  container-type: size;
+}
+.cenario-da-luta > img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(480px, 100cqw, 66.7cqh);
+  max-width: none;
+  translate: -50% -50%;
+}
 /* Escurece em volta: os inimigos saltam do cenário. */
 .arena > .mapa::after {
   position: absolute;

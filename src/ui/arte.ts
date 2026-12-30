@@ -8,6 +8,8 @@ export function desenho(nome: string): string {
   return endereco;
 }
 
+export const temDesenho = (nome: string): boolean => `./arte/${nome}.png` in ARQUIVOS;
+
 /** Nome de peça como nome de arquivo: "Cota de malha" → `cota_de_malha`. */
 export const nomeDeArquivo = (nome: string): string =>
   nome.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replaceAll(' ', '_');

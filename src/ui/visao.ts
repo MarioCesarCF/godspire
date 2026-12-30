@@ -1,7 +1,8 @@
 /** Desenho em primeira pessoa: um raio por coluna, em baixa resolução, com as mesmas texturas do mapa de cima. */
 import { indiceDe } from '../engine/mapa';
 import { PONTOS } from './cenario';
-import { LADO_DO_MATERIAL, type Face, type Malha, type Material, type Vetor } from './modelos';
+import { LADO_DO_MATERIAL, type Face, type Malha, type Material, type Vetor } from './malhas';
+import type { Brilho, Foco, FocoNoAndar } from './temas';
 
 /** Meia abertura da câmera (tangente): ~77° de lado a lado. */
 const ABERTURA = 0.8;
@@ -21,12 +22,14 @@ const SOMBRA_ACHATADA = 0.22;
 /** O que a face de um objeto recebe da tocha mesmo de lado, e quanto ganha de frente para ela. */
 const LUZ_DE_LADO = 0.62;
 const LUZ_DE_FRENTE = 0.42;
+/** Do meio de um objeto do piso até a câmera: mais perto, ele não é desenhado. */
+const EM_CIMA = 0.5;
 /** Objeto mais perto que isto da câmera é cortado. */
 const CORTE = 0.12;
-/** O clarão da fogueira: cor, força ao lado dela e até quantas casas chega. */
-const COR_DO_FOGO = [1.25, 0.78, 0.4] as const;
-const FORCA_DO_FOGO = 0.95;
-const RAIO_DO_FOGO = 3.8;
+/** Em quantas partes por casa, de cada lado, se guarda a luz parada do andar. */
+const PARTES = 8;
+/** Uma luz parada se vê além da tocha, até esta distância. */
+const VISTA_LONGE = 14;
 
 export type Textura = Uint8ClampedArray;
 
@@ -55,37 +58,74 @@ export interface Cenario {
    */
   vaos: Map<number, (x: number, z: number) => boolean>;
   solidos: Solido[];
-  /** A fogueira e as casas que o clarão dela alcança, sem atravessar parede. */
-  fogo?: { x: number; y: number; casas: ReadonlySet<number> };
+  /** O que as luzes paradas (fogueira, lava) acrescentam a cada pedaço de chão. */
+  luzes?: LuzParada;
+}
+
+export interface LuzParada {
+  focos: FocoNoAndar[];
+  /** Vermelho, verde e azul de cada parte, `PARTES × lado` por linha. */
+  mapa: Float32Array;
 }
 
 /** Um objeto com volume já no lugar dele no andar. */
 export interface Solido {
   x: number;
   y: number;
-  faces: (Face & { quente: number })[];
+  /** Do meio até a beirada, em casas. */
+  raio: number;
+  /** Fica no piso: some quando a câmera chega em cima dele, em vez de tomar a tela. */
+  noPiso?: boolean;
+  /** Alguma luz parada bate nele: vê-se além da tocha. */
+  iluminado: boolean;
+  faces: (Face & { quente: Vetor })[];
   /** Os contornos da sombra no chão, um dentro do outro: a beirada fica mais clara. */
   sombra: Vetor[][];
 }
 
-/** Quanto o clarão da fogueira ilumina a esta distância dela. */
-function clarao(longe: number): number {
-  const perto = 1 - longe / RAIO_DO_FOGO;
-  return perto > 0 ? FORCA_DO_FOGO * perto * perto : 0;
+/** Quanto uma luz parada ilumina a esta distância dela. */
+function clarao({ forca, raio }: Brilho, longe: number): number {
+  const perto = 1 - longe / raio;
+  return perto > 0 ? forca * perto * perto : 0;
 }
 
-/** `malha` já nas coordenadas do andar. A luz da fogueira não muda de lugar: fica calculada em cada face. */
-export function assentar(malha: Malha, x: number, y: number, raioDaSombra: number, fogo?: { x: number; y: number }): Solido {
+export function acender(focos: FocoNoAndar[], lado: number): LuzParada | undefined {
+  if (focos.length === 0) return undefined;
+  const largura = lado * PARTES;
+  const mapa = new Float32Array(largura ** 2 * 3);
+  for (const foco of focos) {
+    for (const casa of foco.casas) {
+      const [cx, cy] = [casa % lado, Math.floor(casa / lado)];
+      for (let j = 0; j < PARTES ** 2; j++) {
+        const [px, py] = [cx * PARTES + (j % PARTES), cy * PARTES + Math.floor(j / PARTES)];
+        const f = clarao(foco, Math.hypot((px + 0.5) / PARTES - foco.x, (py + 0.5) / PARTES - foco.y));
+        if (f === 0) continue;
+        const i = (py * largura + px) * 3;
+        for (let c = 0; c < 3; c++) mapa[i + c] = (mapa[i + c] ?? 0) + f * (foco.cor[c] ?? 0);
+      }
+    }
+  }
+  return { focos, mapa };
+}
+
+/** `malha` já nas coordenadas do andar. As luzes paradas não mudam de lugar: ficam calculadas em cada face. */
+export function assentar(malha: Malha, x: number, y: number, raioDaSombra: number, focos: Foco[] = [], raio = 0.6): Solido {
   return {
     x,
     y,
+    raio,
+    iluminado: focos.length > 0,
     faces: malha.map((f) => {
+      const quente: [number, number, number] = [0, 0, 0];
       const p = f.pontos[0] ?? [x, y, 0];
-      if (!fogo) return { ...f, quente: 0 };
-      const [dx, dy, dz] = [fogo.x - p[0], fogo.y - p[1], 0.25 - p[2]];
-      const longe = Math.hypot(dx, dy, dz) || 1;
-      const deFrente = (f.normal[0] * dx + f.normal[1] * dy + f.normal[2] * dz) / longe;
-      return { ...f, quente: clarao(longe) * (0.2 + Math.max(0, f.doisLados ? Math.abs(deFrente) : deFrente)) };
+      for (const foco of focos) {
+        const [dx, dy, dz] = [foco.x - p[0], foco.y - p[1], foco.z - p[2]];
+        const longe = Math.hypot(dx, dy, dz) || 1;
+        const deFrente = (f.normal[0] * dx + f.normal[1] * dy + f.normal[2] * dz) / longe;
+        const forca = clarao(foco, longe) * (0.2 + Math.max(0, f.doisLados ? Math.abs(deFrente) : deFrente));
+        for (const c of [0, 1, 2] as const) quente[c] += forca * foco.cor[c];
+      }
+      return { ...f, quente };
     }),
     // O que não toca o chão não faz sombra nele.
     sombra: (raioDaSombra > 0 ? [1.1, 0.8] : []).map((parte) =>
@@ -113,7 +153,7 @@ export interface Placa {
   brilhoMinimo: number;
   /** Mancha escura no chão, embaixo da figura: sem ela, quem está em pé parece flutuar. */
   sombra?: boolean;
-  /** É a própria chama: o clarão da fogueira não a ilumina. */
+  /** É a própria chama: o clarão das luzes paradas não a ilumina. */
   acesa?: boolean;
 }
 
@@ -122,8 +162,10 @@ export interface Luz {
   alcance: number;
   /** 1 = a tocha firme; oscila em volta disso. */
   forca: number;
-  /** O mesmo para a fogueira. */
+  /** O mesmo para as luzes paradas. */
   forcaDoFogo: number;
+  /** Em segundos: a lava corre. */
+  tempo: number;
   cor: readonly [number, number, number];
 }
 
@@ -159,7 +201,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   if (!p || L === 0 || A === 0) return;
   const quadro = p.createImageData(L, A);
   const saida = quadro.data;
-  const { lado, solida, pedra, sobreposta, naParede, vaos, teto, solidos, fogo } = cenario;
+  const { lado, solida, pedra, sobreposta, naParede, vaos, teto, solidos, luzes } = cenario;
 
   const angulo = (camera.giro * Math.PI) / 2;
   const [fx, fy] = [Math.sin(angulo), -Math.cos(angulo)];
@@ -169,17 +211,28 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   const meio = A / 2;
 
   const claridade = (z: number): number => Math.min(CLARIDADE_MAXIMA, Math.max(0, 1 - z / luz.alcance) ** 1.1 * 1.75) * luz.forca;
-  const pintar = (i: number, t: Textura, j: number, brilho: number, quente = 0): void => {
-    const escuro = Math.max(0, 1 - brilho - quente);
-    for (let c = 0; c < 3; c++) {
-      saida[i + c] = (t[j + c] ?? 0) * (brilho * (luz.cor[c] ?? 1) + quente * (COR_DO_FOGO[c] ?? 1)) + (TREVAS[c] ?? 0) * escuro;
+  /** `qr`, `qg` e `qb`: o que as luzes paradas somam à da tocha. */
+  const pintar = (i: number, t: Textura, j: number, brilho: number, qr = 0, qg = 0, qb = 0): void => {
+    const soma = brilho + (qr + qg + qb) / 2.4;
+    // Junto da tocha a lava quase não acrescenta: as duas somadas apagariam o desenho da pedra.
+    if (qr > 0 && soma > CLARIDADE_MAXIMA) {
+      const cabe = CLARIDADE_MAXIMA / soma;
+      brilho *= cabe;
+      qr *= cabe;
+      qg *= cabe;
+      qb *= cabe;
     }
+    const escuro = Math.max(0, 1 - soma);
+    saida[i] = (t[j] ?? 0) * (brilho * luz.cor[0] + qr) + TREVAS[0] * escuro;
+    saida[i + 1] = (t[j + 1] ?? 0) * (brilho * luz.cor[1] + qg) + TREVAS[1] * escuro;
+    saida[i + 2] = (t[j + 2] ?? 0) * (brilho * luz.cor[2] + qb) + TREVAS[2] * escuro;
   };
-  /** O clarão da fogueira neste ponto, se a casa está na luz dela. */
-  const aoFogo = (casa: number, x: number, y: number): number =>
-    fogo?.casas.has(casa) ? clarao(Math.hypot(x - fogo.x, y - fogo.y)) * luz.forcaDoFogo : 0;
-  // A fogueira se vê de longe, além do alcance da tocha.
-  const vista = fogo ? Math.max(luz.alcance, Math.hypot(fogo.x - cx, fogo.y - cy) + RAIO_DO_FOGO) : luz.alcance;
+  /** Onde ler, em `luzes.mapa`, a luz deste ponto do andar. */
+  const parte = (x: number, y: number): number => (Math.floor(y * PARTES) * lado * PARTES + Math.floor(x * PARTES)) * 3;
+  const acesas = luzes?.mapa;
+  const quenteEm = (k: number, c: number): number => (acesas ? (acesas[k + c] ?? 0) * luz.forcaDoFogo : 0);
+  // A lava e a fogueira se veem de longe, além do alcance da tocha.
+  const vista = Math.max(luz.alcance, ...(luzes?.focos ?? []).map((f) => Math.min(VISTA_LONGE, Math.hypot(f.x - cx, f.y - cy) + f.raio)));
 
   for (let i = 0; i < saida.length; i += 4) {
     saida[i] = TREVAS[0];
@@ -242,15 +295,18 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       const enfeite = naParede.get(chaveDaFace(casa, face));
       const vao = vaos.get(chaveDaFace(casa, face));
       const brilho = claridade(z) * (vertical ? LADO_ESCURO : 1);
-      const diante = indiceDe(lado, vertical ? { x: mx - passoX, y: my } : { x: mx, y: my - passoY });
-      const quente = aoFogo(diante, cx + rx * z, cy + ry * z);
+      // A luz que vale é a do chão logo em frente à face.
+      const k = vertical ? parte(mx + (passoX > 0 ? -0.05 : 1.05), cy + ry * z) : parte(cx + rx * z, my + (passoY > 0 ? -0.05 : 1.05));
+      const qr = quenteEm(k, 0);
+      const qg = quenteEm(k, 1);
+      const qb = quenteEm(k, 2);
       for (let y = topo; y < pe; y++) {
         if (vao?.(lugar - Math.floor(lugar) - 0.5, 0.5 - (y + 0.5 - meio) / altura)) {
           furados.push(y * L + x);
           continue;
         }
         const j = (ponto((y + 0.5 - meio) / altura + 0.5) * PONTOS + u) * 4;
-        pintar((y * L + x) * 4, enfeite && (enfeite[j + 3] ?? 0) > 127 ? enfeite : muro, j, brilho, quente);
+        pintar((y * L + x) * 4, enfeite && (enfeite[j + 3] ?? 0) > 127 ? enfeite : muro, j, brilho, qr, qg, qb);
       }
     }
 
@@ -265,17 +321,20 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       const [qx, qy] = [Math.floor(wx), Math.floor(wy)];
       if (qx < 0 || qy < 0 || qx >= lado || qy >= lado) continue;
       const i = indiceDe(lado, { x: qx, y: qy });
-      const quente = aoFogo(i, wx, wy);
-      if (linha.brilho <= 0 && quente <= 0) continue;
+      const k = parte(wx, wy);
+      const qr = quenteEm(k, 0);
+      const qg = quenteEm(k, 1);
+      const qb = quenteEm(k, 2);
+      if (linha.brilho <= 0 && qr <= 0) continue;
       const j = (ponto(wy - qy) * PONTOS + ponto(wx - qx)) * 4;
       if (y < meio) {
         const cima = teto[i];
-        if (cima) pintar((y * L + x) * 4, cima, j, linha.brilho * TETO_ESCURO, quente * TETO_ESCURO);
+        if (cima) pintar((y * L + x) * 4, cima, j, linha.brilho * TETO_ESCURO, qr * TETO_ESCURO, qg * TETO_ESCURO, qb * TETO_ESCURO);
         continue;
       }
       const enfeite = sobreposta.get(i);
       const piso = enfeite && (enfeite[j + 3] ?? 0) > 127 ? enfeite : pedra[i];
-      if (piso) pintar((y * L + x) * 4, piso, j, linha.brilho, quente);
+      if (piso) pintar((y * L + x) * 4, piso, j, linha.brilho, qr, qg, qb);
     }
   }
 
@@ -322,13 +381,24 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       if (Math.abs(area) < 1e-6) continue;
       const [y0, y1] = [Math.max(0, Math.ceil(Math.min(a.sy, b.sy, c.sy) - 0.5)), Math.min(A - 1, Math.floor(Math.max(a.sy, b.sy, c.sy) - 0.5))];
       const [x0, x1] = [Math.max(0, Math.ceil(Math.min(a.sx, b.sx, c.sx) - 0.5)), Math.min(L - 1, Math.floor(Math.max(a.sx, b.sx, c.sx) - 0.5))];
+      // Em cada linha, os pesos dos três cantos mudam sempre no mesmo passo: dá para saber onde o triângulo começa e acaba.
+      const [passoB, passoC] = [(c.sy - a.sy) / area, -(b.sy - a.sy) / area];
+      const passoA = -passoB - passoC;
       for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          const [qx, qy] = [x + 0.5, y + 0.5];
-          const pb = ((qx - a.sx) * (c.sy - a.sy) - (c.sx - a.sx) * (qy - a.sy)) / area;
-          const pc = ((b.sx - a.sx) * (qy - a.sy) - (qx - a.sx) * (b.sy - a.sy)) / area;
+        const qy = y + 0.5;
+        const b0 = ((0.5 - a.sx) * (c.sy - a.sy) - (c.sx - a.sx) * (qy - a.sy)) / area;
+        const c0 = ((b.sx - a.sx) * (qy - a.sy) - (0.5 - a.sx) * (b.sy - a.sy)) / area;
+        let [de, ate] = [x0, x1];
+        for (const [peso, passo] of [[1 - b0 - c0, passoA], [b0, passoB], [c0, passoC]] as const) {
+          const zero = (-1e-6 - peso) / passo;
+          if (passo > 0) de = Math.max(de, Math.ceil(zero));
+          else if (passo < 0) ate = Math.min(ate, Math.floor(zero));
+          else if (peso < -1e-6) ate = -1;
+        }
+        for (let x = de; x <= ate; x++) {
+          const pb = b0 + passoB * x;
+          const pc = c0 + passoC * x;
           const pa = 1 - pb - pc;
-          if (pa < -1e-6 || pb < -1e-6 || pc < -1e-6) continue;
           const z = 1 / (pa * a.iz + pb * b.iz + pc * c.iz);
           const i = y * L + x;
           if (z >= (profundidade[i] ?? 0)) continue;
@@ -341,14 +411,15 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   const aVista = solidos.filter((s) => {
     const [ox, oy] = [s.x - cx, s.y - cy];
     const [z, longe] = [ox * fx + oy * fy, Math.abs(ox * dx + oy * dy)];
-    if (z < -0.5 || longe > z * ABERTURA + 1) return false;
-    // Longe da tocha e fora do clarão do fogo não se vê nada.
-    if (z > luz.alcance + 0.5 && !s.faces.some((f) => f.quente > 0)) return false;
-    if (z < 1) return true;
+    if (s.noPiso && z < EM_CIMA) return false;
+    if (z < 0.1 - s.raio || longe > z * ABERTURA + s.raio + 0.4) return false;
+    // Longe da tocha e fora das luzes paradas não se vê nada.
+    if (z > (s.iluminado ? vista : luz.alcance + 0.5)) return false;
+    if (z < s.raio + 0.4) return true;
     // Atrás de parede em toda a largura dele.
-    const [meioX, meiaLargura] = [L / 2 + ((ox * dx + oy * dy) / z) * foco, (0.6 * foco) / (z - 0.6)];
+    const [meioX, meiaLargura] = [L / 2 + ((ox * dx + oy * dy) / z) * foco, (s.raio * foco) / (z - s.raio)];
     const fim = Math.min(L - 1, Math.ceil(meioX + meiaLargura));
-    for (let x = Math.max(0, Math.floor(meioX - meiaLargura)); x <= fim; x++) if ((fundo[x] ?? 0) > z - 0.6) return true;
+    for (let x = Math.max(0, Math.floor(meioX - meiaLargura)); x <= fim; x++) if ((fundo[x] ?? 0) > z - s.raio) return true;
     return false;
   });
   // As sombras antes de tudo o que está em pé.
@@ -365,17 +436,19 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       const deFrente = (normal[0] * ox + normal[1] * oy + normal[2] * oz) / (Math.hypot(ox, oy, oz) || 1);
       if (deFrente <= 0 && !doisLados) continue;
       const luzDaFace = LUZ_DE_LADO + LUZ_DE_FRENTE * Math.abs(deFrente);
-      pintarFace(projetar(pontos, uv), material, luzDaFace, quente * luz.forcaDoFogo);
+      pintarFace(projetar(pontos, uv), material, luzDaFace, quente);
     }
   }
-  function pintarFace(poligono: NaTela[], { pontos, aceso }: Material, luzDaFace: number, quente: number): void {
+  function pintarFace(poligono: NaTela[], { pontos, aceso, corre = 0 }: Material, luzDaFace: number, quente: Vetor): void {
     const N = LADO_DO_MATERIAL;
+    const [qr, qg, qb] = [quente[0] * luz.forcaDoFogo, quente[1] * luz.forcaDoFogo, quente[2] * luz.forcaDoFogo];
+    const andou = Math.floor(corre * luz.tempo);
     preencher(poligono, (i, z, u, v) => {
-      const j = ((((Math.floor(v) % N) + N) % N) * N + (((Math.floor(u) % N) + N) % N)) * 4;
+      const j = ((((Math.floor(v) + andou) % N) + N) % N * N + (((Math.floor(u) % N) + N) % N)) * 4;
       if ((pontos[j + 3] ?? 0) < 128) return;
       profundidade[i] = z;
       if (aceso) pintar(i * 4, pontos, j, 1);
-      else pintar(i * 4, pontos, j, claridade(z) * luzDaFace, quente);
+      else pintar(i * 4, pontos, j, claridade(z) * luzDaFace, qr, qg, qb);
     });
   }
 
@@ -392,7 +465,8 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     const pe = meio + ((0.5 - placa.base) * foco) / z;
     const esquerda = L / 2 + (desvio / z) * foco - tamanho / 2;
     const brilho = Math.max(placa.brilhoMinimo, claridade(z));
-    const quente = aoFogo(indiceDe(lado, { x: Math.floor(placa.x), y: Math.floor(placa.y) }), placa.x, placa.y) * 0.7;
+    const k = parte(placa.x, placa.y);
+    const [qr, qg, qb] = placa.acesa ? [0, 0, 0] : [quenteEm(k, 0) * 0.7, quenteEm(k, 1) * 0.7, quenteEm(k, 2) * 0.7];
     if (placa.sombra) {
       const chao = meio + (0.5 * foco) / z;
       const [meiaLargura, meiaAltura] = [tamanho * 0.4, tamanho * 0.4 * SOMBRA_ACHATADA];
@@ -412,7 +486,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       for (let y = Math.max(0, Math.ceil(pe - tamanho)); y < Math.min(A, pe); y++) {
         if (z >= (profundidade[y * L + x] ?? 0)) continue;
         const j = (ponto((y - pe + tamanho) / tamanho) * PONTOS + u) * 4;
-        if ((placa.textura[j + 3] ?? 0) > 127) pintar((y * L + x) * 4, placa.textura, j, brilho, placa.acesa ? 0 : quente);
+        if ((placa.textura[j + 3] ?? 0) > 127) pintar((y * L + x) * 4, placa.textura, j, brilho, qr, qg, qb);
       }
     }
   }

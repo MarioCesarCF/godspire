@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { GRUPO } from '../engine/dados/balanceamento';
-import { ANDAR_DO_TOPO } from '../engine/dados/biomas';
+import { ANDAR_DO_TOPO, biomaDoAndar } from '../engine/dados/biomas';
 import { atributosNaTorre, quemDesarma, raioDaTocha } from '../engine/eventos';
 import { armadilhaEm, caminho, casasIluminadas, eventosVisiveis, noAcampamento, passoDoGrupo, revelada, transitavel } from '../engine/exploracao';
 import { efeitosDeArmadilha, podeDescansar, podePreparar } from '../engine/incursao';
@@ -23,6 +23,7 @@ import { desenho } from './arte';
 import { tocar as tocarSom, useMusica } from './audio';
 import { BotaoSom } from './BotaoSom';
 import { Barra, Carta, Moldura } from './Carta';
+import { CenarioDaLuta, lugarDaLuta } from './CenarioDaLuta';
 import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { EfeitosAtivos } from './EfeitosAtivos';
@@ -378,8 +379,6 @@ export function Torre({ jogo, aoMudar }: Props) {
     pedido.current = null;
     const frente = frenteDe(giro);
     const passo = deCima ? seta : { x: frente.x * -seta.y, y: frente.y * -seta.y };
-    // O fundo da luta é o que o grupo tem à frente.
-    if (deCima) setGiro(giroDe(passo));
     const destino = { x: cena.posicao.x + passo.x, y: cena.posicao.y + passo.y };
     if (!revelada(cena, destino) || !transitavel(cena, destino)) {
       // Segurar a seta contra a parede esbarra uma vez só.
@@ -482,7 +481,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   const principal = cena.grupo.find((m) => m.personagem.id === cena.idPrincipal)?.personagem;
   if (!principal) throw new Error('Grupo sem o principal');
 
-  // A luta acontece onde o grupo está: os inimigos no centro da visão, e os controles dela na faixa.
+  // A luta tem cenário próprio, conforme o lugar do encontro; os controles dela ficam na faixa.
   if (emCurso && luta) {
     return (
       <main className="tela torre">
@@ -493,7 +492,7 @@ export function Torre({ jogo, aoMudar }: Props) {
           surpresa={luta.surpresa}
           chefe={luta.evento.tipo === 'boss' || luta.evento.tipo === 'invasores'}
           grupo={cena.grupo.map((m) => m.personagem)}
-          fundo={<PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={cena.temChave} hora={() => cena.relogio} naLuta />}
+          fundo={<CenarioDaLuta bioma={biomaDoAndar(cena.andar).id} lugar={lugarDaLuta(cena, luta.evento)} />}
           niveis={luta.niveis}
           ladosViram={!deCima}
           velocidade={velocidade}

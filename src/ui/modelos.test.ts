@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ENFEITES } from './enfeites';
 import { ARMADILHAS } from '../engine/dados/balanceamento';
-import { VARIACOES_DO_MODELO, espinhos, noVaoDaPorta, modelo, pedraNaCorrente, temModelo, type Malha, type Vetor } from './modelos';
+import { VARIACOES_DO_MODELO, espinhos, noVaoDaPorta, modelo, pedraNaCorrente, temModelo } from './modelos';
+import type { Malha, Vetor } from './malhas';
 
 const DO_ACAMPAMENTO = ['fogueira', 'assento', 'tenda', 'lenha', 'cama'];
 
