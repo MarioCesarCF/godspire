@@ -1,5 +1,5 @@
 import { ARMADILHAS, EXPLORACAO as X } from './dados/balanceamento';
-import { CHAO, PORTA_SECRETA, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
+import { CHAO, FUNDO, PORTA_SECRETA, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
 import type { EstadoIncursao, EventoMapa, Ponto, TipoEventoMapa } from './types';
 
 const LUTAS: TipoEventoMapa[] = ['luta', 'emboscada', 'boss', 'invasores'];
@@ -40,16 +40,19 @@ export function ritmoDoJato(em: Ponto, relogio: number): { aceso: boolean; falta
   return fase < acesoMs ? { aceso: true, falta: acesoMs - fase } : { aceso: false, falta: acesoMs + apagadoMs - fase };
 }
 
+/** Lava, água ou vazio: vê-se por cima, e não se pisa. */
+export const ehFundo = (e: Pick<EstadoIncursao, 'mapa'>, p: Ponto): boolean => e.mapa.casas[p.y]?.[p.x] === FUNDO;
+
 /** Casa sem parede: a luz passa. Porta secreta só depois de descoberta. */
 export function aberta(e: EstadoIncursao, p: Ponto): boolean {
   const casa = e.mapa.casas[p.y]?.[p.x];
-  if (casa === CHAO) return true;
+  if (casa === CHAO || casa === FUNDO) return true;
   if (casa !== PORTA_SECRETA) return false;
   return e.mapa.eventos.some((ev) => mesmoPonto(ev.posicao, p) && e.conhecidos.includes(ev.id));
 }
 
 /** Casa em que dá para pisar. */
-export const transitavel = (e: EstadoIncursao, p: Ponto): boolean => aberta(e, p) && !queima(e, p);
+export const transitavel = (e: EstadoIncursao, p: Ponto): boolean => aberta(e, p) && !ehFundo(e, p) && !queima(e, p);
 
 /** A fogueira do acampamento, que o jogador já achou: continua acesa depois do descanso. */
 export const fogueira = (e: EstadoIncursao): EventoMapa | undefined =>
@@ -57,7 +60,7 @@ export const fogueira = (e: EstadoIncursao): EventoMapa | undefined =>
 
 /** As pedras em volta da fogueira: uma de cada lado, onde há chão. */
 export const assentos = (e: EstadoIncursao, fogo: EventoMapa): Ponto[] =>
-  vizinhos(e.mapa.lado, fogo.posicao).filter((p) => aberta(e, p));
+  vizinhos(e.mapa.lado, fogo.posicao).filter((p) => aberta(e, p) && !ehFundo(e, p));
 
 /**
  * O grupo está no acampamento: numa das pedras. Em cima da fogueira também vale, porque andares salvos antes das

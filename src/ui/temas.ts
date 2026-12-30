@@ -1,5 +1,5 @@
 import { aberta, temLinhaDeVisao } from '../engine/exploracao';
-import { PAREDE, distancia, escadaDe, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe } from '../engine/mapa';
+import { CHAO, PAREDE, distancia, escadaDe, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe } from '../engine/mapa';
 import { criarRng, derivarSemente } from '../engine/rng';
 import type { EstadoIncursao, Mapa, Ponto, Sala } from '../engine/types';
 import type { Vetor } from './malhas';
@@ -174,6 +174,9 @@ export const naSala = (s: Sala, { x, y }: Ponto): boolean => x >= s.x && x < s.x
 /** Para fora da face, na direção da sala. */
 export const praFora = (face: number): Ponto => [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }][face] ?? { x: 0, y: 0 };
 
+/** Os marcos são feitos para até tantas casas de largura. */
+const LARGURA_DO_NICHO = 3;
+
 /** O maior trecho de parede inteira em volta da sala; no empate, o que entra mais fundo na rocha. */
 function acharNicho(mapa: Mapa, sala: Sala, fundoMax: number): Nicho | undefined {
   const porta = escadaDe(mapa)?.porta;
@@ -188,11 +191,15 @@ function acharNicho(mapa: Mapa, sala: Sala, fundoMax: number): Nicho | undefined
     let trecho: Ponto[] = [];
     for (let i = inicio; i <= inicio + tamanho; i++) {
       const p = deitada ? { x: i, y: linha } : { x: linha, y: i };
-      if (i < inicio + tamanho && rocha(p) && !deArmadilha.some((a) => a && mesmoPonto(a, p))) {
+      // Numa sala de cantos comidos, a parede de fora pode dar para rocha.
+      const daSala = mapa.casas[p.y + fora.y]?.[p.x + fora.x] === CHAO;
+      if (i < inicio + tamanho && rocha(p) && daSala && !deArmadilha.some((a) => a && mesmoPonto(a, p))) {
         trecho.push(p);
         continue;
       }
       if (trecho.length > 0) {
+        const sobra = Math.max(0, trecho.length - LARGURA_DO_NICHO) >> 1;
+        trecho = trecho.slice(sobra, sobra + LARGURA_DO_NICHO);
         let fundo = 1;
         while (fundo < fundoMax && trecho.every((q) => rocha({ x: q.x - fora.x * fundo, y: q.y - fora.y * fundo }))) fundo++;
         const nota = (n: Nicho): number => n.casas.length * 10 + n.fundo;
@@ -280,6 +287,7 @@ export function paredesDasCostelas({ mapa }: Pick<EstadoIncursao, 'mapa'>, temas
     return faces.flatMap((face) => {
       const fora = praFora(face);
       return pontosDaSala(sala)
+        .filter((p) => mapa.casas[p.y]?.[p.x] === CHAO)
         .map((p) => ({ x: p.x - fora.x, y: p.y - fora.y }))
         .filter((em) => mapa.casas[em.y]?.[em.x] === PAREDE && !(porta && mesmoPonto(em, porta)))
         .map((em) => ({ em, face }));

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ARMADILHAS, MAPA } from './dados/balanceamento';
-import { CHAO, PAREDE, PORTA_SECRETA, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe, vizinhos } from './mapa';
+import { ARMADILHAS, MAPA, PLANTAS } from './dados/balanceamento';
+import { BIOMAS, biomaDoAndar } from './dados/biomas';
+import { passosDesde } from './grade';
+import { CHAO, FUNDO, PAREDE, PORTA_SECRETA, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe, vizinhos } from './mapa';
 import type { Mapa } from './types';
 
-const MAPAS = Array.from({ length: 300 }, (_, i) => gerarMapa(i + 1, 1 + (i % 10)));
+/** Trinta de cada bioma. */
+const MAPAS = Array.from({ length: 300 }, (_, i) => ({ ...gerarMapa(i + 1, 1 + ((i * 13) % 100)), andar: 1 + ((i * 13) % 100) }));
+const doBioma = (id: string) => MAPAS.filter((m) => biomaDoAndar(m.andar).id === id);
 
 /** Casas alcançáveis a partir da entrada. */
 function alcance(m: Mapa, comPortaSecreta: boolean): Set<number> {
@@ -24,43 +28,73 @@ describe('gerarMapa', () => {
     expect(gerarMapa(7, 3)).not.toEqual(gerarMapa(8, 3));
   });
 
-  it('tem 32×32 casas e de 8 a 12 salas', () => {
+  it('tem o tamanho certo e salas que bastam para as lutas', () => {
     for (const m of MAPAS) {
-      expect(m.casas).toHaveLength(32);
-      expect(m.casas.every((linha) => linha.length === 32)).toBe(true);
-      expect(m.salas.length).toBeGreaterThanOrEqual(8);
-      expect(m.salas.length).toBeLessThanOrEqual(12);
+      const lado = (m.andar >= MAPA.topo.desde ? MAPA.topo.malha : MAPA.malha) * MAPA.bloco;
+      expect(m.lado).toBe(lado);
+      expect(m.casas).toHaveLength(lado);
+      expect(m.casas.every((linha) => linha.length === lado && /^[#.+~]+$/.test(linha))).toBe(true);
+      expect(m.salas.length).toBeGreaterThanOrEqual(7);
+      expect(m.salas.length).toBeLessThanOrEqual(m.andar >= MAPA.topo.desde ? MAPA.topo.salasMax : MAPA.salasMax);
+      expect(m.eventos.filter((e) => e.tipo === 'luta' && !ehPatrulha(e))).toHaveLength(m.andar >= MAPA.topo.desde ? MAPA.topo.lutas : MAPA.lutas);
     }
   });
 
-  it('as salas são pequenas e a maior parte do chão é corredor', () => {
-    let [chao, deSala] = [0, 0];
+  it('as salas não se encostam e têm o lado da planta', () => {
     for (const m of MAPAS) {
-      for (const s of m.salas) {
-        expect(Math.min(s.largura, s.altura)).toBeGreaterThanOrEqual(2);
-        expect(Math.max(s.largura, s.altura)).toBeLessThanOrEqual(3);
-        deSala += s.largura * s.altura;
-      }
-      chao += m.casas.join('').replaceAll(PAREDE, '').length;
+      const planta = PLANTAS[biomaDoAndar(m.andar).id];
+      m.salas.forEach((a, i) => {
+        // O salão, o trono e a sala secreta têm medida própria.
+        expect(Math.min(a.largura, a.altura)).toBeGreaterThanOrEqual(2);
+        expect(Math.max(a.largura, a.altura)).toBeLessThanOrEqual(Math.max(5, planta.lado[1]));
+        for (const b of m.salas.slice(i + 1)) {
+          expect(a.x + a.largura < b.x || b.x + b.largura < a.x || a.y + a.altura < b.y || b.y + b.altura < a.y).toBe(true);
+        }
+      });
     }
-    expect(deSala / chao).toBeLessThan(0.4);
   });
 
-  it('os corredores têm uma casa de largura, salvo um ou outro encontro', () => {
-    let [corredor, largas] = [0, 0];
-    for (const m of MAPAS) {
-      const chao = (x: number, y: number): boolean => m.casas[y]?.[x] === CHAO;
-      const naSala = (x: number, y: number): boolean =>
-        m.salas.some((s) => x >= s.x && y >= s.y && x < s.x + s.largura && y < s.y + s.altura);
-      for (let y = 1; y < m.lado - 2; y++) {
-        for (let x = 1; x < m.lado - 2; x++) {
-          const vao = [[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]] as const;
-          if (chao(x, y) && !naSala(x, y)) corredor++;
-          if (vao.every(([a, b]) => chao(a, b) && !naSala(a, b))) largas++;
+  it('o caminho até o guardião fica na média de quando a planta era uma só, com folga de 10%', () => {
+    for (const { id } of BIOMAS) {
+      const mapas = doBioma(id);
+      const media = mapas.reduce((soma, m) => soma + (passosDesde(m.casas.map((l) => [...l]), m.entrada).get(indiceDe(m.lado, escadaDe(m)!.pe)) ?? NaN), 0) / mapas.length;
+      const antes = id === 'deuses' ? 52.7 : 38.3;
+      expect(media, id).toBeGreaterThan(antes * 0.9);
+      expect(media, id).toBeLessThan(antes * 1.1);
+    }
+  });
+
+  it('cada bioma tem a sua planta', () => {
+    const casasDe = (id: string, casa: string): number => doBioma(id).reduce((n, m) => n + m.casas.join('').split(casa).length - 1, 0) / doBioma(id).length;
+    for (const id of ['goblins', 'catacumbas', 'elfos']) expect(casasDe(id, FUNDO), id).toBe(0);
+    for (const id of ['gelo', 'ruinas', 'bosque', 'vulcao', 'cidadela', 'abismo', 'deuses']) expect(casasDe(id, FUNDO), id).toBeGreaterThan(8);
+    // Os elfos: o que há de um lado há do outro, fora a sala secreta e o que se perdeu por não ter ligação.
+    for (const m of doBioma('elfos').filter((m) => !m.eventos.some((e) => e.tipo === 'porta_secreta'))) {
+      for (const linha of m.casas) expect([...linha].reverse().join('')).toBe(linha);
+    }
+    // A avenida: do pórtico se vê o trono em linha reta, sem parede no meio.
+    for (const m of doBioma('deuses')) {
+      const boss = m.eventos.find((e) => e.tipo === 'boss')!.posicao;
+      expect(m.entrada.x).toBe(boss.x);
+      for (let y = boss.y; y <= m.entrada.y; y++) expect(m.casas[y]?.[boss.x]).not.toBe(PAREDE);
+    }
+  });
+
+  it('os corredores têm a largura da planta', () => {
+    for (const id of ['goblins', 'catacumbas', 'gelo', 'ruinas', 'vulcao', 'cidadela', 'abismo']) {
+      let [corredor, largas] = [0, 0];
+      for (const m of doBioma(id)) {
+        const livre = (x: number, y: number): boolean =>
+          m.casas[y]?.[x] === CHAO && !m.salas.some((s) => x >= s.x && y >= s.y && x < s.x + s.largura && y < s.y + s.altura);
+        for (let y = 1; y < m.lado - 2; y++) {
+          for (let x = 1; x < m.lado - 2; x++) {
+            if (livre(x, y)) corredor++;
+            if (livre(x, y) && livre(x + 1, y) && livre(x, y + 1) && livre(x + 1, y + 1)) largas++;
+          }
         }
       }
+      expect(largas / corredor, id).toBeLessThan(0.05);
     }
-    expect(largas / corredor).toBeLessThan(0.05);
   });
 
   it('em quase todo andar dá para chegar ao boss sem passar pela casa de uma luta', () => {
@@ -77,7 +111,7 @@ describe('gerarMapa', () => {
 
   it('a borda é sempre parede', () => {
     for (const m of MAPAS) {
-      const borda = m.casas[0] + (m.casas[31] ?? '') + m.casas.map((l) => `${l[0]}${l[31]}`).join('');
+      const borda = m.casas[0] + (m.casas[m.lado - 1] ?? '') + m.casas.map((l) => `${l[0]}${l[m.lado - 1]}`).join('');
       expect(borda).toMatch(/^#+$/);
     }
   });
@@ -92,7 +126,10 @@ describe('gerarMapa', () => {
   it('o acampamento tem chão em toda a volta e as pedras livres, e dá para ir a tudo sem pisar no fogo', () => {
     for (const m of MAPAS) {
       const fogo = m.eventos.find((e) => e.tipo === 'descanso')?.posicao;
-      if (!fogo) throw new Error('andar sem descanso');
+      if (!fogo) {
+        expect(m.andar).toBeGreaterThanOrEqual(MAPA.descansoRaroDesde);
+        continue;
+      }
       for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) expect(m.casas[fogo.y + dy]?.[fogo.x + dx]).toBe(CHAO);
       const pedras = vizinhos(m.lado, fogo).map((p) => indiceDe(m.lado, p));
       const ocupadas = [m.entrada, ...m.eventos.map((e) => e.posicao)].map((p) => indiceDe(m.lado, p));
@@ -114,7 +151,7 @@ describe('gerarMapa', () => {
     for (const m of MAPAS) {
       const semPorta = alcance(m, false);
       const comPorta = alcance(m, true);
-      for (const tipo of ['boss', 'descanso', 'luta', 'bau']) {
+      for (const tipo of ['boss', 'luta', 'bau']) {
         expect(m.eventos.some((e) => e.tipo === tipo)).toBe(true);
       }
       for (const e of m.eventos) {

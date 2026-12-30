@@ -182,13 +182,8 @@ export const MAPA = {
   ladoSalaMax: 3,
   /** A sala do acampamento é sempre quadrada, deste lado: cabe a fogueira no meio e dá para dar a volta nela. */
   ladoAcampamento: 3,
-  /** Corredores além dos que ligam tudo; criam caminhos para desviar. */
-  corredoresExtras: 4,
-  /** Custos de cavar, em inteiros: o corredor segue o caminho mais barato. */
+  /** Custos de cavar, em inteiros: o corredor segue o caminho mais barato. O resto é de cada planta. */
   corredor: {
-    /** Cada casa de rocha custa de 1 a isto: quanto maior, mais o corredor serpenteia. */
-    variacao: 12,
-    curva: 2,
     /** Abrir um vão de 2 × 2: caro, para o corredor ficar com uma casa de largura. */
     alargar: 80,
     /** Passar pelo que já está cavado: barato ao ligar as salas, caro nos corredores extras, que dão a volta. */
@@ -208,11 +203,55 @@ export const MAPA = {
   /** Chance de a primeira armadilha do andar ser a do bioma (`bioma` em `ARMADILHAS`). */
   chanceArmadilhaDoBioma: 0.6,
   /** O último bioma: andar maior, com mais salas, lutas e armadilhas. Troca as medidas de cima. */
-  topo: { desde: 91, malha: 5, salasMin: 12, salasMax: 17, corredoresExtras: 6, lutas: 5, armadilhas: 4 },
+  topo: { desde: 91, malha: 5, salasMin: 12, salasMax: 17, lutas: 5, armadilhas: 4 },
   /** Do andar `descansoRaroDesde` em diante só tem sala de descanso em 1 andar a cada `descansoUmACada`. */
   descansoRaroDesde: 70,
   descansoUmACada: 3,
 } as const;
+
+/** Como as salas se espalham pelo andar. */
+export type Disposicao = 'solta' | 'fileiras' | 'malha' | 'lago' | 'espelho' | 'avenida';
+
+export interface Planta {
+  disposicao: Disposicao;
+  /** Salas, sem contar a secreta. Sem isto, vale o de `MAPA`. */
+  salas?: readonly [number, number];
+  /** Lado das salas, em casas. A do acampamento é sempre a de `MAPA`. */
+  lado: readonly [number, number];
+  forma: 'reta' | 'roida' | 'redonda' | 'colunas';
+  corredor: {
+    largura: 1 | 2;
+    /** Cada casa de rocha custa de 1 a isto: quanto maior, mais o corredor serpenteia. */
+    variacao: number;
+    curva: number;
+  };
+  corredoresExtras: number;
+  /** Da entrada até o guardião: sorteia-se quanto, e escolhe-se a entrada que chega mais perto disso. */
+  passos: readonly [number, number];
+  /** Paredes finas que caíram e abriram passagem. */
+  desabadas?: number;
+  /** Pares de reentrâncias de uma casa nos corredores. */
+  alcovas?: number;
+  /** Bacias de água na rocha ao lado do caminho, e dentro das salas grandes. */
+  bacias?: number;
+  lagoNaSala?: boolean;
+  /** Quantas casas de rocha dos lados dos corredores viram vazio. */
+  vazio?: number;
+}
+
+/** A planta de cada bioma. Os passos até o guardião ficam na média de quando todos usavam a mesma: 38, e 53 no último. */
+export const PLANTAS: Record<BiomaId, Planta> = {
+  goblins: { disposicao: 'solta', lado: [3, 4], forma: 'roida', corredor: { largura: 1, variacao: 22, curva: 0 }, corredoresExtras: 4, passos: [26, 50] },
+  catacumbas: { disposicao: 'fileiras', lado: [2, 3], forma: 'reta', corredor: { largura: 1, variacao: 1, curva: 12 }, corredoresExtras: 4, passos: [26, 50], alcovas: 9 },
+  gelo: { disposicao: 'solta', salas: [7, 8], lado: [4, 6], forma: 'roida', corredor: { largura: 1, variacao: 12, curva: 2 }, corredoresExtras: 4, passos: [24, 46], lagoNaSala: true, bacias: 2 },
+  ruinas: { disposicao: 'solta', salas: [8, 10], lado: [3, 5], forma: 'colunas', corredor: { largura: 1, variacao: 4, curva: 4 }, corredoresExtras: 3, passos: [26, 50], desabadas: 4, bacias: 6 },
+  bosque: { disposicao: 'solta', salas: [8, 10], lado: [4, 5], forma: 'redonda', corredor: { largura: 2, variacao: 12, curva: 1 }, corredoresExtras: 3, passos: [26, 50], bacias: 4 },
+  vulcao: { disposicao: 'lago', salas: [8, 10], lado: [3, 4], forma: 'roida', corredor: { largura: 1, variacao: 10, curva: 4 }, corredoresExtras: 4, passos: [26, 50] },
+  cidadela: { disposicao: 'malha', salas: [9, 11], lado: [3, 3], forma: 'reta', corredor: { largura: 1, variacao: 1, curva: 0 }, corredoresExtras: 4, passos: [26, 50] },
+  elfos: { disposicao: 'espelho', salas: [9, 9], lado: [3, 4], forma: 'reta', corredor: { largura: 2, variacao: 1, curva: 10 }, corredoresExtras: 1, passos: [26, 50] },
+  abismo: { disposicao: 'solta', lado: [3, 4], forma: 'roida', corredor: { largura: 1, variacao: 8, curva: 4 }, corredoresExtras: 4, passos: [26, 50], vazio: 2 },
+  deuses: { disposicao: 'avenida', lado: [3, 4], forma: 'reta', corredor: { largura: 1, variacao: 2, curva: 8 }, corredoresExtras: 5, passos: [38, 68] },
+};
 
 export const EXPLORACAO = {
   /** Casas iluminadas em cada direção: raio 2 é um quadrado de 5 × 5 em volta do grupo. */

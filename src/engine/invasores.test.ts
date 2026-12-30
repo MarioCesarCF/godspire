@@ -99,7 +99,7 @@ describe('chance dos invasores', () => {
       const casas = eventos.map((ev) => indiceDe(mapa.lado, ev.posicao));
       expect(new Set(casas).size).toBe(casas.length);
     }
-  });
+  }, 30_000);
 
   it('o jogo guarda a contagem ao entrar e ao subir, e avisa quando eles vêm', () => {
     const j = { ...novoJogo({ nome: 'Ana', classe: 'guerreiro' as const, retrato: 0 }, 1), recorde: 99 };

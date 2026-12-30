@@ -1,6 +1,9 @@
-import { CHAO, PORTA_SECRETA, distancia, escadaDe, indiceDe, mesmoPonto, pontoDe } from '../engine/mapa';
+import { CHAO, FUNDO, PORTA_SECRETA, distancia, escadaDe, indiceDe, mesmoPonto, pontoDe } from '../engine/mapa';
 import { criarRng, derivarSemente, sortearPorPeso } from '../engine/rng';
 import type { EstadoIncursao, Ponto } from '../engine/types';
+import type { AlturaDoAndar } from './alturas';
+import type { Malha } from './malhas';
+import { marcaDoAndar } from './marcas';
 import { VARIACOES_DO_MODELO, temModelo, type Porte } from './modelos';
 import { LUZES, TEMAS, faceTomada, naSala, paredesDasCostelas, temasDoAndar } from './temas';
 
@@ -90,6 +93,23 @@ export const ENFEITES: Record<string, Record<Lugar, Record<string, number>>> = {
   },
 };
 
+/** Sem parede: chão ou o que se vê por cima dele. */
+const semParede = (casa: string | undefined): boolean => casa === CHAO || casa === FUNDO;
+
+/** Os pesos e as chances do bioma, com o que a marca do andar muda. */
+function opcoesDoAndar(andar: Pick<EstadoIncursao, 'semente' | 'andar'>, bioma: string) {
+  const opcoes = ENFEITES[bioma];
+  if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
+  const marca = marcaDoAndar(andar, bioma);
+  const parede = Object.fromEntries(Object.entries(opcoes.parede).map(([nome, peso]) => [nome, nome in LUZES ? peso * marca.luzes : peso]));
+  return {
+    pesos: { ...opcoes, chao: { ...opcoes.chao, ...marca.chao }, parede: { ...parede, ...marca.parede }, teto: { ...opcoes.teto, ...marca.teto } },
+    chance: { ...CHANCE, parede: CHANCE.parede * marca.chance.parede, teto: CHANCE.teto * marca.chance.teto },
+    /** Dos objetos pequenos, ao pé da parede dos corredores. */
+    corredor: CHANCE_DO_OBJETO.corredor * marca.chance.chao,
+  };
+}
+
 export interface Enfeite {
   em: Ponto;
   nome: string;
@@ -111,17 +131,16 @@ export function enfeitesDasOutrasFaces(
   { mapa, semente, andar }: Pick<EstadoIncursao, 'mapa' | 'semente' | 'andar'>,
   bioma: string,
 ): { em: Ponto; face: number; nome: string }[] {
-  const opcoes = ENFEITES[bioma];
-  if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
+  const { pesos, chance } = opcoesDoAndar({ semente, andar }, bioma);
   const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
   const escada = escadaDe(mapa);
   const tomada = faceTomada({ mapa }, temasDoAndar({ mapa, semente, andar }, bioma));
   return Array.from({ length: mapa.lado ** 2 }, (_, i) => pontoDe(mapa.lado, i)).flatMap((em) => {
-    if (casa(em) === CHAO || casa(em) === PORTA_SECRETA || (escada && mesmoPonto(escada.porta, em))) return [];
+    if (semParede(casa(em)) || casa(em) === PORTA_SECRETA || (escada && mesmoPonto(escada.porta, em))) return [];
     return OUTRAS_FACES.flatMap(({ face, dx, dy }) => {
-      if (casa({ x: em.x + dx, y: em.y + dy }) !== CHAO || tomada(em, face)) return [];
+      if (!semParede(casa({ x: em.x + dx, y: em.y + dy })) || tomada(em, face)) return [];
       const rng = criarRng(derivarSemente(semente, andar, 'face', indiceDe(mapa.lado, em), face));
-      return rng.chance(CHANCE.parede) ? [{ em, face, nome: sortearPorPeso(rng, opcoes.parede) }] : [];
+      return rng.chance(chance.parede) ? [{ em, face, nome: sortearPorPeso(rng, pesos.parede) }] : [];
     });
   });
 }
@@ -130,7 +149,7 @@ export function enfeitesDasOutrasFaces(
  * Os enfeites presos numa parede ou no teto que têm volume, na primeira pessoa: os de parede no plano da face, virados
  * para fora dela; os de teto perto da parede do norte, para deixar o meio da casa livre.
  */
-export function objetosSuspensos(soltos: Enfeite[], nasFaces: { em: Ponto; face: number; nome: string }[], lado: number): Objeto[] {
+export function objetosSuspensos(soltos: Enfeite[], nasFaces: { em: Ponto; face: number; nome: string }[], lado: number, { teto, aberto }: AlturaDoAndar): Objeto[] {
   const daParede = [...soltos.filter((e) => e.lugar === 'parede').map(({ em, nome }) => ({ em, nome, face: 2 })), ...nasFaces];
   const variacao = (em: Ponto): number => indiceDe(lado, em) % VARIACOES_DO_MODELO;
   // Pendem junto da parede do norte da casa: ali não podem ficar na frente de uma luz.
@@ -140,8 +159,8 @@ export function objetosSuspensos(soltos: Enfeite[], nasFaces: { em: Ponto; face:
       .filter(({ nome }) => temModelo('parede', nome))
       .map(({ em, nome, face }): Objeto => ({ porte: 'parede', nome, variacao: variacao(em), ...naFace(em, face), escala: 1 })),
     ...soltos
-      .filter(({ em, nome, lugar }) => lugar === 'teto' && temModelo('teto', nome) && !tapaLuz(em))
-      .map(({ em, nome }): Objeto => ({ porte: 'teto', nome, variacao: variacao(em), x: em.x + 0.5, y: em.y + 0.26, giro: 0, escala: 1 })),
+      .filter(({ em, nome, lugar }) => lugar === 'teto' && temModelo('teto', nome) && !tapaLuz(em) && !aberto[indiceDe(lado, em)])
+      .map(({ em, nome }): Objeto => ({ porte: 'teto', nome, variacao: variacao(em), x: em.x + 0.5, y: em.y + 0.26, z: (teto[indiceDe(lado, em)] ?? 1) - 1, giro: 0, escala: 1 })),
   ];
 }
 
@@ -165,9 +184,13 @@ export interface Objeto {
   /** Em casas, a partir do canto do mapa. */
   x: number;
   y: number;
+  /** Acima do piso, em casas. */
+  z?: number;
   /** Em radianos. */
   giro: number;
   escala: number;
+  /** Já pronta: não sai de `modelos.ts`. */
+  malha?: Malha;
 }
 
 /** Por casa com parede ao lado: nos cantos das salas, no resto da parede delas e nos corredores. */
@@ -189,8 +212,7 @@ type Andar = Pick<EstadoIncursao, 'mapa' | 'semente' | 'andar'>;
  * ou do acampamento, ou em frente à escada, fica sem nenhum.
  */
 export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): Objeto[] {
-  const opcoes = ENFEITES[bioma];
-  if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
+  const { pesos: opcoes, corredor } = opcoesDoAndar({ semente, andar }, bioma);
   const comModelo = (porte: Porte, pesos: Record<string, number>): Record<string, number> =>
     Object.fromEntries(Object.entries(pesos).filter(([nome]) => temModelo(porte, nome)));
   const nomes = { grande: comModelo('grande', opcoes.encosto), pequeno: comModelo('pequeno', opcoes.chao) };
@@ -210,7 +232,7 @@ export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
     const tema = dono && TEMAS[dono.tema];
     // Nada tapa o nicho. A face que dá para cá é a do lado oposto: ao norte daqui fica uma parede vista pelo sul.
     const doNicho = (l: Ponto, i: number): boolean => dono?.nicho?.face === (i + 2) % 4 && tomada({ x: em.x + l.x, y: em.y + l.y }, (i + 2) % 4);
-    const paredes = LADOS.filter((l, i) => vizinha(l.x, l.y) !== CHAO && !doNicho(l, i));
+    const paredes = LADOS.filter((l, i) => !semParede(vizinha(l.x, l.y)) && !doNicho(l, i));
     const [parede] = paredes;
     if (!parede) return [];
     const deSala = tema !== undefined || [-1, 1].some((dx) => [-1, 1].some((dy) => [vizinha(dx, 0), vizinha(0, dy), vizinha(dx, dy)].every((c) => c === CHAO)));
@@ -218,7 +240,7 @@ export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
 
     const rng = criarRng(derivarSemente(semente, andar, 'objeto', indiceDe(mapa.lado, em)));
     const chance = tema?.chance ?? CHANCE_DO_OBJETO;
-    if (!rng.chance(!deSala ? CHANCE_DO_OBJETO.corredor : doLado ? chance.canto : chance.parede)) return [];
+    if (!rng.chance(!deSala ? corredor : doLado ? chance.canto : chance.parede)) return [];
     const por = (porte: 'grande' | 'pequeno', paraX: number, paraY: number): Objeto => ({
       porte,
       nome: sortearPorPeso(rng, porte === 'grande' && tema ? tema.objetos : nomes[porte]),
@@ -286,15 +308,14 @@ export function enfeitesDoAndar(
   { mapa, semente, andar }: Pick<EstadoIncursao, 'mapa' | 'semente' | 'andar'>,
   bioma: string,
 ): Enfeite[] {
-  const opcoes = ENFEITES[bioma];
-  if (!opcoes) throw new Error(`Bioma sem enfeites: ${bioma}`);
+  const { pesos: opcoes, chance } = opcoesDoAndar({ semente, andar }, bioma);
   const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
   const temas = temasDoAndar({ mapa, semente, andar }, bioma);
   const tomada = faceTomada({ mapa }, temas);
 
   const lugarDe = (p: Ponto): { lugar: Lugar; espelhado?: boolean }[] => {
-    const chao = (dx: number, dy: number): boolean => casa({ x: p.x + dx, y: p.y + dy }) === CHAO;
-    if (casa(p) === PORTA_SECRETA) return [];
+    const chao = (dx: number, dy: number): boolean => semParede(casa({ x: p.x + dx, y: p.y + dy }));
+    if (casa(p) === PORTA_SECRETA || casa(p) === FUNDO) return [];
     if (casa(p) !== CHAO) return chao(0, 1) && !tomada(p, 2) ? [{ lugar: 'parede' }] : [];
     if (chao(0, -1) || tomada({ x: p.x, y: p.y - 1 }, 2)) return [{ lugar: 'chao' }];
     const lugares: { lugar: Lugar; espelhado?: boolean }[] = [];
@@ -322,7 +343,7 @@ export function enfeitesDoAndar(
     // Nas pedras do acampamento não cabe mais nada.
     if (fogo && casa(em) === CHAO && distancia(fogo, em) <= 1) continue;
     const rng = criarRng(derivarSemente(semente, andar, 'enfeite', indiceDe(mapa.lado, em)));
-    const achado = lugarDe(em).find(({ lugar }) => rng.chance(CHANCE[lugar]));
+    const achado = lugarDe(em).find(({ lugar }) => rng.chance(chance[lugar]));
     if (!achado) continue;
     const { lugar } = achado;
     enfeites.push({

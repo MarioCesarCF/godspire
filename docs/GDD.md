@@ -189,6 +189,14 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   esperado, peças Comuns e poções): a chance de completar o andar ficou igual à de antes, a até 8 pontos em cada andar,
   dentro da margem do sorteio. Dá para chegar ao chefe sem passar pela casa de uma luta em 98% dos andares (eram 100%)
   e sem pisar em armadilha em 98% (eram 56%). Uma incursão já começada segue no andar antigo até subir.
+- **Decidido — planta de cada bioma** (30/12): o desenho do andar vem do bioma (`PLANTAS` em `balanceamento.ts`, cavado em
+  `src/engine/plantas.ts`): túneis tortos (Goblins), salas em fila com nichos (Catacumbas), poucas cavernas grandes com lago
+  (Gelo), salas de colunas e paredes caídas (Ruínas), clareiras redondas e trilhas de 2 casas (Bosque), pontes sobre um lago
+  de lava (Vulcão), malha reta em volta de um poço de energia (Cidadela), galerias simétricas de 2 casas (Elfos), passagens com vazio dos
+  lados (Abismo) e avenida de 3 casas da entrada ao trono (Deuses). Substitui, onde diferem, os tamanhos de sala e de corredor de 26/12.
+  Lava, água e vazio são casas (`~`) que se veem e não se pisam; só enfeitam, não ferem. A média de passos até a escada
+  segue a de antes, com folga de 10% (38 passos; 53 nos Deuses), e as lutas, baús e armadilhas são as mesmas. A chance de
+  completar o andar não foi medida de novo. Uma incursão já começada segue na planta antiga até subir (versão 21).
 - **Decidido — inimigos:** parados e visíveis ao iluminar a sala. Emboscadas ficam escondidas; se a
   PER não as detecta, os inimigos agem primeiro.
 - **Decidido — emboscadas de 4 no meio da torre** (18/12): do andar 31 em diante toda emboscada tem 4 inimigos,
@@ -776,6 +784,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   se vê além da tocha, até 14 casas. Nos corredores, cada bioma tem a sua luz de parede: tocha (Goblins), tocha verde
   (Catacumbas), cristal (Gelo e Elfos), líquen (Ruínas), fungos (Bosque), rachadura acesa (Vulcão e Abismo), lâmpada
   (Cidadela) e sol (Deuses). É calculada uma vez por andar. A fogueira usa o mesmo sistema.
+- **Decidido — altura e céu aberto** (30/12): corredores e acampamento têm teto de 1 casa; a sala do guardião é sempre alta (1,8 a
+  2,2) e as outras, às vezes. No alto há vitrais, colunas inteiras, cascatas, engrenagens e correntes, conforme o bioma. Bosque (noite),
+  Ruínas (entardecer) e Deuses (dia) têm partes a céu aberto. Só visual: vale também para andar salvo. Números em
+  `src/ui/alturas.ts`, peças em `src/ui/altos.ts`.
+- **Decidido — marca de cada andar** (30/12): alagado, desabado, tomado por teias, às escuras, em festa, florido ou ossário,
+  conforme o bioma, pela semente e sem repetir a do andar anterior. Muda os objetos, as luzes de parede e a cor da tocha; o
+  último andar do bioma é o mais carregado. Só visual: "às escuras" não encurta o alcance da tocha. Em `src/ui/marcas.ts`.
 - **Decidido — desempenho do mapa:** o andar é desenhado inteiro uma vez, ao entrar (`src/ui/cenario.ts`), e
   uma camada de escuridão esconde o não revelado. Detalhe de cenário novo entra nesse desenho, para não
   pesar ao andar.

@@ -1,4 +1,4 @@
-import { aberta } from '../engine/exploracao';
+import { aberta, ehFundo } from '../engine/exploracao';
 import { indiceDe, pontoDe } from '../engine/mapa';
 import type { EstadoIncursao, Ponto } from '../engine/types';
 import { desenho, temDesenho, variacoes } from './arte';
@@ -62,7 +62,7 @@ export function pintarAndar(tela: HTMLCanvasElement, cena: EstadoIncursao, bioma
     p.fillStyle = SOMBRA;
     for (let i = 0; i < lado ** 2; i++) {
       const casa = pontoDe(lado, i);
-      const piso = aberta(cena, casa);
+      const piso = aberta(cena, casa) && !ehFundo(cena, casa);
       const img = (piso ? pisos : muros)[variacaoDe(casa)];
       if (img) p.drawImage(img, casa.x * PONTOS, casa.y * PONTOS, PONTOS, PONTOS);
       // A parede de cima projeta sombra no chão: dá altura a ela.

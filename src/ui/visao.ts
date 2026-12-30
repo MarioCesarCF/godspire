@@ -2,6 +2,7 @@
 import { indiceDe } from '../engine/mapa';
 import { PONTOS } from './cenario';
 import { LADO_DO_MATERIAL, type Face, type Malha, type Material, type Vetor } from './malhas';
+import { TOPO_DO_CEU, type AlturaDoAndar, type Ceu, type FundoDoAndar } from './alturas';
 import type { Brilho, Foco, FocoNoAndar } from './temas';
 
 /** Meia abertura da câmera (tangente): ~77° de lado a lado. */
@@ -48,6 +49,12 @@ export interface Cenario {
   pedra: (Textura | undefined)[];
   /** Por casa. */
   teto: (Textura | undefined)[];
+  /** Por casa: a altura do teto, e se é a céu aberto. */
+  alturas: AlturaDoAndar;
+  ceu?: Ceu;
+  /** Por casa: `true` onde não há piso, só o que está abaixo dele. */
+  fundo: boolean[];
+  oFundo?: FundoDoAndar;
   /** Pintado sobre o chão. */
   sobreposta: Map<number, Textura>;
   /** Pintado na parede, por `chaveDaFace`. */
@@ -201,7 +208,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   if (!p || L === 0 || A === 0) return;
   const quadro = p.createImageData(L, A);
   const saida = quadro.data;
-  const { lado, solida, pedra, sobreposta, naParede, vaos, teto, solidos, luzes } = cenario;
+  const { lado, solida, pedra, sobreposta, naParede, vaos, teto, solidos, luzes, alturas, ceu, fundo: semPiso, oFundo } = cenario;
 
   const angulo = (camera.giro * Math.PI) / 2;
   const [fx, fy] = [Math.sin(angulo), -Math.cos(angulo)];
@@ -241,20 +248,34 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     saida[i + 3] = 255;
   }
 
-  // Chão e teto: a distância só depende da linha.
-  const linhas = Array.from({ length: A }, (_, y) => {
-    const z = (0.5 * foco) / Math.abs(y + 0.5 - meio);
-    return { z, brilho: claridade(z) };
-  });
+  // Chão e teto: a distância só depende da linha e da altura do teto. São poucas alturas por andar.
+  const linhasA = (acima: number): { z: Float32Array; brilho: Float32Array } => {
+    const z = Float32Array.from({ length: A }, (_, y) => (acima * foco) / Math.abs(y + 0.5 - meio));
+    return { z, brilho: z.map(claridade) };
+  };
+  const doChao = linhasA(0.5);
+  const doTeto = new Map<number, typeof doChao>([[1, doChao]]);
+  const linhasDoTeto = (h: number): typeof doChao => {
+    const prontas = doTeto.get(h) ?? linhasA(h - 0.5);
+    doTeto.set(h, prontas);
+    return prontas;
+  };
   const fundo = new Float32Array(L);
+  /** O que já está pintado em cada ponto, para um objeto cobrir o outro. */
+  const profundidade = new Float32Array(L * A);
   /** Pontos da tela em que se vê além da parede. */
   const furados: number[] = [];
 
   for (let x = 0; x < L; x++) {
     const desvio = ((2 * (x + 0.5)) / L - 1) * ABERTURA;
     const [rx, ry] = [fx + dx * desvio, fy + dy * desvio];
+    /** Onde `altura` fica na tela, a esta distância. */
+    const naTela = (altura: number, z: number): number => meio - ((altura - 0.5) * foco) / Math.max(z, 0.01);
+    const colunaDoCeu = ceu ? Math.floor((((Math.atan2(rx, -ry) / (2 * Math.PI)) % 1) + 1) * ceu.largura) % ceu.largura : 0;
+    const esticado = Math.hypot(rx, ry);
 
-    // De casa em casa até a primeira parede.
+    // De casa em casa até a primeira parede. O teto é pintado no caminho, de cima para baixo: `livre` é a primeira linha
+    // ainda vazia. Só quando a altura muda se fecha o trecho de trás.
     let [mx, my] = [Math.floor(cx), Math.floor(cy)];
     const [passoX, passoY] = [rx < 0 ? -1 : 1, ry < 0 ? -1 : 1];
     const [saltoX, saltoY] = [Math.abs(1 / rx), Math.abs(1 / ry)];
@@ -263,6 +284,67 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     let z = 0;
     let vertical = false;
     let casa = -1;
+    const primeira = indiceDe(lado, { x: mx, y: my });
+    let h = alturas.teto[primeira] ?? 1;
+    let noCeu = alturas.aberto[primeira] === 1;
+    let livre = 0;
+
+    const fecharTeto = (ate: number): void => {
+      const fim = Math.min(Math.ceil(meio), Math.max(0, Math.ceil(naTela(h, ate) - 0.5)));
+      if (noCeu && ceu) {
+        for (let y = livre; y < fim; y++) {
+          const v = Math.min(ceu.altura - 1, Math.floor(((meio - y - 0.5) / foco / esticado / TOPO_DO_CEU) * ceu.altura));
+          const [i, j] = [(y * L + x) * 4, (v * ceu.largura + colunaDoCeu) * 4];
+          for (let c = 0; c < 3; c++) saida[i + c] = ceu.pontos[j + c] ?? 0;
+          profundidade[y * L + x] = ate;
+        }
+      } else {
+        const linhas = linhasDoTeto(h);
+        for (let y = livre; y < fim; y++) {
+          const zt = linhas.z[y] ?? 0;
+          // Um pouco além: o que encosta no teto não some nele.
+          profundidade[y * L + x] = zt + 0.03;
+          if (zt > vista) continue;
+          const [wx, wy] = [cx + rx * zt, cy + ry * zt];
+          const [qx, qy] = [Math.floor(wx), Math.floor(wy)];
+          if (qx < 0 || qy < 0 || qx >= lado || qy >= lado) continue;
+          const cima = teto[qy * lado + qx];
+          if (!cima) continue;
+          const k = parte(wx, wy);
+          const [qr, qg, qb] = [quenteEm(k, 0) * TETO_ESCURO, quenteEm(k, 1) * TETO_ESCURO, quenteEm(k, 2) * TETO_ESCURO];
+          const brilho = linhas.brilho[y] ?? 0;
+          if (brilho <= 0 && qr <= 0) continue;
+          pintar((y * L + x) * 4, cima, (ponto(wy - qy) * PONTOS + ponto(wx - qx)) * 4, brilho * TETO_ESCURO, qr, qg, qb);
+        }
+      }
+      livre = Math.max(livre, fim);
+    };
+    /** Um trecho em pé da parede desta casa, da linha `de` até `ate`: a parede inteira ou o que sobra acima de uma passagem. */
+    const pintarMuro = (i: number, de: number, ate: number, vazado: boolean): void => {
+      const muro = pedra[i];
+      const altura = foco / Math.max(z, 0.01);
+      if (!muro) return;
+      const lugar = vertical ? cy + ry * z : cx + rx * z;
+      const fracao = lugar - Math.floor(lugar);
+      const u = ponto(fracao);
+      const face = vertical ? (passoX < 0 ? 1 : 3) : passoY < 0 ? 2 : 0;
+      const enfeite = vazado ? naParede.get(chaveDaFace(i, face)) : undefined;
+      const vao = vazado ? vaos.get(chaveDaFace(i, face)) : undefined;
+      const brilho = claridade(z) * (vertical ? LADO_ESCURO : 1);
+      // A luz que vale é a do chão logo em frente à face.
+      const k = vertical ? parte(mx + (passoX > 0 ? -0.05 : 1.05), cy + ry * z) : parte(cx + rx * z, my + (passoY > 0 ? -0.05 : 1.05));
+      const [qr, qg, qb] = [quenteEm(k, 0), quenteEm(k, 1), quenteEm(k, 2)];
+      for (let y = de; y < ate; y++) {
+        const nivel = 0.5 - (y + 0.5 - meio) / altura;
+        if (vao && nivel < 1 && vao(fracao - 0.5, nivel)) {
+          furados.push(y * L + x);
+          continue;
+        }
+        const j = (ponto(Math.ceil(nivel) - nivel) * PONTOS + u) * 4;
+        pintar((y * L + x) * 4, enfeite && nivel < 1 && (enfeite[j + 3] ?? 0) > 127 ? enfeite : muro, j, brilho, qr, qg, qb);
+      }
+    };
+
     while (z < vista) {
       vertical = proximoX < proximoY;
       if (vertical) {
@@ -275,72 +357,89 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
         my += passoY;
       }
       if (mx < 0 || my < 0 || mx >= lado || my >= lado) break;
-      const i = indiceDe(lado, { x: mx, y: my });
+      const i = my * lado + mx;
       if (solida[i]) {
         casa = i;
         break;
       }
+      const [h2, ceu2] = [alturas.teto[i] ?? 1, alturas.aberto[i] === 1];
+      if (h2 === h && ceu2 === noCeu) continue;
+      fecharTeto(z);
+      if (h2 < h) {
+        // Do teto alto para o baixo: a parede por cima da passagem.
+        const ate = Math.min(Math.ceil(meio), Math.max(0, Math.ceil(naTela(h2, z) - 0.5)));
+        pintarMuro(i, livre, ate, false);
+        for (let y = livre; y < ate; y++) profundidade[y * L + x] = z;
+        livre = Math.max(livre, ate);
+      }
+      [h, noCeu] = [h2, ceu2];
     }
+    fecharTeto(z);
     fundo[x] = casa < 0 ? vista : z;
+    for (let y = livre; y < A; y++) profundidade[y * L + x] = fundo[x] ?? 0;
+    const pe = casa < 0 ? Math.floor(meio) : Math.min(A, Math.floor(naTela(0, z)));
+    if (casa >= 0) pintarMuro(casa, livre, pe, true);
 
-    const altura = foco / Math.max(z, 0.01);
-    const topo = casa < 0 ? meio : Math.max(0, Math.ceil(meio - altura / 2));
-    const pe = casa < 0 ? meio : Math.min(A, Math.floor(meio + altura / 2));
-
-    const muro = pedra[casa];
-    if (casa >= 0 && muro) {
-      const lugar = vertical ? cy + ry * z : cx + rx * z;
-      const u = ponto(lugar - Math.floor(lugar));
-      const face = vertical ? (passoX < 0 ? 1 : 3) : passoY < 0 ? 2 : 0;
-      const enfeite = naParede.get(chaveDaFace(casa, face));
-      const vao = vaos.get(chaveDaFace(casa, face));
-      const brilho = claridade(z) * (vertical ? LADO_ESCURO : 1);
-      // A luz que vale é a do chão logo em frente à face.
-      const k = vertical ? parte(mx + (passoX > 0 ? -0.05 : 1.05), cy + ry * z) : parte(cx + rx * z, my + (passoY > 0 ? -0.05 : 1.05));
-      const qr = quenteEm(k, 0);
-      const qg = quenteEm(k, 1);
-      const qb = quenteEm(k, 2);
-      for (let y = topo; y < pe; y++) {
-        if (vao?.(lugar - Math.floor(lugar) - 0.5, 0.5 - (y + 0.5 - meio) / altura)) {
-          furados.push(y * L + x);
-          continue;
-        }
-        const j = (ponto((y + 0.5 - meio) / altura + 0.5) * PONTOS + u) * 4;
-        pintar((y * L + x) * 4, enfeite && (enfeite[j + 3] ?? 0) > 127 ? enfeite : muro, j, brilho, qr, qg, qb);
-      }
-    }
-
-    for (let y = 0; y < A; y++) {
-      if (y >= topo && y < pe) {
-        y = pe - 1;
-        continue;
-      }
-      const linha = linhas[y];
-      if (!linha || linha.z > vista) continue;
-      const [wx, wy] = [cx + rx * linha.z, cy + ry * linha.z];
+    for (let y = Math.max(pe, Math.ceil(meio)); y < A; y++) {
+      const zc = doChao.z[y] ?? 0;
+      if (zc > vista) continue;
+      const [wx, wy] = [cx + rx * zc, cy + ry * zc];
       const [qx, qy] = [Math.floor(wx), Math.floor(wy)];
       if (qx < 0 || qy < 0 || qx >= lado || qy >= lado) continue;
-      const i = indiceDe(lado, { x: qx, y: qy });
+      const i = qy * lado + qx;
+      if (semPiso[i] && oFundo) {
+        pintarFundo((y * L + x) * 4, zc, rx, ry, qx, qy);
+        continue;
+      }
       const k = parte(wx, wy);
       const qr = quenteEm(k, 0);
       const qg = quenteEm(k, 1);
       const qb = quenteEm(k, 2);
-      if (linha.brilho <= 0 && qr <= 0) continue;
+      const brilho = doChao.brilho[y] ?? 0;
+      if (brilho <= 0 && qr <= 0) continue;
       const j = (ponto(wy - qy) * PONTOS + ponto(wx - qx)) * 4;
-      if (y < meio) {
-        const cima = teto[i];
-        if (cima) pintar((y * L + x) * 4, cima, j, linha.brilho * TETO_ESCURO, qr * TETO_ESCURO, qg * TETO_ESCURO, qb * TETO_ESCURO);
-        continue;
-      }
       const enfeite = sobreposta.get(i);
       const piso = enfeite && (enfeite[j + 3] ?? 0) > 127 ? enfeite : pedra[i];
-      if (piso) pintar((y * L + x) * 4, piso, j, linha.brilho, qr, qg, qb);
+      if (piso) pintar((y * L + x) * 4, piso, j, brilho, qr, qg, qb);
     }
   }
 
-  /** O que já está pintado em cada ponto, para um objeto cobrir o outro. */
-  const profundidade = new Float32Array(L * A);
-  for (let y = 0; y < A; y++) profundidade.set(fundo, y * L);
+  /** O raio passou do piso na casa sem piso (`gx`, `gy`), em `z0`: segue até a superfície lá embaixo ou até a beirada do outro lado. */
+  function pintarFundo(i: number, z0: number, rx: number, ry: number, gx: number, gy: number): void {
+    if (!oFundo) return;
+    const { material, nivel, brilho, luz: deBaixo } = oFundo;
+    const zFundo = z0 * (1 + 2 * nivel);
+    let z = z0;
+    for (;;) {
+      const tx = ((rx > 0 ? gx + 1 : gx) - cx) / rx;
+      const ty = ((ry > 0 ? gy + 1 : gy) - cy) / ry;
+      const deLado = tx < ty;
+      z = deLado ? tx : ty;
+      if (z >= zFundo) break;
+      if (deLado) gx += rx > 0 ? 1 : -1;
+      else gy += ry > 0 ? 1 : -1;
+      const casa = gy * lado + gx;
+      if (semPiso[casa]) continue;
+      const beira = pedra[casa];
+      if (!beira) return;
+      const [wx, wy] = [cx + rx * z, cy + ry * z];
+      const abaixo = 0.5 * (z / z0 - 1);
+      const lugar = deLado ? wy : wx;
+      const k = parte(wx - rx * 0.05, wy - ry * 0.05);
+      // Quanto mais fundo, menos a tocha alcança e mais a lava, ou o que houver lá, clareia.
+      const sobe = (c: 0 | 1 | 2): number => (deBaixo.cor[c] * brilho * 0.55 * abaixo) / nivel;
+      const sombra = (deLado ? LADO_ESCURO : 1) * Math.max(0.25, 1 - abaixo * 0.6);
+      pintar(i, beira, (ponto(abaixo - Math.floor(abaixo)) * PONTOS + ponto(lugar - Math.floor(lugar))) * 4, claridade(z) * sombra, quenteEm(k, 0) * sombra + sobe(0), quenteEm(k, 1) * sombra + sobe(1), quenteEm(k, 2) * sombra + sobe(2));
+      return;
+    }
+    const N = LADO_DO_MATERIAL;
+    // Lá embaixo o desenho é maior: de perto se veria a textura repetida.
+    const escala = nivel > 0.5 ? 12 : 24;
+    const u = Math.floor((cx + rx * zFundo) * escala);
+    const v = Math.floor((cy + ry * zFundo) * escala + (material.corre ?? 0) * luz.tempo);
+    const claro = Math.min(1, brilho + claridade(z0) * 0.6);
+    pintar(i, material.pontos, ((((v % N) + N) % N) * N + (((u % N) + N) % N)) * 4, claro);
+  }
   for (const i of furados) profundidade[i] = Infinity;
 
   /** Na tela: posição e, sobre `z`, os valores que variam em linha reta. */

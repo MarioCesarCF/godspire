@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, posicaoDe, revelada } from '../engine/exploracao';
+import { aberta, assentos, ehFundo, ehLuta, eventosVisiveis, fogueira, posicaoDe, revelada } from '../engine/exploracao';
 import { escadaDe } from '../engine/mapa';
 import type { EstadoIncursao, EventoMapa, Ponto } from '../engine/types';
 
@@ -44,7 +44,7 @@ function pintar(p: CanvasRenderingContext2D, cena: EstadoIncursao, { x0, y0, col
   for (let y = y0; y < y0 + linhas; y++) {
     for (let x = x0; x < x0 + colunas; x++) {
       if (x < 0 || y < 0 || x >= cena.mapa.lado || y >= cena.mapa.lado || !revelada(cena, { x, y })) continue;
-      casa({ x, y }, aberta(cena, { x, y }) ? '#8a7a5c' : '#2c3140');
+      casa({ x, y }, ehFundo(cena, { x, y }) ? '#3d5d74' : aberta(cena, { x, y }) ? '#8a7a5c' : '#2c3140');
     }
   }
   const escada = escadaDe(cena.mapa);

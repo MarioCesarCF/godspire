@@ -43,6 +43,7 @@ const SALVOS_V16 = ler(16) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V17 = ler(17) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V18 = ler(18) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V19 = ler(19) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V20 = ler(20) as Record<'cidade' | 'noMeioDoAndar' | 'noTopo', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -734,6 +735,22 @@ describe('converter da versão 19', () => {
     const j = convertido(SALVOS_V19.noMeioDoAndar);
     expect(agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo.incursao).not.toBeNull();
     expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
+  });
+});
+
+describe('converter da versão 20', () => {
+  it.each(Object.entries(SALVOS_V20))('%s: só a versão muda, e o andar segue com a planta que tinha', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    expect(convertido(salvo)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    expect(salvo).toEqual(copia);
+  });
+
+  it('dá para seguir jogando no andar salvo', () => {
+    for (const salvo of [SALVOS_V20.noMeioDoAndar, SALVOS_V20.noTopo]) {
+      const j = convertido(salvo);
+      expect(agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo.incursao).not.toBeNull();
+      expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
+    }
   });
 });
 

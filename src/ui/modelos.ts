@@ -49,6 +49,7 @@ import {
   type Vetor,
   vezes,
 } from './malhas';
+import { DE_PAREDE_DAS_MARCAS, DE_TETO_DAS_MARCAS, PEQUENOS_DAS_MARCAS } from './objetosDasMarcas';
 import { GRANDES_DOS_TEMAS, LUZES_DA_PAREDE } from './objetosDosTemas';
 
 const pedras = (hex: string) => (rng: Rng): Malha => {
@@ -797,6 +798,7 @@ const GRANDES: Record<string, (rng: Rng) => Malha> = {
 
 /** Os que ficam no chão, ao pé da parede, inclusive nos corredores. */
 const PEQUENOS: Record<string, (rng: Rng) => Malha> = {
+  ...PEQUENOS_DAS_MARCAS,
   cogumelos,
   pedras0: pedras('#8d8882'),
   pedras1: pedras('#7d766c'),
@@ -825,6 +827,7 @@ const PEQUENOS: Record<string, (rng: Rng) => Malha> = {
 
 /** Presos numa face de parede. A fenda é parte da pedra: fica pintada nela. */
 const DE_PAREDE: Record<string, (rng: Rng) => Malha> = {
+  ...DE_PAREDE_DAS_MARCAS,
   correntes,
   ...LUZES_DA_PAREDE,
   costela,
@@ -842,6 +845,7 @@ const DE_PAREDE: Record<string, (rng: Rng) => Malha> = {
 
 /** Pendurados do teto. */
 const DE_TETO: Record<string, (rng: Rng) => Malha> = {
+  ...DE_TETO_DAS_MARCAS,
   estalactites0: pontas('#7d7468'),
   estalactites1: pontas('#7d7468'),
   pingentes0: pontas('#b4dcf0', 0.17),

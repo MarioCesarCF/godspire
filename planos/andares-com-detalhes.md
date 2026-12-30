@@ -1,6 +1,6 @@
 # andares-com-detalhes — Andares diferentes entre si, com o detalhe dos cenários de luta
 
-**Estado:** etapas 1 e 2 feitas; a 3 não começou · 30/12/2026
+**Estado:** as cinco etapas feitas; falta medir num celular · 30/12/2026
 
 ## Pedido
 
@@ -99,13 +99,15 @@ Cada uma fecha sozinha e pode ser publicada.
    Feita em 30/12. No computador, o quadro mais pesado (ossada, girando) foi de 3,6 para 6 ms; falta medir num celular.
 2. **Os outros 9 biomas**, só na primeira pessoa: a visão de cima foi desligada. Feita em 30/12. No computador, 6 a 7,5 ms
    por quadro em frente aos marcos, como no Vulcão; falta medir num celular.
-3. **Altura e céu aberto.**
-4. **Planta de cada bioma**, com lava, água e vazio.
-5. **Marca de cada andar.**
+3. **Altura e céu aberto.** Feita em 30/12.
+4. **Planta de cada bioma**, com lava, água e vazio. Feita em 30/12. Média de passos até a escada: 37,6 a 39,4 (era 37,0 a
+   39,8) e 54,4 nos Deuses (era 52,7). Gerar um andar leva 3 ms no Abismo e 13 ms nos Deuses, no computador.
+5. **Marca de cada andar.** Feita em 30/12, com mais duas marcas: florido e ossário. No computador, 5 a 7 ms por quadro com
+   as etapas 3 a 5, como antes delas.
 
 **Recomendação:** começar pela etapa 1 no Vulcão, por ter a luz mais forte e o maior contraste com o que existe hoje.
 
 ## A decidir
 
 1. ~~Bioma da amostra~~: Vulcão.
-2. Lava, água e vazio só enfeitam, ou no futuro também ferem? A proposta é só enfeitar.
+2. Lava, água e vazio só enfeitam (feito assim). No futuro também ferem?
