@@ -174,6 +174,19 @@ button.texto {
   flex: 1 1 auto;
 }
 
+/* Quem recebe a poção: dois por linha, e o que sobra ocupa a linha toda. */
+.alvos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.alvos > button {
+  overflow-wrap: anywhere;
+}
+.alvos > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 /* Estrutura das telas */
 
 .tela {

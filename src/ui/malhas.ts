@@ -22,6 +22,8 @@ export interface Face {
   normal: Vetor;
   /** Folha e pano aparecem pelos dois lados. */
   doisLados?: boolean;
+  /** É um pedaço da parede do andar: clareia como ela, e não como objeto. */
+  comoParede?: boolean;
 }
 
 export type Malha = Face[];

@@ -83,6 +83,8 @@ export interface Solido {
   raio: number;
   /** Fica no piso: some quando a câmera chega em cima dele, em vez de tomar a tela. */
   noPiso?: boolean;
+  /** Para onde dá a frente dele: de trás, some. A câmera, recuada, pode ficar atrás do que está rente à parede. */
+  frente?: readonly [number, number];
   /** Alguma luz parada bate nele: vê-se além da tocha. */
   iluminado: boolean;
   faces: (Face & { quente: Vetor })[];
@@ -511,6 +513,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     const [ox, oy] = [s.x - cx, s.y - cy];
     const [z, longe] = [ox * fx + oy * fy, Math.abs(ox * dx + oy * dy)];
     if (s.noPiso && z < EM_CIMA) return false;
+    if (s.frente && ox * s.frente[0] + oy * s.frente[1] > 0) return false;
     if (z < 0.1 - s.raio || longe > z * ABERTURA + s.raio + 0.4) return false;
     // Longe da tocha e fora das luzes paradas não se vê nada.
     if (z > (s.iluminado ? vista : luz.alcance + 0.5)) return false;
@@ -528,13 +531,13 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     });
   }
   for (const { faces } of aVista) {
-    for (const { pontos, uv, material, normal, doisLados, quente } of faces) {
+    for (const { pontos, uv, material, normal, doisLados, comoParede, quente } of faces) {
       const [p] = pontos;
       if (!p) continue;
       const [ox, oy, oz] = [cx - p[0], cy - p[1], 0.5 - p[2]];
       const deFrente = (normal[0] * ox + normal[1] * oy + normal[2] * oz) / (Math.hypot(ox, oy, oz) || 1);
       if (deFrente <= 0 && !doisLados) continue;
-      const luzDaFace = LUZ_DE_LADO + LUZ_DE_FRENTE * Math.abs(deFrente);
+      const luzDaFace = !comoParede ? LUZ_DE_LADO + LUZ_DE_FRENTE * Math.abs(deFrente) : Math.abs(normal[0]) > 0.5 ? LADO_ESCURO : 1;
       pintarFace(projetar(pontos, uv), material, luzDaFace, quente);
     }
   }

@@ -3,7 +3,6 @@
  * das paredes (32 por casa). Tudo é feito por código, sem arquivo de desenho. A unidade é a casa; `z` aponta para cima.
  */
 import { criarRng, type Rng } from '../engine/rng';
-import type { ArmadilhaId } from '../engine/types';
 import {
   ADUELA,
   ANEIS,
@@ -31,7 +30,6 @@ import {
   FRONDE,
   grao,
   INTEIRA,
-  liso,
   type Malha,
   manchado,
   MARMORE,
@@ -683,36 +681,9 @@ const cama = (): Malha => [
 
 /* Armadilhas */
 
-/** As mesmas cores de scripts/montar-arte.py. */
-const COR_DO_BOTAO: Record<ArmadilhaId, string> = { espinhos: '#e0503c', veneno: '#5cc04a', gelo: '#6cc4ec', pedra: '#e08a3c', alarme: '#f0cf5a', jato: '#f0702c', dreno: '#a45cf0', alcapao: '#8f9cc8' };
 const LAJE = manchado('#5e5a58', 0.2);
-const APAGADO = manchado('#3c3734', 0.2);
 
-/** A placa no piso, com o que resta do botão em cima. */
-const placaDoBotao = (resto: Malha): Malha => [
-  ...bloco(0.42, 0.42, 0.025, LAJE, true),
-  ...colocar(torno([[0.155, 0], [0.15, 0.006]], ESCURO, { lados: 12 }), { z: 0.025 }),
-  ...colocar(resto, { z: 0.031 }),
-];
-/** Inteiro, brilha: vê-se de longe, também no escuro. */
-const botao = (qual: ArmadilhaId): Malha =>
-  placaDoBotao(torno([[0.13, 0], [0.13, 0.03], [0.1, 0.05]], manchado(COR_DO_BOTAO[qual], 0.12), { lados: 12, tampa: liso(COR_DO_BOTAO[qual], true) }));
-const botaoAcionado = (): Malha => placaDoBotao(torno([[0.125, 0], [0.12, 0.004]], APAGADO, { lados: 12 }));
-const botaoQuebrado = (rng: Rng): Malha => {
-  const caco = (raio: number): Malha => torno([[raio, 0], [raio * 0.8, 0.02]], LAJE, { lados: 3 });
-  const solto = (x: number, y: number): Malha => colocar(caco(0.035), { x, y, giro: rng.entre(0, 6) });
-  return [
-    ...placaDoBotao([
-      ...colocar(caco(0.075), { x: -0.05, y: 0.03, giro: 0.4, tombo: 0.25 }),
-      ...colocar(caco(0.06), { x: 0.06, y: -0.02, giro: 2, tombo: -0.3 }),
-    ]),
-    ...solto(-0.27, 0.05),
-    ...solto(0.25, 0.16),
-    ...solto(0.12, -0.27),
-  ];
-};
-
-/** O jato não tem botão: só o chão queimado embaixo dele. */
+/** O jato não tem gatilho: só o chão queimado embaixo dele. */
 const chaoQueimado = (): Malha => torno([[0.34, 0], [0.3, 0.004]], manchado('#2b211c', 0.3), { lados: 11, tampa: manchado('#1c1512', 0.3) });
 /** O buraco que fica depois da queda, com a borda de laje. */
 const alcapaoAberto = (): Malha => [
@@ -788,11 +759,8 @@ const GRANDES: Record<string, (rng: Rng) => Malha> = {
   lenha,
   tenda,
   cama,
-  ...Object.fromEntries((Object.keys(COR_DO_BOTAO) as ArmadilhaId[]).map((qual) => [`botao_${qual}`, () => botao(qual)])),
-  botao_jato: chaoQueimado,
+  chao_queimado: chaoQueimado,
   alcapao_aberto: alcapaoAberto,
-  botao_acionado: botaoAcionado,
-  botao_quebrado: botaoQuebrado,
   pedra_do_teto: pedraDoTeto,
 };
 

@@ -10,13 +10,15 @@ import { alturasDoAndar, ceuDo, focosDeFora, fundoDo, type AlturaDoAndar } from 
 import { objetosAltos } from './altos';
 import { tocarDoLado } from './audio';
 import { costelasDoAndar, enfeitesDasOutrasFaces, enfeitesDoAndar, naFace, objetosDoAcampamento, objetosDoAndar, objetosSuspensos, type Objeto } from './enfeites';
-import { chamaDoJato, desenhoDoBotao, GOLPE_DA_ARMADILHA, marcasDeArmadilha, poeiraDoTeto, quedaDaPedra, RESTO_DOS_ESPINHOS, saidaDosEspinhos } from './armadilhas';
+import { chamaDoJato, GOLPE_DA_ARMADILHA, marcasDeArmadilha, poeiraDoTeto, quedaDaPedra, RESTO_DOS_ESPINHOS, saidaDosEspinhos, type MarcaDeArmadilha } from './armadilhas';
 import type { Sinal } from './Mapa';
-import { colocar } from './malhas';
+import { gatilho } from './gatilhos';
+import { colocar, type Malha } from './malhas';
 import { marcaDoAndar } from './marcas';
 import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, bocaDoJato, espinhos, labareda, modelo, noVaoDaPorta, pedraNaCorrente, poeira, temModelo, type Porte } from './modelos';
 import { nicho as modeloDoNicho } from './nichos';
 import { giroDe, ladoForaDaVista, type Lado } from './olhar';
+import { aberturasDaPassagem, folhaDaPassagem, lugarDaFolha, molduraDaPassagem, paredeFurada } from './passagens';
 import { desenhoDoInimigo, desenhosDoHeroi, flutua } from './Retrato';
 import { LUZES, TEMAS, espalhar, focosDosNichos, focosDasParedes, meioDoNicho, praFora, temasDoAndar, vaoDoNicho, type Foco, type SalaComTema } from './temas';
 import { acender, assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa, type Solido } from './visao';
@@ -89,10 +91,8 @@ function oscilar(agora: number, { forca, ritmosMs }: { forca: number; ritmosMs: 
   return 1 + (forca * onda) / ritmosMs.length;
 }
 
-/** Altura de cada objeto em pé no meio da casa; a passagem ocupa a casa inteira. */
-const ALTURA: Record<string, number> = { bau: 0.42, aventureiro: 0.75, porta_secreta: 1 };
-/** O mapa de cima vê a passagem do alto; aqui ela fica em pé. */
-const DE_FRENTE: Record<string, string> = { porta_secreta: 'porta_secreta_frente' };
+/** Altura de cada objeto em pé no meio da casa. */
+const ALTURA: Record<string, number> = { bau: 0.42, aventureiro: 0.75 };
 
 const labaredas = Array.from({ length: QUADROS_DO_FOGO }, (_, i) => labareda(i));
 const poeiras = Array.from({ length: QUADROS_DA_POEIRA }, (_, i) => poeira(i));
@@ -111,13 +111,23 @@ interface Golpe {
   fim: number;
 }
 
-/** O botão, os espinhos e a pedra de cada armadilha conhecida; a que disparou agora está no meio do golpe. */
-function solidosDasArmadilhas(cena: EstadoIncursao, golpe: Golpe | null, agora: number): Solido[] {
+/** O que a armadilha tem no chão. A que ainda vale fica de frente para o grupo, em quartos de volta. */
+function noChao(cena: EstadoIncursao, bioma: string, { em, qual, estado }: MarcaDeArmadilha): Malha {
+  if (qual === 'jato') return modelo('grande', 'chao_queimado');
+  if (qual === 'alcapao' && estado === 'acionada') return modelo('grande', 'alcapao_aberto');
+  const { objeto, sinal } = gatilho(bioma, qual, estado);
+  const [dx, dy] = [cena.posicao.x - em.x, cena.posicao.y - em.y];
+  const paraOGrupo = giroDe(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) });
+  return [...sinal, ...(estado === 'ativa' && paraOGrupo > 0 ? colocar(objeto, { giro: (paraOGrupo * Math.PI) / 2 }) : objeto)];
+}
+
+/** O gatilho, os espinhos e a pedra de cada armadilha conhecida; a que disparou agora está no meio do golpe. */
+function solidosDasArmadilhas(cena: EstadoIncursao, bioma: string, golpe: Golpe | null, agora: number): Solido[] {
   return marcasDeArmadilha(cena).flatMap((marca) => {
     const { em, qual, estado, parede } = marca;
     const [x, y] = [em.x + 0.5, em.y + 0.5];
     const ms = golpe?.evento === marca.id ? agora - golpe.inicio : Infinity;
-    const solidos = [assentar(colocar(modelo('grande', desenhoDoBotao(marca).replace('objetos/', '')), { x, y }), x, y, 0)];
+    const solidos = [assentar(colocar(noChao(cena, bioma, marca), { x, y }), x, y, 0)];
     const [dx, dy] = parede ? [em.x - parede.x, em.y - parede.y] : [0, 0];
     if (qual === 'jato' && parede) {
       const boca = colocar(bocaDoJato(), { x: x - dx / 2, y: y - dy / 2, z: 0.4, giro: Math.atan2(dx, -dy), tombo: Math.PI / 2 });
@@ -172,9 +182,7 @@ function placasDaCena(
   for (const ev of eventosVisiveis(cena)) {
     if (!ehLuta(ev)) {
       const altura = ALTURA[ev.tipo];
-      if (altura) por(ev.posicao, [desenho(`objetos/${DE_FRENTE[ev.tipo] ?? ev.tipo}`)], altura, {
-        sombra: ev.tipo !== 'porta_secreta',
-      });
+      if (altura) por(ev.posicao, [desenho(`objetos/${ev.tipo}`)], altura, { sombra: true });
       continue;
     }
     const chave = inimigosDoEvento(cena, ev)[0];
@@ -299,7 +307,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora
       const [g = 0] = c.girar.em(agora);
       const lugar: Camera = { x: x + 0.5, y: y + 0.5, giro: g };
       const cenario = montarCenario(atual);
-      const solidos = [...cenario.solidos, ...solidosDasArmadilhas(atual.cena, golpe.current, agora)];
+      const solidos = [...cenario.solidos, ...solidosDasArmadilhas(atual.cena, atual.bioma, golpe.current, agora)];
       pintarVisao(canvas, lugar, { ...cenario, solidos }, placasDaCena(atual.cena, atual.principal, inimigos.current, agora, atual.hora(), semAnimar), {
         alcance: raioDaTocha(atual.cena) + PENUMBRA,
         cor: corDaLuz(canvas, atual.tinta),
@@ -431,6 +439,22 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
       portas.push({ porte: 'parede', nome, variacao: 0, ...naFace(porta, face), escala: 1 });
     }
   }
+  for (const { id, tipo, posicao } of cena.mapa.eventos) {
+    if (tipo !== 'porta_secreta' || !cena.conhecidos.includes(id)) continue;
+    const muro = muros[variacaoDe(posicao)];
+    for (const { face, folha } of aberturasDaPassagem(cena.mapa, posicao)) {
+      const { x, y, giro } = naFace(posicao, face);
+      const malha = [...(muro ? paredeFurada(muro, face) : []), ...molduraDaPassagem(bioma)];
+      portas.push({ porte: 'parede', nome: 'passagem', variacao: 0, x, y, giro, escala: 1, malha });
+      if (!folha) continue;
+      const daFolha = lugarDaFolha(folha);
+      const [c, s] = [Math.cos(giro), Math.sin(giro)];
+      portas.push({
+        porte: 'parede', nome: 'folha', variacao: 0, escala: 1, malha: folhaDaPassagem(bioma), soDeFrente: true,
+        x: x + daFolha.x * c - daFolha.y * s, y: y + daFolha.x * s + daFolha.y * c, giro: giro + daFolha.giro,
+      });
+    }
+  }
   for (const { nicho } of enfeites.temas) {
     nicho?.casas.forEach((casa, i) => vaos.set(chaveDaFace(indiceDe(lado, casa), nicho.face), vaoDoNicho(nicho, i)));
   }
@@ -454,12 +478,12 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
     sobreposta,
     naParede,
     vaos,
-    solidos: enfeites.temas.flatMap(solidoDoNicho).concat([...enfeites.objetos, ...portas, ...doAcampamento].map(({ porte, nome, variacao, x, y, z, giro, escala, malha }) => {
+    solidos: enfeites.temas.flatMap(solidoDoNicho).concat([...enfeites.objetos, ...portas, ...doAcampamento].map(({ porte, nome, variacao, x, y, z, giro, escala, malha, soDeFrente }) => {
       // Na divisa das duas casas, a luz que vale é a da casa da frente.
       const fora = porte === 'parede' ? 0.1 : 0;
       const casa = { x: Math.floor(x + Math.sin(giro) * fora), y: Math.floor(y - Math.cos(giro) * fora) };
       const solido = assentar(colocar(malha ?? modelo(porte, nome, variacao), { x, y, z, giro, escala }), x, y, malha ? 0 : RAIO_DA_SOMBRA[porte] * escala, focos.filter((f) => f.casas.has(indiceDe(lado, casa))));
-      return { ...solido, noPiso: porte === 'grande' || porte === 'pequeno' };
+      return { ...solido, noPiso: porte === 'grande' || porte === 'pequeno', ...(soDeFrente && { frente: [Math.sin(giro), -Math.cos(giro)] as const }) };
     })),
     luzes: acender(focos, lado),
   };

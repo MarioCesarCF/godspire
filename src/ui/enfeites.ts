@@ -191,6 +191,8 @@ export interface Objeto {
   escala: number;
   /** Já pronta: não sai de `modelos.ts`. */
   malha?: Malha;
+  /** Some para quem está atrás dele. */
+  soDeFrente?: boolean;
 }
 
 /** Por casa com parede ao lado: nos cantos das salas, no resto da parede delas e nos corredores. */

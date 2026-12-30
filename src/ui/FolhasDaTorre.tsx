@@ -135,7 +135,7 @@ function Alvos({ item, cena, aoAgir }: Props & { item: TipoPocao }) {
   const alvos = cena.grupo.filter((m) => uso.alvo(m, atributosNaTorre(cena, m.personagem)));
   if (alvos.length === 0) return <p className="suave">{uso.ninguem}</p>;
   return (
-    <div className="controles">
+    <div className="alvos">
       {alvos.map(({ personagem: p }) => (
         <button key={p.id} onClick={() => aoAgir({ tipo: 'usar_pocao', item, alvo: p.id })}>
           {uso.verbo} {p.nome}

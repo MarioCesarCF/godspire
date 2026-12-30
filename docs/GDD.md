@@ -323,7 +323,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   que têm pouca mana e ficam sem habilidade depois de uma ou duas lutas.
 - **Decidido — poção mista** (17/12): devolve 50% da vida e 50% do PM de quem está de pé, o mesmo que a de vida e
   a de mana juntas. Não se vende: só se acha nos baús, com chance menor.
-  Beber poção ou elixir não fecha a mochila, para dar outra em seguida.
+  Beber poção ou elixir não fecha a mochila, para dar outra em seguida. Os botões de quem pode receber vêm dois por
+  linha; se sobra um, ele ocupa a linha toda (30/12).
 - **Decidido — elixires:** de força (Ataque), de pedra (Defesa), arcano (Magia), do espírito (Defesa mágica) e
   de vigor (Vida máxima). Cada um dá +10% ao grupo todo até ele sair da torre, pelo cristal ou derrota; o
   mesmo elixir não acumula. Só se acham nos baús: a loja não vende e não compra. O que sobra volta para a
@@ -704,18 +705,32 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   velocidade, para acabar antes do próximo momento. No mapa, o baú dá um brilho dourado e um pulo.
   São só visuais e somem com "reduzir movimento" no aparelho. O evento de dano do log leva o elemento do golpe.
 - **Decidido — armadilhas na tela** (27/12, `planos/armadilhas.md`), nas duas visões:
-  - **Botão no chão:** percebido, inteiro e aceso na cor do tipo (espinhos vermelho, veneno verde, gelo azul, pedra laranja,
-    alarme amarelo, runa sombria roxa, alçapão azul-acinzentado); pisado, afundado e apagado; desarmado, quebrado. O não percebido só aparece depois da pisada. As
-    marcas ficam até o grupo subir; no minimapa, só a ativa tem cor.
+  - **Gatilho no chão** (30/12, `planos/passagens-e-gatilhos.md`): um objeto só de cada bioma, no lugar do botão de antes, que não
+    combinava com eles. Bioma novo precisa do seu (`src/ui/gatilhos.ts`).
+
+    | Bioma | Gatilho | Bioma | Gatilho |
+    |---|---|---|---|
+    | Goblins | boca de ferro | Vulcão | crosta rachada |
+    | Catacumbas | caveira de olhos acesos | Cidadela | engrenagem com lente |
+    | Gelo | cristais | Elfos | flor |
+    | Ruínas | laje com runa | Abismo | olho |
+    | Bosque | roda de cogumelos | Deuses | selo dourado com gema |
+
+  - **Qual é a armadilha:** duas pistas. O gatilho acende na cor do tipo (espinhos vermelho, veneno verde, gelo azul, pedra laranja,
+    alarme amarelo, runa sombria roxa, alçapão azul-acinzentado), e o piso em volta tem um sinal igual em todos os biomas: pontas
+    de ferro, poça, geada, cascalho, fio com sinos, círculo de runas e frestas de tampa. Só a cor não bastava: vermelho, laranja e
+    amarelo se confundem no escuro.
+  - **Estados:** pisado, afunda e se apaga; desarmado, fica partido; nos dois, o sinal some. O não percebido só aparece depois da
+    pisada. As marcas ficam até o grupo subir; no minimapa, só a ativa tem cor. A visão de cima, desligada, mantém os botões.
   - **Golpe:** o grupo fica parado de 0,6 a 1,6 s, e a vida só desce na carta quando o golpe chega. Os espinhos saltam da parede,
     com o grupo virado para ela, e ficam um pouco para fora, também na desarmada. A pedra desce numa corrente e volta ao
     teto, à vista. O veneno solta uma fumaça verde que cobre a visão, menos as cartas; o gelo dá um clarão azul e o alarme,
     um dourado. Tempos em `src/ui/armadilhas.ts`.
-  - **Jato, runa sombria e alçapão** (30/12): o jato não tem botão, só o chão queimado e a boca na parede; a chama segue o
+  - **Jato, runa sombria e alçapão** (30/12): o jato não tem gatilho, só o chão queimado e a boca na parede; a chama segue o
     mesmo relógio que o motor usa para queimar. A runa dá um clarão roxo, e a carta mostra a mana perdida em azul. Na queda, uma cena
     de poço cobre a troca de andar; na volta, o buraco segue aberto no lugar.
   - **Cartas:** veneno e gelo têm ícone fora da luta e desde o primeiro momento dela.
-  - Em jogo salvo antigo a armadilha pode estar longe das paredes: os espinhos saem do chão, em volta do botão.
+  - Em jogo salvo antigo a armadilha pode estar longe das paredes: os espinhos saem do chão, em volta do gatilho.
   - Com "reduzir movimento", ficam só as marcas e os ícones, sem os golpes.
 - **Decidido — golpes e efeitos na luta** (27/12, `planos/lutas-animadas.md`): no corpo a corpo, a carta avança um pouco na
   direção do alvo e um corte aparece nele; magia e flecha cruzam a arena, uma por alvo, e a magia estoura ao chegar, com
@@ -751,10 +766,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — contorno nos inimigos** (30/12): todo inimigo tem contorno preto fechado em volta. Os tiles do DCSS trazem o
   deles em parte dos desenhos; `contornar`, em `montar-arte.py`, completa os outros.
 - **Decidido — arte da primeira pessoa** (26/12): cada bioma tem teto próprio (4 variações, nunca a pedra da parede,
-  para a quina de cima aparecer). A passagem secreta tem desenho de frente; o visto do alto segue no mapa
-  de cima. Os enfeites de parede saem nas quatro faces, e a porta secreta segue sem nada que a denuncie. Figuras em pé
+  para a quina de cima aparecer). Os enfeites de parede saem nas quatro faces, e a porta secreta segue sem nada que a denuncie. Figuras em pé
   têm sombra no chão, e a luz da tocha oscila de leve (firme com "reduzir movimento"). As faixas de fundo da luta antiga
   saíram.
+- **Decidido — passagem secreta** (30/12): descoberta, abre um vão em 3D na própria parede, com moldura e folha de cada bioma
+  (`src/ui/passagens.ts`), e o corredor segue reto ou para o lado. A folha fica aberta para dentro, no lado em que o corredor
+  não passa. Substitui a figura plana no meio da casa, que tapava a curva. Antes de descoberta, é parede como as outras. Bioma novo
+  precisa da sua.
 - **Decidido — porta da escada** (27/12): a escada fica atrás de uma porta trancada numa parede da sala do guardião
   (`escadaDe`, em `src/engine/mapa.ts`), e não mais onde ele estava. Ao vencê-lo e pegar a chave, o grupo se vira para
   ela e a porta se abre, com os degraus à vista; sobe-se da casa em frente. O lugar sai só do mapa: vale também para

@@ -623,8 +623,6 @@ def objetos():
         'porta_secreta': abrir('dngn/doors/open_door'),
         'escada_fechada': porta_da_escada(aberta=False),
         'escada_aberta': porta_da_escada(aberta=True),
-        # Na primeira pessoa, a passagem fica em pé: a de cima é vista do alto.
-        'porta_secreta_frente': abrir('dngn/gateways/stone_arch'),
     }
 
 

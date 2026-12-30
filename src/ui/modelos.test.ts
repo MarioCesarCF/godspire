@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { ENFEITES } from './enfeites';
-import { ARMADILHAS } from '../engine/dados/balanceamento';
 import { VARIACOES_DO_MODELO, espinhos, noVaoDaPorta, modelo, pedraNaCorrente, temModelo } from './modelos';
 import type { Malha, Vetor } from './malhas';
 
@@ -81,12 +80,8 @@ describe('modelos dos enfeites', () => {
     }
   });
 
-  it('botões rentes ao chão; a pedra parada passa acima das cabeças e, caída, não atravessa o piso', () => {
+  it('a pedra parada passa acima das cabeças e, caída, não atravessa o piso', () => {
     const alturas = (m: Malha) => m.flatMap((f) => f.pontos.map((p) => p[2]));
-    for (const nome of [...Object.keys(ARMADILHAS), 'acionado', 'quebrado']) {
-      expect(Math.min(...alturas(modelo('grande', `botao_${nome}`))), nome).toBeGreaterThan(-0.02);
-      expect(Math.max(...alturas(modelo('grande', `botao_${nome}`))), nome).toBeLessThan(0.12);
-    }
     for (const [queda, pe] of [[0, 0.72], [1, 0.02]] as const) {
       const pedra = alturas(pedraNaCorrente(queda));
       expect(Math.min(...pedra)).toBeCloseTo(pe);
