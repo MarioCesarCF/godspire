@@ -1,4 +1,4 @@
-import { EXPLORACAO as X } from './dados/balanceamento';
+import { ARMADILHAS, EXPLORACAO as X } from './dados/balanceamento';
 import { CHAO, PORTA_SECRETA, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
 import type { EstadoIncursao, EventoMapa, Ponto, TipoEventoMapa } from './types';
 
@@ -135,6 +135,9 @@ export function alcancaveis(
   }
   return anterior;
 }
+
+/** Quanto o grupo leva para andar uma casa: mais com a runa de gelo. */
+export const passoDoGrupo = (e: Pick<EstadoIncursao, 'gelado'>): number => (e.gelado ? ARMADILHAS.gelo.passoMs : X.passoGrupoMs);
 
 /** Faz mal ao grupo se ele passar perto. */
 export const ehPerigo = (ev: EventoMapa): boolean => ehLuta(ev) || ev.tipo === 'armadilha';

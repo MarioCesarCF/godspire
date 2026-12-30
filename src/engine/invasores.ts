@@ -29,16 +29,30 @@ export function reforcar(ficha: FichaCombatente, andar: number): FichaCombatente
 
 export const PREFIXO_REFLEXO = 'reflexo:';
 
-/** O mesmo personagem do outro lado, com a vida e a mana deste momento: a luta é parelha para qualquer grupo. */
-export const reflexoDe = (ficha: FichaCombatente): FichaCombatente => ({
-  ...ficha,
-  id: `${PREFIXO_REFLEXO}${ficha.id}`,
-  nome: `Reflexo de ${ficha.nome}`,
-});
+/** O mesmo personagem do outro lado, um pouco mais fraco, com a fração de vida e a mana deste momento. */
+export function reflexoDe(ficha: FichaCombatente): FichaCombatente {
+  const { pv, ataque, defesa } = INVASORES.reflexo;
+  const a = ficha.atributos;
+  return {
+    ...ficha,
+    id: `${PREFIXO_REFLEXO}${ficha.id}`,
+    nome: `Reflexo de ${ficha.nome}`,
+    atributos: {
+      ...a,
+      pv: Math.round(a.pv * pv),
+      atq: Math.round(a.atq * ataque),
+      atm: Math.round(a.atm * ataque),
+      def: Math.round(a.def * defesa),
+      defm: Math.round(a.defm * defesa),
+    },
+    ...(ficha.pvAtual !== undefined && { pvAtual: Math.max(1, Math.round(ficha.pvAtual * pv)) }),
+  };
+}
 
 /**
  * Ao pisar num andar, sorteia se eles vêm. A chance cresce a cada andar do bioma em que não vieram; depois que
- * vierem, não voltam mais naquele bioma, com qualquer fim. Descem pela escada, ao lado do guardião.
+ * vierem, com qualquer fim, só voltam ali quando o grupo vencer `andaresParaVoltar` guardiões. Descem pela escada, ao
+ * lado do guardião.
  */
 export function chamarInvasores(
   semente: number,
@@ -49,7 +63,7 @@ export function chamarInvasores(
   const bioma = biomaDoAndar(andar).id;
   const regra = INVASORES.porBioma[bioma];
   const antes = invasoes[bioma] ?? 0;
-  if (!regra || antes === 'vieram') return { mapa, invasoes };
+  if (!regra || typeof antes === 'object') return { mapa, invasoes };
   const pisados = antes + 1;
   const vem = criarRng(derivarSemente(semente, andar, 'invasores')).chance(regra.chancePorAndar * pisados);
   const posicao = vem ? aoLadoDaEscada(mapa) : undefined;
@@ -57,8 +71,17 @@ export function chamarInvasores(
   const evento: EventoMapa = { id: 'invasores-1', tipo: 'invasores', posicao };
   return {
     mapa: { ...mapa, eventos: [...mapa.eventos, evento] },
-    invasoes: { ...invasoes, [bioma]: 'vieram' },
+    invasoes: { ...invasoes, [bioma]: { vencidos: 0 } },
   };
+}
+
+/** Guardião vencido num bioma aonde eles já foram: no último da conta, a chance volta a crescer do zero. */
+export function contarGuardiao(andar: number, invasoes: Invasoes): Invasoes {
+  const bioma = biomaDoAndar(andar).id;
+  const antes = invasoes[bioma];
+  if (typeof antes !== 'object') return invasoes;
+  const vencidos = antes.vencidos + 1;
+  return { ...invasoes, [bioma]: vencidos >= INVASORES.andaresParaVoltar ? 0 : { vencidos } };
 }
 
 function aoLadoDaEscada({ casas, eventos }: Mapa) {

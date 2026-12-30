@@ -159,11 +159,12 @@ export const efeitoDoItem = (item: Item): string => (ehElixir(item) ? efeitoDoEl
 function descreverEfeito(efeito: Efeito): string {
   switch (efeito.tipo) {
     case 'dano': {
-      const { critico, absorve, ignoraDefesa } = efeito;
+      const { critico, absorve, ignoraDefesa, mana } = efeito;
       const extras = [
         critico && `+${pct(critico)} de chance de crítico`,
         absorve && `${pct(absorve)} do dano volta como vida`,
         ignoraDefesa && `ignora ${pct(ignoraDefesa)} da Defesa`,
+        mana && `recupera ${pct(mana)} da mana de quem ataca`,
       ].filter(Boolean);
       const golpe = `${pct(efeito.poder)} de dano ${efeito.natureza === 'fisico' ? 'físico' : 'mágico'}${efeito.elemento ? ` de ${efeito.elemento}` : ''}`;
       return extras.length > 0 ? `${golpe} (${extras.join(', ')})` : golpe;
@@ -179,7 +180,7 @@ function descreverEfeito(efeito: Efeito): string {
     case 'mana':
       return `devolve ${pct(efeito.fracao)} da mana`;
     case 'modificador':
-      return `${efeito.valor >= 0 ? '+' : '−'}${pct(efeito.valor)} de ${NOME_ATRIBUTO[efeito.atributo]} por ${turnos(efeito.duracao)}`;
+      return `${efeito.valor >= 0 ? '+' : '−'}${pct(efeito.valor)} de ${NOME_ATRIBUTO[efeito.atributo]}${efeito.emSi ? ' em si' : ''} por ${turnos(efeito.duracao)}`;
     case 'veneno':
       return `veneno de ${pct(efeito.poder)} ${efeito.natureza === 'fisico' ? 'do Ataque' : 'da Magia'} por ${turnos(efeito.duracao)}`;
     case 'ferida':

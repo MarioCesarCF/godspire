@@ -5,7 +5,7 @@ import { AVANCADAS } from './dados/avancadas';
 import { APRENDIZADO } from './dados/balanceamento';
 import { CLASSES } from './dados/classes';
 import { atributosFinais, atributosNoNivel, criarPersonagem, fichaDeCombate, repertorio } from './personagem';
-import type { AvancadaId, Personagem, Raridade } from './types';
+import type { AvancadaId, ClasseId, Personagem, Raridade } from './types';
 
 const RARIDADES: Raridade[] = ['comum', 'raro', 'epico', 'lendario'];
 
@@ -64,13 +64,23 @@ describe('fichaDeCombate', () => {
   it('aceita repetir ativa e usar o ataque básico', () => {
     const sequencia = ['golpe_pesado', 'golpe_pesado', 'ataque', 'investida'];
     const ficha = fichaDeCombate({ ...completo, sequencia, passivas: ['vigor', 'lamina_encantada'] });
-    expect(ficha.sequencia).toEqual(sequencia);
+    expect(ficha.sequencia).toEqual(['golpe_pesado', 'golpe_pesado', 'ataque_fisico', 'investida']);
     expect(ficha.passivas).toEqual(['vigor', 'lamina_encantada']);
   });
 
   it('espaço vazio luta com Ataque, no mesmo lugar', () => {
     const ficha = fichaDeCombate({ ...completo, sequencia: [null, 'investida', null, 'golpe_pesado'] });
-    expect(ficha.sequencia).toEqual(['ataque', 'investida', 'ataque', 'golpe_pesado']);
+    expect(ficha.sequencia).toEqual(['ataque_fisico', 'investida', 'ataque_fisico', 'golpe_pesado']);
+  });
+
+  it('o Ataque segue a arma: Magia para quem usa a mágica, Ataque para os outros, o Monge entre eles', () => {
+    const basico = (classe: ClasseId, avancada?: AvancadaId) =>
+      fichaDeCombate({ ...criarPersonagem({ id: 'x', nome: 'X', classe, raridade: 'raro', semente: 1, nivel: 25 }), ...(avancada && { avancada }) }).basico;
+    expect((['guerreiro', 'ladino', 'arqueiro', 'mago', 'clerigo'] as const).map((c) => basico(c))).toEqual([
+      'ataque_fisico', 'ataque_fisico', 'ataque_fisico', 'ataque_magico', 'ataque_magico',
+    ]);
+    expect(basico('clerigo', 'monge')).toBe('ataque_fisico');
+    expect(basico('clerigo', 'druida')).toBe('ataque_magico');
   });
 
   it('personagem novo começa com as iniciais e o resto vazio', () => {

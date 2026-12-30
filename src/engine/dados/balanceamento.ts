@@ -1,4 +1,4 @@
-import type { Atributo, Atributos, BiomaId, Elixir, Elemento, Inventario, Item, ItemDaLoja, Raridade, TipoPeca } from '../types';
+import type { ArmadilhaId, Atributo, Atributos, BiomaId, Elixir, Elemento, Inventario, Item, ItemDaLoja, Raridade, TipoPeca } from '../types';
 
 /** Números de balanceamento do combate. Ajustar pelo simulador (`npm run simular`). */
 export const BALANCEAMENTO = {
@@ -268,13 +268,16 @@ export const ARMADILHAS = {
   espinhos: { desde: 1, dano: 0.3 },
   /** Em todos: tira `dano` a cada passo ou turno de luta, `vezes` ao todo. */
   veneno: { desde: 11, dano: 0.01, vezes: 25 },
-  /** Em todos, só na próxima luta. */
-  gelo: { desde: 21, agi: -0.25, turnos: 3 },
+  /** Em todos: o grupo anda mais devagar (`passoMs`) até a próxima luta, que começa mais lento, ou até descansar. */
+  gelo: { desde: 21, agi: -0.25, turnos: 3, passoMs: 340, foraDe: ['vulcao', 'abismo'] },
   /** Derruba um; `dano` é para quem está sozinho de pé, que ela não derruba. */
   pedra: { desde: 51, dano: 0.3, maximoPorAndar: 1 },
-  /** Chama as lutas a até `alcance` casas; `passos` é quantos dão até desistir de chegar. */
-  alarme: { desde: 61, alcance: 10, passos: 40 },
-} as const;
+  /**
+   * Chama as lutas a até `alcance` casas; `passos` é quantos dão até desistir de chegar. Sem ninguém para atender, vem
+   * uma patrulha que não estava no andar, de pelo menos `patrulhaLonge` casas de caminho.
+   */
+  alarme: { desde: 61, alcance: 18, passos: 40, patrulhaLonge: 8 },
+} as const satisfies Record<ArmadilhaId, { desde: number; foraDe?: readonly BiomaId[]; [regra: string]: unknown }>;
 
 /**
  * Chance de desarmar uma armadilha à vista: `base + porForca × (força ÷ esperada no andar − 1) + ladino`, entre os dois
@@ -291,22 +294,29 @@ export const DESARME = {
   maxima: 0.95,
 } as const;
 
-/** Monstros de biomas acima que descem a torre atrás do grupo, uma vez por bioma. */
+/** Monstros de biomas acima que descem a torre atrás do grupo. */
 export const INVASORES = {
   /** `chancePorAndar` se soma a cada andar do bioma pisado sem eles. */
   porBioma: {
-    vulcao: { chancePorAndar: 0.02, biomasAcima: 1, reforco: 1 },
+    vulcao: { chancePorAndar: 0.02, biomasAcima: 1, reforco: 0.93 },
     cidadela: { chancePorAndar: 0.03, biomasAcima: 1, reforco: 1.1 },
-    elfos: { chancePorAndar: 0.04, biomasAcima: 1, reforco: 1 },
+    elfos: { chancePorAndar: 0.04, biomasAcima: 1, reforco: 1.1 },
     abismo: { chancePorAndar: 0.05, biomasAcima: 1, reforco: 1 },
     // Acima não há ninguém: vem o Reflexo, a cópia do próprio grupo.
     deuses: { chancePorAndar: 0.06, biomasAcima: 0, reforco: 1 },
   } as Partial<Record<BiomaId, { chancePorAndar: number; biomasAcima: number; reforco: number }>>,
+  /**
+   * O Reflexo é um pouco mais fraco que o grupo que copia. Igual, a luta de quem se cura não acabava: 100% de empate no
+   * andar 95 com Paladino, Berserker, Necromante e Druida (30/12).
+   */
+  reflexo: { pv: 0.7, ataque: 0.9, defesa: 0.9 },
   /** Tempo para o grupo se preparar antes de eles saírem da escada. */
   esperaInicialMs: 8000,
   /** Uma casa a cada tanto: mais lentos que o grupo, mas nunca desistem. */
   ritmoMs: 350,
   minimoPeca: 'epico',
+  /** Depois de virem, só voltam ao bioma quando o grupo vencer tantos guardiões nele. */
+  andaresParaVoltar: 30,
 } as const;
 
 export const BAU = {
@@ -316,7 +326,7 @@ export const BAU = {
   /** Aumento do ouro e das chances de item por ponto de SOR. */
   bonusPorSorte: 0.02,
   /** A mista cura o que a de vida e a de mana curam juntas: aparece menos. */
-  chances: { pocao_vida: 0.3, pocao_reviver: 0.09, pocao_mana: 0.12, pocao_mista: 0.05 },
+  chances: { pocao_vida: 0.3, pocao_reviver: 0.09, pocao_mana: 0.3, pocao_mista: 0.05 },
   /** Um elixir, de tipo sorteado. */
   chanceElixir: 0.35,
   chanceMaxima: 0.95,
@@ -327,6 +337,8 @@ export const BAU = {
 } as const;
 
 export const ATAQUE_BASICO = 'ataque';
+/** O Ataque de quem é do grupo devolve esta fração da mana máxima ao acertar. */
+export const MANA_DO_ATAQUE = 0.05;
 
 /** Encantamento de peças na Forja (GDD §10): um sorteio, que se pode refazer pagando. */
 export const ENCANTAMENTO = {

@@ -1,6 +1,7 @@
 import { ARMADILHAS, MAPA as M } from './dados/balanceamento';
+import { biomaDoAndar } from './dados/biomas';
 import { criarRng, derivarSemente, sortear, type Rng } from './rng';
-import type { ArmadilhaId, EventoMapa, Mapa, Ponto, Sala, TipoEventoMapa } from './types';
+import type { ArmadilhaId, BiomaId, EventoMapa, Mapa, Ponto, Sala, TipoEventoMapa } from './types';
 
 export const PAREDE = '#';
 export const CHAO = '.';
@@ -70,10 +71,15 @@ export function paredeDosEspinhos(mapa: Mapa, armadilha: Ponto): Ponto | undefin
   );
 }
 
+const podeTerArmadilha = (id: ArmadilhaId, andar: number): boolean => {
+  const { desde, foraDe = [] }: { desde: number; foraDe?: readonly BiomaId[] } = ARMADILHAS[id];
+  return andar >= desde && !foraDe.includes(biomaDoAndar(andar).id);
+};
+
 /** O tipo de cada armadilha do andar. Semente própria: não muda o resto do mapa. */
 function tiposDeArmadilha(semente: number, andar: number): ArmadilhaId[] {
   const rng = criarRng(derivarSemente(semente, andar, 'armadilhas'));
-  const abertas = (Object.keys(ARMADILHAS) as ArmadilhaId[]).filter((id) => andar >= ARMADILHAS[id].desde);
+  const abertas = (Object.keys(ARMADILHAS) as ArmadilhaId[]).filter((id) => podeTerArmadilha(id, andar));
   const tipos: ArmadilhaId[] = [];
   for (let i = 0; i < M.armadilhas; i++) {
     const pedras = tipos.filter((t) => t === 'pedra').length;
@@ -81,6 +87,26 @@ function tiposDeArmadilha(semente: number, andar: number): ArmadilhaId[] {
   }
   return tipos;
 }
+
+const PREFIXO_PATRULHA = 'patrulha-';
+export const ehPatrulha = (ev: EventoMapa): boolean => ev.id.startsWith(PREFIXO_PATRULHA);
+
+/** Uma para cada alarme do andar, na casa livre mais perto dele que não esteja à vista. Só entra em cena se ele tocar. */
+export function comPatrulhas(mapa: Mapa): Mapa {
+  const eventos = [...mapa.eventos];
+  const grade = mapa.casas.map((linha) => [...linha]);
+  for (const alarme of mapa.eventos.filter((ev) => ev.armadilha === 'alarme')) {
+    const perto = [...passosDesde(grade, alarme.posicao)].find(
+      ([i, passos]) => passos >= ARMADILHAS.alarme.patrulhaLonge && !eventos.some((ev) => mesmoPonto(ev.posicao, pontoDe(LADO, i))),
+    );
+    if (perto) eventos.push({ id: `${PREFIXO_PATRULHA}${alarme.id}`, tipo: 'luta', posicao: pontoDe(LADO, perto[0]) });
+  }
+  return { ...mapa, eventos };
+}
+
+/** A que atende este alarme. */
+export const patrulhaDe = (mapa: Mapa, alarme: EventoMapa): EventoMapa | undefined =>
+  mapa.eventos.find((ev) => ev.id === `${PREFIXO_PATRULHA}${alarme.id}`);
 
 /** Andar completo a partir da semente da incursão e do número do andar. */
 export function gerarMapa(semente: number, andar: number, garantirAventureiro = false): Mapa {

@@ -75,8 +75,9 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
     base,
     pv: Math.min(ficha.pvAtual ?? base.pv, base.pv),
     pm: Math.min(ficha.pmAtual ?? base.pm, base.pm),
-    sequencia: ficha.sequencia.length > 0 ? [...ficha.sequencia] : [ATAQUE_BASICO],
+    sequencia: ficha.sequencia.length > 0 ? [...ficha.sequencia] : [ficha.basico ?? ATAQUE_BASICO],
     posicaoSequencia: 0,
+    basico: ficha.basico ?? ATAQUE_BASICO,
     proximaAcao: 0,
     modificadores: (ficha.modificadores ?? []).map((m) => ({ ...m })),
     venenos: (ficha.venenos ?? []).map((v) => ({ ...v })),
@@ -149,7 +150,7 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
     return;
   }
 
-  const id = ator.sequencia[ator.posicaoSequencia % ator.sequencia.length] ?? ATAQUE_BASICO;
+  const id = ator.sequencia[ator.posicaoSequencia % ator.sequencia.length] ?? ator.basico;
   ator.posicaoSequencia++;
   const { habilidade, semPm } = escolherHabilidade(ator, id);
   ator.pm -= habilidade.custoPm;
@@ -165,7 +166,8 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
       if (!vivo(alvo) && efeito.tipo !== 'reviver') break;
       // Golpe esquivado não aplica o efeito que vem junto; golpes múltiplos testam um a um.
       if (!acertou && efeito.tipo !== 'dano') continue;
-      acertou = aplicarEfeito(ator, alvo, efeito, habilidade.id, rng, log);
+      const emSi = efeito.tipo === 'modificador' && efeito.emSi;
+      acertou = aplicarEfeito(ator, emSi ? ator : alvo, efeito, habilidade.id, rng, log);
     }
   }
 
@@ -197,7 +199,7 @@ function escolherHabilidade(
 ): { habilidade: HabilidadeAtiva; semPm: boolean } {
   const habilidade = buscarHabilidade(id, 'ativa');
   if (habilidade.custoPm <= ator.pm) return { habilidade, semPm: false };
-  return { habilidade: buscarHabilidade(ATAQUE_BASICO, 'ativa'), semPm: true };
+  return { habilidade: buscarHabilidade(ator.basico, 'ativa'), semPm: true };
 }
 
 /** De pé, na ordem da linha: as criaturas da frente antes de todos, as de trás depois do grupo. */
@@ -287,6 +289,7 @@ function invocar(ator: Combatente, id: CriaturaId, cs: Combatente[], log: Evento
       pm: 0,
       sequencia: [...sequencia],
       posicaoSequencia: 0,
+      basico: ATAQUE_BASICO,
       proximaAcao: 0,
       modificadores: [],
       venenos: [],
@@ -311,6 +314,12 @@ function recuperarPv(c: Combatente, bruto: number, log: EventoCombate[]): void {
   log.push({ tipo: 'cura', alvo: c.id, valor, pvRestante: c.pv });
 }
 
+function recuperarPm(c: Combatente, fracao: number, log: EventoCombate[]): void {
+  const valor = Math.min(Math.round(c.base.pm * fracao), c.base.pm - c.pm);
+  c.pm += valor;
+  log.push({ tipo: 'mana', alvo: c.id, valor, pmRestante: c.pm });
+}
+
 /** Devolve `false` só quando o alvo esquivou. */
 function aplicarEfeito(
   ator: Combatente,
@@ -331,12 +340,9 @@ function aplicarEfeito(
     case 'cura_vida':
       recuperarPv(alvo, alvo.base.pv * efeito.fracao * (1 + bonusDe(ator, 'cura')), log);
       return true;
-    case 'mana': {
-      const valor = Math.min(Math.round(alvo.base.pm * efeito.fracao), alvo.base.pm - alvo.pm);
-      alvo.pm += valor;
-      log.push({ tipo: 'mana', alvo: alvo.id, valor, pmRestante: alvo.pm });
+    case 'mana':
+      recuperarPm(alvo, efeito.fracao, log);
       return true;
-    }
     case 'reviver':
       if (vivo(alvo)) return true;
       alvo.pv = Math.max(1, Math.round(alvo.base.pv * efeito.fracao));
@@ -441,6 +447,7 @@ function aplicarDano(
   else aplicarPassivasAoAcertar(ator, alvo, rng, log);
   const absorve = (efeito.absorve ?? 0) + bonusDe(ator, 'absorcao');
   if (absorve > 0 && ator.pv < ator.base.pv) recuperarPv(ator, tirado * absorve, log);
+  if (efeito.mana && ator.pm < ator.base.pm) recuperarPm(ator, efeito.mana, log);
   return true;
 }
 

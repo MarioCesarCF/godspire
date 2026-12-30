@@ -27,6 +27,7 @@ import {
   ehPerigo,
   ehSegredo,
   noAcampamento,
+  passoDoGrupo,
   perigosoPara,
   posicaoDe,
   revelada,
@@ -34,8 +35,8 @@ import {
 import { atenderAlarme, avancarTempo, voltarAOrigem } from './inimigos';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { espacoDe, serveEm } from './equipamento';
-import { biomaDosInvasores, chamarInvasores, reflexoDe, reforcar } from './invasores';
-import { escadaDe, gerarMapa, indiceDe, mesmoPonto, vizinhos } from './mapa';
+import { biomaDosInvasores, chamarInvasores, contarGuardiao, reflexoDe, reforcar } from './invasores';
+import { comPatrulhas, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, vizinhos } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { criarRng, derivarSemente, sortear } from './rng';
 import type {
@@ -107,7 +108,7 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
 function andarNovo(semente: number, andar: number, tamanhoGrupo: number, antes: Invasoes) {
   const reforco =
     GRUPO.andaresComReforco.some((a) => a === andar) && tamanhoGrupo < tamanhoEsperado(andar + 1);
-  const { mapa, invasoes } = chamarInvasores(semente, andar, antes, gerarMapa(semente, andar, reforco));
+  const { mapa, invasoes } = chamarInvasores(semente, andar, antes, comPatrulhas(gerarMapa(semente, andar, reforco)));
   return {
     andar,
     mapa,
@@ -116,7 +117,7 @@ function andarNovo(semente: number, andar: number, tamanhoGrupo: number, antes: 
     reveladas: Array<boolean>(mapa.lado ** 2).fill(false),
     conhecidos: [],
     testados: [],
-    resolvidos: [],
+    resolvidos: mapa.eventos.filter(ehPatrulha).map((ev) => ev.id),
     desarmadas: [],
     empates: {},
     temChave: false,
@@ -223,6 +224,8 @@ function percorrer(e: EstadoIncursao, rota: Ponto[], decidido: boolean, saida: A
   saida.push({ tipo: 'andou', caminho: andado, inimigos });
   for (const casa of rota) {
     const casaAnterior = e.posicao;
+    // Vale a runa de antes do passo: a que está nesta casa só pega no próximo.
+    const ms = passoDoGrupo(e);
     e.posicao = casa;
     andado.push(casa);
     sofrerVeneno(e);
@@ -230,7 +233,7 @@ function percorrer(e: EstadoIncursao, rota: Ponto[], decidido: boolean, saida: A
     let disparou = dispararEventos(e, casaAnterior, saida, falhou);
     // Enquanto o grupo dá o passo, os inimigos também andam.
     if (!disparou && e.situacao === 'explorando') {
-      const depois = passarTempo(e, X.passoGrupoMs, casaAnterior, saida);
+      const depois = passarTempo(e, ms, casaAnterior, saida);
       disparou = depois.disparou;
       novos.push(...depois.novos);
     }
@@ -348,6 +351,7 @@ function lutar(
     if (evento.tipo === 'boss') {
       e.temChave = true;
       saida.push({ tipo: 'chave' });
+      e.invasoes = contarGuardiao(e.andar, e.invasoes);
       guardarPeca(e, pecaDoBoss(e, evento), saida);
     }
     if (evento.tipo === 'invasores') guardarPeca(e, pecaDosInvasores(e, evento), saida);
@@ -432,6 +436,7 @@ function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecim
   e.resolvidos.push(evento.id);
   const danos: Record<string, number> = {};
   let caiu: string | undefined;
+  let patrulha = false;
   /** Fere um dos que estão de pé, sem derrubar. */
   const ferir = (m: MembroIncursao, fracao: number): void => {
     const dano = Math.min(Math.round(atributosNaTorre(e, m.personagem).pv * fracao), m.pv - 1);
@@ -447,7 +452,7 @@ function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecim
   } else if (qual === 'gelo') {
     e.gelado = true;
   } else if (qual === 'alarme') {
-    atenderAlarme(e, evento.posicao);
+    patrulha = atenderAlarme(e, evento);
   } else if (dePe.length === 1) {
     ferir(alvo, ARMADILHAS.pedra.dano);
   } else {
@@ -456,7 +461,7 @@ function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecim
     alvo.pv = 0;
     alvo.veneno = 0;
   }
-  saida.push({ tipo: 'armadilha', evento, qual, danos, ...(caiu !== undefined && { caiu }), ...(falhou !== undefined && { falhou }) });
+  saida.push({ tipo: 'armadilha', evento, qual, danos, ...(patrulha && { patrulha }), ...(caiu !== undefined && { caiu }), ...(falhou !== undefined && { falhou }) });
 }
 
 function abrirBau(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {

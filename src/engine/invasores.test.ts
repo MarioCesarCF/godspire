@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
 import { INVASORES } from './dados/balanceamento';
 import { ANDAR_DO_TOPO, ANDARES_POR_BIOMA, BIOMAS, biomaDoAndar } from './dados/biomas';
-import { ENCONTROS } from './dados/encontros';
+import { BANDOS_DE_CACA } from './dados/encontros';
 import { inimigosDoEvento } from './eventos';
 import { agir, iniciarIncursao } from './incursao';
-import { chamarInvasores, origemDosInvasores } from './invasores';
+import { chamarInvasores, contarGuardiao, origemDosInvasores } from './invasores';
 import { agirNaTorre, entrarNaTorre, novoJogo } from './jogo';
 import { escadaDe, gerarMapa, indiceDe } from './mapa';
 import type { BiomaId, EstadoIncursao, EventoMapa, Invasoes, Mapa } from './types';
@@ -51,7 +51,7 @@ describe('chance dos invasores', () => {
     expect(chances).toEqual([...chances].sort((a, b) => a - b));
   });
 
-  it('vêm uma vez por bioma: conta os andares até virem e depois nunca mais', () => {
+  it('conta os andares até virem e, depois, não voltam sem o grupo vencer guardiões ali', () => {
     for (const s of SEMENTES.slice(0, 50)) {
       let invasoes: Invasoes = {};
       let vezes = 0;
@@ -62,8 +62,31 @@ describe('chance dos invasores', () => {
         invasoes = r.invasoes;
       }
       expect(vezes).toBe(1);
-      expect(invasoes).toEqual({ cidadela: 'vieram' });
+      expect(invasoes).toEqual({ cidadela: { vencidos: 0 } });
     }
+  });
+
+  it('com 30 guardiões vencidos no bioma, a chance volta a crescer do zero, como da primeira vez', () => {
+    let invasoes: Invasoes = { cidadela: { vencidos: 0 } };
+    for (let i = 1; i < INVASORES.andaresParaVoltar; i++) {
+      invasoes = contarGuardiao(61 + (i % 10), invasoes);
+      expect(invasoes).toEqual({ cidadela: { vencidos: i } });
+      expect(veio(i, 65, invasoes).invasoes).toEqual(invasoes);
+    }
+    // Guardião de outro bioma não conta, nem o de onde eles ainda não foram.
+    expect(contarGuardiao(75, invasoes)).toEqual(invasoes);
+    invasoes = contarGuardiao(70, invasoes);
+    expect(invasoes).toEqual({ cidadela: 0 });
+    expect(contarGuardiao(65, invasoes)).toEqual(invasoes);
+    expect(SEMENTES.some((s) => veio(s, 65, invasoes).mapa.eventos.some((ev) => ev.tipo === 'invasores'))).toBe(true);
+  });
+
+  it('vencer o guardião na torre entra na conta', () => {
+    const boss: EventoMapa = { id: 'boss-1', tipo: 'boss', posicao: { x: 3, y: 1 } };
+    const base = cacado(65, 400, SALA, boss);
+    const forte = { ...base, grupo: base.grupo.map((m) => ({ ...m, pv: 99999 })), invasoes: { cidadela: { vencidos: 4 } }, conhecidos: [boss.id] };
+    const { estado } = agir(forte, { tipo: 'mover', destino: boss.posicao });
+    expect(estado).toMatchObject({ temChave: true, invasoes: { cidadela: { vencidos: 5 } } });
   });
 
   it('descem ao lado da escada, em casa livre', () => {
@@ -81,15 +104,15 @@ describe('chance dos invasores', () => {
   it('o jogo guarda a contagem ao entrar e ao subir, e avisa quando eles vêm', () => {
     const j = { ...novoJogo({ nome: 'Ana', classe: 'guerreiro' as const, retrato: 0 }, 1), recorde: 99 };
     const dentro = entrarNaTorre({ ...j, invasoes: { vulcao: 49 } }, 55, 1);
-    expect(dentro.jogo.invasoes).toEqual({ vulcao: 'vieram' });
+    expect(dentro.jogo.invasoes).toEqual({ vulcao: { vencidos: 0 } });
     expect(dentro.acontecimentos).toContainEqual({ tipo: 'invasao', origem: 'cidadela' });
     expect(entrarNaTorre({ ...j, invasoes: { deuses: 49 } }, 95, 1).acontecimentos).toContainEqual({ tipo: 'invasao', origem: null });
 
     const escada = dentro.jogo.incursao && escadaDe(dentro.jogo.incursao.mapa);
     if (!dentro.jogo.incursao || !escada) throw new Error('sem escada');
     const naEscada = { ...dentro.jogo.incursao, andar: 60, temChave: true, posicao: escada.pe };
-    const acima = agirNaTorre({ ...dentro.jogo, incursao: { ...naEscada, invasoes: { vulcao: 'vieram' } } }, { tipo: 'subir' });
-    expect(acima.jogo.invasoes.vulcao).toBe('vieram');
+    const acima = agirNaTorre({ ...dentro.jogo, incursao: { ...naEscada, invasoes: { vulcao: { vencidos: 3 } } } }, { tipo: 'subir' });
+    expect(acima.jogo.invasoes.vulcao).toEqual({ vencidos: 3 });
     expect(acima.jogo.invasoes.cidadela).toBeDefined();
   });
 });
@@ -114,7 +137,7 @@ describe('caçada', () => {
     const origem = origemDosInvasores(andar) ?? 0;
     const e = cacado(andar);
     const chaves = inimigosDoEvento(e, invasores);
-    expect(ENCONTROS[biomaDoAndar(origem).id].emboscada.map((x) => x.inimigos)).toContainEqual(chaves);
+    expect(BANDOS_DE_CACA[biomaDoAndar(origem).id]).toContainEqual(chaves);
     const fortes = { ...e, grupo: e.grupo.map((m) => ({ ...m, personagem: { ...m.personagem, nivel: 400 }, pv: 99999 })) };
     const r = ateLutar(fortes);
     expect(r.luta.resultado.vencedor).toBe('aliado');
@@ -124,7 +147,15 @@ describe('caçada', () => {
     expect(['epico', 'lendario']).toContain(peca?.raridade);
   });
 
-  it('no último bioma vem o Reflexo: cópia de quem está de pé, com a vida e a mana do momento', () => {
+  it('todo bioma de onde eles vêm tem mais de um bando, e nenhum tem dois arqueiros', () => {
+    for (let andar = 51; andar <= 90; andar += 10) {
+      const bandos = BANDOS_DE_CACA[biomaDoAndar(origemDosInvasores(andar) ?? 0).id] ?? [];
+      expect(bandos.length).toBeGreaterThan(1);
+      for (const b of bandos) expect(b.filter((chave) => chave === 'arqueiro_elfo').length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('no último bioma vem o Reflexo: cópia um pouco mais fraca de quem está de pé, com a vida e a mana do momento', () => {
     const base = cacado(95);
     const e = { ...base, grupo: base.grupo.map((m, i) => ({ ...m, pv: i === 0 ? 0 : i === 1 ? 10 : m.pv })) };
     const { luta } = ateLutar(e);
@@ -134,9 +165,12 @@ describe('caçada', () => {
     expect(copias[0]?.nome).toBe('Reflexo de b');
     for (const c of copias) {
       const dono = combatentes.find((x) => `reflexo:${x.id}` === c.id);
-      expect(c.base).toEqual(dono?.base);
       if (!dono) throw new Error('cópia sem dono');
-      expect(inicio[combatentes.indexOf(c)]).toEqual(inicio[combatentes.indexOf(dono)]);
+      expect(c.base).toMatchObject({ pm: dono.base.pm, agi: dono.base.agi });
+      expect(c.base.pv / dono.base.pv).toBeCloseTo(INVASORES.reflexo.pv, 1);
+      const [dele, copia] = [inicio[combatentes.indexOf(dono)], inicio[combatentes.indexOf(c)]];
+      expect(copia?.pm).toBe(dele?.pm);
+      expect((copia?.pv ?? 0) / c.base.pv).toBeCloseTo((dele?.pv ?? 0) / dono.base.pv, 1);
     }
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GRUPO } from '../engine/dados/balanceamento';
 import { ANDAR_DO_TOPO } from '../engine/dados/biomas';
 import { atributosNaTorre, quemDesarma, raioDaTocha } from '../engine/eventos';
-import { armadilhaEm, caminho, casasIluminadas, noAcampamento, revelada, transitavel } from '../engine/exploracao';
+import { armadilhaEm, caminho, casasIluminadas, noAcampamento, passoDoGrupo, revelada, transitavel } from '../engine/exploracao';
 import { efeitosDeArmadilha, podeDescansar, podePreparar } from '../engine/incursao';
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
@@ -28,13 +28,12 @@ import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { EfeitosAtivos } from './EfeitosAtivos';
 import { Folha } from './Folha';
 import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
-import { PASSO_MS } from './gesto';
 import { frenteDe, giroDe, giroInicial } from './olhar';
 import { GIRO_MS, PrimeiraPessoa } from './PrimeiraPessoa';
 import { Setas } from './Setas';
 import { Mapa, type Sinal } from './Mapa';
 import { MapaInteiro, Minimapa } from './Minimapa';
-import { AVISO_DA_ARMADILHA, avisoDeInvasao, narrar } from './mensagens';
+import { AVISO_DA_ARMADILHA, avisoDeInvasao, narrar, sobreACacada } from './mensagens';
 import { Retrato } from './Retrato';
 import { sortearSemente } from './semente';
 import { SOM_DO_GOLPE, sonsDosAcontecimentos, type NomeEfeito } from './sons';
@@ -158,6 +157,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [giro, setGiro] = useState(() => giroInicial(atual));
   /** A chave acabou de sair do guardião e a porta ainda está fechada. */
   const [destravando, setDestravando] = useState(false);
+  /** O andar em que o jogador já fechou o aviso da caçada. Reabrir o jogo no meio dela avisa de novo. */
+  const [avisado, setAvisado] = useState<EstadoIncursao['mapa'] | null>(null);
   /** O golpe da armadilha: vindo, a vida ainda é a de antes; até acabar, o grupo fica parado. */
   const [golpe, setGolpe] = useState<{ qual: ArmadilhaId; vindo: boolean; giroAntes: number } | null>(null);
   /** Um toque dado no meio de um giro ou de um passo, para valer assim que ele acabar. */
@@ -175,8 +176,12 @@ export function Torre({ jogo, aoMudar }: Props) {
   const fimDoPasso = useRef(0);
   const narracao = useRef<HTMLOListElement>(null);
 
+  /** Trava a tela e o relógio dos inimigos até o jogador fechar: a vantagem que eles dão só conta depois. */
+  const avisoDaCacada = !emCurso && !sono && !golpe && cena.situacao === 'explorando' && cacando(cena) && avisado !== cena.mapa;
+  const cacada = sobreACacada(cena);
+
   const virar = (sentido: number): void => {
-    if (sono || golpe || mapaAberto) return;
+    if (avisoDaCacada || sono || golpe || mapaAberto) return;
     pedido.current = null;
     setGiro((antes) => antes + sentido);
     setVirando((n) => n + 1);
@@ -298,7 +303,8 @@ export function Torre({ jogo, aoMudar }: Props) {
         tocarSom('passo');
       }
       const atraso = agora - fimDoPasso.current;
-      fimDoPasso.current = (atraso < PASSO_MS ? fimDoPasso.current : agora) + PASSO_MS;
+      const passo = passoDoGrupo(cena);
+      fimDoPasso.current = (atraso < passo ? fimDoPasso.current : agora) + passo;
       const relogio = setTimeout(() => setEmCurso({ ...emCurso, rota }), fimDoPasso.current - agora);
       return () => clearTimeout(relogio);
     }
@@ -342,7 +348,7 @@ export function Torre({ jogo, aoMudar }: Props) {
 
   /** Uma casa na direção da seta; na primeira pessoa, para a frente ou para trás, sem deixar de olhar para onde olha. */
   const andar = (seta: Ponto, tocouAgora = pedido.current !== null): void => {
-    if (emCurso || sono || golpe || virando || mapaAberto || mochila || cena.convite) return;
+    if (avisoDaCacada || emCurso || sono || golpe || virando || mapaAberto || mochila || cena.convite) return;
     pedido.current = null;
     const frente = frenteDe(giro);
     const passo = deCima ? seta : { x: frente.x * -seta.y, y: frente.y * -seta.y };
@@ -402,7 +408,7 @@ export function Torre({ jogo, aoMudar }: Props) {
 
   const [luta, ...outrasLutas] = emCurso?.rota.length === 0 ? emCurso.lutas : [];
   // No sono, a música da torre baixa e depois volta de onde parou.
-  useMusica(luta ? undefined : sono === 'dormindo' ? null : 'torre');
+  useMusica(luta ? undefined : sono === 'dormindo' ? null : cacando(cena) ? 'cacada' : 'torre');
   const parado = !emCurso && !sono && !golpe;
 
   const convite = parado ? cena.convite : null;
@@ -417,7 +423,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   }, [convite]);
 
   // Os inimigos andam sozinhos com o grupo parado; com uma folha aberta, o tempo para.
-  const relogioAndando = parado && !mochila && !preparando && !historico && !cena.convite && cena.situacao === 'explorando';
+  const relogioAndando = parado && !avisoDaCacada && !mochila && !preparando && !historico && !cena.convite && cena.situacao === 'explorando';
   useEffect(() => {
     const incursao = vivo.current.incursao;
     if (!relogioAndando || !incursao) return;
@@ -610,6 +616,16 @@ export function Torre({ jogo, aoMudar }: Props) {
             </span>
           )}
         </button>
+      )}
+      {avisoDaCacada && (
+        <Folha titulo={cacada.titulo}>
+          {cacada.linhas.map((l) => (
+            <p key={l}>{l}</p>
+          ))}
+          <button className="principal" autoFocus onClick={() => setAvisado(cena.mapa)}>
+            Entendi
+          </button>
+        </Folha>
       )}
       {mochila && <Mochila cena={cena} aoAgir={agir} aoFechar={() => setMochila(false)} />}
       {convite && !conviteNaFaixa && <Convite cena={cena} podeResponder={podeResponder} aoAgir={agir} />}

@@ -1,11 +1,10 @@
 import { sortearAventureiro } from './aventureiros';
 import { BAU, DESARME, ELIXIRES, INVASORES, INVENTARIO_VAZIO, EXPLORACAO as X } from './dados/balanceamento';
 import { biomaDoAndar, ehAndarDeGrandeChefe } from './dados/biomas';
-import { ENCONTROS } from './dados/encontros';
+import { BANDOS_DE_CACA, ENCONTROS } from './dados/encontros';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { inimigo, xpDoInimigo } from './dados/inimigos';
 import { sortearPeca } from './equipamento';
-import { ehLuta } from './exploracao';
 import { origemDosInvasores } from './invasores';
 import { atributosFinais, repertorio } from './personagem';
 import { criarRng, derivarSemente, sortear, type Rng } from './rng';
@@ -103,9 +102,9 @@ export function inimigosDoEvento(e: EstadoIncursao, evento: EventoMapa): string[
   const andar = andarDosInimigos(e, evento);
   const bioma = biomaDoAndar(andar);
   if (ehGrandeChefe(e, evento)) return bioma.grandeChefe;
-  if (!ehLuta(evento)) return [];
-  const tipo = evento.tipo === 'luta' || evento.tipo === 'boss' ? evento.tipo : 'emboscada';
-  const opcoes = ENCONTROS[bioma.id][tipo].filter((o) => andar >= o.de && andar <= o.ate);
+  if (evento.tipo === 'invasores') return sortear(rngDoEvento(e, evento, 'encontro'), BANDOS_DE_CACA[bioma.id] ?? []);
+  if (evento.tipo !== 'luta' && evento.tipo !== 'emboscada' && evento.tipo !== 'boss') return [];
+  const opcoes = ENCONTROS[bioma.id][evento.tipo].filter((o) => andar >= o.de && andar <= o.ate);
   const escolhido = rngDoEvento(e, evento, 'encontro').embaralhar(opcoes)[0];
   if (!escolhido) throw new Error(`Sem encontro de ${evento.tipo} para o andar ${e.andar}`);
   return escolhido.inimigos;

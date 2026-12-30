@@ -16,7 +16,7 @@ const INTERVALO_S = 0.35;
 /** Faixas abertas ocupam memória: guarda só a da torre e a da luta, que se alternam. */
 const FAIXAS_GUARDADAS = 2;
 /** Voltam de onde pararam; as de luta recomeçam. */
-const CONTINUAM: NomeMusica[] = ['cidade', 'torre'];
+const CONTINUAM: NomeMusica[] = ['cidade', 'torre', 'cacada'];
 
 /** Endereço do som (`efeitos/bau`). */
 export function som(nome: string): string {
@@ -30,6 +30,8 @@ const ouvintes = new Set<() => void>();
 
 /** Fica suspenso até o navegador deixar tocar: no jogo instalado, pode ser logo ao abrir; senão, no 1º toque. */
 let contexto: AudioContext | null = null;
+/** Por onde passam todas as músicas e todos os efeitos: é onde o volume do jogador age. */
+let saidas: { musica: GainNode; efeitos: GainNode } | null = null;
 const efeitos = new Map<string, AudioBuffer>();
 let carregouEfeitos = false;
 const vez = new Map<NomeEfeito, number>();
@@ -55,6 +57,27 @@ async function abrir(ctx: AudioContext, nome: string): Promise<AudioBuffer> {
   const resposta = await fetch(som(nome));
   if (!resposta.ok) throw new Error(`Som fora do ar: ${nome}`);
   return ctx.decodeAudioData(await resposta.arrayBuffer());
+}
+
+/** O ouvido percebe a força do som em curva: ao quadrado, o meio do controle soa como a metade. */
+const ganhoDe = (volume: number): number => (volume / 100) ** 2;
+
+function acertarVolumes(): void {
+  if (!contexto || !saidas) return;
+  // Em poucos centésimos, para arrastar o controle não estalar.
+  saidas.musica.gain.setTargetAtTime(ganhoDe(preferencias.volumeMusica), contexto.currentTime, 0.02);
+  saidas.efeitos.gain.setTargetAtTime(ganhoDe(preferencias.volumeEfeitos), contexto.currentTime, 0.02);
+}
+
+function abrirContexto(): AudioContext {
+  const ctx = new AudioContext();
+  saidas = {
+    musica: new GainNode(ctx, { gain: ganhoDe(preferencias.volumeMusica) }),
+    efeitos: new GainNode(ctx, { gain: ganhoDe(preferencias.volumeEfeitos) }),
+  };
+  saidas.musica.connect(ctx.destination);
+  saidas.efeitos.connect(ctx.destination);
+  return ctx;
 }
 
 function carregarEfeitos(ctx: AudioContext): void {
@@ -93,7 +116,8 @@ function pararMusica(ctx: AudioContext): void {
 /** Deixa tocando o que foi pedido, conforme as preferências. `trocar` passa à próxima faixa. */
 async function acertarMusica(trocar = false): Promise<void> {
   const ctx = contexto;
-  if (!ctx) return;
+  const saida = saidas?.musica;
+  if (!ctx || !saida) return;
   const quer = (): NomeMusica | null => (preferencias.musica ? pedida : null);
   const nome = quer();
   if (!trocar && tocando?.nome === nome) return;
@@ -106,7 +130,7 @@ async function acertarMusica(trocar = false): Promise<void> {
   const fonte = new AudioBufferSourceNode(ctx, { buffer, loop: true });
   const volume = new GainNode(ctx, { gain: 0 });
   const posicao = posicoes.get(faixa) ?? 0;
-  fonte.connect(volume).connect(ctx.destination);
+  fonte.connect(volume).connect(saida);
   volume.gain.setTargetAtTime(1, ctx.currentTime, TRANSICAO_S / 2);
   fonte.start(0, posicao);
   const troca = MUSICAS[nome].length > 1 ? setTimeout(() => void acertarMusica(true), FAIXA_MS) : undefined;
@@ -116,7 +140,7 @@ async function acertarMusica(trocar = false): Promise<void> {
 /** Só liga o áudio se houver o que tocar. */
 function ligar(): void {
   if (!preferencias.musica && !preferencias.efeitos) return;
-  contexto ??= new AudioContext();
+  contexto ??= abrirContexto();
   // O iPhone também interrompe o áudio numa ligação; o próximo toque retoma.
   if (contexto.state !== 'running') contexto.resume().catch(() => undefined);
   if (preferencias.efeitos) carregarEfeitos(contexto);
@@ -146,7 +170,8 @@ export function prepararAudio(): void {
 
 function soar(nome: NomeEfeito, atraso: number, lado: number): void {
   const ctx = contexto;
-  if (!ctx || !preferencias.efeitos || ctx.state !== 'running') return;
+  const saida = saidas?.efeitos;
+  if (!ctx || !saida || !preferencias.efeitos || ctx.state !== 'running') return;
   const arquivos = EFEITOS[nome];
   const n = vez.get(nome) ?? 0;
   vez.set(nome, n + 1);
@@ -155,7 +180,7 @@ function soar(nome: NomeEfeito, atraso: number, lado: number): void {
   const fonte = new AudioBufferSourceNode(ctx, { buffer });
   const volume = new GainNode(ctx);
   fonte.connect(volume);
-  (lado ? volume.connect(new StereoPannerNode(ctx, { pan: lado })) : volume).connect(ctx.destination);
+  (lado ? volume.connect(new StereoPannerNode(ctx, { pan: lado })) : volume).connect(saida);
   fonte.start(ctx.currentTime + atraso);
   soando.set(nome, { fonte, volume });
 }
@@ -190,6 +215,7 @@ export function useMusica(nome: NomeMusica | null | undefined): void {
 function trocarPreferencias(novas: Preferencias): void {
   preferencias = novas;
   for (const avisar of ouvintes) avisar();
+  acertarVolumes();
   void acertarMusica();
 }
 

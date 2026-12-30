@@ -44,7 +44,7 @@ describe('catálogo', () => {
       ...Object.values(AVANCADAS).flatMap((c) => c.habilidades),
     ];
     const catalogo = Object.keys(HABILIDADES).filter(
-      (id) => id !== ATAQUE_BASICO && !IDS_DE_INIMIGOS.includes(id) && !IDS_DE_CRIATURAS.includes(id),
+      (id) => ![ATAQUE_BASICO, 'ataque_fisico', 'ataque_magico'].includes(id) && !IDS_DE_INIMIGOS.includes(id) && !IDS_DE_CRIATURAS.includes(id),
     );
     expect(catalogo).toHaveLength(145);
     expect([...usadas].sort()).toEqual([...catalogo].sort());
@@ -131,15 +131,16 @@ describe('biomas', () => {
   // Quem já passou por eles não pode encontrar outra torre. Do 3º em diante, a força conta com o grupo já
   // promovido; desde as anotações de 12/12, também com o Clérigo mais forte (planos/ajustes-anotacoes.md).
   it('os biomas prontos não mudam quando entra outro', () => {
-    // Recalibrados juntos em 26/12, para o grupo de 4 (planos/primeira-pessoa.md).
+    // Recalibrados juntos em 26/12, para o grupo de 4 (planos/primeira-pessoa.md); o 6º e o 7º subiram em 30/12,
+    // fáceis demais para quem jogou (planos/melhorias-andar-70.md).
     expect(BIOMAS.map(({ id, forca, xp }) => [id, forca, xp])).toEqual([
       ['goblins', 1.01, 1],
       ['catacumbas', 0.96, 1.15],
       ['gelo', 1.03, 1.5],
       ['ruinas', 1.135, 1.7],
       ['bosque', 1.15, 2.7],
-      ['vulcao', 1.15, 2.9],
-      ['cidadela', 1.31, 3.1],
+      ['vulcao', 1.265, 2.9],
+      ['cidadela', 1.57, 3.1],
       ['elfos', 1.3, 3.3],
       ['abismo', 1.31, 3.5],
       ['deuses', 1.39, 3.7],

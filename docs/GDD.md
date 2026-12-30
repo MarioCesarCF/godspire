@@ -202,16 +202,28 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   88/98/98/100/100/65/92%; grupo esperado com poções, 72/32/55/95/18/12/0%.
 - **Decidido — monstros que descem a torre** (24/12, `planos/monstros-que-descem.md`): do 51 ao 90, um bando de 4 do bioma
   de cima, no nível de lá (10 andares acima), desce pela escada e caça o grupo. A chance se soma a cada andar pisado no
-  bioma sem eles: 2% no 6º bioma, 3% no 7º, 4% no 8º e 5% no 9º (69, 84, 93 e 97% em 10 andares). Vêm **uma vez por
-  bioma, para sempre**, com qualquer fim. Um aviso na entrada, 8 s de folga e uma casa a cada 0,35 s, contra 0,25 s do
+  bioma sem eles: 2% no 6º bioma, 3% no 7º, 4% no 8º e 5% no 9º (69, 84, 93 e 97% em 10 andares). Depois de virem, só
+  voltam quando o grupo vencer 30 guardiões da escada naquele bioma (`andaresParaVoltar`; era nunca, até 30/12), com a chance
+  crescendo de novo do zero. Um aviso na entrada, 8 s de folga e uma casa a cada 0,35 s, contra 0,25 s do
   grupo: não desistem, mas dá para fugir pelo cristal ou subir. Quem vence ganha uma peça Épica ou melhor do nível deles.
-  Os Elfos, que descem ao 7º bioma, vêm com +10% de vida e ataque, porque só o nível não bastava. Tudo em `INVASORES`; passar para dois
+  Os Elfos, que descem ao 7º bioma, vêm com +10% de vida e ataque, porque só o nível não bastava; os da Cidadela, que descem
+  ao 6º, com −7%, porque a força dela subiu em 30/12. Tudo em `INVASORES`; passar para dois
   biomas acima é mudar `biomasAcima` (medido: do 63 ao 69, 0–13% de vitória).
 - **Decidido — o Reflexo** (24/12): no 10º bioma, onde não há nada acima, os deuses mandam uma cópia do grupo: quem está de
-  pé, com as mesmas peças, habilidades, elixires, vida e mana do momento. Soma 6% por andar. É parelho para qualquer grupo.
+  pé, com as mesmas peças, habilidades, elixires, vida e mana do momento. Soma 6% por andar. Desde 30/12 ele tem 70% da vida
+  e 90% do ataque e da defesa: igual ao grupo, a luta de quem se cura acabava em empate (100% das vezes com Paladino,
+  Berserker, Necromante e Druida).
 - **Medido** (40 sementes, invasores forçados no andar): derrotas do grupo forte 8 níveis abaixo, com poções, nas lutas contra
   eles: 55% no 55, 70% no 63, 54% no 67, 33% no 75, 51% no 85; com os 5 elixires, 25, 25, 0, 0 e 25%. Grupo esperado: 48, 98,
   90, 75 e 63%. Reflexo (92, 95 e 99): 36 a 53% para todos.
+- **Decidido — a caçada** (30/12, `planos/melhorias-andar-70.md`): o aviso trava a tela, com o relógio dos inimigos parado,
+  até o jogador fechar. Diz de onde desceram, que não desistem, como fugir e o prêmio. Enquanto o bando vive no andar, toca
+  uma música só dela.
+- **Decidido — bandos próprios da caçada** (30/12, `BANDOS_DE_CACA`): quatro arqueiros elfos matavam os magos antes de
+  jogarem (0% de vitória no 65). Os Elfos têm dois bandos, com um arqueiro cada; se ficar fácil, voltam a dois arqueiros.
+  Os do Abismo e dos Deuses, fáceis demais, ganharam quem acerta todos (Demônio das Chamas, Serafim) ou vai no mais ferido
+  (Carrasco, Anjo). As emboscadas comuns não mudaram. Vitória com o grupo cheio, 2 níveis abaixo, com Feiticeiro / com
+  Berserker (100 lutas): 55, 84–100 / 66–100%; 65, 53–99 / 66–94%; 75 e 78, 72–89 / 65–87%; 85, 87–99 / 37–78%.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança.
 - **Decidido — armadilhas** (27/12, `planos/armadilhas.md`): cinco tipos, que se acumulam conforme se sobe. São 2 por
   andar, em corredor, com o tipo sorteado pela semente do andar e no máximo uma pedra. Nenhuma fica em baú. Números em
@@ -221,17 +233,19 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   |---|---|---|
   | Espinhos | 1 | Saem de uma parede ao lado e tiram 30% da vida máxima de um, sorteado entre os de pé. Não derrubam |
   | Veneno | 11 | Todos os de pé perdem 1% da vida máxima por passo do grupo ou por turno próprio na luta, 25 vezes ao todo |
-  | Runa de gelo | 21 | Todos com −25% de AGI nos 3 primeiros turnos da próxima luta |
+  | Runa de gelo | 21, menos 51–60 e 81–90 | Todos com −25% de AGI nos 3 primeiros turnos da próxima luta, e passo de 0,34 s até lá (o normal é 0,25 s) |
   | Pedra | 51 | Um dos de pé, sorteado, cai na hora, inclusive o principal. Com um só de pé, tira 30% e não derruba |
-  | Alarme | 61 | As lutas comuns a até 10 casas, sem contar as paredes, correm até o ponto do alarme, por até 40 passos |
+  | Alarme | 61 | As lutas comuns a até 18 casas, sem contar as paredes, correm até o ponto do alarme, por até 40 passos |
 
   - **Veneno:** andando, para em 1 de vida; na luta, pode derrubar. Parado, não conta. Um veneno novo renova as 25
     vezes, sem somar. Descansar na fogueira cura todos; a poção de vida e a mista curam quem bebe, mesmo com a vida
     cheia. Quem cai perde o veneno.
-  - **Runa de gelo:** descansar também tira. Ela e o veneno seguem com o grupo ao subir de andar.
+  - **Runa de gelo:** descansar também tira. Com o passo lento, quem persegue (0,35 s) quase alcança. Não aparece nos biomas
+    de lava, o Vulcão e o Abismo (30/12). Ela e o veneno seguem com o grupo ao subir de andar.
   - **Pedra:** quem cai segue a regra de XP do §4. Se ninguém a percebeu, cai poeira do teto quando o grupo está a um passo.
   - **Alarme:** quem corre vai até o ponto, não atrás do grupo, mas encostar é luta. Sem achar ninguém, volta. O
-    guardião, os invasores e a emboscada ainda escondida não atendem.
+    guardião, os invasores e a emboscada ainda escondida não atendem. Se ninguém puder atender, entra uma patrulha, que
+    persegue o grupo (30/12): com 10 casas de alcance, 38% dos alarmes tocavam à toa com duas lutas sobrando.
   - **Desarmar** (28/12): não se passa por cima de uma armadilha percebida; ou se desarma, ou se fica. Tenta quem está
     de pé e tem a maior chance, e o aviso mostra o efeito do tipo, quem tenta e a chance. Conta a AGI, com 25% da SOR,
     contra o esperado do andar, e o Ladino e as avançadas dele têm +20 pontos: perto de 30% para quem é ruim nisso, 50%
@@ -256,9 +270,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   mais de 1 ponto. O jogador automático desvia do que percebe e, com Ladino
   no grupo, aciona cada tipo em 2 a 5% dos andares do 55 em diante. A pedra derruba alguém em 1 a 3% dos andares no
   grupo esperado e em 3 a 10% no sem percepção.
-- **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (12%), poção mista (5%),
+- **Decidido — baús:** ouro, poção de vida (30%), poção de reviver (9%), poção de mana (30%), poção mista (5%),
   elixir (35%) e equipamento (§10). As poções eram 40%, 12% e 15%: cederam lugar aos elixires, para o tanque curado e revivido à
-  base de poção não ser a única estratégia. O elixir subiu de 20% para 35% em 13/12, para aparecer mais.
+  base de poção não ser a única estratégia. A de mana foi de 12% para 30% em 30/12, igual à de vida. O elixir subiu de 20% para 35% em 13/12, para aparecer mais.
 - **Decidido — poção de mana:** devolve 50% do PM de quem está de pé. Para o Guerreiro, o Arqueiro e o Ladino,
   que têm pouca mana e ficam sem habilidade depois de uma ou duas lutas.
 - **Decidido — poção mista** (17/12): devolve 50% da vida e 50% do PM de quem está de pé, o mesmo que a de vida e
@@ -463,6 +477,17 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   acima, do qual os biomas 6 a 10 já estavam longe (§14). A força dos biomas 2 a 10 caiu de 13% a 22%, para 0,96; 1,03;
   1,135; 1,15; 1,15; 1,31; 1,3; 1,31 e 1,39. O andar 10 usa os encontros dos andares 5 a 9. Os chefes do 70, do 80 e do
   100 ficaram mais fracos: a luta longa pesava mais com um a menos.
+- **Decidido — 51 a 70 um pouco mais duros** (30/12): fáceis demais para quem jogou com 4. A força do Vulcão foi de 1,15
+  para 1,265 e a da Cidadela, de 1,31 para 1,57. O Colosso (70) ficou com menos vida e ataque, porque o 70 já estava no ponto.
+  Medido com peças Raras, 3 níveis abaixo e poções (40 sementes; 60 no 70), andar completo com Feiticeiro / com Berserker:
+  52, 98 / 100 → 83 / 93%; 62, 100 / 100 → 93 / 90%; 68, 100 / 100 → 93 / 100%; 70, 100 / 38 → 73 / 55%.
+- **Decidido — ataque básico** (30/12): devolve 5% da mana máxima ao acertar (`MANA_DO_ATAQUE`), e quem usa arma mágica
+  bate com a Magia. Vale só para o grupo, e a descrição diz. Antes, o Berserker ficava sem mana na 4ª luta seguida.
+- **Decidido — buffs e debuffs** (30/12): medidos, vários rendiam menos que bater. Postura Defensiva, Grito de Guerra,
+  Escudo Arcano, Escudo Sagrado e Canção de Coragem ficaram mais fortes. Fúria Ancestral, Mira Apurada, Quebra-Armadura,
+  Maldição da Fraqueza e Maldição da Carne agora ferem e aplicam o efeito na mesma ação. Os inimigos seguem com as antigas.
+- **Decidido — o alvo segue no primeiro de pé** (30/12), até jogar as mudanças deste dia. Sorteio medido: hoje o tanque toma ~62% do dano; com 50/25/15/10 pela
+  posição, ~26%. Números e prazo em `planos/melhorias-andar-70.md`.
 - **Decidido — mecânicas das classes avançadas:** absorção (parte do dano volta como vida), crítico extra
   (dentro do teto de 50%), defesa ignorada, golpe no inimigo com menos vida e reviver, que só levanta quem
   caiu naquela luta.
@@ -726,7 +751,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — descanso e nível** (16/12): o descanso toca uma cantiga de ninar sintetizada (8 notas descendo até
   o Sol grave, ~3 s) enquanto o grupo dorme, e a música da torre baixa e volta de onde parou. O som de subir de
   nível toca com o aviso "Novo nível!", no fim da luta, uma vez por personagem; no mapa ele não toca mais.
-- **Decidido:** música e sons se desligam em separado, no botão do cabeçalho. A escolha é do aparelho, não do
+- **Decidido — cura, bênção e caçada** (30/12): curar tem um som próprio, calmo, e fortalecer, outro; nenhum abre mais com o
+  som do feitiço de ataque. A caçada tem música derivada da faixa da torre. Tudo sai de `montar-som.py --derivados`.
+- **Decidido:** música e sons se desligam e têm volume (0 a 100%) em separado, no botão do cabeçalho. A escolha é do aparelho, não do
   jogo salvo.
 - **Decidido:** só arquivos CC0, montados por `scripts/montar-som.py`. Em segundo plano, o jogo se cala.
 

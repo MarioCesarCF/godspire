@@ -12,8 +12,11 @@ const CHAVE_PREFERENCIAS = 'preferencias';
 export interface Preferencias {
   musica: boolean;
   efeitos: boolean;
+  /** De 0 a 100. */
+  volumeMusica: number;
+  volumeEfeitos: number;
 }
-export const PREFERENCIAS_PADRAO: Preferencias = { musica: true, efeitos: true };
+export const PREFERENCIAS_PADRAO: Preferencias = { musica: true, efeitos: true, volumeMusica: 100, volumeEfeitos: 100 };
 
 export const lerPreferencias = async (): Promise<Preferencias> => ({
   ...PREFERENCIAS_PADRAO,

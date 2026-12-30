@@ -1,7 +1,8 @@
-import { ARMADILHAS } from '../engine/dados/balanceamento';
+import { ARMADILHAS, INVASORES } from '../engine/dados/balanceamento';
 import { BIOMAS } from '../engine/dados/biomas';
 import { INIMIGOS } from '../engine/dados/inimigos';
 import { inimigosDoEvento } from '../engine/eventos';
+import { biomaDosInvasores } from '../engine/invasores';
 import type { Acontecimento, ArmadilhaId, BiomaId, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
 import { NOME_ITEM, NOME_QUALIDADE, efeitoDoElixir, nomeDaPeca, nomeDoAndar } from './descricoes';
 
@@ -23,9 +24,9 @@ const fracao = (x: number): string => `${Math.round(Math.abs(x) * 100)}%`;
 export const AVISO_DA_ARMADILHA: Record<ArmadilhaId, string> = {
   espinhos: `Espinhos: um do grupo perde até ${fracao(ARMADILHAS.espinhos.dano)} da vida.`,
   veneno: `Veneno: todos perdem até ${fracao(ARMADILHAS.veneno.dano * ARMADILHAS.veneno.vezes)} da vida, aos poucos.`,
-  gelo: 'Runa de gelo: o grupo começa a próxima luta mais lento.',
+  gelo: 'Runa de gelo: o grupo anda e luta mais lento até a próxima luta ou o descanso.',
   pedra: 'Pedra no teto: um do grupo cai na hora.',
-  alarme: 'Alarme: os inimigos por perto vêm até aqui.',
+  alarme: 'Alarme: os inimigos vêm até aqui.',
 };
 
 /** O começo tem de caber na faixa de uma linha por cima do mapa. */
@@ -33,6 +34,37 @@ export const avisoDeInvasao = (origem: BiomaId | null): string =>
   origem
     ? `Um bando caça o grupo! Desceu a torre: ${BIOMAS.find((b) => b.id === origem)?.nome}.`
     : 'O Reflexo caça o grupo! Os deuses mandaram uma cópia de vocês.';
+
+/** O aviso que trava a tela quando a caçada começa, ou quando o jogo reabre no meio dela. */
+export function sobreACacada(e: EstadoIncursao): { titulo: string; linhas: string[] } {
+  const origem = biomaDosInvasores(e.andar);
+  const evento = e.mapa.eventos.find((ev) => ev.tipo === 'invasores');
+  const jaSaiu = evento !== undefined && (e.inimigos[evento.id]?.passos ?? 0) > 0;
+  const espera = `Em ${INVASORES.esperaInicialMs / 1000} segundos`;
+  const premio = `${NOME_QUALIDADE[INVASORES.minimoPeca]} ou melhor`;
+  const fuga =
+    'Lutar é uma escolha: o grupo anda mais rápido e pode voltar à cidade pelo cristal, ou vencer o guardião e subir a escada.';
+  if (!origem) {
+    return {
+      titulo: 'O Reflexo caça o grupo!',
+      linhas: [
+        'Os deuses copiaram vocês: as mesmas habilidades e quase a mesma força, com a vida e a mana que vocês tiverem ao começar a luta.',
+        `${jaSaiu ? 'Ele já' : `${espera} ele`} está atrás do grupo, sabe onde vocês estão e nunca desiste.`,
+        `Vencê-lo dá uma peça ${premio}.`,
+        fuga,
+      ],
+    };
+  }
+  return {
+    titulo: 'O grupo está sendo caçado!',
+    linhas: [
+      `Um bando desceu a torre atrás de vocês: ${BIOMAS.find((b) => b.id === origem)?.nome}, um bioma acima deste.`,
+      `${jaSaiu ? 'Ele já' : `${espera} ele`} está atrás do grupo, sabe onde vocês estão e nunca desiste.`,
+      `É mais forte que os inimigos daqui. Vencê-lo dá uma peça ${premio}, do nível de lá de cima.`,
+      fuga,
+    ],
+  };
+}
 
 const juntar = (itens: string[]): string =>
   itens.length < 2 ? (itens[0] ?? '') : `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}`;
@@ -93,8 +125,8 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       if (a.falhou !== undefined) return `${nome(a.falhou)} falhou! ${narrar({ ...a, falhou: undefined }, e)}`;
       if (a.caiu !== undefined) return `Uma pedra caiu do teto e derrubou ${nome(a.caiu)}!`;
       if (a.qual === 'veneno') return 'Veneno! O grupo está envenenado.';
-      if (a.qual === 'gelo') return 'Runa de gelo! O grupo ficou mais lento.';
-      if (a.qual === 'alarme') return 'O alarme tocou! Os inimigos por perto ouviram.';
+      if (a.qual === 'gelo') return 'Runa de gelo! O grupo ficou lento até a próxima luta ou o descanso.';
+      if (a.qual === 'alarme') return a.patrulha ? 'O alarme tocou! Uma patrulha vem vindo.' : 'O alarme tocou! Os inimigos ouviram e vêm vindo.';
       return `Armadilha! ${juntar(Object.entries(a.danos).map(([id, dano]) => `${nome(id)} perdeu ${dano}`))} de vida.`;
     }
     case 'armadilha_desarmada':

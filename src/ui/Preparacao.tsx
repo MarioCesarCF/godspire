@@ -1,6 +1,6 @@
 import { ATAQUE_BASICO, ESPACOS } from '../engine/dados/balanceamento';
-import { HABILIDADES } from '../engine/dados/habilidades';
-import { atributosFinais, repertorio } from '../engine/personagem';
+import { HABILIDADES, habilidade } from '../engine/dados/habilidades';
+import { ataqueBasicoDe, atributosFinais, repertorio } from '../engine/personagem';
 import type { Atributo, AvancadaId, Espaco, Habilidade, Peca, Personagem } from '../engine/types';
 import { xpParaProximoNivel } from '../engine/xp';
 import { Barra, Carta } from './Carta';
@@ -72,7 +72,8 @@ export function Preparacao({ p, guardadas, classe, aoVestir, aoTirar, aoEquipar,
         <h2>Ordem de ataque</h2>
         <p className="suave">
           Na luta, {p.nome} repete esta ordem até o fim. Toque numa habilidade para tirá-la; o espaço fica
-          vazio e, até receber outra, ataca com {HABILIDADES[ATAQUE_BASICO]?.nome}.
+          vazio e, até receber outra, ataca com {HABILIDADES[ATAQUE_BASICO]?.nome}, que não gasta mana e ainda recupera um
+          pouco. Sem mana para uma habilidade, o golpe também é esse.
         </p>
         <ol className="sequencia">
           {sequencia.map((id, i) => (
@@ -96,7 +97,7 @@ export function Preparacao({ p, guardadas, classe, aoVestir, aoTirar, aoEquipar,
               <span>
                 <strong>{h.nome}</strong>
                 {h.tipo === 'ativa' && h.custoPm > 0 && <span className="custo"> {h.custoPm} de mana</span>}
-                <span className="suave">{descrever(h)}</span>
+                <span className="suave">{descrever(h.id === ATAQUE_BASICO ? habilidade(ataqueBasicoDe(p), 'ativa') : h)}</span>
               </span>
               <button
                 disabled={vazio < 0}

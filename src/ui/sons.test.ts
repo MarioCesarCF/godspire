@@ -48,4 +48,15 @@ describe('sons', () => {
     expect(somDoCombate(dano, 'bola_de_fogo')).toBe('fogo');
     expect(somDoCombate({ ...dano, critico: true }, 'raio')).toBe('critico');
   });
+
+  it('curar e fortalecer não abrem com som de ataque, e a mana do golpe não abafa o golpe', () => {
+    const acao = (habilidade: string) => ({ tipo: 'acao', tempo: 0, ator: 'a', habilidade, semPm: false }) as const;
+    const abertura = (id: string) => somDoCombate(acao(id), id);
+    for (const id of ['curar', 'imposicao_de_maos', 'balada_serena', 'mantra']) expect(abertura(id)).toBeNull();
+    for (const id of ['grito_de_guerra', 'escudo_arcano', 'chamar_fera']) expect(abertura(id)).toBe('bencao');
+    expect(['ataque_fisico', 'raio', 'maldicao_fraqueza'].map(abertura)).toEqual(['ataque', 'magia', 'magia']);
+    const mana = { tipo: 'mana', alvo: 'a', valor: 3, pmRestante: 9 } as const;
+    expect(somDoCombate(mana, 'balada_serena')).toBe('cura');
+    expect(somDoCombate(mana, 'ataque_magico')).toBeNull();
+  });
 });

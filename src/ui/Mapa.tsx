@@ -1,13 +1,12 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
-import { assentos, casasIluminadas, ehLuta, eventosVisiveis, fogueira, posicaoDe, revelada } from '../engine/exploracao';
+import { assentos, casasIluminadas, ehLuta, eventosVisiveis, fogueira, passoDoGrupo, posicaoDe, revelada } from '../engine/exploracao';
 import { escadaDe, mesmoPonto } from '../engine/mapa';
 import type { ArmadilhaId, EstadoIncursao, EventoMapa, Personagem, Ponto } from '../engine/types';
 import { desenho } from './arte';
 import { desenhoDoBotao, marcasDeArmadilha, poeiraDoTeto, type MarcaDeArmadilha } from './armadilhas';
 import { BORDA, PONTOS, pintarAndar, pintarEscuridao } from './cenario';
-import { PASSO_MS } from './gesto';
 import { giroDe } from './olhar';
 import { desenhoDoInimigo, desenhosDoHeroi } from './Retrato';
 
@@ -120,7 +119,7 @@ export function Mapa({ cena, principal, portaAberta, sinal, aoAndar }: Props) {
   return (
     <div
       className={`mapa bioma-${bioma}`}
-      style={{ '--passo': `${PASSO_MS}ms` } as CSSProperties}
+      style={{ '--passo': `${passoDoGrupo(cena)}ms` } as CSSProperties}
       role="application"
       aria-label="Mapa do andar. Use as setas do teclado ou o controle embaixo para andar."
       tabIndex={0}

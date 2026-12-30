@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
-import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, posicaoDe, temLinhaDeVisao } from '../engine/exploracao';
+import { aberta, assentos, ehLuta, eventosVisiveis, fogueira, passoDoGrupo, posicaoDe, temLinhaDeVisao } from '../engine/exploracao';
 import { distancia, escadaDe, indiceDe, pontoDe } from '../engine/mapa';
 import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
 import { desenho, variacoes } from './arte';
 import { variacaoDe } from './cenario';
 import { tocarDoLado } from './audio';
 import { enfeitesDasOutrasFaces, enfeitesDoAndar, naFace, objetosDoAcampamento, objetosDoAndar, objetosSuspensos, type Objeto } from './enfeites';
-import { PASSO_MS } from './gesto';
 import { desenhoDoBotao, GOLPE_DA_ARMADILHA, marcasDeArmadilha, poeiraDoTeto, quedaDaPedra, RESTO_DOS_ESPINHOS, saidaDosEspinhos } from './armadilhas';
 import type { Sinal } from './Mapa';
 import { QUADROS_DA_POEIRA, QUADROS_DO_FOGO, colocar, espinhos, labareda, modelo, noVaoDaPorta, pedraNaCorrente, poeira, temModelo, type Porte } from './modelos';
@@ -219,7 +218,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
   useEffect(() => {
     const semAnimar = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Um pouco mais longo que o passo: o seguinte começa antes de este parar.
-    camera.current?.andar.ir([cena.posicao.x, cena.posicao.y], semAnimar ? 0 : PASSO_MS * 1.15);
+    camera.current?.andar.ir([cena.posicao.x, cena.posicao.y], semAnimar ? 0 : passoDoGrupo(cena) * 1.15);
     camera.current?.girar.ir([giro], semAnimar ? 0 : GIRO_MS);
     for (const ev of andantes) {
       const { x, y } = posicaoDe(cena, ev);
@@ -304,7 +303,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, naLuta = fa
   return (
     <div
       className={`mapa visao bioma-${bioma}`}
-      style={{ '--passo': `${PASSO_MS}ms` } as CSSProperties}
+      style={{ '--passo': `${passoDoGrupo(cena)}ms` } as CSSProperties}
       {...(naLuta
         ? { 'aria-hidden': true }
         : {

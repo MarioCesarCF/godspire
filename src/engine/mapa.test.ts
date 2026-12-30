@@ -158,9 +158,13 @@ describe('gerarMapa', () => {
       return armadilhas;
     }).flat();
     const todos = ['espinhos', 'veneno', 'gelo', 'pedra', 'alarme'];
-    for (const [andar, quantos] of [[1, 1], [10, 1], [11, 2], [20, 2], [21, 3], [50, 3], [51, 4], [60, 4], [61, 5], [100, 5]] as const) {
+    for (const [andar, quantos] of [[1, 1], [10, 1], [11, 2], [20, 2], [21, 3], [50, 3], [61, 5], [80, 5], [100, 5]] as const) {
       expect([...new Set(tiposEm(andar))].sort()).toEqual(todos.slice(0, quantos).sort());
     }
+    // Gelo não combina com lava: nem no Vulcão, nem no Abismo.
+    expect([...new Set(tiposEm(51))].sort()).toEqual(['espinhos', 'pedra', 'veneno']);
+    expect([...new Set(tiposEm(60))].sort()).toEqual(['espinhos', 'pedra', 'veneno']);
+    expect([...new Set(tiposEm(85))].sort()).toEqual(['alarme', 'espinhos', 'pedra', 'veneno']);
   }, 30_000);
 
   it('os espinhos sempre têm uma parede ao lado, que não é a da porta da escada', () => {

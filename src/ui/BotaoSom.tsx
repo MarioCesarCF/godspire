@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { mudarPreferencias, usePreferencias } from './audio';
+import { mudarPreferencias, tocar, usePreferencias } from './audio';
 import { Folha } from './Folha';
 
 /** Abre as opções de música e sons. Vai no cabeçalho das telas. */
 export function BotaoSom() {
   const [aberto, setAberto] = useState(false);
-  const { musica, efeitos } = usePreferencias();
+  const { musica, efeitos, volumeMusica, volumeEfeitos } = usePreferencias();
   return (
     <>
       <button className="botao-som" aria-label="Música e sons" onClick={() => setAberto(true)}>
@@ -29,6 +29,7 @@ export function BotaoSom() {
               onChange={(ev) => mudarPreferencias({ musica: ev.target.checked })}
             />
           </label>
+          <Volume nome="Volume da música" valor={volumeMusica} desligado={!musica} aoMudar={(v) => mudarPreferencias({ volumeMusica: v })} />
           <label className="opcao-som">
             Sons
             <input
@@ -38,9 +39,45 @@ export function BotaoSom() {
               onChange={(ev) => mudarPreferencias({ efeitos: ev.target.checked })}
             />
           </label>
+          <Volume
+            nome="Volume dos sons"
+            valor={volumeEfeitos}
+            desligado={!efeitos}
+            aoMudar={(v) => mudarPreferencias({ volumeEfeitos: v })}
+            // Sem um exemplo, não dá para saber como ficou.
+            aoSoltar={() => tocar('golpe')}
+          />
           <button onClick={() => setAberto(false)}>Fechar</button>
         </Folha>
       )}
     </>
+  );
+}
+
+interface PropsVolume {
+  nome: string;
+  valor: number;
+  desligado: boolean;
+  aoMudar: (valor: number) => void;
+  aoSoltar?: () => void;
+}
+
+function Volume({ nome, valor, desligado, aoMudar, aoSoltar }: PropsVolume) {
+  return (
+    <label className="volume">
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        aria-label={nome}
+        value={valor}
+        disabled={desligado}
+        onChange={(ev) => aoMudar(Number(ev.target.value))}
+        onPointerUp={aoSoltar}
+        onKeyUp={aoSoltar}
+      />
+      <span aria-hidden="true">{valor}%</span>
+    </label>
   );
 }

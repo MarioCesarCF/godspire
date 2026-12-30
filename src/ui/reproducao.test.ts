@@ -109,7 +109,7 @@ describe('reproduzir', () => {
   it('acompanha buffs, venenos, ferida e preso até o mesmo fim do motor', () => {
     const vistos = { modificador: 0, veneno: 0, ferida: 0, preso: 0, perdeu_vez: 0 };
     const sobraram = { modificadores: 0, venenos: 0, ferida: 0, preso: 0 };
-    for (let semente = 1; semente <= 60; semente++) {
+    for (let semente = 1; semente <= 300; semente++) {
       const r = lutaComDeTudo(semente);
       for (const e of r.log) if (e.tipo in vistos) vistos[e.tipo as keyof typeof vistos]++;
       const fim = reproduzir(r).at(-1)?.efeitos;

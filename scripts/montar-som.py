@@ -9,7 +9,7 @@ com os arquivos abaixo, todos de https://opengameart.org/content/<página>, os .
     battle-theme-a (cynicmusic), dungeon-ambience (yd)  -> musica/
     fantozzis-footsteps-grasssand-stone (Fantozzi), só os .ogg -> passos/
     python scripts/montar-som.py <pasta>
-Os sons de andar em primeira pessoa saem dos efeitos já montados e dispensam o pacote:
+Os sons de andar em primeira pessoa, os de cura e bênção e a música da caçada dispensam o pacote:
     python scripts/montar-som.py --derivados
 """
 import subprocess
@@ -121,7 +121,6 @@ def efeitos():
         ('magia', r('spell_02'), 0.1),
         ('impacto', r('spell_01'), 0.13),
         ('fogo', r('spell_fire_06'), 0.15),
-        ('cura', p('magic1'), 0.1),
         ('veneno', p('bubble2'), 0.11),
         ('queda', r('creature_die_01'), 0.14),
         ('vitoria', sumir(abrir('musica/victory_0.mp3', 1.5)[: int(4.5 * TAXA)], 0.6), 0.06),
@@ -130,7 +129,7 @@ def efeitos():
 
 
 def derivados():
-    """Feitos a partir de `efeitos()`: as pisadas soltas da escada, o tranco na parede e o rosnado."""
+    """As pisadas soltas da escada, o tranco na parede e o rosnado saem de `efeitos()`; a cura e a bênção, só de notas."""
     escada, monstro = ler(SAIDA / 'efeitos/passos.mp3'), ler(SAIDA / 'efeitos/alerta.mp3')
     pisadas = [escada[int(i * 0.3 * TAXA) : int((i * 0.3 + 0.27) * TAXA)] for i in range(4)]
     # O alerta mais lento e mais grave, com os agudos cortados: o bicho está perto, mas não à vista.
@@ -142,7 +141,53 @@ def derivados():
         *((f'passo{i}', sumir(p, 0.06), 0.05) for i, p in enumerate(pisadas)),
         ('esbarrao', misturar((tranco, 0, 1), (sumir(pisadas[2], 0.1), 0, 0.35)), 0.11),
         ('rosnado', sumir(abafado, 0.15), 0.12),
+        # Acorde maior que se abre devagar, sem batida: não se confunde com golpe nenhum.
+        ('cura', harpejo([523.3, 659.3, 784, 1046.5], 0.07, 1.0), 0.08),
+        ('bencao', harpejo([392, 587.3], 0.09, 0.7), 0.06),
     ]
+
+
+def harpejo(notas, intervalo, duracao):
+    """Notas macias, quase só o tom puro, que crescem antes de sumir."""
+    t = np.arange(int(duracao * TAXA)) / TAXA
+    saida = np.zeros(int((intervalo * len(notas) + duracao) * TAXA))
+    for i, f in enumerate(notas):
+        tom = np.sin(2 * np.pi * f * t) + 0.18 * np.sin(4 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * f * 1.003 * t)
+        a = int(i * intervalo * TAXA)
+        saida[a : a + len(t)] += tom * np.minimum(1, t / 0.06) * np.exp(-t * 3.2)
+    return sumir(saida, 0.3)
+
+
+def cacada():
+    """A ambiência da torre mais grave, sob um tambor que não para: dois toques, como um coração, e um baixo que sobe meio tom."""
+    torre = ler(SAIDA / 'musicas/torre.mp3')
+    batida = 0.55  # segundos entre toques fortes
+    compassos = 64
+    total = int(compassos * batida * TAXA)
+    fundo = nivelar(np.interp(np.arange(total) * 0.8, np.arange(len(torre)), torre), 0.2)
+    t = np.arange(int(0.4 * TAXA)) / TAXA
+    tambor = np.sin(2 * np.pi * (48 * t + 5 * (1 - np.exp(-t * 28)))) * np.exp(-t * 11) * np.minimum(1, t / 0.003)
+    ritmo = np.zeros(total)
+
+    def bater(quando, forca):
+        a = int(quando * TAXA)
+        n = min(len(tambor), total - a)
+        ritmo[a : a + n] += tambor[:n] * forca
+
+    for i in range(compassos):
+        bater(i * batida, 1)
+        bater(i * batida + batida * 0.3, 0.55)
+        if i % 8 == 7:
+            bater(i * batida + batida * 0.65, 0.8)
+    # Ré e mi bemol, graves, em cordas que tremem.
+    baixo = np.zeros(total)
+    trecho = int(8 * batida * TAXA)
+    s = np.arange(trecho) / TAXA
+    contorno = np.minimum(1, np.minimum(s, s[::-1]) / 0.25)
+    for i, f in enumerate([73.4, 73.4, 77.8, 73.4, 73.4, 77.8, 87.3, 77.8]):
+        corda = sum(np.sin(2 * np.pi * f * h * s) / h for h in range(1, 7))
+        baixo[i * trecho : i * trecho + trecho] = (corda * contorno * (0.75 + 0.25 * np.sin(2 * np.pi * s / batida * 4)))[: total - i * trecho]
+    return fundo * 0.8 + nivelar(ritmo, 0.2) * 1.3 + nivelar(baixo, 0.2) * 0.45
 
 
 def musicas():
@@ -167,3 +212,4 @@ if __name__ == '__main__':
             salvar(nivelar(som, forca, 0.5), f'musicas/{nome}', 56)
     for nome, som, forca in derivados():
         salvar(nivelar(aparar(som), forca), f'efeitos/{nome}', 64)
+    salvar(nivelar(cacada(), 0.07, 0.5), 'musicas/cacada', 56)

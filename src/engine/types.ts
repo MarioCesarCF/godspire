@@ -55,6 +55,8 @@ export interface ExtrasDoDano {
   absorve?: number;
   /** Fração da defesa do alvo que não conta. */
   ignoraDefesa?: number;
+  /** Fração do PM máximo que volta para quem acerta. */
+  mana?: number;
 }
 
 export type Efeito =
@@ -71,7 +73,8 @@ export type Efeito =
   | { tipo: 'reviver'; fracao: number; sacrifica?: true }
   /** Com essa chance, o alvo perde a próxima vez. Chefes resistem. */
   | { tipo: 'prender'; chance: number }
-  | { tipo: 'modificador'; atributo: AtributoModificavel; valor: number; duracao: number }
+  /** `emSi`: vale para quem usa, mesmo que a habilidade mire outro. */
+  | { tipo: 'modificador'; atributo: AtributoModificavel; valor: number; duracao: number; emSi?: true }
   /** Dano por turno da vítima: fixado ao aplicar (ATQ ou ATM × poder), ignora defesa. */
   | { tipo: 'veneno'; natureza: Natureza; poder: number; duracao: number }
   /** Chama a criatura para o lado de quem invoca; com uma dele de pé, ela recupera a vida toda. */
@@ -215,6 +218,8 @@ export interface FichaCombatente {
   atributos: Atributos;
   /** Ids de habilidades ativas, repetidos em loop. */
   sequencia: string[];
+  /** O golpe de quando falta PM; ausente, o Ataque comum. */
+  basico?: string;
   /** Ids das passivas equipadas. */
   passivas?: string[];
   /** Encantamento elemental da arma: cada golpe causa um extra neste elemento. */
@@ -256,6 +261,7 @@ export interface Combatente {
   pm: number;
   sequencia: string[];
   posicaoSequencia: number;
+  basico: string;
   proximaAcao: number;
   modificadores: Modificador[];
   venenos: Veneno[];
@@ -373,8 +379,11 @@ export interface EventoMapa {
   armadilha?: ArmadilhaId;
 }
 
-/** Por bioma: em quantos andares o grupo pisou sem os invasores virem, ou que já vieram (e não voltam). */
-export type Invasoes = Partial<Record<BiomaId, number | 'vieram'>>;
+/**
+ * Por bioma: em quantos andares o grupo pisou sem os invasores virem ou, depois que vieram, quantos guardiões de lá
+ * venceu desde então (`INVASORES.andaresParaVoltar`).
+ */
+export type Invasoes = Partial<Record<BiomaId, number | { vencidos: number }>>;
 
 /** Não muda durante a incursão; o que o jogador fez fica em `EstadoIncursao`. */
 export interface Mapa {
@@ -441,7 +450,7 @@ export interface EstadoIncursao {
   temChave: boolean;
   /** Bônus do Ferreiro: vale para a próxima luta. */
   descansado: boolean;
-  /** Pisou na runa de gelo: começa a próxima luta mais lento. */
+  /** Pisou na runa de gelo: anda devagar e começa a próxima luta mais lento. */
   gelado: boolean;
   /** Elixires bebidos nesta incursão; acabam quando o grupo sai da torre. */
   buffs: Elixir[];
@@ -502,8 +511,8 @@ export type Acontecimento =
   | { tipo: 'recuperou'; pv: number; pm: number }
   /** Derrota: o que fica na torre. */
   | { tipo: 'perdeu_espolio'; perdido: Inventario; pecas: Peca[] }
-  /** `danos`: só de quem ela feriu na hora. `caiu`: quem a pedra derrubou. `falhou`: quem tentou desarmar. */
-  | { tipo: 'armadilha'; evento: EventoMapa; qual: ArmadilhaId; danos: Record<string, number>; caiu?: string; falhou?: string }
+  /** `danos`: só de quem ela feriu na hora. `patrulha`: o alarme trouxe uma. `caiu`: quem a pedra derrubou. `falhou`: quem tentou desarmar. */
+  | { tipo: 'armadilha'; evento: EventoMapa; qual: ArmadilhaId; danos: Record<string, number>; patrulha?: boolean; caiu?: string; falhou?: string }
   /** `por`: quem tentou; ausente quando foi a habilidade Desarmar Armadilhas. */
   | { tipo: 'armadilha_desarmada'; evento: EventoMapa; por?: string }
   | { tipo: 'bau'; conteudo: Inventario }

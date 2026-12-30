@@ -1,6 +1,6 @@
 import { HABILIDADES } from '../engine/dados/habilidades';
 import { ehPerigo } from '../engine/exploracao';
-import type { Acontecimento, ArmadilhaId, EventoCombate } from '../engine/types';
+import type { Acontecimento, ArmadilhaId, Efeito, EventoCombate, RegraAlvo } from '../engine/types';
 
 /** Cada efeito com seus arquivos em `som/efeitos`; com mais de um, eles se revezam. */
 export const EFEITOS = {
@@ -27,6 +27,7 @@ export const EFEITOS = {
   critico: ['critico'],
   esquiva: ['esquiva'],
   magia: ['magia'],
+  bencao: ['bencao'],
   impacto: ['impacto'],
   fogo: ['fogo'],
   cura: ['cura'],
@@ -43,6 +44,7 @@ export const MUSICAS = {
   torre: ['torre'],
   luta: ['luta'],
   chefe: ['chefe'],
+  cacada: ['cacada'],
 } as const;
 export type NomeMusica = keyof typeof MUSICAS;
 
@@ -105,12 +107,18 @@ export function sonsDosAcontecimentos(as: Acontecimento[]): NomeEfeito[] {
   return [...sons];
 }
 
+/** O som deles vem com o efeito: um a mais na abertura tocaria duas vezes. */
+const CURAM: Efeito['tipo'][] = ['cura', 'cura_vida', 'mana'];
+const DO_PROPRIO_LADO: RegraAlvo[] = ['proprio', 'todos_aliados', 'aliado_menor_pv', 'aliado_menor_pm', 'aliado_caido'];
+
 /** `habilidade` é a da última ação: diz com o que o alvo foi atingido. */
 export function somDoCombate(e: EventoCombate, habilidade: string | null): NomeEfeito | null {
   const h = habilidade ? HABILIDADES[habilidade] : undefined;
   const golpe = h?.tipo === 'ativa' ? h.efeitos.find((x) => x.tipo === 'dano') : undefined;
   switch (e.tipo) {
     case 'acao':
+      // Quem só ajuda o próprio lado não abre com o som de um ataque.
+      if (h?.tipo === 'ativa' && DO_PROPRIO_LADO.includes(h.alvo)) return CURAM.some((c) => h.efeitos.some((x) => x.tipo === c)) ? null : 'bencao';
       return golpe?.natureza === 'fisico' ? 'ataque' : 'magia';
     case 'dano':
       if (e.critico) return 'critico';
@@ -125,7 +133,8 @@ export function somDoCombate(e: EventoCombate, habilidade: string | null): NomeE
     case 'invocou':
       return 'pocao';
     case 'mana':
-      return 'cura';
+      // A mana que volta com um golpe não abafa o golpe.
+      return golpe ? null : 'cura';
     case 'dano_veneno':
       return 'veneno';
     case 'modificador':

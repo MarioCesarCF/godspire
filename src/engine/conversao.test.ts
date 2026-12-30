@@ -19,7 +19,7 @@ const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
 // Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
-// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b e a52fc88).
+// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b, a52fc88 e bf1cff1).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -40,6 +40,7 @@ const SALVOS_V13 = ler(13) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V14 = ler(14) as Record<'semCasa' | 'cidade' | 'principalAtras' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V15 = ler(15) as Record<'cidade' | 'naFogueira' | 'naFogueiraApertada' | 'antesDeDescansar', EstadoJogo>;
 const SALVOS_V16 = ler(16) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
+const SALVOS_V17 = ler(17) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -681,6 +682,26 @@ describe('converter da versão 16', () => {
   });
 });
 
+describe('converter da versão 17', () => {
+  it.each(Object.entries(SALVOS_V17))('%s: onde os invasores já vieram, a conta dos guardiões começa; o resto fica', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const j = convertido(salvo);
+    expect(salvo).toEqual(copia);
+    const zerada = { vencidos: 0 };
+    const elfos = salvo.incursao ? zerada : 4;
+    const invasoes = { vulcao: zerada, cidadela: zerada, elfos };
+    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, invasoes, incursao: salvo.incursao && { ...salvo.incursao, invasoes } });
+  });
+
+  it('no meio do andar 75, com a caçada em curso, segue e volta à cidade', () => {
+    const j = convertido(SALVOS_V17.noMeioDoAndar);
+    expect(j.incursao?.mapa.eventos.some((ev) => ev.tipo === 'invasores')).toBe(true);
+    const depois = agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo;
+    expect(depois.incursao).not.toBeNull();
+    expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).invasoes.elfos).toEqual({ vencidos: 0 });
+  });
+});
+
 describe('converter da versão 11', () => {
   /** Todos os personagens do jogo: grupo, casa, taverna e torre. */
   const todos = (j: EstadoJogo) => [
@@ -708,7 +729,7 @@ describe('converter da versão 11', () => {
       ['curar', 'luz_sagrada', 'curar', 'luz_sagrada'],
       ['seta_magica', null, null, null],
     ]);
-    expect(fichaDeCombate(j.grupo[2]!).sequencia).toEqual(['seta_magica', 'ataque', 'ataque', 'ataque']);
+    expect(fichaDeCombate(j.grupo[2]!).sequencia).toEqual(['seta_magica', 'ataque_magico', 'ataque_magico', 'ataque_magico']);
   });
 
   it('no meio do andar, o grupo na torre também muda e volta à cidade assim', () => {

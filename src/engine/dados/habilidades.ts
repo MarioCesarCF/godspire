@@ -10,6 +10,7 @@ import type {
   Natureza,
   RegraAlvo,
 } from '../types';
+import { MANA_DO_ATAQUE } from './balanceamento';
 
 const dano = (natureza: Natureza, poder: number, elemento?: Elemento): Efeito => ({
   tipo: 'dano',
@@ -36,6 +37,14 @@ const mod = (atributo: AtributoModificavel, valor: number, duracao: number): Efe
   atributo,
   valor,
   duracao,
+});
+/** Em quem usa a habilidade. */
+const emSi = (atributo: AtributoModificavel, valor: number, duracao: number): Efeito => ({
+  tipo: 'modificador',
+  atributo,
+  valor,
+  duracao,
+  emSi: true,
 });
 const veneno = (poder: number, duracao: number, natureza: Natureza = 'fisico'): EfeitoPersistente => ({
   tipo: 'veneno',
@@ -66,14 +75,17 @@ const utilitaria = (id: string, nome: string, descricao: string): Habilidade => 
 });
 
 const LISTA: Habilidade[] = [
+  // O dos inimigos e das criaturas. Quem é do grupo guarda este id na sequência e luta com um dos dois de baixo.
   ativa('ataque', 'Ataque', 0, 'primeiro_inimigo', dano('fisico', 1)),
+  ativa('ataque_fisico', 'Ataque', 0, 'primeiro_inimigo', golpe('fisico', 1, { mana: MANA_DO_ATAQUE })),
+  ativa('ataque_magico', 'Ataque', 0, 'primeiro_inimigo', golpe('magico', 1, { mana: MANA_DO_ATAQUE })),
 
   // Guerreiro
   ativa('golpe_pesado', 'Golpe Pesado', 5, 'primeiro_inimigo', dano('fisico', 1.6)),
-  ativa('postura_defensiva', 'Postura Defensiva', 4, 'proprio', mod('def', 0.5, 2)),
-  ativa('grito_de_guerra', 'Grito de Guerra', 6, 'todos_aliados', mod('atq', 0.2, 3)),
+  ativa('postura_defensiva', 'Postura Defensiva', 4, 'proprio', mod('def', 0.8, 2), mod('defm', 0.4, 2)),
+  ativa('grito_de_guerra', 'Grito de Guerra', 8, 'todos_aliados', mod('atq', 0.3, 3), mod('atm', 0.3, 3)),
   ativa('corte_giratorio', 'Corte Giratório', 7, 'todos_inimigos', dano('fisico', 0.8)),
-  ativa('quebra_armadura', 'Quebra-Armadura', 6, 'primeiro_inimigo', dano('fisico', 1), mod('def', -0.25, 3)),
+  ativa('quebra_armadura', 'Quebra-Armadura', 6, 'primeiro_inimigo', dano('fisico', 1.3), mod('def', -0.3, 3)),
   ativa('investida', 'Investida', 6, 'primeiro_inimigo', dano('fisico', 1.3), mod('agi', -0.2, 2)),
   ativa('golpe_devastador', 'Golpe Devastador', 11, 'primeiro_inimigo', dano('fisico', 2.3)),
   passiva('vigor', 'Vigor', { tipo: 'atributo', atributo: 'pv', valor: 0.15 }),
@@ -81,7 +93,7 @@ const LISTA: Habilidade[] = [
   utilitaria('ferreiro', 'Ferreiro', 'Depois do descanso, o grupo luta a próxima batalha com mais defesa.'),
   ativa('golpe_esmagador', 'Golpe Esmagador', 7, 'primeiro_inimigo', dano('fisico', 1.2), mod('defm', -0.25, 3)),
   passiva('pele_grossa', 'Pele Grossa', bonus('dano_recebido', -0.06)),
-  ativa('furia_ancestral', 'Fúria Ancestral', 8, 'proprio', mod('atq', 0.45, 3), mod('def', -0.15, 3)),
+  ativa('furia_ancestral', 'Fúria Ancestral', 8, 'primeiro_inimigo', emSi('atq', 0.45, 3), emSi('def', -0.15, 3), dano('fisico', 1)),
   // Era Lâmina Sedenta, igual à Sede de Sangue do Berserker. O id fica: está nos jogos salvos.
   passiva('lamina_sedenta', 'Lâmina Quebra-Encanto', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('defm', -0.2, 2) }),
 
@@ -107,7 +119,7 @@ const LISTA: Habilidade[] = [
   ativa('flecha_envenenada', 'Flecha Envenenada', 6, 'primeiro_inimigo', dano('fisico', 0.9), veneno(0.35, 3)),
   ativa('tiro_perfurante', 'Tiro Perfurante', 6, 'primeiro_inimigo', dano('fisico', 1.1), mod('def', -0.2, 3)),
   ativa('flecha_paralisante', 'Flecha Paralisante', 6, 'primeiro_inimigo', dano('fisico', 0.9), mod('agi', -0.3, 2)),
-  ativa('mira_apurada', 'Mira Apurada', 4, 'proprio', mod('atq', 0.35, 3)),
+  ativa('mira_apurada', 'Mira Apurada', 5, 'primeiro_inimigo', emSi('atq', 0.35, 3), dano('fisico', 1)),
   ativa('rajada', 'Rajada', 9, 'primeiro_inimigo', dano('fisico', 0.7), dano('fisico', 0.7), dano('fisico', 0.7)),
   passiva('passos_leves', 'Passos Leves', { tipo: 'atributo', atributo: 'agi', valor: 0.12 }),
   passiva('flechas_farpadas', 'Flechas Farpadas', { tipo: 'ao_acertar', chance: 0.3, efeito: mod('def', -0.15, 2) }),
@@ -120,10 +132,10 @@ const LISTA: Habilidade[] = [
   // Mago
   ativa('seta_magica', 'Seta Mágica', 3, 'primeiro_inimigo', dano('magico', 1.3)),
   ativa('bola_de_fogo', 'Bola de Fogo', 8, 'todos_inimigos', dano('magico', 0.9, 'fogo')),
-  ativa('maldicao_fraqueza', 'Maldição da Fraqueza', 5, 'primeiro_inimigo', mod('def', -0.3, 3)),
+  ativa('maldicao_fraqueza', 'Maldição da Fraqueza', 5, 'primeiro_inimigo', dano('magico', 1), mod('def', -0.3, 3)),
   ativa('nevasca', 'Nevasca', 11, 'todos_inimigos', dano('magico', 0.75, 'gelo'), mod('agi', -0.15, 2)),
   ativa('raio', 'Raio', 10, 'primeiro_inimigo', dano('magico', 2.1, 'raio')),
-  ativa('escudo_arcano', 'Escudo Arcano', 7, 'todos_aliados', mod('def', 0.25, 3)),
+  ativa('escudo_arcano', 'Escudo Arcano', 11, 'todos_aliados', mod('def', 0.35, 3), mod('defm', 0.35, 3)),
   ativa('ruptura_magica', 'Ruptura Mágica', 6, 'primeiro_inimigo', dano('magico', 1), mod('defm', -0.25, 3)),
   passiva('mente_brilhante', 'Mente Brilhante', { tipo: 'atributo', atributo: 'atm', valor: 0.12 }),
   passiva('reserva_arcana', 'Reserva Arcana', { tipo: 'atributo', atributo: 'pm', valor: 0.3 }),
@@ -212,7 +224,7 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('cura_maior', 'Cura Maior', 13, 'todos_aliados', cura(0.84)),
   passiva('graca', 'Graça', bonus('cura', 0.1)),
   ativa('ressurreicao', 'Ressurreição', 20, 'aliado_caido', { tipo: 'reviver', fracao: 0.2 }, cura(1.2)),
-  ativa('escudo_sagrado', 'Escudo Sagrado', 12, 'todos_aliados', mod('def', 0.3, 3), mod('defm', 0.3, 3)),
+  ativa('escudo_sagrado', 'Escudo Sagrado', 10, 'todos_aliados', mod('def', 0.35, 3), mod('defm', 0.35, 3)),
   ativa('milagre', 'Milagre', 26, 'todos_aliados', cura(1.68)),
 
   // Monge
@@ -230,7 +242,7 @@ const DE_AVANCADAS: Habilidade[] = [
   ativa('egide_divina', 'Égide Divina', 22, 'todos_aliados', curaVida(0.15), mod('def', 0.2, 3), mod('defm', 0.2, 3)),
 
   // Bardo
-  ativa('cancao_de_coragem', 'Canção de Coragem', 7, 'todos_aliados', mod('atq', 0.25, 3), mod('atm', 0.25, 3)),
+  ativa('cancao_de_coragem', 'Canção de Coragem', 7, 'todos_aliados', mod('atq', 0.3, 3), mod('atm', 0.3, 3)),
   ativa('balada_serena', 'Balada Serena', 4, 'aliado_menor_pm', mana(0.15)),
   ativa('dissonancia', 'Dissonância', 9, 'todos_inimigos', mod('atq', -0.12, 3), mod('agi', -0.1, 3)),
   passiva('compasso', 'Compasso', { tipo: 'atributo', atributo: 'agi', valor: 0.2 }),
@@ -246,7 +258,7 @@ const DE_AVANCADAS: Habilidade[] = [
   // Necromante
   ativa('erguer_esqueleto', 'Erguer Esqueleto', 10, 'proprio', invocar('esqueleto')),
   ativa('toque_sepulcral', 'Toque Sepulcral', 10, 'primeiro_inimigo', golpe('magico', 2.2, { absorve: 0.4 })),
-  ativa('maldicao_da_carne', 'Maldição da Carne', 10, 'todos_inimigos', mod('def', -0.15, 3), mod('atq', -0.1, 3)),
+  ativa('maldicao_da_carne', 'Maldição da Carne', 10, 'todos_inimigos', dano('magico', 0.6), mod('def', -0.15, 3), mod('atq', -0.1, 3)),
   passiva('pacto_sombrio', 'Pacto Sombrio', bonus('invocacao', 0.3)),
   ativa('erguer_cavaleiro', 'Erguer Cavaleiro', 22, 'proprio', invocar('cavaleiro_morto')),
 
@@ -274,6 +286,10 @@ export const IDS_DE_CRIATURAS = DE_CRIATURAS.map((h) => h.id);
 const DE_INIMIGOS: Habilidade[] = [
   // A cura do Clérigo cresceu; a dos inimigos continua a de antes.
   ativa('curar_inimigo', 'Curar', 6, 'aliado_menor_pv', cura(1.2)),
+  // O mesmo com as que o grupo usa mais fortes desde 30/12.
+  ativa('grito_inimigo', 'Grito de Guerra', 6, 'todos_aliados', mod('atq', 0.2, 3)),
+  ativa('quebra_armadura_inimigo', 'Quebra-Armadura', 6, 'primeiro_inimigo', dano('fisico', 1), mod('def', -0.25, 3)),
+  ativa('maldicao_fraqueza_inimigo', 'Maldição da Fraqueza', 5, 'primeiro_inimigo', mod('def', -0.3, 3)),
   ativa('mordida_pestilenta', 'Mordida Pestilenta', 4, 'primeiro_inimigo', dano('fisico', 0.8), veneno(0.3, 3)),
   ativa('toque_espectral', 'Toque Espectral', 4, 'primeiro_inimigo', dano('magico', 1.1), mod('atq', -0.15, 2)),
   ativa('seta_sombria', 'Seta Sombria', 5, 'primeiro_inimigo', dano('magico', 1.6)),

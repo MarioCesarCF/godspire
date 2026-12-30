@@ -1,7 +1,7 @@
 /** Inimigos que andam pelo andar: rondam a origem e, do andar 51 em diante, alguns perseguem o grupo. */
 import { ARMADILHAS, EXPLORACAO, INVASORES } from './dados/balanceamento';
 import { ehLuta, encostam, posicaoDe, temLinhaDeVisao, transitavel } from './exploracao';
-import { distancia, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
+import { distancia, ehPatrulha, indiceDe, mesmoPonto, patrulhaDe, pontoDe, vizinhos } from './mapa';
 import { criarRng, derivarSemente } from './rng';
 import type { EstadoIncursao, EventoMapa, InimigoNoMapa, Ponto } from './types';
 
@@ -16,6 +16,7 @@ export function anda(e: EstadoIncursao, ev: EventoMapa): boolean {
 /** Vai atrás do grupo quando o vê de perto. Sorteado pela semente, sempre o mesmo para o mesmo andar. */
 export function persegue(e: EstadoIncursao, ev: EventoMapa): boolean {
   if (ev.tipo !== 'luta' || e.andar < I.andarPerseguicao) return false;
+  if (ehPatrulha(ev)) return true;
   return criarRng(derivarSemente(e.semente, e.andar, ev.id, 'persegue')).chance(I.fracaoPerseguidores);
 }
 
@@ -73,14 +74,29 @@ export function voltarAOrigem(e: EstadoIncursao, ev: EventoMapa): void {
   e.inimigos[ev.id] = { posicao: ev.posicao, perseguindo: false, espera: I.esperaAposEmpateMs, passos: i.passos };
 }
 
-/** O alarme tocou: quem anda por perto corre até ele. Os invasores já vêm atrás do grupo. */
-export function atenderAlarme(e: EstadoIncursao, ponto: Ponto): void {
+/**
+ * O alarme tocou: quem anda por perto corre até ele. Os invasores já vêm atrás do grupo. Sem ninguém para atender, entra
+ * a patrulha dele. Devolve se foi ela que veio.
+ */
+export function atenderAlarme(e: EstadoIncursao, alarme: EventoMapa): boolean {
+  if (chamarAte(e, alarme.posicao)) return false;
+  const patrulha = patrulhaDe(e.mapa, alarme);
+  if (!patrulha) return false;
+  // Até aqui ela constava como resolvida: ninguém a via nem a encontrava.
+  e.resolvidos = e.resolvidos.filter((id) => id !== patrulha.id);
+  return chamarAte(e, alarme.posicao);
+}
+
+function chamarAte(e: EstadoIncursao, ponto: Ponto): boolean {
   const { alcance, passos } = ARMADILHAS.alarme;
+  let vem = false;
   for (const ev of e.mapa.eventos) {
     if (!anda(e, ev) || ev.tipo === 'invasores' || distancia(posicaoDe(e, ev), ponto) > alcance) continue;
     const i = inimigoDe(e, ev);
     e.inimigos[ev.id] = { ...i, espera: Math.min(i.espera, I.ritmoPerseguicaoMs), alarme: { ponto, passos } };
+    vem = true;
   }
+  return vem;
 }
 
 function darPasso(e: EstadoIncursao, ev: EventoMapa, i: InimigoNoMapa): void {

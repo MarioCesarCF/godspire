@@ -107,6 +107,6 @@ describe('agruparEmBatidas', () => {
     expect([...(formas.get('praga') ?? [])]).toEqual(['magia']);
     expect([...(formas.get('golpe_dilacerante') ?? [])]).toEqual(['corpo']);
     expect([...(formas.get('curar') ?? [])]).toEqual([null]);
-    expect([...(formas.get('maldicao_da_carne') ?? [])]).toEqual([null]);
+    expect([...(formas.get('maldicao_da_carne') ?? [])]).toEqual(['magia']);
   });
 });

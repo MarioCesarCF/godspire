@@ -198,3 +198,30 @@ export const ENCONTROS: Record<BiomaId, Record<TipoLuta, Encontro[]>> = {
     ],
   },
 };
+
+/**
+ * Quem desce a torre para caçar o grupo, pelo bioma de onde vem. São à parte das emboscadas: um bando de um tipo só era
+ * fácil demais ou, com 4 arqueiros elfos, impossível.
+ */
+export const BANDOS_DE_CACA: Partial<Record<BiomaId, string[][]>> = {
+  cidadela: [
+    ['diabrete_de_ferro', 'diabrete_de_ferro', 'diabrete_de_ferro', 'diabrete_de_ferro'],
+    ['armadura_viva', 'armadura_viva', 'diabrete_de_ferro', 'diabrete_de_ferro'],
+    ['guardiao_de_cristal', 'armadura_viva', 'diabrete_de_ferro', 'diabrete_de_ferro'],
+  ],
+  // Um arqueiro por bando: cada um a mais derruba a mesma pessoa, a de menos vida, antes de ela agir.
+  elfos: [
+    ['guerreiro_elfo', 'arqueiro_elfo', 'maga_elfa', 'sacerdotisa_elfa'],
+    ['guerreiro_elfo', 'guerreiro_elfo', 'arqueiro_elfo', 'sacerdotisa_elfa'],
+  ],
+  // O Carrasco vai em quem tem menos vida, e o Demônio das Chamas acerta todos: a frente não segura a luta sozinha.
+  abismo: [
+    ['cavaleiro_infernal', 'carrasco', 'diabo_vermelho', 'diabrete_rubro'],
+    ['demonio_das_chamas', 'carrasco', 'diabrete_rubro'],
+  ],
+  // O mesmo com o Anjo e o Serafim.
+  deuses: [
+    ['sentinela', 'anjo', 'querubim', 'querubim'],
+    ['serafim', 'querubim', 'querubim'],
+  ],
+};

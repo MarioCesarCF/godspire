@@ -42,13 +42,13 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   rei_goblin: {
     nome: 'Rei Goblin',
     atributos: { pv: 215, pm: 40, atq: 18, def: 10, atm: 6, defm: 8, agi: 10, per: 8, sor: 8 },
-    sequencia: ['ataque', 'grito_de_guerra', 'golpe_pesado', 'ataque'],
+    sequencia: ['ataque', 'grito_inimigo', 'golpe_pesado', 'ataque'],
     xp: 60,
   },
   soberano_goblin: {
     nome: 'Soberano Goblin',
     atributos: { pv: 225, pm: 70, atq: 15, def: 13, atm: 8, defm: 12, agi: 11, per: 10, sor: 10 },
-    sequencia: ['grito_de_guerra', 'corte_giratorio', 'golpe_pesado', 'quebra_armadura'],
+    sequencia: ['grito_inimigo', 'corte_giratorio', 'golpe_pesado', 'quebra_armadura_inimigo'],
     xp: 120,
   },
 
@@ -85,7 +85,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   cavaleiro_morto: {
     nome: 'Cavaleiro Morto',
     atributos: { pv: 215, pm: 45, atq: 19, def: 13, atm: 4, defm: 7, agi: 9, per: 8, sor: 6 },
-    sequencia: ['quebra_armadura', 'ataque', 'golpe_pesado', 'corte_giratorio'],
+    sequencia: ['quebra_armadura_inimigo', 'ataque', 'golpe_pesado', 'corte_giratorio'],
     fraqueza: 'luz',
     resistencia: 'veneno',
     xp: 60,
@@ -93,7 +93,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   lich: {
     nome: 'Lich',
     atributos: { pv: 250, pm: 90, atq: 8, def: 9, atm: 17, defm: 13, agi: 11, per: 10, sor: 8 },
-    sequencia: ['onda_necrotica', 'seta_sombria', 'maldicao_fraqueza', 'seta_sombria'],
+    sequencia: ['onda_necrotica', 'seta_sombria', 'maldicao_fraqueza_inimigo', 'seta_sombria'],
     fraqueza: 'luz',
     resistencia: 'veneno',
     xp: 120,
@@ -337,7 +337,8 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   },
   colosso: {
     nome: 'Colosso',
-    atributos: { pv: 420, pm: 80, atq: 24, def: 15, atm: 5, defm: 10, agi: 7, per: 10, sor: 8 },
+    // Menos que os outros grandes chefes: a força da Cidadela subiu em 30/12 para os andares comuns, não para ele.
+    atributos: { pv: 361, pm: 80, atq: 21, def: 15, atm: 4, defm: 10, agi: 7, per: 10, sor: 8 },
     sequencia: ['terremoto', 'golpe_pesado', 'pisao', 'golpe_pesado'],
     fraqueza: 'raio',
     resistencia: 'gelo',

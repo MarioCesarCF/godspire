@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
 import { ARMADILHAS, EXPLORACAO } from './dados/balanceamento';
 import { persegue } from './inimigos';
-import { agir } from './incursao';
-import { distancia } from './mapa';
+import { agir, iniciarIncursao } from './incursao';
+import { distancia, patrulhaDe } from './mapa';
 import type { EstadoIncursao, EventoMapa, Ponto, TipoEventoMapa } from './types';
 
 const I = EXPLORACAO.inimigos;
@@ -177,10 +177,13 @@ describe('alarme', () => {
   };
   const luta = (x: number, id = 'luta-1') => evento('luta', { x, y: 1 }, id);
 
-  it('chama a luta a até 10 casas, e não a de mais longe nem o guardião', () => {
-    const boss = evento('boss', { x: 14, y: 1 });
-    const e = tocar([luta(25), luta(26, 'luta-2'), boss], { 'luta-1': parado({ x: 25, y: 1 }), 'luta-2': parado({ x: 26, y: 1 }) });
-    expect(e.inimigos['luta-1']?.alarme).toMatchObject({ ponto: alarme.posicao });
+  it('chama a luta a até 18 casas, e não a de mais longe nem o guardião', () => {
+    const perto = { ...alarme, posicao: { x: 5, y: 1 } };
+    const base = cenario(CORREDOR, { x: 6, y: 1 }, [luta(23), luta(24, 'luta-2'), evento('boss', { x: 4, y: 1 })]);
+    base.inimigos = { 'luta-1': parado({ x: 23, y: 1 }), 'luta-2': parado({ x: 24, y: 1 }) };
+    const mapa = { ...base.mapa, eventos: [...base.mapa.eventos, perto] };
+    const e = agir({ ...base, mapa, testados: [perto.id] }, { tipo: 'mover', destino: perto.posicao }).estado;
+    expect(e.inimigos['luta-1']?.alarme).toMatchObject({ ponto: perto.posicao });
     expect(e.inimigos['luta-2']?.alarme).toBeUndefined();
     expect(e.inimigos['boss-1']).toBeUndefined();
   });
@@ -200,6 +203,44 @@ describe('alarme', () => {
     expect(Math.min(...xs)).toBeGreaterThanOrEqual(alarme.posicao.x - I.raioRonda);
     expect(estados.at(-1)?.inimigos['luta-1']?.alarme).toBeUndefined();
     expect(Math.abs((xs.at(-1) ?? 0) - 20)).toBeLessThanOrEqual(I.raioRonda + 1);
+  });
+
+  const patrulha = evento('luta', { x: 25, y: 1 }, `patrulha-${alarme.id}`);
+  const comPatrulha = (outros: EventoMapa[] = []) => {
+    const base = cenario(CORREDOR, { x: 16, y: 1 }, [alarme, patrulha, ...outros], 65);
+    const inimigos = Object.fromEntries(outros.map((ev) => [ev.id, parado(ev.posicao)]));
+    return agir({ ...base, conhecidos: [], testados: [alarme.id], resolvidos: [patrulha.id], inimigos }, { tipo: 'mover', destino: alarme.posicao });
+  };
+
+  it('sem ninguém para atender, entra uma patrulha, que persegue o grupo', () => {
+    const { estado, acontecimentos } = comPatrulha();
+    expect(estado.resolvidos).not.toContain(patrulha.id);
+    expect(acontecimentos).toContainEqual(expect.objectContaining({ tipo: 'armadilha', patrulha: true }));
+    expect(persegue(estado, patrulha)).toBe(true);
+    expect(esperando(estado, 12 * I.ritmoPerseguicaoMs).lutou).toBe(true);
+  });
+
+  it('com alguém para atender, a patrulha não vem', () => {
+    const { estado, acontecimentos } = comPatrulha([luta(20)]);
+    expect(estado.resolvidos).toContain(patrulha.id);
+    expect(estado.inimigos['luta-1']?.alarme).toBeDefined();
+    expect(acontecimentos.some((a) => a.tipo === 'armadilha' && a.patrulha)).toBe(false);
+  });
+
+  it('todo alarme do andar tem a sua patrulha, longe dele e fora de cena até tocar', () => {
+    const p = forte();
+    let vistos = 0;
+    for (let semente = 1; semente <= 60; semente++) {
+      const { estado } = iniciarIncursao({ semente, andar: 65, recorde: 65, grupo: [p], idPrincipal: p.id });
+      for (const a of estado.mapa.eventos.filter((ev) => ev.armadilha === 'alarme')) {
+        const dela = patrulhaDe(estado.mapa, a);
+        if (!dela) throw new Error('alarme sem patrulha');
+        expect(estado.resolvidos).toContain(dela.id);
+        expect(Math.abs(dela.posicao.x - a.posicao.x) + Math.abs(dela.posicao.y - a.posicao.y)).toBeGreaterThan(2);
+        vistos++;
+      }
+    }
+    expect(vistos).toBeGreaterThan(5);
   });
 
   it('dois no mesmo corredor não ficam presos', () => {

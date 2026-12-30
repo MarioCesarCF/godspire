@@ -3,7 +3,7 @@ import { AVANCADAS } from './dados/avancadas';
 import { APRENDIZADO, ATAQUE_BASICO, AVANCADA, ESPACOS, RARIDADES } from './dados/balanceamento';
 import { CLASSES, RETRATOS_POR_CLASSE } from './dados/classes';
 import { HABILIDADES, habilidade } from './dados/habilidades';
-import { atributosDaPeca, serveEm, umaCasa } from './equipamento';
+import { armaDe, atributosDaPeca, serveEm, umaCasa } from './equipamento';
 import { criarRng, type Rng } from './rng';
 import type {
   Atributo,
@@ -142,14 +142,19 @@ export function habilidadesDaEvolucao(p: Personagem): string[] {
   );
 }
 
+/** O Ataque de cada um sai do atributo da arma dele: Magia para quem usa a mágica. */
+export const ataqueBasicoDe = (p: Personagem): string => (armaDe(p) === 'arma_magica' ? 'ataque_magico' : 'ataque_fisico');
+
 /** Ficha para o combate. Falha se a preparação não respeitar os espaços ou o repertório. */
 export function fichaDeCombate(p: Personagem): FichaCombatente {
   validarPreparacao(p);
+  const basico = ataqueBasicoDe(p);
   return {
     id: p.id,
     nome: p.nome,
     atributos: atributosComPecas(p),
-    sequencia: p.sequencia.map((id) => id ?? ATAQUE_BASICO),
+    sequencia: p.sequencia.map((id) => (id === null || id === ATAQUE_BASICO ? basico : id)),
+    basico,
     passivas: [...p.passivas],
     ...(p.arma?.encantamento?.tipo === 'elemental' && {
       elementoArma: { elemento: p.arma.encantamento.elemento, fracao: p.arma.encantamento.fracao },

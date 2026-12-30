@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calcularDanoBase, chanceCritico, executarCombate } from './combate';
+import { MANA_DO_ATAQUE } from './dados/balanceamento';
 import { CRIATURAS } from './dados/criaturas';
 import { habilidade } from './dados/habilidades';
 import { inimigo } from './dados/inimigos';
@@ -290,6 +291,25 @@ describe('mecânicas das classes avançadas', () => {
     const { efeito } = habilidade(id, 'passiva');
     return efeito.tipo === 'bonus' ? efeito.valor : 0;
   };
+
+  it('o Ataque do grupo devolve mana ao acertar, até o máximo, e o dos inimigos não', () => {
+    const volta = primeiro(lutar(['ataque_fisico'], { ator: { pmAtual: 0 } }), 'mana', 'heroi');
+    expect(volta).toMatchObject({ valor: Math.round(ATOR.pm * MANA_DO_ATAQUE), pmRestante: Math.round(ATOR.pm * MANA_DO_ATAQUE) });
+    expect(primeiro(lutar(['ataque_fisico'], { ator: { pmAtual: ATOR.pm - 1 } }), 'mana', 'heroi')).toMatchObject({ valor: 1 });
+    expect(primeiro(lutar(['ataque'], { ator: { pmAtual: 0 } }), 'mana', 'heroi')).toBeUndefined();
+  });
+
+  it('sem mana para a habilidade, usa o Ataque de quem é', () => {
+    const r = lutar(['golpe_pesado'], { ator: { pmAtual: 0, basico: 'ataque_magico' } });
+    expect(r.log.find((e) => e.tipo === 'acao' && e.ator === 'heroi')).toMatchObject({ habilidade: 'ataque_magico', semPm: true });
+  });
+
+  it('Mira Apurada fortalece quem atira, e não o alvo, já nesse golpe', () => {
+    const mods = lutar(['mira_apurada']).log.filter((e) => e.tipo === 'modificador');
+    expect(new Set(mods.map((e) => e.tipo === 'modificador' && e.alvo))).toEqual(new Set(['heroi']));
+    const dano = (id: string) => primeiro(lutar([id]), 'dano')?.valor ?? 0;
+    expect(dano('mira_apurada') / dano('ataque')).toBeCloseTo(1.35, 1);
+  });
 
   it('a cura do Paladino vem da vida máxima de quem recebe, não da Magia', () => {
     const { efeitos: [imposicao] } = habilidade('imposicao_de_maos', 'ativa');

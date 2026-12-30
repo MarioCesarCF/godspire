@@ -88,7 +88,7 @@ describe('mover', () => {
 });
 
 describe('luta no mapa', () => {
-  it('dispara ao chegar perto, rende XP e recupera 5% da mana', () => {
+  it('dispara ao chegar perto, rende XP e recupera 5% da mana, além da que o Ataque devolveu', () => {
     // Nível 3 no andar 1 ainda ganha XP; o forte garante a vitória.
     const p = heroi({ nivel: 3, raridade: 'lendario' });
     const e = comMembro(cenario([ev('luta')], [p, forte({ id: 'b' })]), 0, { pm: 0 });
@@ -96,7 +96,9 @@ describe('luta no mapa', () => {
     expect(estado.posicao).toEqual({ x: 4, y: 1 });
     expect(acontecimentos.map((a) => a.tipo)).toEqual(['andou', 'luta', 'ganhou_xp', 'recuperou']);
     expect(estado.grupo[0]?.personagem.xp).toBeGreaterThan(0);
-    expect(estado.grupo[0]?.pm).toBe(Math.round(atributosFinais(p).pm * 0.05));
+    const luta = acontecimentos.find((a) => a.tipo === 'luta');
+    const naLuta = luta?.tipo === 'luta' ? (luta.resultado.combatentes[0]?.pm ?? 0) : 0;
+    expect(estado.grupo[0]?.pm).toBe(naLuta + Math.round(atributosFinais(p).pm * 0.05));
     expect(estado.resolvidos).toContain('luta-1');
   });
 
@@ -552,6 +554,18 @@ describe('armadilhas', () => {
     const e = envenenado({ ...cenario([ev('descanso', 2)]), gelado: true });
     const { estado } = agir(e, { tipo: 'descansar' });
     expect(estado).toMatchObject({ gelado: false, grupo: [{ veneno: 0, pv: cheio }] });
+  });
+
+  it('com a runa de gelo, cada passo do grupo dá mais tempo aos inimigos, mas ainda menos que o de quem persegue', () => {
+    expect(ARMADILHAS.gelo.passoMs).toBeGreaterThan(EXPLORACAO.passoGrupoMs);
+    expect(ARMADILHAS.gelo.passoMs).toBeLessThan(EXPLORACAO.inimigos.ritmoPerseguicaoMs);
+    const longe = ev('luta', 6);
+    const esperaDepois = (gelado: boolean): number => {
+      const e = { ...cenario([longe]), gelado, inimigos: { 'luta-1': { posicao: longe.posicao, espera: 9000, perseguindo: false, passos: 0 } } };
+      return andar(e, 1).inimigos['luta-1']?.espera ?? 0;
+    };
+    expect(9000 - esperaDepois(false)).toBe(EXPLORACAO.passoGrupoMs);
+    expect(9000 - esperaDepois(true)).toBe(ARMADILHAS.gelo.passoMs);
   });
 
   it('a runa de gelo vale só para a próxima luta, e só para o grupo', () => {
