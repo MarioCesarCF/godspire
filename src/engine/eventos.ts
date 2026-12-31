@@ -4,7 +4,8 @@ import { biomaDoAndar, ehAndarDeGrandeChefe } from './dados/biomas';
 import { BANDOS_DE_CACA, ENCONTROS } from './dados/encontros';
 import { EQUIPAMENTO } from './dados/equipamento';
 import { inimigo, xpDoInimigo } from './dados/inimigos';
-import { sortearPeca } from './equipamento';
+import { EFEITO_DA_RELIQUIA as R } from './dados/reliquias';
+import { sortearPeca, umaCasa } from './equipamento';
 import { origemDosInvasores } from './invasores';
 import { atributosFinais, repertorio } from './personagem';
 import { criarRng, derivarSemente, sortear, type Rng } from './rng';
@@ -25,18 +26,27 @@ export const vivos = (e: EstadoIncursao): MembroIncursao[] => e.grupo.filter((m)
 
 /** No mapa vale o maior atributo entre quem está de pé (GDD §6). */
 export function melhorDoGrupo(e: EstadoIncursao, atributo: Atributo): number {
-  return Math.max(0, ...vivos(e).map((m) => atributosFinais(m.personagem)[atributo]));
+  return Math.max(0, ...vivos(e).map((m) => atributosNaTorre(e, m.personagem)[atributo]));
 }
 
-/** Atributos de quem está na torre, já com os elixires bebidos. */
-export function atributosNaTorre(e: Pick<EstadoIncursao, 'buffs'>, p: Personagem): Atributos {
-  const atributos = atributosFinais(p);
+/** O que vale para o grupo todo, no mapa e na luta: os elixires bebidos e a relíquia equipada. */
+export function comBonusDoGrupo(e: Pick<EstadoIncursao, 'buffs' | 'reliquia'>, antes: Atributos): Atributos {
+  const atributos = { ...antes };
   for (const elixir of e.buffs) {
     const { atributo, valor } = ELIXIRES[elixir];
     atributos[atributo] = Math.round(atributos[atributo] * (1 + valor));
   }
+  if (e.reliquia === 'trevo') atributos.sor = umaCasa(atributos.sor * (1 + R.trevo.sor));
   return atributos;
 }
+
+/** Atributos de quem está na torre, já com os bônus do grupo. */
+export const atributosNaTorre = (e: Pick<EstadoIncursao, 'buffs' | 'reliquia'>, p: Personagem): Atributos =>
+  comBonusDoGrupo(e, atributosFinais(p));
+
+/** De quem está de pé; quanto maior, mais fácil achar uma relíquia. */
+export const somaDaSorte = (e: Pick<EstadoIncursao, 'grupo' | 'buffs' | 'reliquia'>): number =>
+  e.grupo.filter((m) => m.pv > 0).reduce((soma, m) => soma + atributosNaTorre(e, m.personagem).sor, 0);
 
 /** Utilitária vale se alguém de pé a conhece. */
 export function temUtilitaria(e: EstadoIncursao, id: string): boolean {
@@ -50,12 +60,14 @@ const rngDoEvento = (e: EstadoIncursao, evento: EventoMapa, uso: string): Rng =>
 export function raioDaTocha(e: EstadoIncursao): number {
   return (
     (X.raioTocha + (temUtilitaria(e, 'batedor') ? X.raioBatedor : 0)) *
-    (temUtilitaria(e, 'olhos_de_lince') ? X.multiplicadorOlhosDeLince : 1)
+    (temUtilitaria(e, 'olhos_de_lince') ? X.multiplicadorOlhosDeLince : 1) +
+    (e.reliquia === 'olho_coruja' ? R.olho_coruja.raio : 0)
   );
 }
 
 export function chancePercepcao(e: EstadoIncursao, evento: EventoMapa): number {
   if (temUtilitaria(e, 'olhos_de_lince')) return 1;
+  if (evento.tipo === 'porta_secreta' && e.reliquia === 'olho_coruja') return 1;
   const bonus =
     evento.tipo === 'porta_secreta' && temUtilitaria(e, 'luz_arcana') ? X.bonusLuzArcana : 0;
   const chance = X.percepcaoBase + melhorDoGrupo(e, 'per') * X.percepcaoPorPonto + bonus;
@@ -68,10 +80,10 @@ export function percebe(e: EstadoIncursao, evento: EventoMapa): boolean {
 }
 
 /** Chance de um personagem desarmar uma armadilha neste andar. */
-export function chanceDeDesarmar(andar: number, p: Personagem): number {
+export function chanceDeDesarmar(e: Pick<EstadoIncursao, 'andar' | 'buffs' | 'reliquia'>, p: Personagem): number {
   const { pesoDaSorte, esperada, base, porForca, ladino, minima, maxima } = DESARME;
-  const { agi, sor } = atributosFinais(p);
-  const forca = (agi + sor * pesoDaSorte) / (esperada.inicial + esperada.porAndar * (andar - 1));
+  const { agi, sor } = atributosNaTorre(e, p);
+  const forca = (agi + sor * pesoDaSorte) / (esperada.inicial + esperada.porAndar * (e.andar - 1));
   const chance = base + porForca * (forca - 1) + (p.classe === 'ladino' ? ladino : 0);
   return Math.min(maxima, Math.max(minima, chance));
 }
@@ -79,7 +91,7 @@ export function chanceDeDesarmar(andar: number, p: Personagem): number {
 /** Quem tenta desarmar: o de pé com a maior chance. */
 export function quemDesarma(e: EstadoIncursao): { personagem: Personagem; chance: number } | undefined {
   return vivos(e)
-    .map(({ personagem }) => ({ personagem, chance: chanceDeDesarmar(e.andar, personagem) }))
+    .map(({ personagem }) => ({ personagem, chance: chanceDeDesarmar(e, personagem) }))
     .reduce<{ personagem: Personagem; chance: number } | undefined>((melhor, x) => (melhor && melhor.chance >= x.chance ? melhor : x), undefined);
 }
 
@@ -147,7 +159,7 @@ export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario
     (temUtilitaria(e, 'faro_de_tesouro') ? BAU.multiplicadorFaro : 1);
   const item = (chance: number): number =>
     rng.chance(Math.min(BAU.chanceMaxima, chance * fator)) ? 1 : 0;
-  const ouro = BAU.ouroBase + BAU.ouroPorAndar * (e.andar - 1);
+  const ouro = (BAU.ouroBase + BAU.ouroPorAndar * (e.andar - 1)) * (e.reliquia === 'moeda_dragao' ? 1 + R.moeda_dragao.bau : 1);
   const conteudo: Inventario = {
     ...INVENTARIO_VAZIO,
     ouro: Math.round(ouro * fator * rng.entre(1 - BAU.ouroVariacao, 1 + BAU.ouroVariacao)),
@@ -164,7 +176,7 @@ export function conteudoDoBau(e: EstadoIncursao, evento: EventoMapa): Inventario
 export function pecaDoBau(e: EstadoIncursao, evento: EventoMapa): Peca | null {
   const chance = EQUIPAMENTO.chanceBau * (ehBauSecreto(evento) ? BAU.multiplicadorSecreto : 1);
   if (!rngDoEvento(e, evento, 'tem_peca').chance(chance)) return null;
-  return sortearPeca(derivarSemente(e.semente, e.andar, evento.id, 'peca'), e.andar);
+  return sortearPeca(derivarSemente(e.semente, e.andar, evento.id, 'peca'), e.andar, e.reliquia === 'ima' ? R.ima.minimo : undefined);
 }
 
 /** O grande chefe do bioma sempre deixa uma peça boa. */

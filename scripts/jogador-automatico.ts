@@ -2,11 +2,11 @@
  * Joga um andar como um jogador cuidadoso: explora tudo o que dá, enfrenta todas as lutas que vê,
  * descansa quando precisa e deixa o boss por último. Só usa o que está revelado.
  */
-import { alcancaveis, armadilhaEm, assentos, caminho, ehLuta, eventosVisiveis, jatoEm, noAcampamento, passoDoGrupo, perigosoPara, posicaoDe, revelada, ritmoDoJato } from '../src/engine/exploracao';
+import { alcancaveis, armadilhaEm, assentos, caminho, casasIluminadas, ehLuta, eventosVisiveis, jatoEm, noAcampamento, passoDoGrupo, perigosoPara, posicaoDe, revelada, ritmoDoJato } from '../src/engine/exploracao';
 import { agir } from '../src/engine/incursao';
 import { escadaDe, indiceDe, mesmoPonto, pontoDe, vizinhos } from '../src/engine/mapa';
 import { ARMADILHAS, ELIXIRES, EXPLORACAO } from '../src/engine/dados/balanceamento';
-import { atributosNaTorre } from '../src/engine/eventos';
+import { atributosNaTorre, raioDaTocha } from '../src/engine/eventos';
 import type { AcaoIncursao, Acontecimento, Elixir, EstadoIncursao, Ponto } from '../src/engine/types';
 
 const PV_PARA_LUTAR = 0.6;
@@ -29,12 +29,27 @@ export interface AndarJogado {
 export function jogarAndar(inicial: EstadoIncursao, elixires: 'entrada' | 'boss' | false = false): AndarJogado {
   let estado = inicial;
   const acontecimentos: Acontecimento[] = [];
+  // Com o Mapa do Arquiteto o chão já vem revelado: falta explorar o que a tocha ainda não iluminou.
+  const iluminadas = new Map<EstadoIncursao['mapa']['casas'], Set<number>>();
+  const iluminar = (e: EstadoIncursao, casas: Ponto[]): Set<number> => {
+    const vistas = iluminadas.get(e.mapa.casas) ?? new Set<number>();
+    iluminadas.set(e.mapa.casas, vistas);
+    for (const posicao of casas) {
+      for (const p of casasIluminadas({ ...e, posicao }, raioDaTocha(e))) vistas.add(indiceDe(e.mapa.lado, p));
+      vistas.add(indiceDe(e.mapa.lado, posicao));
+    }
+    return vistas;
+  };
+  const arquiteto = inicial.reliquia === 'mapa_arquiteto';
+  let vistas = arquiteto ? iluminar(inicial, [inicial.posicao]) : null;
   for (let acoes = 0; acoes < LIMITE_ACOES; acoes++) {
-    const acao = estado.situacao === 'explorando' ? decidir(estado, elixires) : null;
+    const acao = estado.situacao === 'explorando' ? decidir(estado, elixires, vistas) : null;
     if (!acao) return { estado, acontecimentos, acoes };
+    const antes = estado;
     const passo = agir(estado, acao);
     estado = passo.estado;
     acontecimentos.push(...passo.acontecimentos);
+    if (arquiteto) vistas = iluminar(estado, [...passo.acontecimentos.flatMap((a) => (a.tipo === 'andou' && estado.mapa.casas === antes.mapa.casas ? a.caminho : [])), estado.posicao]);
   }
   throw new Error(`Jogador automático preso (semente ${inicial.semente}, andar ${inicial.andar})`);
 }
@@ -44,15 +59,19 @@ const fracaoPv = (e: EstadoIncursao, i: number): number => {
   return m ? m.pv / atributosNaTorre(e, m.personagem).pv : 0;
 };
 
+const mediaDePv = (e: EstadoIncursao): number => e.grupo.reduce((s, _, i) => s + fracaoPv(e, i), 0) / e.grupo.length;
+
 const fracaoPm = (e: EstadoIncursao, i: number): number => {
   const m = e.grupo[i];
   const maximo = m ? atributosNaTorre(e, m.personagem).pm : 0;
   return m && maximo > 0 ? m.pm / maximo : 1;
 };
 
-function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoIncursao | null {
+function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false, iluminadas: Set<number> | null): AcaoIncursao | null {
   // Recusa aventureiros para o grupo continuar do tamanho que está sendo medido.
   if (e.convite) return { tipo: 'responder_convite', aceitar: false };
+  // A Brasa é de graça: vem antes das poções.
+  if (e.reliquia === 'brasa' && !e.reliquiaUsada && mediaDePv(e) < PV_PARA_LUTAR) return { tipo: 'usar_reliquia' };
   const pocao = decidirPocao(e);
   if (pocao) return pocao;
   const elixir = (Object.keys(ELIXIRES) as Elixir[]).find((x) => e.inventario[x] > 0 && !e.buffs.includes(x));
@@ -81,7 +100,7 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
 
   const premio = visiveis.find(
     (ev) =>
-      (ev.tipo === 'bau' || ev.tipo === 'aventureiro') && seguras.has(indiceDe(lado, ev.posicao)),
+      (ev.tipo === 'bau' || ev.tipo === 'reliquia' || ev.tipo === 'aventureiro') && seguras.has(indiceDe(lado, ev.posicao)),
   );
   if (premio) return ir(premio.posicao);
 
@@ -89,11 +108,10 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   const saida = e.acima && escadaDe(e.mapa)?.pe;
   if (saida && revelada(e, saida) && todas.has(indiceDe(lado, saida))) return mesmoPonto(saida, e.posicao) ? { tipo: 'subir' } : ir(saida);
 
-  const fronteira = beiraDoDesconhecido(e, seguras.keys());
+  const fronteira = beiraDoDesconhecido(e, seguras.keys(), iluminadas);
   if (fronteira) return ir(fronteira);
 
-  const media = e.grupo.reduce((s, _, i) => s + fracaoPv(e, i), 0) / e.grupo.length;
-  if (media < PV_PARA_LUTAR && descanso) return descanso;
+  if (mediaDePv(e) < PV_PARA_LUTAR && descanso) return descanso;
 
   const luta = visiveis.find((ev) => ehLuta(ev) && ev.tipo !== 'boss');
   if (luta) return ir(posicaoDe(e, luta));
@@ -108,7 +126,7 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
     const escada = escadaDe(e.mapa);
     return escada && !mesmoPonto(escada.pe, e.posicao) ? ir(escada.pe) : null;
   }
-  const alemDoPerigo = beiraDoDesconhecido(e, todas);
+  const alemDoPerigo = beiraDoDesconhecido(e, todas, iluminadas);
   if (alemDoPerigo) return ir(alemDoPerigo);
   // Só sobra chão além de uma armadilha conhecida: chega ao lado dela e tenta desarmar.
   for (const i of todas) {
@@ -121,11 +139,11 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
   throw new Error(`Sem ação possível (semente ${e.semente}, andar ${e.andar})`);
 }
 
-/** Casa mais próxima que encosta em algo ainda não revelado. */
-function beiraDoDesconhecido(e: EstadoIncursao, casas: Iterable<number>): Ponto | null {
+/** Casa mais próxima que encosta em algo ainda não revelado; com `iluminadas`, a que a tocha ainda não alcançou. */
+function beiraDoDesconhecido(e: EstadoIncursao, casas: Iterable<number>, iluminadas: Set<number> | null): Ponto | null {
   for (const i of casas) {
     const p = pontoDe(e.mapa.lado, i);
-    if (vizinhos(e.mapa.lado, p).some((v) => !revelada(e, v))) return p;
+    if (iluminadas?.has(i) === false || vizinhos(e.mapa.lado, p).some((v) => !revelada(e, v))) return p;
   }
   return null;
 }

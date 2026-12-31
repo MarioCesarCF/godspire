@@ -677,7 +677,7 @@ describe('armadilhas', () => {
 
   it.each([1, 25, 50, 75, 100])('no andar %i, a chance fica perto de 30, 45 e 77%', (andar) => {
     const chance = (classe: Personagem['classe'], raridade: Personagem['raridade'] = 'comum') =>
-      chanceDeDesarmar(andar, criarPersonagem({ id: 'x', nome: 'X', classe, raridade, semente: 1, nivel: andar }));
+      chanceDeDesarmar({ andar, buffs: [], reliquia: null }, criarPersonagem({ id: 'x', nome: 'X', classe, raridade, semente: 1, nivel: andar }));
     for (const classe of ['guerreiro', 'mago', 'clerigo'] as const) {
       expect(chance(classe)).toBeGreaterThan(0.24);
       expect(chance(classe)).toBeLessThan(0.36);
@@ -690,8 +690,8 @@ describe('armadilhas', () => {
 
   it('a chance nunca sai de 10 a 95%', () => {
     const p = (nivel: number, classe: Personagem['classe']) => criarPersonagem({ id: 'x', nome: 'X', classe, raridade: 'lendario', semente: 1, nivel });
-    expect(chanceDeDesarmar(100, p(1, 'clerigo'))).toBe(0.1);
-    expect(chanceDeDesarmar(1, p(100, 'ladino'))).toBe(0.95);
+    expect(chanceDeDesarmar({ andar: 100, buffs: [], reliquia: null }, p(1, 'clerigo'))).toBe(0.1);
+    expect(chanceDeDesarmar({ andar: 1, buffs: [], reliquia: null }, p(100, 'ladino'))).toBe(0.95);
   });
 
   it('com um só de pé, a pedra fere e não derruba', () => {

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { GRUPO } from '../engine/dados/balanceamento';
 import { ANDAR_DO_TOPO, biomaDoAndar } from '../engine/dados/biomas';
+import { RELIQUIAS } from '../engine/dados/reliquias';
 import { atributosNaTorre, quemDesarma, raioDaTocha } from '../engine/eventos';
-import { armadilhaEm, caminho, casasIluminadas, eventosVisiveis, noAcampamento, passoDoGrupo, revelada, transitavel } from '../engine/exploracao';
+import { armadilhaEm, caminho, casasIluminadas, destinosDaBussola, destinosDoTeletransporte, eventosVisiveis, noAcampamento, passoDoGrupo, revelada, transitavel } from '../engine/exploracao';
 import { efeitosDeArmadilha, podeDescansar, podePreparar } from '../engine/incursao';
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
@@ -16,6 +17,7 @@ import type {
   EstadoJogo,
   MembroIncursao,
   Ponto,
+  ReliquiaId,
   Visao,
 } from '../engine/types';
 import { GOLPE_DA_ARMADILHA } from './armadilhas';
@@ -27,6 +29,7 @@ import { CenarioDaLuta, lugarDaLuta } from './CenarioDaLuta';
 import { Combate } from './Combate';
 import { nomeDaPeca, nomeDoAndar } from './descricoes';
 import { EfeitosAtivos } from './EfeitosAtivos';
+import { AchouReliquia } from './Reliquia';
 import { Folha } from './Folha';
 import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
 import { frenteDe, giroDe, giroInicial } from './olhar';
@@ -84,6 +87,9 @@ interface EmCurso {
   perdas: string[];
   sons: NomeEfeito[];
   sinal: Sinal | null;
+  reliquia: ReliquiaId | null;
+  /** Anda sozinho pela Bússola: a câmera acompanha as curvas. */
+  viagem: boolean;
   /** Descansou: o grupo dorme antes de ver o resultado. */
   sono: boolean;
 }
@@ -92,7 +98,7 @@ interface EmCurso {
 function sinalDe(as: Acontecimento[], vez: number): Sinal | null {
   const armadilha = as.find((a) => a.tipo === 'armadilha');
   if (armadilha) return { tipo: 'armadilha', evento: armadilha.evento.id, qual: armadilha.qual, danos: armadilha.danos, mana: armadilha.mana, vez };
-  return as.some((a) => a.tipo === 'bau') ? { tipo: 'bau', vez } : null;
+  return as.some((a) => a.tipo === 'bau' || a.tipo === 'achou_reliquia') ? { tipo: 'bau', vez } : null;
 }
 
 /** O que não para quem segura a seta. Armadilha à vista também não: desarmar já é uma escolha. */
@@ -191,12 +197,16 @@ export function Torre({ jogo, aoMudar }: Props) {
   const fimDoPasso = useRef(0);
   const narracao = useRef<HTMLOListElement>(null);
 
+  /** A relíquia que acabou de sair do baú: a folha dela trava a tela. */
+  const [achada, setAchada] = useState<ReliquiaId | null>(null);
+  /** As desta incursão, para citar na volta. */
+  const [achadas, setAchadas] = useState<ReliquiaId[]>([]);
   /** Trava a tela e o relógio dos inimigos até o jogador fechar: a vantagem que eles dão só conta depois. */
   const avisoDaCacada = !emCurso && !sono && !golpe && cena.situacao === 'explorando' && cacando(cena) && avisado !== cena.mapa;
   const cacada = sobreACacada(cena);
 
   const virar = (sentido: number): void => {
-    if (avisoDaCacada || sono || golpe || mapaAberto) return;
+    if (avisoDaCacada || achada || sono || golpe || mapaAberto) return;
     pedido.current = null;
     setGiro((antes) => antes + sentido);
     setVirando((n) => n + 1);
@@ -220,18 +230,18 @@ export function Torre({ jogo, aoMudar }: Props) {
     setRumo(null);
   };
 
-  const agir = (acao: AcaoIncursao): void => {
+  const agir = (acao: AcaoIncursao, viagem = false): void => {
     // Beber deixa a mochila aberta: dá para usar outra poção em seguida.
     if (acao.tipo !== 'usar_pocao' && acao.tipo !== 'usar_elixir') setMochila(false);
     setPerigo(null);
     setSinal(null);
     // Enquanto o tempo atrasado passava, algo alcançou o grupo: vale isso, e não a ação.
     if (relogioDoAndar.current.desde !== null && tempoAtrasado() >= 1 && esperar(tempoAtrasado())) return;
-    mostrar(agirNaTorre(vivo.current, acao), acao);
+    mostrar(agirNaTorre(vivo.current, acao), acao, viagem);
   };
 
   /** Grava o que o motor decidiu e começa a mostrar. */
-  const mostrar = (passo: ReturnType<typeof agirNaTorre>, acao: AcaoIncursao): void => {
+  const mostrar = (passo: ReturnType<typeof agirNaTorre>, acao: AcaoIncursao, viagem = false): void => {
     const depois = passo.jogo.incursao;
     if (!depois) return;
     if (passo.acontecimentos.some(interrompe)) pararDeAndar();
@@ -248,7 +258,9 @@ export function Torre({ jogo, aoMudar }: Props) {
       perdas: contar(passo.acontecimentos.filter((a) => a.tipo === 'perdeu_xp' || a.tipo === 'perdeu_espolio')),
       sons: sonsDosAcontecimentos(passo.acontecimentos),
       sinal: sinalDe(passo.acontecimentos, Date.now()),
+      reliquia: passo.acontecimentos.find((a) => a.tipo === 'achou_reliquia')?.reliquia ?? null,
       sono: acao.tipo === 'descansar',
+      viagem,
     });
   };
 
@@ -283,6 +295,30 @@ export function Torre({ jogo, aoMudar }: Props) {
     setGiro((antes) => antes + ((((novo - antes + 1) % 4) + 4) % 4) - 1);
   };
 
+  /** O que a relíquia equipada deixa escolher no mapa aberto. */
+  const doMapa = cena.reliquia === 'pedra_eco' || cena.reliquia === 'bussola' ? cena.reliquia : null;
+  const destinosDe = doMapa === 'bussola' ? destinosDaBussola : destinosDoTeletransporte;
+  const destinos = useMemo(() => (mapaAberto && doMapa ? destinosDe(cena) : []), [cena, mapaAberto, doMapa]);
+  const [tocado, setTocado] = useState<Ponto | null>(null);
+  /** Um inimigo que ocupa a casa, ou fecha o caminho até ela, tira a marca. */
+  const marcado = tocado && (destinos.find((p) => mesmoPonto(p, tocado)) ?? null);
+  const irAoMarcado = (): void => {
+    if (!marcado || !doMapa) return;
+    setTocado(null);
+    if (tempoAtrasado() >= 1 && esperar(tempoAtrasado())) return;
+    const agora = vivo.current.incursao;
+    // O tempo que faltava contar pode ter posto um inimigo no caminho: o mapa segue aberto, para escolher outra casa.
+    if (!agora || !destinosDe(agora).some((p) => mesmoPonto(p, marcado))) return;
+    setMapaAberto(false);
+    if (doMapa === 'bussola') {
+      agir({ tipo: 'mover', destino: marcado }, true);
+      return;
+    }
+    agir({ tipo: 'teletransportar', destino: marcado });
+    const depois = vivo.current.incursao;
+    if (depois?.mapa === cena.mapa) setGiro(giroInicial(depois));
+  };
+
   const concluir = (feito: EmCurso): void => {
     // Caiu por um alçapão: o andar de baixo aparece por trás da cena da queda.
     if (feito.depois.andar < cena.andar) viajar({ tipo: 'queda', legenda: `Andar ${feito.depois.andar}` }, () => chegar(feito));
@@ -310,6 +346,10 @@ export function Torre({ jogo, aoMudar }: Props) {
     // No sono, a cantiga já tocou ao fechar os olhos.
     if (!feito.sono) tocarSom(...feito.sons);
     setSinal(feito.sinal);
+    if (feito.reliquia) {
+      setAchada(feito.reliquia);
+      setAchadas([...achadas, feito.reliquia]);
+    }
     setEmCurso(null);
   };
   const acordar = (): void => {
@@ -322,6 +362,7 @@ export function Torre({ jogo, aoMudar }: Props) {
     const [casa, ...rota] = emCurso.rota;
     if (casa) {
       if (relogioDoAndar.current.desde === null) acertarRelogio(hora(), true);
+      if (emCurso.viagem && !deCima) olharPara(casa.casa);
       // Anda já e espera depois: o gesto responde na hora e a direção seguinte só é lida na chegada.
       setCena((antes) => darPasso(antes, casa));
       // Num aparelho lento o passo começa atrasado: o atraso sai da espera, para não virar parada.
@@ -377,7 +418,7 @@ export function Torre({ jogo, aoMudar }: Props) {
 
   /** Uma casa na direção da seta; na primeira pessoa, para a frente ou para trás, sem deixar de olhar para onde olha. */
   const andar = (seta: Ponto, tocouAgora = pedido.current !== null): void => {
-    if (avisoDaCacada || emCurso || sono || golpe || virando || mapaAberto || mochila || cena.convite) return;
+    if (avisoDaCacada || achada || emCurso || sono || golpe || virando || mapaAberto || mochila || cena.convite) return;
     pedido.current = null;
     const frente = frenteDe(giro);
     const passo = deCima ? seta : { x: frente.x * -seta.y, y: frente.y * -seta.y };
@@ -396,7 +437,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   useEffect(() => {
     const seta = rumo ?? pedido.current;
     if (seta) andar(seta);
-  }, [rumo, emCurso, sono, golpe, cena, mochila, giro, virando, mapaAberto]);
+  }, [rumo, emCurso, sono, golpe, cena, mochila, giro, virando, mapaAberto, achada]);
 
   useEffect(() => {
     if (!virando) return;
@@ -438,7 +479,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   useMusica(luta ? undefined : sono === 'dormindo' ? null : cacando(cena) ? 'cacada' : 'torre');
   const parado = !emCurso && !sono && !golpe;
 
-  const convite = parado ? cena.convite : null;
+  const convite = parado && !achada ? cena.convite : null;
   const [podeResponder, setPodeResponder] = useState(false);
   useEffect(() => {
     if (!convite) return;
@@ -450,7 +491,7 @@ export function Torre({ jogo, aoMudar }: Props) {
   }, [convite]);
 
   // Os inimigos andam sozinhos com o grupo parado; com uma folha aberta, o tempo para.
-  const relogioAndando = parado && !avisoDaCacada && !mochila && !preparando && !historico && !cena.convite && cena.situacao === 'explorando';
+  const relogioAndando = parado && !avisoDaCacada && !achada && !mochila && !preparando && !historico && !cena.convite && cena.situacao === 'explorando';
   useEffect(() => {
     const incursao = vivo.current.incursao;
     if (!relogioAndando || !incursao) return;
@@ -539,10 +580,23 @@ export function Torre({ jogo, aoMudar }: Props) {
       <div className="vista">
         {mapaAberto ? (
           <>
-            <MapaInteiro cena={cena} giro={giro} />
-            <button className="fechar-mapa" autoFocus onClick={() => setMapaAberto(false)}>
-              Fechar o mapa
-            </button>
+            <MapaInteiro cena={cena} giro={giro} escolha={doMapa ? { destinos, marcado, aoMarcar: setTocado } : undefined} />
+            <div className="pe-do-mapa">
+              {doMapa && (
+                <button className="principal" disabled={!marcado} onClick={irAoMarcado}>
+                  {doMapa === 'pedra_eco' && cena.reliquiaUsada
+                    ? 'Já usada neste andar'
+                    : !marcado
+                      ? 'Toque no destino'
+                      : doMapa === 'bussola'
+                        ? 'Ir até lá'
+                        : 'Teletransportar'}
+                </button>
+              )}
+              <button autoFocus onClick={() => setMapaAberto(false)}>
+                Fechar o mapa
+              </button>
+            </div>
           </>
         ) : deCima ? (
           <>
@@ -556,6 +610,7 @@ export function Torre({ jogo, aoMudar }: Props) {
                 if (!parado) return;
                 // A visão some enquanto o mapa está aberto: sem isto, o golpe se repetiria na volta.
                 setSinal(null);
+                setTocado(null);
                 setMapaAberto(true);
               }} />
             {cartas}
@@ -647,7 +702,8 @@ export function Torre({ jogo, aoMudar }: Props) {
           )}
         </button>
       )}
-      {avisoDaCacada && (
+      {achada && <AchouReliquia reliquia={achada} aoFechar={() => setAchada(null)} />}
+      {avisoDaCacada && !achada && (
         <Folha titulo={cacada.titulo}>
           {cacada.linhas.map((l) => (
             <p key={l}>{l}</p>
@@ -665,11 +721,19 @@ export function Torre({ jogo, aoMudar }: Props) {
             <Vitoria jogo={jogo} cena={cena} />
           ) : (
             <p>
-              {cena.situacao === 'derrotado'
+              {cena.situacao === 'derrotado' && cena.reliquia === 'ancora'
+                ? `A torre devolveu todos à cidade. Com a ${RELIQUIAS.ancora.nome}, nada do que o grupo carregava ficou lá.`
+                : cena.situacao === 'derrotado'
                 ? 'A torre devolveu todos à cidade, mas guardou o que o grupo achou: as peças, os itens além dos que ele trouxe, o ouro ganho e uma parte do que ele levou.'
                 : cena.situacao === 'venceu'
                   ? 'O topo, de novo. O grupo desce à cidade com tudo o que achou.'
                   : `O cristal trouxe o grupo em segurança. Dá para voltar direto ao andar ${jogo.recorde}.`}
+            </p>
+          )}
+          {achadas.length > 0 && (
+            <p>
+              {achadas.length > 1 ? 'Relíquias achadas' : 'Relíquia achada'}: {achadas.map((r) => RELIQUIAS[r].nome).join(', ')}. Para
+              usar, equipe na aba Grupo.
             </p>
           )}
           {cena.pecas.length > 0 && (

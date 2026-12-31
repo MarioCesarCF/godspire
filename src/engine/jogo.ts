@@ -1,6 +1,7 @@
 import { TAVERNA_VAZIA, exigirCidade, hospedar, renovarTaverna } from './cidade';
 import { GRUPO, INVENTARIO_VAZIO, LIMITE_POR_INCURSAO } from './dados/balanceamento';
 import { ROSTOS, type Genero } from './dados/classes';
+import { EFEITO_DA_RELIQUIA } from './dados/reliquias';
 import { agir, iniciarIncursao } from './incursao';
 import { criarPersonagem, fichaDeCombate } from './personagem';
 import { criarRng, derivarSemente, sortear } from './rng';
@@ -12,11 +13,12 @@ import type {
   Inventario,
   Item,
   Personagem,
+  ReliquiaId,
   Visao,
 } from './types';
 
 /** Aumentar quando o formato do jogo salvo mudar, com a conversão em `conversao.ts`. */
-export const VERSAO_JOGO = 22;
+export const VERSAO_JOGO = 23;
 
 /** Quem vem antes fica na frente e apanha primeiro. */
 const LINHA: ClasseId[] = ['guerreiro', 'ladino', 'arqueiro', 'clerigo', 'mago'];
@@ -73,6 +75,8 @@ export function novoJogo(heroi: NovoHeroi, semente: number, visao: Visao = 'prim
     inventario: INVENTARIO_VAZIO,
     pecas: [],
     invasoes: {},
+    reliquias: {},
+    reliquia: null,
     incursao: null,
   };
   return renovarTaverna(jogo, semente);
@@ -110,12 +114,21 @@ export interface PassoJogo {
   acontecimentos: Acontecimento[];
 }
 
+/** Quanto de cada item o grupo leva da cidade: mais poções com a Mochila Sem Fim. */
+export function limiteNaTorre(reliquia: ReliquiaId | null): Record<Item, number> {
+  const limite = { ...LIMITE_POR_INCURSAO };
+  if (reliquia !== 'mochila') return limite;
+  const { mochila } = EFEITO_DA_RELIQUIA;
+  for (const item of Object.keys(mochila) as (keyof typeof mochila)[]) limite[item] += mochila[item];
+  return limite;
+}
+
 /** Todo o ouro vai; de cada item, até o limite da mochila. */
-function separar(total: Inventario): { mochila: Inventario; fica: Inventario } {
+function separar(total: Inventario, limite: Record<Item, number>): { mochila: Inventario; fica: Inventario } {
   const mochila = { ...total };
   const fica = { ...total, ouro: 0 };
-  for (const item of Object.keys(LIMITE_POR_INCURSAO) as Item[]) {
-    mochila[item] = Math.min(total[item], LIMITE_POR_INCURSAO[item]);
+  for (const item of Object.keys(limite) as Item[]) {
+    mochila[item] = Math.min(total[item], limite[item]);
     fica[item] = total[item] - mochila[item];
   }
   return { mochila, fica };
@@ -129,7 +142,7 @@ function somar(a: Inventario, b: Inventario): Inventario {
 
 export function entrarNaTorre(jogo: EstadoJogo, andar: number, semente: number): PassoJogo {
   exigirCidade(jogo);
-  const { mochila, fica } = separar(jogo.inventario);
+  const { mochila, fica } = separar(jogo.inventario, limiteNaTorre(jogo.reliquia));
   const { estado, acontecimentos } = iniciarIncursao({
     semente,
     andar,
@@ -138,6 +151,8 @@ export function entrarNaTorre(jogo: EstadoJogo, andar: number, semente: number):
     idPrincipal: jogo.idPrincipal,
     inventario: mochila,
     invasoes: jogo.invasoes,
+    reliquias: jogo.reliquias,
+    reliquia: jogo.reliquia,
   });
   return {
     jogo: { ...jogo, inventario: fica, invasoes: estado.invasoes, incursao: estado },
@@ -153,6 +168,7 @@ export function agirNaTorre(jogo: EstadoJogo, acao: AcaoIncursao): PassoJogo {
       ...jogo,
       incursao: estado,
       invasoes: estado.invasoes,
+      reliquias: estado.reliquias,
       recorde: Math.max(jogo.recorde, estado.recorde),
     },
     acontecimentos,

@@ -1,9 +1,10 @@
 import { executarCombate } from './combate';
-import { ARMADILHAS, DERROTA, ELIXIRES, EXPLORACAO as X, GRUPO, INVENTARIO_VAZIO, tamanhoEsperado } from './dados/balanceamento';
+import { ARMADILHAS, DERROTA, EXPLORACAO as X, GRUPO, INVENTARIO_VAZIO, ouroDoAndar, tamanhoEsperado } from './dados/balanceamento';
 import {
   andarDosInimigos,
   atributosNaTorre,
   aventureiroDoEvento,
+  comBonusDoGrupo,
   conseguiuDesarmar,
   conteudoDoBau,
   ehReflexo,
@@ -14,6 +15,7 @@ import {
   pecaDosInvasores,
   percebe,
   quemDesarma,
+  somaDaSorte,
   raioDaTocha,
   temUtilitaria,
   vivos,
@@ -23,6 +25,7 @@ import {
   alcanca,
   caminho,
   casasIluminadas,
+  destinosDoTeletransporte,
   ehLuta,
   ehPerigo,
   ehSegredo,
@@ -35,11 +38,13 @@ import {
   ritmoDoJato,
 } from './exploracao';
 import { atenderAlarme, avancarTempo, voltarAOrigem } from './inimigos';
-import { ANDAR_DO_TOPO } from './dados/biomas';
+import { ANDAR_DO_TOPO, biomaDoAndar } from './dados/biomas';
+import { EFEITO_DA_RELIQUIA as R, RELIQUIAS } from './dados/reliquias';
 import { espacoDe, serveEm } from './equipamento';
 import { biomaDosInvasores, chamarInvasores, contarGuardiao, reflexoDe, reforcar } from './invasores';
 import { casaDaQueda, casasDoEvento, comPatrulhas, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, ocupa, vizinhos } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
+import { esconderReliquia, plantaDoAndar, porBausExtras, sortearReliquia } from './reliquias';
 import { criarRng, derivarSemente, sortear } from './rng';
 import type {
   Desfecho,
@@ -58,6 +63,8 @@ import type {
   Pocao,
   Personagem,
   Ponto,
+  ReliquiaId,
+  Reliquias,
   Veneno,
 } from './types';
 import { distribuirXp, perderXp } from './xp';
@@ -71,6 +78,8 @@ export interface NovaIncursao {
   idPrincipal: string;
   inventario?: Partial<Inventario>;
   invasoes?: Invasoes;
+  reliquias?: Reliquias;
+  reliquia?: ReliquiaId | null;
 }
 
 export interface Passo {
@@ -85,11 +94,14 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
   if (nova.grupo.length > GRUPO.maximo) throw new Error(`Grupo de no máximo ${GRUPO.maximo}`);
   if (!nova.grupo.some((p) => p.id === nova.idPrincipal)) throw new Error('Grupo sem o principal');
   const inventario = { ...INVENTARIO_VAZIO, ...nova.inventario };
+  const grupo = nova.grupo.map(membroCheio);
+  const reliquias = nova.reliquias ?? {};
+  const reliquia = nova.reliquia ?? null;
   const estado: EstadoIncursao = {
     semente: nova.semente,
     recorde: Math.max(nova.recorde, nova.andar),
-    ...andarNovo(nova.semente, nova.andar, nova.grupo.length, nova.invasoes ?? {}),
-    grupo: nova.grupo.map(membroCheio),
+    ...andarNovo({ semente: nova.semente, grupo, buffs: [], invasoes: nova.invasoes ?? {}, reliquias, reliquia }, nova.andar),
+    grupo,
     idPrincipal: nova.idPrincipal,
     inventario,
     entrada: { ...inventario },
@@ -97,6 +109,8 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
     descansado: false,
     gelado: false,
     buffs: [],
+    reliquias,
+    reliquia,
     lutasVencidas: 0,
     naCidade: [],
     situacao: 'explorando',
@@ -108,16 +122,19 @@ export function iniciarIncursao(nova: NovaIncursao): Passo {
 }
 
 /** Tudo o que recomeça a cada andar. */
-function andarNovo(semente: number, andar: number, tamanhoGrupo: number, antes: Invasoes) {
+function andarNovo(e: Pick<EstadoIncursao, 'semente' | 'grupo' | 'buffs' | 'invasoes' | 'reliquias' | 'reliquia'>, andar: number) {
+  const { semente } = e;
   const reforco =
-    GRUPO.andaresComReforco.some((a) => a === andar) && tamanhoGrupo < tamanhoEsperado(andar + 1);
-  const { mapa, invasoes } = chamarInvasores(semente, andar, antes, comPatrulhas(gerarMapa(semente, andar, reforco)));
+    GRUPO.andaresComReforco.some((a) => a === andar) && e.grupo.length < tamanhoEsperado(andar + 1);
+  const { mapa: semReliquia, invasoes } = chamarInvasores(semente, andar, e.invasoes, comPatrulhas(gerarMapa(semente, andar, reforco)));
+  const comReliquia = esconderReliquia(semente, andar, e.reliquias, somaDaSorte(e), semReliquia);
+  const mapa = e.reliquia === 'chave_mestra' ? porBausExtras(semente, andar, comReliquia) : comReliquia;
   return {
     andar,
     mapa,
     invasoes,
     posicao: mapa.entrada,
-    reveladas: Array<boolean>(mapa.lado ** 2).fill(false),
+    reveladas: e.reliquia === 'mapa_arquiteto' ? plantaDoAndar(mapa) : Array<boolean>(mapa.lado ** 2).fill(false),
     conhecidos: [],
     testados: [],
     resolvidos: mapa.eventos.filter(ehPatrulha).map((ev) => ev.id),
@@ -128,6 +145,7 @@ function andarNovo(semente: number, andar: number, tamanhoGrupo: number, antes: 
     acima: null,
     convite: null,
     inimigos: {},
+    reliquiaUsada: false,
   };
 }
 
@@ -171,6 +189,12 @@ export function agir(anterior: EstadoIncursao, acao: AcaoIncursao): Passo {
     case 'descansar':
       descansar(e, acontecimentos);
       break;
+    case 'usar_reliquia':
+      acenderBrasa(e, acontecimentos);
+      break;
+    case 'teletransportar':
+      teletransportar(e, acao.destino, acontecimentos);
+      break;
     case 'preparar':
       exigirDescanso(e);
       preparar(membroDe(e, acao.id), acao.preparo);
@@ -210,6 +234,19 @@ function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void 
   if (!rota) throw new Error('Destino fora de alcance');
   // Quem já escolheu enfrentar um perigo só para no meio se aparecer outro perigo.
   percorrer(e, rota, rota.some(perigosoPara(e)), saida);
+}
+
+/** Chega como quem dá um passo: ilumina e dispara o que houver na casa. Não passa tempo. */
+function teletransportar(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void {
+  if (!destinosDoTeletransporte(e).some((p) => mesmoPonto(p, destino))) throw new Error('A Pedra do Eco não leva até lá');
+  gastarReliquia(e, 'pedra_eco');
+  const casaAnterior = e.posicao;
+  e.posicao = destino;
+  saida.push({ tipo: 'teletransportou' });
+  iluminar(e, saida);
+  if (dispararEventos(e, casaAnterior, saida)) return;
+  const jato = jatoEm(e, destino);
+  if (jato && ritmoDoJato(jato.posicao, e.relogio).aceso) queimar(e, jato, saida);
 }
 
 /** Tenta quem tem mais chance, e o grupo avança para a casa: se falhou, a armadilha dispara como em quem não a viu. */
@@ -323,6 +360,9 @@ function dispararEventos(e: EstadoIncursao, casaAnterior: Ponto, saida: Aconteci
     } else if (evento.tipo === 'bau') {
       disparou = true;
       abrirBau(e, evento, saida);
+    } else if (evento.tipo === 'reliquia') {
+      disparou = true;
+      acharReliquia(e, evento, saida);
     } else if (evento.tipo === 'aventureiro') {
       disparou = true;
       e.resolvidos.push(evento.id);
@@ -339,13 +379,13 @@ function lutar(
   casaAnterior: Ponto,
   saida: Acontecimento[],
 ): 'aliado' | 'inimigo' | 'empate' {
-  const surpresa = evento.tipo === 'emboscada' && !e.conhecidos.includes(evento.id);
+  const surpresa = evento.tipo === 'emboscada' && !e.conhecidos.includes(evento.id) && e.reliquia !== 'sino';
   const empates = e.empates[evento.id] ?? 0;
   const lutadores = vivos(e);
   const fichas = lutadores.map((m) => fichaDoMembro(e, m));
   const resultado = executarCombate({
-    aliados: fichas.map((f, i) => ({ ...f, ...efeitosDeArmadilha(e, lutadores[i]) })),
-    // O Reflexo copia o grupo, mas não o que as armadilhas fizeram com ele.
+    aliados: fichas.map((f, i) => comPunhal(e, evento, { ...f, ...efeitosDeArmadilha(e, lutadores[i]) })),
+    // O Reflexo copia o grupo, mas não o que as armadilhas fizeram com ele, nem o Punhal.
     inimigos: ehReflexo(e, evento) ? fichas.map(reflexoDe) : fichasDoEvento(e, evento),
     semente: derivarSemente(e.semente, e.andar, evento.id, 'luta', empates),
     inimigosPrimeiro: surpresa,
@@ -371,10 +411,12 @@ function lutar(
   } else {
     e.lutasVencidas++;
     e.resolvidos.push(evento.id);
-    receberXp(e, xpDosInimigos(e, evento), saida);
-    const fracao = temUtilitaria(e, 'cozinhar') ? X.recuperacaoCozinhar : X.recuperacaoAposLuta;
+    receberXp(e, Math.round(xpDosInimigos(e, evento) * (e.reliquia === 'ampulheta' ? 1 + R.ampulheta.xp : 1)), saida);
+    const daVitoria = temUtilitaria(e, 'cozinhar') ? X.recuperacaoCozinhar : X.recuperacaoAposLuta;
+    const fracao = e.reliquia === 'calice' ? { pv: daVitoria.pv + R.calice.pv, pm: daVitoria.pm + R.calice.pm } : daVitoria;
     for (const m of vivos(e)) recuperar(e, m, fracao);
     saida.push({ tipo: 'recuperou', ...fracao });
+    reliquiaDaVitoria(e, saida);
     if (evento.tipo === 'boss') {
       e.temChave = true;
       saida.push({ tipo: 'chave' });
@@ -386,6 +428,28 @@ function lutar(
   return resultado.vencedor;
 }
 
+/** O que a relíquia faz logo depois de uma luta vencida. */
+function reliquiaDaVitoria(e: EstadoIncursao, saida: Acontecimento[]): void {
+  if (e.reliquia === 'moeda_dragao') {
+    const ouro = Math.round(ouroDoAndar(e.andar) * R.moeda_dragao.porLuta);
+    e.inventario.ouro += ouro;
+    saida.push({ tipo: 'reliquia_agiu', reliquia: 'moeda_dragao', ouro });
+  }
+  const caido = e.grupo.find((m) => m.pv === 0);
+  if (!caido || !gastarReliquia(e, 'pena_fenix')) return;
+  caido.pv = Math.max(1, Math.round(atributosNaTorre(e, caido.personagem).pv * R.pena_fenix.pv));
+  caido.perdaCobrada = false;
+  caido.veneno = 0;
+  saida.push({ tipo: 'reliquia_agiu', reliquia: 'pena_fenix', alvo: caido.personagem.id });
+}
+
+/** Gasta o uso do andar, se esta é a equipada e ele ainda não foi gasto. */
+function gastarReliquia(e: EstadoIncursao, id: ReliquiaId): boolean {
+  if (e.reliquia !== id || e.reliquiaUsada) return false;
+  e.reliquiaUsada = true;
+  return true;
+}
+
 function fichasDoEvento(e: EstadoIncursao, evento: EventoMapa): FichaCombatente[] {
   const fichas = fichasDosInimigos(inimigosDoEvento(e, evento), andarDosInimigos(e, evento));
   if (evento.tipo === 'invasores') return fichas.map((f) => reforcar(f, e.andar));
@@ -395,14 +459,24 @@ function fichasDoEvento(e: EstadoIncursao, evento: EventoMapa): FichaCombatente[
 
 function fichaDoMembro(e: EstadoIncursao, m: MembroIncursao): FichaCombatente {
   const ficha = fichaDeCombate(m.personagem);
-  for (const elixir of e.buffs) {
-    const { atributo, valor } = ELIXIRES[elixir];
-    ficha.atributos[atributo] = Math.round(ficha.atributos[atributo] * (1 + valor));
+  ficha.atributos = comBonusDoGrupo(e, ficha.atributos);
+  if (e.reliquia === 'presa') {
+    ficha.passivasExtras = [{ id: 'presa', nome: RELIQUIAS.presa.nome, tipo: 'passiva', efeito: { tipo: 'bonus', em: 'dano_na_fraqueza', valor: R.presa.danoNaFraqueza } }];
   }
   if (e.descansado && temUtilitaria(e, 'ferreiro')) {
     ficha.atributos.def = Math.round(ficha.atributos.def * (1 + X.bonusDefFerreiro));
   }
   return { ...ficha, pvAtual: m.pv, pmAtual: m.pm };
+}
+
+/** Só contra guardião, grande chefe e caçadores. */
+function comPunhal(e: EstadoIncursao, evento: EventoMapa, ficha: FichaCombatente): FichaCombatente {
+  if (e.reliquia === 'punhal' && (evento.tipo === 'boss' || evento.tipo === 'invasores')) {
+    const { atq, atm } = ficha.atributos;
+    const fator = 1 + R.punhal.ataque;
+    return { ...ficha, atributos: { ...ficha.atributos, atq: Math.round(atq * fator), atm: Math.round(atm * fator) } };
+  }
+  return ficha;
 }
 
 const VENENO_DE_ARMADILHA = 'armadilha_veneno';
@@ -461,6 +535,12 @@ function recuperar(e: EstadoIncursao, m: MembroIncursao, fracao: { pv: number; p
 function cairNaArmadilha(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[], falhou?: string): void {
   const qual = evento.armadilha ?? 'espinhos';
   e.resolvidos.push(evento.id);
+  if (gastarReliquia(e, 'amuleto')) {
+    // Fica no chão como uma desarmada: não fez mal a ninguém.
+    e.desarmadas.push(evento.id);
+    saida.push({ tipo: 'reliquia_agiu', reliquia: 'amuleto' });
+    return;
+  }
   const danos: Record<string, number> = {};
   const mana: Record<string, number> = {};
   let caiu: string | undefined;
@@ -548,6 +628,15 @@ function abrirBau(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[])
   guardarPeca(e, pecaDoBau(e, evento), saida);
 }
 
+/** É do jogador assim que o baú abre, mas só dá para equipar na cidade. */
+function acharReliquia(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[]): void {
+  const bioma = biomaDoAndar(e.andar).id;
+  const reliquia = sortearReliquia(e.semente, e.andar, evento.id, e.reliquias);
+  e.reliquias = { ...e.reliquias, [bioma]: reliquia };
+  e.resolvidos.push(evento.id);
+  saida.push({ tipo: 'achou_reliquia', reliquia, bioma });
+}
+
 function guardarPeca(e: EstadoIncursao, peca: Peca | null, saida: Acontecimento[]): void {
   if (!peca) return;
   e.pecas.push(peca);
@@ -578,8 +667,10 @@ function usarPocao(
     m.perdaCobrada = false;
     m.veneno = 0;
   }
-  e.inventario[item]--;
+  const deGraca = gastarReliquia(e, 'frasco');
+  if (!deGraca) e.inventario[item]--;
   saida.push({ tipo: 'usou_pocao', item, alvo, pv: m.pv, pm: m.pm });
+  if (deGraca) saida.push({ tipo: 'reliquia_agiu', reliquia: 'frasco' });
 }
 
 /** Vale até o grupo sair da torre. O de vida também soma ao PV atual o que o máximo cresceu. */
@@ -594,6 +685,20 @@ function usarElixir(e: EstadoIncursao, item: Elixir, saida: Acontecimento[]): vo
   });
   e.inventario[item]--;
   saida.push({ tipo: 'usou_elixir', item });
+}
+
+/** A Brasa Eterna recupera quem está de pé, em qualquer lugar. */
+function acenderBrasa(e: EstadoIncursao, saida: Acontecimento[]): void {
+  if (e.reliquia !== 'brasa') throw new Error('A relíquia equipada não se usa assim');
+  if (e.reliquiaUsada) throw new Error('A relíquia já foi usada neste andar');
+  const cheio = (m: MembroIncursao): boolean => {
+    const maximo = atributosNaTorre(e, m.personagem);
+    return m.pv >= maximo.pv && m.pm >= maximo.pm;
+  };
+  if (vivos(e).every(cheio)) throw new Error('Já está tudo cheio');
+  gastarReliquia(e, 'brasa');
+  for (const m of vivos(e)) recuperar(e, m, R.brasa);
+  saida.push({ tipo: 'reliquia_agiu', reliquia: 'brasa' });
 }
 
 function descansar(e: EstadoIncursao, saida: Acontecimento[]): void {
@@ -722,7 +827,7 @@ function subir(e: EstadoIncursao, saida: Acontecimento[]): void {
   }
   // De volta ao andar de onde caiu, ele está como ficou, e os inimigos dele, nas suas casas.
   if (e.acima) Object.assign(e, { ...structuredClone({ ...e.acima, mapa: null }), mapa: e.acima.mapa, posicao: e.acima.mapa.entrada, inimigos: {}, acima: null });
-  else Object.assign(e, andarNovo(e.semente, e.andar + 1, e.grupo.length, e.invasoes));
+  else Object.assign(e, andarNovo(e, e.andar + 1));
   e.recorde = Math.max(e.recorde, e.andar);
   saida.push({ tipo: 'subiu_andar', andar: e.andar });
   iluminar(e, saida);
@@ -736,7 +841,10 @@ function retornar(e: EstadoIncursao, saida: Acontecimento[]): void {
 
 function encerrar(e: EstadoIncursao, situacao: Desfecho, saida: Acontecimento[]): void {
   for (const m of e.grupo) cobrarQueda(e, m, saida);
-  if (situacao === 'derrotado') perderEspolio(e, saida);
+  if (situacao === 'derrotado') {
+    if (e.reliquia === 'ancora') saida.push({ tipo: 'reliquia_agiu', reliquia: 'ancora' });
+    else perderEspolio(e, saida);
+  }
   e.situacao = situacao;
   saida.push({ tipo: 'fim', situacao });
 }

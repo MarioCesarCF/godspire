@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { comprarItem, precoDoItem } from '../engine/cidade';
-import { ELIXIRES, LIMITE_POR_INCURSAO, LOJA } from '../engine/dados/balanceamento';
+import { ELIXIRES, LOJA } from '../engine/dados/balanceamento';
+import { limiteNaTorre } from '../engine/jogo';
 import type { Elixir, Item, ItemDaLoja } from '../engine/types';
 import { desenho } from './arte';
 import type { PropsAba } from './Cidade';
@@ -32,7 +33,7 @@ export function Loja({ jogo, aoMudar }: PropsAba) {
         ))}
       </ul>
       <div className="detalhe-item" aria-live="polite">
-        <Detalhe item={escolhido} quantidade={jogo.inventario[escolhido]} />
+        <Detalhe item={escolhido} jogo={jogo} />
         <button
           className="comprar"
           disabled={jogo.inventario.ouro < preco}
@@ -62,14 +63,14 @@ function IconeDoItem(props: { item: Item; quantidade: number; escolhido: boolean
   );
 }
 
-function Detalhe({ item, quantidade }: { item: Item; quantidade: number }) {
+function Detalhe({ item, jogo }: { item: Item } & Pick<PropsAba, 'jogo'>) {
   return (
     <>
       <h3>
-        {NOME_ITEM[item]} <span className="suave">({quantidade})</span>
+        {NOME_ITEM[item]} <span className="suave">({jogo.inventario[item]})</span>
       </h3>
       <p className="suave">{efeitoDoItem(item)}</p>
-      <p className="estoque">Leva até {LIMITE_POR_INCURSAO[item]} para a torre.</p>
+      <p className="estoque">Leva até {limiteNaTorre(jogo.reliquia)[item]} para a torre.</p>
     </>
   );
 }
@@ -103,7 +104,7 @@ function Achados({ jogo }: Pick<PropsAba, 'jogo'>) {
       )}
       {aberto && (
         <div className="detalhe-item" aria-live="polite">
-          <Detalhe item={aberto} quantidade={jogo.inventario[aberto]} />
+          <Detalhe item={aberto} jogo={jogo} />
         </div>
       )}
     </>

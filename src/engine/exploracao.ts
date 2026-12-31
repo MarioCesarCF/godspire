@@ -1,4 +1,5 @@
 import { ARMADILHAS, EXPLORACAO as X } from './dados/balanceamento';
+import { EFEITO_DA_RELIQUIA } from './dados/reliquias';
 import { CHAO, FUNDO, PORTA_SECRETA, indiceDe, mesmoPonto, ocupa, pontoDe, vizinhos } from './mapa';
 import type { EstadoIncursao, EventoMapa, Ponto, TipoEventoMapa } from './types';
 
@@ -152,8 +153,25 @@ export function alcancaveis(
   return anterior;
 }
 
-/** Quanto o grupo leva para andar uma casa: mais com a runa de gelo. */
-export const passoDoGrupo = (e: Pick<EstadoIncursao, 'gelado'>): number => (e.gelado ? ARMADILHAS.gelo.passoMs : X.passoGrupoMs);
+/** Onde a Pedra do Eco deixa chegar: qualquer chão já visto, sem inimigo nem armadilha à vista. */
+export function destinosDoTeletransporte(e: EstadoIncursao): Ponto[] {
+  if (e.reliquia !== 'pedra_eco' || e.reliquiaUsada) return [];
+  const perigosa = perigosoPara(e);
+  return e.reveladas.flatMap((vista, i) => {
+    const p = pontoDe(e.mapa.lado, i);
+    return vista && !mesmoPonto(p, e.posicao) && transitavel(e, p) && !perigosa(p) ? [p] : [];
+  });
+}
+
+/** Aonde a Bússola do Viajante leva: o que já foi visto e a que se chega sem passar por perigo à vista. */
+export function destinosDaBussola(e: EstadoIncursao): Ponto[] {
+  if (e.reliquia !== 'bussola') return [];
+  return [...alcancaveis(e, perigosoPara(e)).keys()].map((i) => pontoDe(e.mapa.lado, i)).filter((p) => !mesmoPonto(p, e.posicao));
+}
+
+/** Quanto o grupo leva para andar uma casa: mais com a runa de gelo, menos com as Botas do Vento. */
+export const passoDoGrupo = (e: Pick<EstadoIncursao, 'gelado' | 'reliquia'>): number =>
+  Math.round((e.gelado ? ARMADILHAS.gelo.passoMs : X.passoGrupoMs) * (e.reliquia === 'botas' ? 1 - EFEITO_DA_RELIQUIA.botas.passo : 1));
 
 /** Faz mal ao grupo se ele passar perto. */
 export const ehPerigo = (ev: EventoMapa): boolean => ehLuta(ev) || ev.tipo === 'armadilha';

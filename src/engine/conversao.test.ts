@@ -19,7 +19,7 @@ const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
 // Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
-// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b, a52fc88, bf1cff1, a5add76 e 3823738).
+// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b, a52fc88, bf1cff1, a5add76, 3823738 e 5586026).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -45,6 +45,7 @@ const SALVOS_V18 = ler(18) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V19 = ler(19) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V20 = ler(20) as Record<'cidade' | 'noMeioDoAndar' | 'noTopo', EstadoJogo>;
 const SALVOS_V21 = ler(21) as Record<'cidade' | 'comArmadilha' | 'comJato', EstadoJogo>;
+const SALVOS_V22 = ler(22) as Record<'cidade' | 'noMeioDoAndar' | 'noAndarDeBaixo', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -66,8 +67,10 @@ function comQuintoEmCasa<J extends EstadoJogo>(salvo: J): J {
   };
 }
 
-/** O que as versões 13, 14, 16, 17 e 19 acrescentaram. */
-const NOVOS = ['encantamento', 'invasoes', 'visao', 'armadilha', 'desarmadas', 'gelado', 'veneno', 'relogio', 'acima'];
+/** O que a versão 23 acrescentou. */
+const DAS_RELIQUIAS = ['reliquias', 'reliquia', 'reliquiaUsada'];
+/** O que as versões 13, 14, 16, 17, 19 e 23 acrescentaram. */
+const NOVOS = [...DAS_RELIQUIAS, 'encantamento', 'invasoes', 'visao', 'armadilha', 'desarmadas', 'gelado', 'veneno', 'relogio', 'acima'];
 
 /** O que as versões 17 e 19 fizeram com o andar em curso. */
 const comEspinhos = <I extends EstadoJogo['incursao']>(incursao: I) =>
@@ -123,6 +126,14 @@ function comPergaminho(j: EstadoJogo): unknown {
   const volta = ({ pocao_mana, pocao_mista: _, ...resto }: Inventario) => ({ ...resto, pergaminho_retorno: pocao_mana });
   const semEntrada = ({ entrada: _, ...resto }: NonNullable<EstadoJogo['incursao']>) => resto;
   return { ...j, inventario: volta(j.inventario), incursao: j.incursao && { ...semEntrada(j.incursao), inventario: volta(j.incursao.inventario) } };
+}
+
+/** Tira o que a versão 23 deu ao jogo e ao andar em curso, para comparar o resto com o salvo. */
+function semReliquias<J extends object | null>(j: J): J {
+  const tirar = (x: object) => Object.fromEntries(Object.entries(x).filter(([chave]) => !DAS_RELIQUIAS.includes(chave)));
+  if (!j) return j;
+  const { incursao } = j as { incursao?: object | null };
+  return { ...tirar(j), ...(incursao && { incursao: tirar(incursao) }) } as J;
 }
 
 function convertido(salvo: unknown): EstadoJogo {
@@ -538,7 +549,7 @@ describe('converter da versão 13', () => {
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
     const antes = comQuintoEmCasa(salvo);
-    expect(j).toEqual({
+    expect(semReliquias(j)).toEqual({
       ...antes,
       versao: VERSAO_JOGO,
       visao: 'primeira_pessoa',
@@ -596,7 +607,7 @@ describe('converter da versão 14', () => {
   it('no meio do andar, os 4 seguem de onde estavam e voltam à cidade', () => {
     const salvo = SALVOS_V14.noMeioDoAndar;
     const j = convertido(salvo);
-    expect(j.incursao).toEqual({ ...comEspinhos(salvo.incursao), grupo: comEspinhos(salvo.incursao)?.grupo.slice(0, 4) });
+    expect(semReliquias(j).incursao).toEqual({ ...comEspinhos(salvo.incursao), grupo: comEspinhos(salvo.incursao)?.grupo.slice(0, 4) });
     const volta = voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA);
     expect(ids(volta.grupo)).toEqual(ids(salvo.grupo.slice(0, 4)));
     expect(ids(volta.reserva)).toContain('e');
@@ -622,7 +633,7 @@ describe('converter da versão 14', () => {
 
 describe('converter da versão 15', () => {
   it.each(Object.entries(SALVOS_V15))('%s: só acrescenta a visão, em primeira pessoa', (_nome, salvo) => {
-    expect(convertido(salvo)).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa', incursao: comEspinhos(salvo.incursao) });
+    expect(semReliquias(convertido(salvo))).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa', incursao: comEspinhos(salvo.incursao) });
   });
 
   const naTorre = (salvo: EstadoJogo) => {
@@ -662,7 +673,7 @@ describe('converter da versão 16', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa', incursao: comEspinhos(salvo.incursao) });
+    expect(semReliquias(j)).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa', incursao: comEspinhos(salvo.incursao) });
   });
 
   it('no andar 15 em curso, a armadilha pisada conta como acionada e a outra vira espinhos', () => {
@@ -696,7 +707,7 @@ describe('converter da versão 17', () => {
     const zerada = { vencidos: 0 };
     const elfos = salvo.incursao ? zerada : 4;
     const invasoes = { vulcao: zerada, cidadela: zerada, elfos };
-    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, invasoes, incursao: salvo.incursao && { ...salvo.incursao, invasoes, relogio: 0, acima: null } });
+    expect(semReliquias(j)).toEqual({ ...salvo, versao: VERSAO_JOGO, invasoes, incursao: salvo.incursao && { ...salvo.incursao, invasoes, relogio: 0, acima: null } });
   });
 
   it('no meio do andar 75, com a caçada em curso, segue e volta à cidade', () => {
@@ -713,7 +724,7 @@ describe('converter da versão 18', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, incursao: salvo.incursao && { ...salvo.incursao, relogio: 0, acima: null } });
+    expect(semReliquias(j)).toEqual({ ...salvo, versao: VERSAO_JOGO, incursao: salvo.incursao && { ...salvo.incursao, relogio: 0, acima: null } });
   });
 
   it('no meio do andar 75, o relógio passa a contar, e o grupo volta à cidade', () => {
@@ -728,7 +739,7 @@ describe('converter da versão 19', () => {
     const copia = structuredClone(salvo);
     const j = convertido(salvo);
     expect(salvo).toEqual(copia);
-    expect(j).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa' });
+    expect(semReliquias(j)).toEqual({ ...salvo, versao: VERSAO_JOGO, visao: 'primeira_pessoa' });
   });
 
   it('quem via de cima segue no mesmo andar e volta à cidade', () => {
@@ -742,7 +753,7 @@ describe('converter da versão 19', () => {
 describe('converter da versão 20', () => {
   it.each(Object.entries(SALVOS_V20))('%s: só a versão muda, e o andar segue com a planta que tinha', (_nome, salvo) => {
     const copia = structuredClone(salvo);
-    expect(convertido(salvo)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    expect(semReliquias(convertido(salvo))).toEqual({ ...salvo, versao: VERSAO_JOGO });
     expect(salvo).toEqual(copia);
   });
 
@@ -758,7 +769,7 @@ describe('converter da versão 20', () => {
 describe('converter da versão 21', () => {
   it.each(Object.entries(SALVOS_V21))('%s: só a versão muda, e o andar segue com as armadilhas que tinha', (_nome, salvo) => {
     const copia = structuredClone(salvo);
-    expect(convertido(salvo)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    expect(semReliquias(convertido(salvo))).toEqual({ ...salvo, versao: VERSAO_JOGO });
     expect(salvo).toEqual(copia);
   });
 
@@ -771,6 +782,30 @@ describe('converter da versão 21', () => {
     const e = convertido(SALVOS_V21.comArmadilha).incursao;
     const vista = e?.mapa.eventos.find((ev) => ev.tipo === 'armadilha' && e.conhecidos.includes(ev.id));
     expect(e && vista && caminho(e, vista.posicao)).toBeNull();
+  });
+});
+
+describe('converter da versão 22', () => {
+  it.each(Object.entries(SALVOS_V22))('%s: ganha a coleção de relíquias vazia, e o andar em curso fica intacto', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    const nenhuma = { reliquias: {}, reliquia: null };
+    expect(convertido(salvo)).toEqual({
+      ...salvo,
+      ...nenhuma,
+      versao: VERSAO_JOGO,
+      incursao: salvo.incursao && { ...salvo.incursao, ...nenhuma, reliquiaUsada: false },
+    });
+    expect(salvo).toEqual(copia);
+  });
+
+  it('no meio do andar e depois de um alçapão, segue de onde estava e volta à cidade', () => {
+    expect(SALVOS_V22.noAndarDeBaixo.incursao?.acima).not.toBeNull();
+    for (const salvo of [SALVOS_V22.noMeioDoAndar, SALVOS_V22.noAndarDeBaixo]) {
+      const j = convertido(salvo);
+      expect(j.incursao?.posicao).toEqual(salvo.incursao?.posicao);
+      expect(agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo.incursao).not.toBeNull();
+      expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
+    }
   });
 });
 

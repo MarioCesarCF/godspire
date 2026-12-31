@@ -10,6 +10,7 @@ import { horas } from './descricoes';
 import { Instalar } from './Instalar';
 import { temPecaParaUsar } from './Pecas';
 import { temHabilidadeSemUso } from './Preparacao';
+import { EspacoDaReliquia } from './Reliquia';
 
 interface Props extends PropsAba {
   andar: number;
@@ -43,6 +44,7 @@ export function Grupo({ jogo, aoMudar, aoAbrir, andar, aoEscolherAndar, aoRecome
       </div>
 
       <div>
+        <EspacoDaReliquia jogo={jogo} aoMudar={aoMudar} />
         <section aria-label="Quem vai para a torre">
           <p className="suave">
             Quem está no alto da lista vai na frente e apanha primeiro.

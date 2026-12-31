@@ -5,6 +5,7 @@ import { NOMES_PECA } from '../engine/dados/equipamento';
 import { BIOMAS } from '../engine/dados/biomas';
 import { CLASSES, RETRATOS_POR_CLASSE } from '../engine/dados/classes';
 import { INIMIGOS } from '../engine/dados/inimigos';
+import { RELIQUIAS } from '../engine/dados/reliquias';
 import { desenho, nomeDeArquivo, temDesenho, variacoes } from './arte';
 import { ENFEITES } from './enfeites';
 import { temModelo } from './modelos';
@@ -50,6 +51,11 @@ describe('desenhos', () => {
     for (const item of Object.keys(INVENTARIO_VAZIO).filter((k) => k !== 'ouro')) {
       expect(desenho(`itens/${item}`)).toBeTruthy();
     }
+  });
+
+  it('toda relíquia tem ícone, e o baú dela é outro', () => {
+    for (const id of Object.keys(RELIQUIAS)) expect(desenho(`reliquias/${id}`)).toBeTruthy();
+    expect(desenho('objetos/reliquia')).not.toBe(desenho('objetos/bau'));
   });
 
   it('todo nome de peça tem ícone', () => {

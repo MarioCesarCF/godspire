@@ -85,11 +85,15 @@ function somDoAcontecimento(a: Acontecimento): NomeEfeito | null {
       return 'desarme';
     case 'bau':
       return 'bau';
+    case 'achou_reliquia':
+      return 'nivel';
     case 'achou_peca':
       return 'peca';
     case 'usou_pocao':
     case 'usou_elixir':
       return 'pocao';
+    case 'teletransportou':
+      return 'pergaminho';
     case 'chave':
       return 'chave';
     case 'subiu_andar':

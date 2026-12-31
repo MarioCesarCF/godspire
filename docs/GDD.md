@@ -338,6 +338,46 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   por um andar.
   Eram +25% até 14/12: com os 5 bebidos na entrada, o grupo completava de 95% a 100% dos andares (§14, "Estilo
   de jogo").
+- **Decidido — relíquias** (31/12, `planos/reliquias.md`): um item raro que vale para o grupo todo e melhora mais do que a
+  luta. Fica num baú próprio, roxo de barras douradas, fora da sala do guardião e do acampamento, num lugar a que se chega
+  sem porta secreta. Nada avisa que o andar tem um: entrar e sair da torre é grátis, e bastaria repetir a entrada.
+  - Cada bioma dá no máximo uma, então o jogador junta até 10, sorteadas entre 20 sem repetir. Quem acha lê que aquele
+    bioma já deu a sua.
+  - A chance por andar é 0,5% + 0,02% por ponto da Sorte **somada** de quem está de pé ao entrar, no máximo 6%
+    (`CHANCE_DE_RELIQUIA`). É a exceção pedida para a Sorte: no resto do mapa vale a maior do grupo (§6), e a chance de peça
+    no baú não depende dela (§10).
+  - É do jogador assim que o baú abre, e a derrota não a tira. Só se equipa na cidade (§10).
+  - "Uma vez por andar" renova só em andar novo: cair por um alçapão e voltar não renova.
+  - Andar já começado num jogo salvo antigo e o andar de baixo de um alçapão não têm relíquia.
+
+  | Relíquia | Efeito |
+  |---|---|
+  | Ampulheta do Aprendiz | +25% de experiência nas lutas; o limite por andar (§4) continua |
+  | Moeda do Dragão | +50% de ouro nos baús, e cada vitória dá 5% do ouro de um andar |
+  | Trevo de Prata | +25% de Sorte para todos, também na chance de outras relíquias |
+  | Chave Mestra | Um baú comum a mais por andar |
+  | Ímã do Ferreiro | Toda peça de baú é Rara ou melhor |
+  | Pedra do Eco | Uma vez por andar, teletransporta o grupo para uma casa já vista |
+  | Bússola do Viajante | O grupo anda sozinho até uma casa já vista, sem limite; para se algo aparecer |
+  | Botas do Vento | 30% menos tempo por passo |
+  | Olho da Coruja | Tocha com 1 casa a mais, e toda porta secreta iluminada é notada |
+  | Mapa do Arquiteto | O andar começa com salas e corredores no mapa, sem o que há neles nem a sala secreta |
+  | Amuleto do Caminhante | Uma vez por andar, a armadilha em que o grupo cai não faz efeito; não vale para o jato |
+  | Cálice da Vida | Cada vitória recupera mais 5% da vida e 2,5% da mana |
+  | Pena da Fênix | Uma vez por andar, depois de uma vitória, o primeiro caído levanta com 30% da vida |
+  | Brasa Eterna | Uma vez por andar, fora de luta, quem está de pé recupera 40% da vida e da mana |
+  | Frasco sem Fundo | A primeira poção de cada andar não é gasta |
+  | Mochila Sem Fim | Leva mais poções da cidade (§10) |
+  | Âncora da Alma | Na derrota, não perde ouro, itens nem peças; a experiência ainda se perde |
+  | Presa do Caçador | Golpe na fraqueza causa +75% em vez de +50% |
+  | Sino do Despertar | Emboscada não age primeiro |
+  | Punhal do Regicida | +15% de Ataque e Magia contra guardiões da escada, grandes chefes e caçadores |
+
+  O Reflexo (os caçadores) copia o Trevo e a Presa, como copia os elixires; não copia o Punhal.
+- **Decidido — destino no mapa** (31/12): com a Pedra do Eco ou a Bússola equipada, o mapa inteiro clareia as casas aonde
+  dá para ir. O toque marca a mais perto do dedo, e só o botão "Teletransportar" ou "Ir até lá" confirma. Os inimigos
+  seguem andando: se um ocupa a casa marcada, a marca sai. A Pedra recusa casa com perigo à vista, dispara o que estiver
+  escondido na chegada e não passa tempo.
 - **Decidido — chave:** cada andar termina num boss; derrotá-lo dá a chave do próximo.
 - **Decidido — biomas:** 10 biomas de 10 andares, com inimigos, cores, fraquezas e resistências
   próprios; o 10º andar de cada um tem um grande chefe. O formato do mapa é o mesmo em todos.
@@ -377,7 +417,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   combate ela pesa pouco (+30% de SOR sobe a vitória no boss em 1 a 2 pontos; +30% de ATQ/ATM, em
   27 a 37). Falta medir o efeito nos baús.
 - **Decidido:** no mapa (armadilhas, portas secretas, baús) vale o maior PER/SOR do grupo; o crítico
-  usa a SOR de quem ataca.
+  usa a SOR de quem ataca. Exceção: a chance de achar relíquia usa a SOR somada (§5).
 
 ## 7. Raridade e crescimento
 
@@ -589,7 +629,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   Desde 17/12 a loja usa a grade de ícones da mochila: cada item com a quantidade que o jogador tem e o preço
   embaixo; tocar mostra o efeito, o limite por incursão e o botão de comprar.
 - **Decidido — limite por incursão:** 5 poções de vida, 5 de mana, 2 de reviver, 3 mistas e 1 elixir de cada tipo.
-  O excesso fica na cidade sozinho; o que se acha na torre não conta. O ouro vai todo.
+  O excesso fica na cidade sozinho; o que se acha na torre não conta. O ouro vai todo. Com a Mochila Sem Fim equipada, 8, 8,
+  3 e 5; os elixires seguem 1 de cada.
+- **Decidido — equipar relíquia** (31/12): uma por vez, para o grupo todo, e só na cidade: a escolha precisa pesar, e a
+  achada na torre vale a partir da próxima incursão. O espaço fica no alto da aba Grupo; o toque explica como funciona e
+  abre a lista, com o bioma de cada uma. Não se vende, não se melhora e não se descarta. Nenhuma age na cidade (desconto na
+  Forja ou na taverna): bastaria equipar, comprar e trocar de volta. Na torre, a Mochila mostra a equipada, se o uso do andar
+  já foi gasto e o botão da Brasa Eterna.
 - **A definir:** compra de habilidades.
 
 ### Equipamento
@@ -687,6 +733,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   e na Forja ("Guardadas" e "Em uso"), as peças viram grade: borda na cor da qualidade e a melhoria (+N) no canto;
   um toque abre a ficha embaixo e, na Forja, melhorar e vender. A troca de equipamento segue em lista, por causa da
   comparação de atributos.
+- **Decidido — relíquias em ícones** (31/12): um desenho de 32 × 32 por relíquia em `montar-arte.py`; 16 são próprios, 4 e o baú
+  vêm do DCSS. No minimapa, o baú é rosa.
 - **Decidido — arma equipada no boneco** (17/12): sem arma, o herói segura a da classe e da aparência; com uma
   equipada, ele aparece sem ela e com a da peça na mão direita (uma camada por nome de arma, dos tiles do DCSS, em
   `montar-arte.py`). Orbe e grimório, que o pacote só tem para a mão esquerda, vão espelhados para a direita, para
@@ -954,6 +1002,38 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   na faixa dos vizinhos (48–79%), salvo o 65 (93–98%), que cai no nível da 4ª habilidade avançada. O que deixou
   fácil foi o grupo acima do nível (+3: 78–100%; +5: 93–100%) e o Clérigo Lendário (75–100% sozinho). A margem
   de XP caiu para 3 (§4); o 65, o 80 e o peso do Clérigo ficam para a revisão das classes.
+- **Medido — relíquias** (31/12, `npm run simular -- 200 --reliquias --andares=55,75,85,95`): andar completo do grupo
+  esperado, com peças Comuns e poções no limite. Diferença em pontos para o mesmo grupo sem relíquia, nas mesmas 200
+  sementes (margem de ±2 a ±7):
+
+  | Relíquia | 55 (43%) | 75 (17,5%) | 85 (47%) | 95 (17,5%) |
+  |---|---|---|---|---|
+  | Mochila Sem Fim | +8 | +1,5 | +11,5 | +27,5 |
+  | Punhal do Regicida | +1,5 | +10,5 | +14,5 | +18 |
+  | Cálice da Vida | −2 | +6 | +8,5 | +18,5 |
+  | Pena da Fênix | +16,5 | +4 | +3,5 | +0,5 |
+  | Brasa Eterna | +1,5 | +5 | +5,5 | +8 |
+  | Chave Mestra | +4,5 | +2 | +4 | +10,5 |
+  | Frasco sem Fundo | +5,5 | +1 | +2 | +8 |
+  | Presa do Caçador | +4,5 | +2 | −1 | +6 |
+  | Sino do Despertar | +5 | +5 | +4 | 0 |
+  | Trevo de Prata | +2 | −0,5 | +4,5 | +4,5 |
+  | Botas do Vento | +0,5 | +7 | −0,5 | +2,5 |
+  | Ampulheta, Olho da Coruja, Mapa do Arquiteto, Amuleto | −3 a +0,5 | 0 a +1,5 | −1,5 a +1,5 | 0 a +2 |
+
+  - As Botas cortam de 24 a 29% do tempo de exploração do andar (87 → 64 s no 55, 155 → 112 s no 95), sem contar as lutas.
+  - A Ampulheta dá 25% mais XP; a Chave Mestra, de 44 a 115% mais ouro, contando os andares completados a mais.
+  - Moeda, Ímã, Pedra do Eco, Bússola e Âncora não entram: não mudam a chance de completar um andar. O jogador automático não
+    usa a Pedra nem a Bússola.
+- **Decidido — Sino e Cálice mais fracos** (31/12): o Sino valia mais que qualquer outra e tirava a escolha. O peso era da Agilidade, que
+  fazia o grupo agir antes, e ela saiu; o Cálice disparava nos andares longos e caiu pela metade. Versões medidas, em pontos no 55/75/85/95:
+  - Sino com 20% por 3 turnos (antes): +54/+38,5/+23,5/+20,5; 20% por 1 turno: +50,5/+26,5/+13,5/+16; 10% por 3 turnos:
+    +38,5/+22/+11,5/+14; só contra emboscada, sem Agilidade (agora): +5/+5/+4/0.
+  - Cálice com 10% da vida e 5% da mana (antes): 0/+11/+10,5/+39; com a metade (agora): −2/+6/+8,5/+18,5.
+- **Calculado — achar relíquias** (31/12, `npm run simular -- --achados`): numa subida do 1 ao 100 sem repetir andar aparecem,
+  em média, 2,0 sem Ladino, 2,6 com um Ladino e 3,6 com quatro; 10%, 5% e 1% das subidas não têm nenhuma. Juntar as 10 pede
+  cerca de 505, 400 e 270 andares (com o Trevo, 430, 335 e 235). Conferir jogando se a espera desanima; os números
+  estão em `CHANCE_DE_RELIQUIA`.
 - Rostos: 3 por gênero. Dois do mesmo gênero e classe têm 1 chance em 3 de sair iguais. Mais rostos pedem arte
   nova em `scripts/montar-arte.py`.
 

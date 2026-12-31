@@ -6,6 +6,9 @@
  *     --andares=1,5,9 troca os andares medidos.
  *   --armadilhas mede o andar completo e quantas armadilhas de cada tipo o grupo aciona, e sai.
  *     --andares=5,55 troca os andares medidos.
+ *   --reliquias mede o andar completo com cada relíquia contra nenhuma, nas mesmas sementes, e sai.
+ *     --andares=55,95 troca os andares medidos; --so=trevo,brasa mede só estas; --sem-pocoes tira as poções do grupo.
+ *   --achados calcula quantas relíquias aparecem numa subida do 1 ao 100 e quantos andares até ter as 10, e sai.
  *   --evolucao mede os andares 75 a 100 pela categoria do grupo, e sai.
  *   --avancadas mede só os andares 21 a 60, com cada opção de cada classe base.
  *   --mapa imprime três andares inteiros; --log imprime a luta contra o boss do 1º andar.
@@ -26,6 +29,7 @@ import type {
   Peca,
   Personagem,
   Raridade,
+  ReliquiaId,
   TipoEventoMapa,
   TipoPeca,
 } from '../src/engine/types';
@@ -34,9 +38,12 @@ import { AVANCADAS, avancadasDe } from '../src/engine/dados/avancadas';
 import { ARMADILHAS, AVANCADA, CASA, ESPACOS, EVOLUCAO, LOJA, PROGRESSAO, TAVERNA, ouroDoAndar, tamanhoEsperado } from '../src/engine/dados/balanceamento';
 import { biomaDoAndar } from '../src/engine/dados/biomas';
 import { CLASSES } from '../src/engine/dados/classes';
+import { EFEITO_DA_RELIQUIA, RELIQUIAS } from '../src/engine/dados/reliquias';
 import { EQUIPAMENTO } from '../src/engine/dados/equipamento';
 import { HABILIDADES } from '../src/engine/dados/habilidades';
 import { armaDe, armaduraDe } from '../src/engine/equipamento';
+import { somaDaSorte } from '../src/engine/eventos';
+import { chanceDeReliquia } from '../src/engine/reliquias';
 import { jogarAndar } from './jogador-automatico';
 
 const ANDARES = [1, 3, 5, 7, 9, 10];
@@ -75,6 +82,8 @@ interface Cenario {
   elixires?: 'entrada' | 'boss';
   /** O que o grupo traz da cidade. */
   inventario?: Partial<Inventario>;
+  /** A equipada; `null` = nenhuma. Definida, o bioma já deu a sua, e nenhum andar tem baú de relíquia. */
+  reliquia?: ReliquiaId | null;
 }
 
 const emUso = (p: Personagem): string[] => p.sequencia.filter((id) => id !== null);
@@ -151,6 +160,7 @@ function jogar(c: Cenario, semente: number) {
     grupo,
     idPrincipal: grupo[0]?.id ?? '',
     inventario: c.inventario,
+    ...(c.reliquia !== undefined && { reliquia: c.reliquia, reliquias: { [biomaDoAndar(c.andar).id]: c.reliquia ?? 'trevo' } }),
   });
   return jogarAndar(estado, c.elixires);
 }
@@ -210,7 +220,7 @@ const tabelaPorAndar = (titulo: string, linhas: Record<string, (andar: number) =
 
 function desenhar(e: EstadoIncursao): string {
   const letras: Record<TipoEventoMapa, string> = {
-    luta: 'L', emboscada: 'E', boss: 'B', armadilha: '^', bau: '$', descanso: 'D', aventureiro: 'A', porta_secreta: '+', invasores: 'I',
+    luta: 'L', emboscada: 'E', boss: 'B', armadilha: '^', bau: '$', reliquia: 'R', descanso: 'D', aventureiro: 'A', porta_secreta: '+', invasores: 'I',
   };
   const grade = e.mapa.casas.map((l) => [...l].map((c) => (c === '#' ? ' ' : c)));
   for (const { tipo, posicao } of e.mapa.eventos) {
@@ -275,6 +285,73 @@ if (args.includes('--armadilhas')) {
       const r = simular({ andar, pecas: COMUNS, ...cenario, classes: cenario.classes?.slice(0, tamanhoEsperado(andar)) });
       linha(`andar ${andar}`, [pct(r.completo), ...tipos.map((t) => ((r.acionadas[t] ?? 0) / quantidade).toFixed(2)), r.pedras.toFixed(2)]);
     }
+  }
+  process.exit();
+}
+
+if (args.includes('--reliquias')) {
+  const pocoes = { pocao_vida: 5, pocao_mana: 5, pocao_reviver: 2 };
+  const daMochila = EFEITO_DA_RELIQUIA.mochila;
+  const levar = (reliquia: ReliquiaId | null): Partial<Inventario> => args.includes('--sem-pocoes') ? {} : reliquia !== 'mochila' ? pocoes : {
+    pocao_vida: pocoes.pocao_vida + daMochila.pocao_vida, pocao_mana: pocoes.pocao_mana + daMochila.pocao_mana, pocao_reviver: pocoes.pocao_reviver + daMochila.pocao_reviver,
+  };
+  const medir = (andar: number, reliquia: ReliquiaId | null) => Array.from({ length: quantidade }, (_, i) => {
+    const { estado, acontecimentos } = jogar({ andar, pecas: COMUNS, reliquia, inventario: levar(reliquia) }, i + 1);
+    const soma = (f: (a: (typeof acontecimentos)[number]) => number): number => acontecimentos.reduce((s, a) => s + f(a), 0);
+    return {
+      completo: Number(estado.temChave),
+      xp: soma((a) => (a.tipo === 'ganhou_xp' ? a.quantidade : 0)),
+      ouro: estado.inventario.ouro,
+      pecas: estado.pecas.length,
+      pocoes: soma((a) => Number(a.tipo === 'usou_pocao')),
+      passos: soma((a) => (a.tipo === 'andou' ? a.caminho.length : 0)),
+      segundos: estado.relogio / 1000,
+    };
+  });
+  const media = (xs: number[]): number => xs.reduce((s, x) => s + x, 0) / xs.length;
+  const so = args.find((a) => a.startsWith('--so='))?.slice(5).split(',');
+  const medidas = (Object.keys(RELIQUIAS) as ReliquiaId[]).filter((id) => !so || so.includes(id));
+  for (const andar of andaresPedidos ?? [25, 55, 75, 95]) {
+    const sem = medir(andar, null);
+    console.log(`\nAndar ${andar}, peças Comuns: ${pct(media(sem.map((r) => r.completo)))} sem relíquia; diferença em pontos (± margem de 95%, nas mesmas sementes)`);
+    linha('', ['completo', 'pontos', 'margem', 'XP', 'ouro', 'peças', 'poções', 'passos', 'segundos']);
+    for (const id of [null, ...medidas]) {
+      const com = id ? medir(andar, id) : sem;
+      const de = (campo: keyof (typeof com)[number]): number => media(com.map((r) => r[campo]));
+      const diferencas = com.map((r, i) => r.completo - (sem[i]?.completo ?? 0));
+      const ganho = media(diferencas);
+      const margem = 1.96 * Math.sqrt(media(diferencas.map((d) => (d - ganho) ** 2)) / quantidade);
+      linha(id ? RELIQUIAS[id].nome : 'nenhuma', [
+        pct(de('completo')), (ganho * 100).toFixed(1), (margem * 100).toFixed(1),
+        de('xp').toFixed(0), de('ouro').toFixed(0), de('pecas').toFixed(2), de('pocoes').toFixed(1), de('passos').toFixed(0), de('segundos').toFixed(0),
+      ]);
+    }
+  }
+  process.exit();
+}
+
+if (args.includes('--achados')) {
+  const grupos: Record<string, ClasseId[]> = {
+    'sem Ladino': ['guerreiro', 'mago', 'clerigo', 'arqueiro'],
+    'com um Ladino': ['guerreiro', 'mago', 'clerigo', 'ladino'],
+    '4 Ladinos': ['ladino', 'ladino', 'ladino', 'ladino'],
+  };
+  console.log('Relíquias que aparecem numa subida do 1 ao 100, com 4 personagens e sem repetir andar; e quantos andares, em média, até cada bioma dar a sua');
+  linha('', ['por subida', 'nenhuma', 'chance no 5', 'no 45', 'no 95', 'até as 10', 'com Trevo']);
+  for (const [nome, classes] of Object.entries(grupos)) {
+    const chance = (andar: number, reliquia: ReliquiaId | null = null): number => {
+      const grupo = montarGrupo({ andar, classes }, 1);
+      const { estado } = iniciarIncursao({ semente: 1, andar, recorde: andar, grupo, idPrincipal: grupo[0]?.id ?? '', reliquia });
+      return chanceDeReliquia(somaDaSorte(estado));
+    };
+    /** De cada bioma, a chance de os dez andares não darem nada. */
+    const semNada = Array.from({ length: 10 }, (_, b) => Array.from({ length: 10 }, (_, i) => 1 - chance(b * 10 + i + 1)).reduce((p, x) => p * x, 1));
+    const ateAsDez = (reliquia: ReliquiaId | null): string =>
+      Array.from({ length: 10 }, (_, b) => 1 / chance(b * 10 + 5, reliquia)).reduce((s, x) => s + x, 0).toFixed(0);
+    linha(nome, [
+      semNada.reduce((s, x) => s + 1 - x, 0).toFixed(2), pct(semNada.reduce((p, x) => p * x, 1)),
+      ...[5, 45, 95].map((a) => pct(chance(a))), ateAsDez(null), ateAsDez('trevo'),
+    ]);
   }
   process.exit();
 }

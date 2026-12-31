@@ -1,6 +1,7 @@
 import { ARMADILHAS, INVASORES } from '../engine/dados/balanceamento';
 import { BIOMAS } from '../engine/dados/biomas';
 import { INIMIGOS } from '../engine/dados/inimigos';
+import { EFEITO_DA_RELIQUIA, RELIQUIAS } from '../engine/dados/reliquias';
 import { inimigosDoEvento } from '../engine/eventos';
 import { biomaDosInvasores } from '../engine/invasores';
 import type { Acontecimento, ArmadilhaId, BiomaId, EstadoIncursao, EventoMapa, Inventario, TipoEventoMapa } from '../engine/types';
@@ -12,13 +13,14 @@ const ACHADO: Record<TipoEventoMapa, string> = {
   boss: 'O guardião da escada está aqui.',
   armadilha: 'Uma armadilha no caminho.',
   bau: 'Um baú.',
+  reliquia: 'Um baú diferente de todos os outros!',
   descanso: 'Um acampamento: sente numa das pedras para descansar.',
   aventureiro: 'Alguém perdido na torre.',
   porta_secreta: 'Uma porta secreta!',
   invasores: 'Eles acharam o grupo!',
 };
 
-const fracao = (x: number): string => `${Math.round(Math.abs(x) * 100)}%`;
+const fracao = (x: number): string => `${(Math.abs(x) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
 /** O que cada armadilha faz se o desarme falhar. */
 export const AVISO_DA_ARMADILHA: Record<ArmadilhaId, string> = {
@@ -88,6 +90,17 @@ function listarConteudo(c: Inventario): string {
   return juntar([`${c.ouro} de ouro`, ...itens]);
 }
 
+function sobreAReliquia({ reliquia, alvo, ouro }: Extract<Acontecimento, { tipo: 'reliquia_agiu' }>, nome: (id: string) => string): string {
+  const { nome: dela } = RELIQUIAS[reliquia];
+  if (reliquia === 'moeda_dragao') return `${dela}: mais ${ouro ?? 0} de ouro.`;
+  if (reliquia === 'pena_fenix') return `${dela}: ${nome(alvo ?? '')} está de pé outra vez!`;
+  if (reliquia === 'amuleto') return `${dela}: a armadilha não fez efeito!`;
+  if (reliquia === 'brasa') return `${dela}: o grupo recuperou ${fracao(EFEITO_DA_RELIQUIA.brasa.pv)} da vida e da mana.`;
+  if (reliquia === 'frasco') return `${dela}: a poção não foi gasta.`;
+  if (reliquia === 'ancora') return `${dela}: nada ficou na torre.`;
+  return `${dela} fez efeito.`;
+}
+
 /** Texto do que aconteceu, para o jogador. `null` = não vale uma linha. */
 export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
   const todos = [...e.grupo.map((m) => m.personagem), ...e.naCidade.map((c) => c.personagem)];
@@ -114,7 +127,7 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
     case 'recuperou':
       return a.pv === 1
         ? 'O grupo descansou e recuperou toda a vida e a mana.'
-        : `O grupo recuperou ${Math.round(a.pv * 100)}% da vida e ${Math.round(a.pm * 100)}% da mana.`;
+        : `O grupo recuperou ${fracao(a.pv)} da vida e ${fracao(a.pm)} da mana.`;
     case 'perdeu_espolio': {
       const itens = (Object.keys(NOME_ITEM) as (keyof typeof NOME_ITEM)[]).filter((i) => a.perdido[i] > 0);
       const perdido = [
@@ -141,6 +154,12 @@ export function narrar(a: Acontecimento, e: EstadoIncursao): string | null {
       return `No baú: ${listarConteudo(a.conteudo)}.`;
     case 'achou_peca':
       return `Achou uma peça ${NOME_QUALIDADE[a.peca.raridade]}: ${nomeDaPeca(a.peca)}.`;
+    case 'achou_reliquia':
+      return `Uma relíquia: ${RELIQUIAS[a.reliquia].nome}!`;
+    case 'teletransportou':
+      return `${RELIQUIAS.pedra_eco.nome}: o grupo mudou de lugar.`;
+    case 'reliquia_agiu':
+      return sobreAReliquia(a, nome);
     case 'usou_pocao':
       if (a.item === 'pocao_reviver') return `${nome(a.alvo)} está de pé outra vez.`;
       if (a.item === 'pocao_mista') return `${nome(a.alvo)} bebeu a poção e tem ${a.pv} de vida e ${a.pm} de mana.`;

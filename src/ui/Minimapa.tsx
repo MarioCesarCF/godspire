@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { aberta, assentos, ehFundo, ehLuta, eventosVisiveis, fogueira, posicaoDe, revelada } from '../engine/exploracao';
 import { escadaDe } from '../engine/mapa';
 import type { EstadoIncursao, EventoMapa, Ponto } from '../engine/types';
@@ -15,6 +15,7 @@ const COR: Partial<Record<EventoMapa['tipo'], string>> = {
   invasores: '#c9a2ff',
   armadilha: '#f0702c',
   bau: '#ffd65a',
+  reliquia: '#ff7ad9',
   aventureiro: '#6fd08c',
 };
 const INIMIGO = '#ff5a48';
@@ -22,6 +23,8 @@ const FOGUEIRA = '#ff9a3c';
 const ESCADA = { aberta: '#ffffff', fechada: '#a8743c' };
 /** Verde enquanto dá para descansar. */
 const PEDRA = { livre: '#6fd08c', usada: '#b9ad96' };
+const DESTINO = 'rgb(120 190 255 / 0.3)';
+const MARCADO = '#7fd0ff';
 const SETA = 'M0 -8 L6 7 L0 3 L-6 7 Z';
 
 /** Um pedaço do andar, em casas; pode passar da beirada. */
@@ -92,8 +95,21 @@ export function pedacoVisto(cena: EstadoIncursao): Pedaco {
   return { x0, y0, colunas: Math.max(...xs) - x0 + 1, linhas: Math.max(...ys) - y0 + 1 };
 }
 
+/** O destino mais perto do toque: uma casa do mapa é pequena demais para o dedo. `toque` em casas, com fração. */
+export function destinoMaisPerto(destinos: Ponto[], toque: Ponto): Ponto | null {
+  const longe = (p: Ponto): number => (p.x + 0.5 - toque.x) ** 2 + (p.y + 0.5 - toque.y) ** 2;
+  return destinos.reduce<Ponto | null>((melhor, p) => (melhor && longe(melhor) <= longe(p) ? melhor : p), null);
+}
+
+/** Para escolher aonde ir: as casas que servem ficam claras, e a marcada ganha um alvo. */
+export interface Escolha {
+  destinos: Ponto[];
+  marcado: Ponto | null;
+  aoMarcar: (p: Ponto) => void;
+}
+
 /** O minimapa com tudo o que já foi visto do andar, no lugar da visão. */
-export function MapaInteiro({ cena, giro }: { cena: EstadoIncursao; giro: number }) {
+export function MapaInteiro({ cena, giro, escolha }: { cena: EstadoIncursao; giro: number; escolha?: Escolha }) {
   const tela = useRef<HTMLCanvasElement>(null);
   const visto = pedacoVisto(cena);
   const [largura, altura] = [visto.colunas * CASA_INTEIRO, visto.linhas * CASA_INTEIRO];
@@ -101,6 +117,8 @@ export function MapaInteiro({ cena, giro }: { cena: EstadoIncursao; giro: number
     const p = tela.current?.getContext('2d');
     if (!p) return;
     pintar(p, cena, visto, CASA_INTEIRO);
+    p.fillStyle = DESTINO;
+    for (const { x, y } of escolha?.destinos ?? []) p.fillRect((x - visto.x0) * CASA_INTEIRO, (y - visto.y0) * CASA_INTEIRO, CASA_INTEIRO, CASA_INTEIRO);
     // A seta do grupo passa um pouco da casa, para se achar logo.
     p.save();
     p.translate((cena.posicao.x - visto.x0 + 0.5) * CASA_INTEIRO, (cena.posicao.y - visto.y0 + 0.5) * CASA_INTEIRO);
@@ -113,10 +131,27 @@ export function MapaInteiro({ cena, giro }: { cena: EstadoIncursao; giro: number
     p.fill(seta);
     p.stroke(seta);
     p.restore();
-  }, [cena, giro, largura, altura]);
+    if (!escolha?.marcado) return;
+    // Maior que a casa, para aparecer em volta do dedo.
+    const { x, y } = escolha.marcado;
+    p.beginPath();
+    p.arc((x - visto.x0 + 0.5) * CASA_INTEIRO, (y - visto.y0 + 0.5) * CASA_INTEIRO, CASA_INTEIRO * 0.9, 0, 2 * Math.PI);
+    for (const [cor, grossura] of [['#05070b', 12], [MARCADO, 6]] as const) {
+      p.strokeStyle = cor;
+      p.lineWidth = grossura;
+      p.stroke();
+    }
+  }, [cena, giro, largura, altura, escolha?.destinos, escolha?.marcado]);
+  const tocar = (ev: MouseEvent<HTMLCanvasElement>): void => {
+    if (!escolha) return;
+    const { left, top, width, height } = ev.currentTarget.getBoundingClientRect();
+    const toque = { x: visto.x0 + ((ev.clientX - left) / width) * visto.colunas, y: visto.y0 + ((ev.clientY - top) / height) * visto.linhas };
+    const p = destinoMaisPerto(escolha.destinos, toque);
+    if (p) escolha.aoMarcar(p);
+  };
   return (
     <div className="mapa-inteiro">
-      <canvas ref={tela} width={largura} height={altura} role="img" aria-label="Mapa do que já foi visto do andar" />
+      <canvas ref={tela} width={largura} height={altura} onClick={tocar} role="img" aria-label="Mapa do que já foi visto do andar" />
     </div>
   );
 }

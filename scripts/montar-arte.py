@@ -617,6 +617,7 @@ def objetos():
         'espinhos_do_chao': abrir('dngn/traps/spear'),
         'pedra_do_teto': pedra_do_teto(),
         'bau': abrir('UNUSED/other/chest2_closed', ANTIGO),
+        'reliquia': bau_de_reliquia(),
         'descanso': fogueira(),
         'assento': assento(),
         'aventureiro': aventureiro(),
@@ -1698,8 +1699,214 @@ def efeitos():
     }
 
 
+# Relíquias: um desenho de 32 × 32 por id (`RELIQUIAS`, no motor). O que o pacote não tem é próprio.
+OURO, OURO_CLARO, OURO_ESCURO = '#e0a836', '#ffe28a', '#94651c'
+FERRO, FERRO_CLARO, FERRO_ESCURO = '#8d95a3', '#d3dae4', '#565d6b'
+
+
+def desenhar(pintar):
+    im, d = tela()
+    pintar(d)
+    return contornar(im)
+
+
+def ampulheta(d):
+    d.polygon([(9, 7), (22, 7), (17, 15), (17, 17), (22, 25), (9, 25), (14, 17), (14, 15)], fill='#a9d3e0')
+    d.polygon([(12, 11), (19, 11), (16, 15), (15, 15)], fill='#f0c060')
+    d.line((15, 15, 15, 24), fill='#f0c060')
+    d.polygon([(11, 25), (15, 20), (16, 20), (20, 25)], fill='#f0c060')
+    d.line((11, 8, 14, 13), fill='#ffffff')
+    for y in (4, 25):
+        d.rectangle((7, y, 24, y + 2), fill=OURO)
+        d.line((7, y, 24, y), fill=OURO_CLARO)
+        d.line((7, y + 2, 24, y + 2), fill=OURO_ESCURO)
+
+
+def moeda_dragao(d):
+    d.ellipse((4, 4, 27, 27), fill=OURO_ESCURO)
+    d.ellipse((4, 3, 26, 25), fill=OURO)
+    d.ellipse((6, 5, 24, 23), outline=OURO_ESCURO)
+    d.arc((4, 3, 26, 25), 170, 280, fill=OURO_CLARO, width=2)
+    # Cabeça do dragão de perfil: chifre, focinho e pescoço.
+    d.polygon([(11, 21), (10, 14), (13, 10), (9, 7), (16, 9), (22, 13), (21, 16), (16, 16), (17, 21)], fill='#8c2a1c')
+    d.line((13, 10, 20, 13), fill='#c8503a')
+    d.point([(16, 12)], fill='#fff3b8')
+
+
+def trevo(d):
+    d.line((16, 17, 19, 28), fill=FERRO_ESCURO, width=2)
+    for x, y in ((10, 10), (20, 10), (10, 19), (20, 19)):
+        d.ellipse((x - 5, y - 5, x + 5, y + 4), fill=FERRO)
+        d.ellipse((x - 4, y - 5, x + 2, y), fill=FERRO_CLARO)
+    for a, b in (((8, 8), (14, 13)), ((22, 8), (16, 13)), ((8, 20), (14, 15)), ((22, 20), (16, 15))):
+        d.line((*a, *b), fill=FERRO_ESCURO)
+    d.rectangle((14, 13, 16, 15), fill='#7fe08c')
+
+
+def chave_mestra(d):
+    d.ellipse((4, 3, 16, 15), fill=OURO)
+    d.arc((4, 3, 16, 15), 160, 300, fill=OURO_CLARO, width=2)
+    d.ellipse((8, 7, 12, 11), fill='#c03a5a')
+    d.point([(9, 8)], fill='#ffb0c0')
+    d.line((14, 13, 27, 26), fill=OURO, width=3)
+    d.line((14, 12, 27, 25), fill=OURO_CLARO)
+    d.line((22, 24, 19, 27), fill=OURO_ESCURO, width=3)
+    d.line((26, 27, 23, 30), fill=OURO_ESCURO, width=3)
+
+
+def ima(d):
+    d.arc((5, 5, 26, 30), 180, 360, fill='#c8362e', width=7)
+    d.rectangle((5, 17, 11, 22), fill='#c8362e')
+    d.rectangle((20, 17, 26, 22), fill='#c8362e')
+    d.arc((6, 6, 25, 29), 190, 270, fill='#f07a68', width=2)
+    for x in (5, 20):
+        d.rectangle((x, 22, x + 6, 27), fill=FERRO_CLARO)
+        d.line((x + 6, 22, x + 6, 27), fill=FERRO)
+    d.point([(13, 26), (15, 28), (17, 25), (18, 28)], fill='#ffe28a')
+
+
+def bussola(d):
+    d.ellipse((3, 4, 28, 29), fill=OURO)
+    d.arc((3, 4, 28, 29), 160, 300, fill=OURO_CLARO, width=2)
+    d.ellipse((7, 8, 24, 25), fill='#efe3c4')
+    d.point([(15, 9), (16, 9), (15, 24), (16, 24), (8, 16), (23, 16)], fill='#5a4630')
+    d.polygon([(21, 10), (17, 18), (14, 15)], fill='#c8362e')
+    d.polygon([(10, 23), (17, 18), (14, 15)], fill='#3a5fa8')
+    d.point([(15, 16), (16, 17)], fill=OURO_CLARO)
+    d.rectangle((14, 1, 17, 4), fill=OURO_ESCURO)
+
+
+def olho_coruja(d):
+    d.ellipse((3, 4, 28, 28), fill='#6b4a2c')
+    for i in range(12):
+        a = i * math.pi / 6
+        d.line((16 + 8 * math.cos(a), 16 + 8 * math.sin(a), 16 + 12 * math.cos(a), 16 + 12 * math.sin(a)), fill='#a57a4a')
+    d.ellipse((7, 8, 24, 24), fill='#f2a62a')
+    d.ellipse((9, 9, 22, 21), fill='#ffd257')
+    d.ellipse((12, 11, 19, 20), fill='#15110d')
+    d.rectangle((13, 12, 14, 14), fill='#ffffff')
+
+
+def mapa_arquiteto(d):
+    d.rectangle((5, 6, 26, 26), fill='#d9c08c')
+    d.rectangle((5, 6, 26, 8), fill='#f0dfb4')
+    for y in (3, 25):
+        d.rectangle((3, y, 28, y + 3), fill='#b8925a')
+        d.line((3, y, 28, y), fill='#ecd3a0')
+    d.rectangle((8, 10, 13, 14), outline='#2f5f96')
+    d.rectangle((18, 11, 23, 16), outline='#2f5f96')
+    d.rectangle((10, 19, 16, 23), outline='#2f5f96')
+    d.line((13, 12, 18, 12), fill='#2f5f96')
+    d.line((20, 16, 20, 21, 16, 21), fill='#2f5f96')
+
+
+def calice(d):
+    d.polygon([(7, 5), (24, 5), (22, 14), (18, 18), (13, 18), (9, 14)], fill=OURO)
+    d.line((8, 6, 10, 13), fill=OURO_CLARO, width=2)
+    d.ellipse((7, 3, 24, 8), fill='#b81f38')
+    d.arc((7, 3, 24, 8), 0, 360, fill=OURO_CLARO)
+    d.rectangle((14, 18, 17, 24), fill=OURO)
+    d.line((14, 18, 14, 24), fill=OURO_CLARO)
+    d.polygon([(9, 28), (13, 24), (18, 24), (22, 28)], fill=OURO_ESCURO)
+    d.line((9, 28, 22, 28), fill=OURO)
+    d.rectangle((14, 11, 17, 14), fill='#4fd6d0')
+
+
+def pena_fenix(d):
+    d.polygon([(27, 3), (28, 11), (22, 20), (12, 26), (8, 24), (10, 16), (17, 8)], fill='#d8431f')
+    d.polygon([(26, 5), (25, 12), (19, 19), (12, 24), (12, 18), (18, 10)], fill='#f58a26')
+    d.polygon([(25, 6), (22, 13), (15, 20), (14, 18), (19, 11)], fill='#ffd257')
+    d.line((25, 6, 4, 29), fill='#fff3b8')
+    for a, b in (((26, 13), (22, 13)), ((20, 22), (17, 19)), ((10, 19), (13, 20))):
+        d.line((*a, *b), fill='#8c2412')
+
+
+def brasa(d):
+    d.polygon([(16, 2), (20, 8), (24, 11), (24, 18), (20, 22), (11, 22), (7, 17), (9, 11), (13, 9)], fill='#e0561c')
+    d.polygon([(16, 7), (20, 13), (21, 18), (18, 22), (13, 22), (10, 17), (13, 13)], fill='#ffb02e')
+    d.polygon([(16, 13), (18, 18), (16, 22), (13, 19)], fill='#fff3b8')
+    d.polygon([(5, 22), (10, 19), (20, 20), (26, 21), (28, 26), (22, 29), (9, 29), (4, 26)], fill='#4a3f3c')
+    for t in ((8, 24, 12, 26), (12, 26, 17, 23), (17, 23, 22, 27), (22, 27, 25, 24)):
+        d.line(t, fill='#ff7a2a')
+
+
+def frasco_sem_fundo(d):
+    d.rectangle((13, 6, 18, 14), fill='#a9d3e0')
+    d.ellipse((6, 11, 25, 29), fill='#a9d3e0')
+    d.pieslice((8, 13, 23, 27), 0, 360, fill='#5a2fb0')
+    d.arc((10, 15, 21, 25), 20, 300, fill='#b08aff', width=2)
+    d.arc((13, 18, 18, 22), 200, 480, fill='#e4d4ff')
+    d.rectangle((12, 5, 19, 7), fill='#d8eef4')
+    d.rectangle((13, 1, 18, 4), fill='#8a5a2b')
+    d.line((8, 17, 8, 21), fill='#ffffff')
+
+
+def mochila_sem_fim(d):
+    d.arc((11, 1, 20, 10), 180, 360, fill='#5e3a1a', width=2)
+    d.rounded_rectangle((5, 6, 26, 28), 5, fill='#8a5a2b')
+    d.rounded_rectangle((5, 6, 26, 16), 5, fill='#b07a40')
+    d.line((8, 7, 22, 7), fill='#d9a565')
+    d.rectangle((14, 14, 17, 18), fill=OURO)
+    # O símbolo do infinito no bolso.
+    d.ellipse((8, 20, 15, 26), outline='#7fd0ff')
+    d.ellipse((16, 20, 23, 26), outline='#7fd0ff')
+
+
+def ancora(d):
+    d.ellipse((12, 2, 19, 9), outline=FERRO_CLARO, width=2)
+    d.rectangle((15, 9, 17, 28), fill=FERRO)
+    d.line((15, 9, 15, 27), fill=FERRO_CLARO)
+    d.rectangle((9, 11, 22, 13), fill=FERRO)
+    d.arc((4, 9, 27, 29), 20, 160, fill=FERRO, width=3)
+    d.polygon([(3, 21), (5, 15), (9, 21)], fill=FERRO_CLARO)
+    d.polygon([(28, 21), (26, 15), (22, 21)], fill=FERRO_CLARO)
+    d.rectangle((15, 17, 17, 20), fill='#4fd6d0')
+
+
+def presa(d):
+    d.arc((5, -8, 26, 11), 20, 160, fill='#7a4a20', width=2)
+    d.rectangle((12, 8, 20, 12), fill=OURO)
+    d.line((12, 8, 20, 8), fill=OURO_CLARO)
+    d.polygon([(12, 13), (20, 13), (20, 20), (16, 26), (10, 30), (13, 23)], fill='#efe6cf')
+    d.polygon([(18, 13), (20, 13), (20, 20), (16, 26), (10, 30), (16, 23)], fill='#b9a883')
+    d.line((13, 14, 14, 21), fill='#ffffff')
+
+
+def sino(d):
+    d.ellipse((13, 1, 18, 6), outline=OURO, width=2)
+    d.ellipse((13, 23, 18, 29), fill=OURO_ESCURO)
+    d.polygon([(12, 6), (19, 6), (22, 11), (23, 19), (27, 24), (4, 24), (8, 19), (9, 11)], fill=OURO)
+    d.line((12, 8, 10, 19), fill=OURO_CLARO, width=2)
+    d.polygon([(19, 6), (22, 11), (23, 19), (27, 24), (22, 24), (20, 18)], fill=OURO_ESCURO)
+    d.line((8, 20, 23, 20), fill=OURO_ESCURO)
+
+
+def reliquias():
+    proprios = {
+        'ampulheta': ampulheta, 'moeda_dragao': moeda_dragao, 'trevo': trevo, 'chave_mestra': chave_mestra, 'ima': ima,
+        'bussola': bussola, 'olho_coruja': olho_coruja, 'mapa_arquiteto': mapa_arquiteto, 'calice': calice,
+        'pena_fenix': pena_fenix, 'brasa': brasa, 'frasco': frasco_sem_fundo, 'mochila': mochila_sem_fim, 'ancora': ancora,
+        'presa': presa, 'sino': sino,
+    }
+    # A pedra marrom vira azul, para não se perder entre as pedras do chão.
+    pedra = trocar_cor(abrir('item/misc/misc_stone'), lambda h, s, v: s > 0.15, lambda h, s, v: (195, 0.6, v * 1.35))
+    return {
+        **{nome: desenhar(pintar) for nome, pintar in proprios.items()},
+        'pedra_eco': pedra,
+        'botas': abrir('item/armour/boots4_green'),
+        'amuleto': abrir('item/amulet/celtic_yellow'),
+        'punhal': abrir('UNUSED/weapons/dagger7'),
+    }
+
+
+def bau_de_reliquia():
+    """O baú de barras douradas do pacote, com a madeira roxa: de longe, não se confunde com o comum."""
+    bau = trocar_cor(abrir('UNUSED/other/chest', ANTIGO), lambda h, s, v: s > 0.4 and v < 0.75 and h < 34, lambda h, s, v: (272, 0.62, v * 1.1))
+    return bau
+
+
 if __name__ == '__main__':
     montar_herois()
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao()), ('armaduras', armaduras_no_corpo()), ('golpes', golpes()), ('efeitos', efeitos())):
+    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao()), ('armaduras', armaduras_no_corpo()), ('golpes', golpes()), ('efeitos', efeitos()), ('reliquias', reliquias())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')

@@ -222,6 +222,8 @@ export interface FichaCombatente {
   basico?: string;
   /** Ids das passivas equipadas. */
   passivas?: string[];
+  /** De fora do personagem, como a relíquia do grupo: não ocupam espaço. */
+  passivasExtras?: HabilidadePassiva[];
   /** Encantamento elemental da arma: cada golpe causa um extra neste elemento. */
   elementoArma?: { elemento: Elemento; fracao: number };
   /** Só os inimigos têm. */
@@ -366,6 +368,8 @@ export type TipoEventoMapa =
   | 'descanso'
   | 'aventureiro'
   | 'porta_secreta'
+  /** Baú próprio, com uma relíquia dentro (`reliquias.ts`). */
+  | 'reliquia'
   /** Vêm de um bioma acima caçar o grupo, ou são o Reflexo dele (`invasores.ts`). */
   | 'invasores';
 
@@ -386,6 +390,31 @@ export interface EventoMapa {
  * venceu desde então (`INVASORES.andaresParaVoltar`).
  */
 export type Invasoes = Partial<Record<BiomaId, number | { vencidos: number }>>;
+
+export type ReliquiaId =
+  | 'ampulheta'
+  | 'moeda_dragao'
+  | 'trevo'
+  | 'chave_mestra'
+  | 'ima'
+  | 'pedra_eco'
+  | 'bussola'
+  | 'botas'
+  | 'olho_coruja'
+  | 'mapa_arquiteto'
+  | 'amuleto'
+  | 'calice'
+  | 'pena_fenix'
+  | 'brasa'
+  | 'frasco'
+  | 'mochila'
+  | 'ancora'
+  | 'presa'
+  | 'sino'
+  | 'punhal';
+
+/** As que o jogador tem, pelo bioma em que achou cada uma: cada bioma dá no máximo uma. */
+export type Reliquias = Partial<Record<BiomaId, ReliquiaId>>;
 
 /** Não muda durante a incursão; o que o jogador fez fica em `EstadoIncursao`. */
 export interface Mapa {
@@ -471,6 +500,12 @@ export interface EstadoIncursao {
   /** Inimigos que já se mexeram neste andar, por id do evento; quem não está aqui segue na origem. */
   inimigos: Record<string, InimigoNoMapa>;
   invasoes: Invasoes;
+  /** Já com as achadas nesta incursão. */
+  reliquias: Reliquias;
+  /** A equipada ao entrar na torre: vale até o grupo sair. */
+  reliquia: ReliquiaId | null;
+  /** O uso único da relíquia neste andar já foi gasto. */
+  reliquiaUsada: boolean;
   /** Na incursão inteira; a taverna só renova se houve alguma. */
   lutasVencidas: number;
   /** Quem deixou o grupo e espera na cidade. */
@@ -502,6 +537,10 @@ export type AcaoIncursao =
   | { tipo: 'usar_pocao'; item: Pocao; alvo: string }
   | { tipo: 'usar_elixir'; item: Elixir }
   | { tipo: 'descansar' }
+  /** A Brasa Eterna, em qualquer lugar, uma vez por andar. */
+  | { tipo: 'usar_reliquia' }
+  /** Com a Pedra do Eco, uma vez por andar, para uma casa já vista. */
+  | { tipo: 'teletransportar'; destino: Ponto }
   /** As três abaixo só numa pedra do acampamento, depois de descansar. */
   | { tipo: 'preparar'; id: string; preparo: Pick<Personagem, 'sequencia' | 'passivas'> }
   /** Veste uma peça achada nesta incursão; a que estava vai para a mochila. */
@@ -529,6 +568,10 @@ export type Acontecimento =
   | { tipo: 'armadilha_desarmada'; evento: EventoMapa; por?: string }
   | { tipo: 'bau'; conteudo: Inventario }
   | { tipo: 'achou_peca'; peca: Peca }
+  | { tipo: 'achou_reliquia'; reliquia: ReliquiaId; bioma: BiomaId }
+  | { tipo: 'teletransportou' }
+  /** A equipada fez efeito na hora. `alvo`: quem ela levantou. `ouro`: quanto ela deu. */
+  | { tipo: 'reliquia_agiu'; reliquia: ReliquiaId; alvo?: string; ouro?: number }
   | { tipo: 'usou_pocao'; item: Pocao; alvo: string; pv: number; pm: number }
   | { tipo: 'usou_elixir'; item: Elixir }
   | { tipo: 'convite'; personagem: Personagem }
@@ -581,6 +624,10 @@ export interface EstadoJogo {
   pecas: Peca[];
   /** Com o grupo na torre, acompanha o da incursão. */
   invasoes: Invasoes;
+  /** Com o grupo na torre, acompanha as da incursão: a derrota não as tira. */
+  reliquias: Reliquias;
+  /** A equipada, que vale para o grupo todo. Só se troca na cidade. */
+  reliquia: ReliquiaId | null;
   /** Continua aqui depois de terminar, até o jogador voltar à cidade. */
   incursao: EstadoIncursao | null;
 }

@@ -14,7 +14,7 @@ import {
 import { habilidadesDaEvolucao, repertorio } from './personagem';
 import { proximaRaridade } from './raridade';
 import { derivarSemente } from './rng';
-import type { AvancadaId, EstadoJogo, Espaco, ItemDaLoja, Oferta, Peca, Personagem, Taverna } from './types';
+import type { AvancadaId, EstadoJogo, Espaco, ItemDaLoja, Oferta, Peca, Personagem, ReliquiaId, Taverna } from './types';
 
 export function exigirCidade(jogo: EstadoJogo): void {
   if (jogo.incursao) throw new Error('O grupo está na torre');
@@ -27,6 +27,15 @@ const emOuro = (andares: number, recorde: number): number =>
 function pagar(jogo: EstadoJogo, preco: number): EstadoJogo {
   if (jogo.inventario.ouro < preco) throw new Error('Falta ouro');
   return { ...jogo, inventario: { ...jogo.inventario, ouro: jogo.inventario.ouro - preco } };
+}
+
+// Relíquias
+
+/** Uma por vez, para o grupo todo; `null` tira a que está. Vale a partir da próxima incursão. */
+export function equiparReliquia(jogo: EstadoJogo, id: ReliquiaId | null): EstadoJogo {
+  exigirCidade(jogo);
+  if (id && !Object.values(jogo.reliquias).includes(id)) throw new Error('O jogador não tem esta relíquia');
+  return { ...jogo, reliquia: id };
 }
 
 // Taverna

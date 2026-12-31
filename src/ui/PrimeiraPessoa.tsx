@@ -92,7 +92,9 @@ function oscilar(agora: number, { forca, ritmosMs }: { forca: number; ritmosMs: 
 }
 
 /** Altura de cada objeto em pé no meio da casa. */
-const ALTURA: Record<string, number> = { bau: 0.42, aventureiro: 0.75 };
+const ALTURA: Record<string, number> = { bau: 0.42, reliquia: 0.5, aventureiro: 0.75 };
+/** O baú de relíquia brilha um pouco no escuro. */
+const BRILHO: Record<string, number> = { reliquia: 0.35 };
 
 const labaredas = Array.from({ length: QUADROS_DO_FOGO }, (_, i) => labareda(i));
 const poeiras = Array.from({ length: QUADROS_DA_POEIRA }, (_, i) => poeira(i));
@@ -182,7 +184,7 @@ function placasDaCena(
   for (const ev of eventosVisiveis(cena)) {
     if (!ehLuta(ev)) {
       const altura = ALTURA[ev.tipo];
-      if (altura) por(ev.posicao, [desenho(`objetos/${ev.tipo}`)], altura, { sombra: true });
+      if (altura) por(ev.posicao, [desenho(`objetos/${ev.tipo}`)], altura, { sombra: true, ...(ev.tipo in BRILHO && { brilhoMinimo: BRILHO[ev.tipo] }) });
       continue;
     }
     const chave = inimigosDoEvento(cena, ev)[0];
@@ -249,6 +251,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora
 
   const camera = useRef<{ andar: Deslize; girar: Deslize; mapa: unknown } | null>(null);
   const inimigos = useRef(new Map<string, Deslize>());
+  const casaDeAntes = useRef(cena.posicao);
   if (camera.current?.mapa !== cena.mapa) {
     // Andar novo: aparece já no lugar, sem deslizar desde o andar de antes.
     const { x, y } = cena.posicao;
@@ -258,8 +261,12 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora
 
   useEffect(() => {
     const semAnimar = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const antes = casaDeAntes.current;
+    casaDeAntes.current = cena.posicao;
+    // Teletransporte: aparece já no lugar, sem atravessar as paredes.
+    const saltou = Math.abs(cena.posicao.x - antes.x) + Math.abs(cena.posicao.y - antes.y) > 1;
     // Um pouco mais longo que o passo: o seguinte começa antes de este parar.
-    camera.current?.andar.ir([cena.posicao.x, cena.posicao.y], semAnimar ? 0 : passoDoGrupo(cena) * 1.15);
+    camera.current?.andar.ir([cena.posicao.x, cena.posicao.y], semAnimar || saltou ? 0 : passoDoGrupo(cena) * 1.15);
     camera.current?.girar.ir([giro], semAnimar ? 0 : GIRO_MS);
     for (const ev of andantes) {
       const { x, y } = posicaoDe(cena, ev);

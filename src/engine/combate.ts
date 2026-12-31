@@ -66,7 +66,7 @@ function efeitosTrazidos(c: Combatente): EventoCombate[] {
 }
 
 function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
-  const passivas = (ficha.passivas ?? []).map((id) => buscarHabilidade(id, 'passiva'));
+  const passivas = [...(ficha.passivas ?? []).map((id) => buscarHabilidade(id, 'passiva')), ...(ficha.passivasExtras ?? [])];
   const base = aplicarPassivasDeAtributo(ficha.atributos, passivas);
   const combatente: Combatente = {
     id: ficha.id,

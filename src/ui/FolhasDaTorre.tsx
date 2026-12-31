@@ -8,6 +8,7 @@ import { NOME_ITEM, efeitoDoItem, ehElixir, horas } from './descricoes';
 import { Folha } from './Folha';
 import { FichaPeca, GradeDePecas, ordenarPecas } from './Pecas';
 import { Preparacao } from './Preparacao';
+import { ReliquiaNaMochila } from './Reliquia';
 
 interface Props {
   cena: EstadoIncursao;
@@ -51,6 +52,7 @@ export function Mochila({ cena, aoAgir, aoFechar }: Props & { aoFechar: () => vo
         </ul>
       )}
       {aberto && <DetalheDoItem item={aberto} cena={cena} aoAgir={aoAgir} />}
+      <ReliquiaNaMochila cena={cena} aoAgir={aoAgir} />
       {cena.pecas.length > 0 && (
         <section>
           <h3>Peças achadas</h3>
