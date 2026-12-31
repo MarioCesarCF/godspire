@@ -1,5 +1,5 @@
 import { ARMADILHAS, EXPLORACAO as X } from './dados/balanceamento';
-import { CHAO, FUNDO, PORTA_SECRETA, indiceDe, mesmoPonto, pontoDe, vizinhos } from './mapa';
+import { CHAO, FUNDO, PORTA_SECRETA, indiceDe, mesmoPonto, ocupa, pontoDe, vizinhos } from './mapa';
 import type { EstadoIncursao, EventoMapa, Ponto, TipoEventoMapa } from './types';
 
 const LUTAS: TipoEventoMapa[] = ['luta', 'emboscada', 'boss', 'invasores'];
@@ -25,13 +25,13 @@ export function armadilhasUsadas(e: EstadoIncursao): { evento: EventoMapa; desar
 
 /** A armadilha que o jogador vê nesta casa: fecha o caminho até alguém tentar desarmá-la. O jato não fecha. */
 export const armadilhaEm = (e: EstadoIncursao, p: Ponto): EventoMapa | undefined =>
-  eventosVisiveis(e).find((ev) => ev.tipo === 'armadilha' && ev.armadilha !== 'jato' && mesmoPonto(ev.posicao, p));
+  eventosVisiveis(e).find((ev) => ev.tipo === 'armadilha' && ev.armadilha !== 'jato' && ocupa(ev, p));
 
 /** O jato de fogo desta casa, que o jogador já viu e ninguém desligou. */
 export const jatoEm = (e: EstadoIncursao, p: Ponto): EventoMapa | undefined =>
-  eventosVisiveis(e).find((ev) => ev.armadilha === 'jato' && mesmoPonto(ev.posicao, p));
+  eventosVisiveis(e).find((ev) => ev.armadilha === 'jato' && ocupa(ev, p));
 
-/** Em que ponto do ritmo o jato está quando o relógio do andar marca `relogio`, e quanto falta para acender ou apagar. */
+/** `em` é a `posicao` do evento, a mesma para todas as casas dele. Em que ponto do ritmo o jato está quando o relógio do andar marca `relogio`, e quanto falta para acender ou apagar. */
 export function ritmoDoJato(em: Ponto, relogio: number): { aceso: boolean; falta: number } {
   const { acesoMs, apagadoMs } = ARMADILHAS.jato;
   // Cada um no seu tempo: dois no mesmo corredor não acendem juntos.
@@ -94,8 +94,7 @@ export const encostam = (a: Ponto, b: Ponto): boolean =>
 
 /** O evento dispara com o grupo nesta casa? Encostar no inimigo já começa a luta. */
 export function alcanca(e: EstadoIncursao, evento: EventoMapa, p: Ponto): boolean {
-  const onde = posicaoDe(e, evento);
-  return ehLuta(evento) ? encostam(onde, p) : mesmoPonto(onde, p);
+  return ehLuta(evento) ? encostam(posicaoDe(e, evento), p) : ocupa(evento, p);
 }
 
 /** Casas que a tocha ilumina: dentro do raio e sem parede no caminho. */
@@ -145,7 +144,7 @@ export function alcancaveis(
   for (const atual of anterior.keys()) {
     for (const v of vizinhos(lado, pontoDe(lado, atual))) {
       const i = indiceDe(lado, v);
-      if (!anterior.has(i) && revelada(e, v) && transitavel(e, v) && !evitadas(v) && !armadilhas.some((ev) => mesmoPonto(ev.posicao, v))) {
+      if (!anterior.has(i) && revelada(e, v) && transitavel(e, v) && !evitadas(v) && !armadilhas.some((ev) => ocupa(ev, v))) {
         anterior.set(i, atual);
       }
     }

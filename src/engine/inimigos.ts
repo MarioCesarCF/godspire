@@ -1,7 +1,7 @@
 /** Inimigos que andam pelo andar: rondam a origem e, do andar 51 em diante, alguns perseguem o grupo. */
 import { ARMADILHAS, EXPLORACAO, INVASORES } from './dados/balanceamento';
 import { ehLuta, encostam, jatoEm, posicaoDe, ritmoDoJato, temLinhaDeVisao, transitavel } from './exploracao';
-import { distancia, ehPatrulha, indiceDe, mesmoPonto, patrulhaDe, pontoDe, vizinhos } from './mapa';
+import { casasDoEvento, distancia, ehPatrulha, indiceDe, mesmoPonto, patrulhaDe, pontoDe, vizinhos } from './mapa';
 import { criarRng, derivarSemente } from './rng';
 import type { EstadoIncursao, EventoMapa, InimigoNoMapa, Ponto } from './types';
 
@@ -153,7 +153,7 @@ function darPasso(e: EstadoIncursao, ev: EventoMapa, i: InimigoNoMapa): void {
 function casaLivre(e: EstadoIncursao, quem: EventoMapa): (p: Ponto) => boolean {
   const ocupadas = e.mapa.eventos
     .filter((ev) => ev.id !== quem.id && ev.armadilha !== 'jato' && !e.resolvidos.includes(ev.id))
-    .map((ev) => posicaoDe(e, ev));
+    .flatMap((ev) => (ehLuta(ev) ? [posicaoDe(e, ev)] : casasDoEvento(ev)));
   return (p) => transitavel(e, p) && !ocupadas.some((o) => mesmoPonto(o, p));
 }
 

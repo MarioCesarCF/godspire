@@ -38,7 +38,7 @@ import { atenderAlarme, avancarTempo, voltarAOrigem } from './inimigos';
 import { ANDAR_DO_TOPO } from './dados/biomas';
 import { espacoDe, serveEm } from './equipamento';
 import { biomaDosInvasores, chamarInvasores, contarGuardiao, reflexoDe, reforcar } from './invasores';
-import { casaDaQueda, comPatrulhas, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, vizinhos } from './mapa';
+import { casaDaQueda, casasDoEvento, comPatrulhas, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, ocupa, vizinhos } from './mapa';
 import { atributosFinais, fichaDeCombate } from './personagem';
 import { criarRng, derivarSemente, sortear } from './rng';
 import type {
@@ -216,13 +216,14 @@ function mover(e: EstadoIncursao, destino: Ponto, saida: Acontecimento[]): void 
 function desarmar(e: EstadoIncursao, id: string, saida: Acontecimento[]): void {
   const evento = e.mapa.eventos.find((ev) => ev.id === id);
   const visivel = evento?.tipo === 'armadilha' && evento.armadilha !== 'jato' && e.conhecidos.includes(id) && !e.resolvidos.includes(id);
-  if (!visivel || !vizinhos(e.mapa.lado, e.posicao).some((p) => mesmoPonto(p, evento.posicao))) throw new Error('Não há armadilha para desarmar aqui');
+  const casa = visivel && vizinhos(e.mapa.lado, e.posicao).find((p) => ocupa(evento, p));
+  if (!casa) throw new Error('Não há armadilha para desarmar aqui');
   const tentativa = quemDesarma(e);
   if (!tentativa) throw new Error('Ninguém de pé para desarmar');
   const por = tentativa.personagem.id;
   const conseguiu = conseguiuDesarmar(e, evento, tentativa.chance);
   if (conseguiu) marcarDesarmada(e, evento, saida, por);
-  percorrer(e, [evento.posicao], true, saida, conseguiu ? undefined : por);
+  percorrer(e, [casa], true, saida, conseguiu ? undefined : por);
 }
 
 function marcarDesarmada(e: EstadoIncursao, evento: EventoMapa, saida: Acontecimento[], por?: string): void {
@@ -253,7 +254,7 @@ function percorrer(e: EstadoIncursao, rota: Ponto[], decidido: boolean, saida: A
       novos.push(...depois.novos);
       // Vale a hora em que o grupo chega à casa; sair dela não queima.
       const jato = jatoEm(e, casa);
-      if (!disparou && jato && ritmoDoJato(casa, e.relogio).aceso) {
+      if (!disparou && jato && ritmoDoJato(jato.posicao, e.relogio).aceso) {
         disparou = true;
         queimar(e, jato, saida);
       }
@@ -288,7 +289,8 @@ function iluminar(e: EstadoIncursao, saida: Acontecimento[]): EventoMapa[] {
   const novos: EventoMapa[] = [];
   for (const evento of e.mapa.eventos) {
     if (e.conhecidos.includes(evento.id) || e.resolvidos.includes(evento.id)) continue;
-    if (!iluminadas.has(indiceDe(e.mapa.lado, posicaoDe(e, evento)))) continue;
+    const casas = ehLuta(evento) ? [posicaoDe(e, evento)] : casasDoEvento(evento);
+    if (!casas.some((p) => iluminadas.has(indiceDe(e.mapa.lado, p)))) continue;
     if (ehSegredo(evento)) {
       if (e.testados.includes(evento.id)) continue;
       e.testados.push(evento.id);

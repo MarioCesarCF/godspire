@@ -7,7 +7,7 @@ import { efeitosDeArmadilha, podeDescansar, podePreparar } from '../engine/incur
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
-import { escadaDe, indiceDe, mesmoPonto, paredeDaArmadilha } from '../engine/mapa';
+import { escadaDe, indiceDe, mesmoPonto, ocupa, paredeDaArmadilha } from '../engine/mapa';
 import type {
   AcaoIncursao,
   Acontecimento,
@@ -297,8 +297,10 @@ export function Torre({ jogo, aoMudar }: Props) {
     }
     if (feito.sinal?.tipo === 'armadilha') {
       const { evento, qual } = feito.sinal;
-      const onde = feito.depois.mapa.eventos.find((ev) => ev.id === evento)?.posicao;
-      const parede = qual === 'espinhos' && onde && paredeDaArmadilha(feito.depois.mapa, onde);
+      const armadilha = feito.depois.mapa.eventos.find((ev) => ev.id === evento);
+      // Na passagem larga, olha para a parede mais perto de onde pisou.
+      const onde = armadilha && (ocupa(armadilha, feito.depois.posicao) ? feito.depois.posicao : armadilha.posicao);
+      const parede = qual === 'espinhos' && onde && (paredeDaArmadilha(feito.depois.mapa, onde) ?? paredeDaArmadilha(feito.depois.mapa, armadilha.posicao));
       setGolpe({ qual, vindo: true, giroAntes: feito.depois.mapa === cena.mapa ? giro : giroInicial(feito.depois) });
       if (parede) olharPara(parede);
     }

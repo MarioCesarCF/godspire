@@ -4,7 +4,7 @@ import { ARMADILHAS, BALANCEAMENTO, ELIXIRES, EXPLORACAO } from './dados/balance
 import { EQUIPAMENTO } from './dados/equipamento';
 import { armaDe } from './equipamento';
 import { atributosNaTorre, chanceDeDesarmar, quemDesarma } from './eventos';
-import { armadilhasUsadas, eventosVisiveis, ritmoDoJato, transitavel } from './exploracao';
+import { armadilhasUsadas, caminho, eventosVisiveis, ritmoDoJato, transitavel } from './exploracao';
 import { agir, iniciarIncursao } from './incursao';
 import { agirNaTorre, entrarNaTorre, novoJogo, voltarACidade } from './jogo';
 import { proximoPasso } from './inimigos';
@@ -599,6 +599,42 @@ describe('armadilhas', () => {
       expect(pvs(revivido).every((pv) => pv > 0)).toBe(true);
     }
     expect(alvos).toEqual(new Set(['h', 'b']));
+  });
+
+  describe('na passagem larga', () => {
+    /** Corredor de duas casas de largura, fechado em x = 4 por uma armadilha só. */
+    const larga = (qual: ArmadilhaId, muda: Partial<EstadoIncursao> = {}): EstadoIncursao => {
+      const evento: EventoMapa = { id: 'armadilha-1', tipo: 'armadilha', posicao: { x: 4, y: 1 }, armadilha: qual, tambemEm: [{ x: 4, y: 2 }] };
+      const e = tudoRevelado(incursaoEm(mapaDe(['########', '#......#', '#......#', '########'], { x: 3, y: 2 }, [evento]), dupla()));
+      return { ...e, conhecidos: ['armadilha-1'], ...muda };
+    };
+
+    it('à vista, fecha todas as casas dela, e desarma-se de qualquer uma', () => {
+      const e = larga('veneno');
+      expect(caminho(e, { x: 6, y: 1 })).toBeNull();
+      const { estado } = agir(e, { tipo: 'desarmar', evento: 'armadilha-1' });
+      expect(estado.posicao).toEqual({ x: 4, y: 2 });
+      expect(estado.resolvidos).toContain('armadilha-1');
+      expect(caminho(estado, { x: 6, y: 1 })).not.toBeNull();
+    });
+
+    it('não percebida, dispara em qualquer das casas, e uma vez só', () => {
+      const e = larga('veneno', { conhecidos: [], testados: ['armadilha-1'] });
+      const { estado, acontecimentos } = agir(e, { tipo: 'mover', destino: { x: 4, y: 2 } });
+      expect(acontecimentos.filter((a) => a.tipo === 'armadilha')).toHaveLength(1);
+      // A outra casa dela já não faz nada, na ida ou na volta.
+      const volta = agir(estado, { tipo: 'mover', destino: { x: 4, y: 1 } });
+      expect(volta.acontecimentos.some((a) => a.tipo === 'armadilha')).toBe(false);
+    });
+
+    it('o jato queima em todas as casas no mesmo ritmo', () => {
+      const { acesoMs, apagadoMs } = ARMADILHAS.jato;
+      for (let relogio = 0; relogio < acesoMs + apagadoMs; relogio += 100) {
+        const queimou = [1, 2].map((y) => agir(larga('jato', { posicao: { x: 3, y }, relogio }), { tipo: 'mover', destino: { x: 4, y } }).acontecimentos.some((a) => a.tipo === 'armadilha'));
+        expect(queimou[0]).toBe(queimou[1]);
+        expect(queimou[0]).toBe(ritmoDoJato({ x: 4, y: 1 }, relogio + EXPLORACAO.passoGrupoMs).aceso);
+      }
+    });
   });
 
   const aoLado = (e: EstadoIncursao) => ({ ...e, posicao: { x: 3, y: 1 } });

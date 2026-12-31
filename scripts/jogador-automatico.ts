@@ -67,7 +67,7 @@ function decidir(e: EstadoIncursao, elixires: 'entrada' | 'boss' | false): AcaoI
     if (!jato || !casa) return { tipo: 'mover', destino };
     if (antes) return { tipo: 'mover', destino: antes };
     const passo = passoDoGrupo(e);
-    return ritmoDoJato(casa, e.relogio + passo).aceso ? { tipo: 'esperar', ms: passo } : { tipo: 'mover', destino: casa };
+    return ritmoDoJato(jato.posicao, e.relogio + passo).aceso ? { tipo: 'esperar', ms: passo } : { tipo: 'mover', destino: casa };
   };
   const { lado } = e.mapa;
   if (Object.values(e.empates).some((n) => n >= EMPATES_PARA_DESISTIR)) return null;

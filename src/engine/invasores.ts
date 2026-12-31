@@ -1,7 +1,7 @@
 /** Monstros de um bioma acima que descem a torre atrás do grupo; no último bioma, o Reflexo: a cópia do próprio grupo. */
 import { INVASORES } from './dados/balanceamento';
 import { ANDARES_POR_BIOMA, biomaDoAndar } from './dados/biomas';
-import { CHAO, distancia, mesmoPonto } from './mapa';
+import { CHAO, distancia, ocupa } from './mapa';
 import { criarRng, derivarSemente } from './rng';
 import type { BiomaId, EventoMapa, FichaCombatente, Invasoes, Mapa } from './types';
 
@@ -89,7 +89,7 @@ function aoLadoDaEscada({ casas, eventos }: Mapa) {
   if (!escada) return undefined;
   return casas
     .flatMap((linha, y) => [...linha].map((casa, x) => ({ casa, x, y })))
-    .filter((p) => p.casa === CHAO && !eventos.some((ev) => mesmoPonto(ev.posicao, p)))
+    .filter((p) => p.casa === CHAO && !eventos.some((ev) => ocupa(ev, p)))
     .sort((a, b) => distancia(a, escada) - distancia(b, escada))
     .map(({ x, y }) => ({ x, y }))[0];
 }

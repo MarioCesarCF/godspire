@@ -377,6 +377,8 @@ export interface EventoMapa {
   posicao: Ponto;
   /** Só nas armadilhas. */
   armadilha?: ArmadilhaId;
+  /** As outras casas que a armadilha ocupa, numa passagem larga: vale como uma só, e fecha a largura toda. */
+  tambemEm?: Ponto[];
 }
 
 /**

@@ -49,6 +49,16 @@ describe('marcas das armadilhas', () => {
     expect(marcasDeArmadilha(cena(armadilha('jato'), { conhecidos: ['a'] }))[0]?.parede).toMatchObject({ x: 3 });
   });
 
+  it('na passagem larga, há uma marca em cada casa, e a chama do jato cobre todas', () => {
+    const larga = mapaDe(['#####', '#...#', '#...#', '#...#', '#####'], { x: 1, y: 1 }, [
+      { id: 'a', tipo: 'armadilha', posicao: { x: 2, y: 1 }, armadilha: 'jato', tambemEm: [{ x: 2, y: 2 }, { x: 2, y: 3 }] },
+    ]);
+    const marcas = marcasDeArmadilha({ ...cena(armadilha('jato'), { conhecidos: ['a'] }), mapa: larga });
+    expect(marcas.map((m) => m.em.y)).toEqual([1, 2, 3]);
+    expect(marcas.map((m) => m.parede?.y)).toEqual([0, undefined, 4]);
+    expect(marcas.every((m) => m.chamaDe && m.dona.y === 1)).toBe(true);
+  });
+
   it('armadilha sem tipo, de jogo salvo antigo, é de espinhos, que saem de uma parede ao lado', () => {
     const [marca] = marcasDeArmadilha(cena(armadilha(), { resolvidos: ['a'] }));
     expect(marca).toMatchObject({ qual: 'espinhos', parede: { x: 3 } });

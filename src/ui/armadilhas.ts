@@ -1,7 +1,7 @@
 /** O que as duas visões mostram das armadilhas: a marca de cada uma no andar e o golpe de quem pisou. */
 import { ARMADILHAS } from '../engine/dados/balanceamento';
 import { armadilhasUsadas, eventosVisiveis, ritmoDoJato } from '../engine/exploracao';
-import { distancia, paredeDaArmadilha } from '../engine/mapa';
+import { casasDoEvento, distancia, paredeDaArmadilha } from '../engine/mapa';
 import type { ArmadilhaId, EstadoIncursao, EventoMapa, Ponto } from '../engine/types';
 
 export interface MarcaDeArmadilha {
@@ -10,22 +10,37 @@ export interface MarcaDeArmadilha {
   qual: ArmadilhaId;
   /** Percebida, já pisada ou desarmada. */
   estado: 'ativa' | 'acionada' | 'quebrada';
+  /** A casa em que o evento está: numa passagem larga há uma marca em cada casa, todas da mesma armadilha. */
+  dona: Ponto;
   /** De onde os espinhos ou o fogo saem; sem ela, os espinhos saem do chão. */
   parede?: Ponto;
+  /** De que lado vem a chama do jato: da parede ou, no meio de uma passagem larga, da casa ao lado. */
+  chamaDe?: Ponto;
 }
 
 const tipoDe = (ev: EventoMapa): ArmadilhaId => ev.armadilha ?? 'espinhos';
 
+/** O desenho pergunta a cada quadro, e a cena só muda quando alguém age. */
+const prontas = new WeakMap<EstadoIncursao, MarcaDeArmadilha[]>();
+
 export function marcasDeArmadilha(cena: EstadoIncursao): MarcaDeArmadilha[] {
-  const marca = (ev: EventoMapa, estado: MarcaDeArmadilha['estado']): MarcaDeArmadilha => {
-    const daParede = tipoDe(ev) === 'espinhos' || tipoDe(ev) === 'jato';
-    const parede = daParede ? paredeDaArmadilha(cena.mapa, ev.posicao) : undefined;
-    return { id: ev.id, em: ev.posicao, qual: tipoDe(ev), estado, ...(parede && { parede }) };
+  const guardadas = prontas.get(cena);
+  if (guardadas) return guardadas;
+  const marcas = (ev: EventoMapa, estado: MarcaDeArmadilha['estado']): MarcaDeArmadilha[] => {
+    const qual = tipoDe(ev);
+    const casas = casasDoEvento(ev);
+    return casas.map((em) => {
+      const parede = qual === 'espinhos' || qual === 'jato' ? paredeDaArmadilha(cena.mapa, em) : undefined;
+      const chamaDe = qual === 'jato' ? (parede ?? casas.find((c) => distancia(c, em) === 1)) : undefined;
+      return { id: ev.id, em, dona: ev.posicao, qual, estado, ...(parede && { parede }), ...(chamaDe && { chamaDe }) };
+    });
   };
-  return [
-    ...eventosVisiveis(cena).filter((ev) => ev.tipo === 'armadilha').map((ev) => marca(ev, 'ativa')),
-    ...armadilhasUsadas(cena).map(({ evento, desarmada }) => marca(evento, desarmada ? 'quebrada' : 'acionada')),
+  const todas = [
+    ...eventosVisiveis(cena).filter((ev) => ev.tipo === 'armadilha').flatMap((ev) => marcas(ev, 'ativa')),
+    ...armadilhasUsadas(cena).flatMap(({ evento, desarmada }) => marcas(evento, desarmada ? 'quebrada' : 'acionada')),
   ];
+  prontas.set(cena, todas);
+  return todas;
 }
 
 export const desenhoDoBotao = ({ qual, estado }: MarcaDeArmadilha): string => {
@@ -35,7 +50,7 @@ export const desenhoDoBotao = ({ qual, estado }: MarcaDeArmadilha): string => {
 
 /** O jato avisa com uma chama pequena na boca, este tempo antes de acender. */
 const AVISO_DO_JATO_MS = 500;
-/** O tamanho da chama do jato desta casa, de 0 a 1, quando o relógio do andar marca `hora`. */
+/** O tamanho da chama do jato que está em `em` (a `dona` da marca), de 0 a 1, quando o relógio do andar marca `hora`. */
 export function chamaDoJato(em: Ponto, hora: number): number {
   const { aceso, falta } = ritmoDoJato(em, hora);
   if (!aceso) return falta < AVISO_DO_JATO_MS ? 0.25 : 0;
@@ -45,14 +60,10 @@ export function chamaDoJato(em: Ponto, hora: number): number {
 
 /** A um passo de uma pedra que ninguém percebeu, cai poeira do teto. */
 export function poeiraDoTeto(cena: EstadoIncursao): Ponto | undefined {
-  return cena.mapa.eventos.find(
-    (ev) =>
-      ev.tipo === 'armadilha' &&
-      tipoDe(ev) === 'pedra' &&
-      !cena.conhecidos.includes(ev.id) &&
-      !cena.resolvidos.includes(ev.id) &&
-      distancia(ev.posicao, cena.posicao) === 1,
-  )?.posicao;
+  return cena.mapa.eventos
+    .filter((ev) => ev.tipo === 'armadilha' && tipoDe(ev) === 'pedra' && !cena.conhecidos.includes(ev.id) && !cena.resolvidos.includes(ev.id))
+    .flatMap(casasDoEvento)
+    .find((p) => distancia(p, cena.posicao) === 1);
 }
 
 /** Em ms, depois da pisada: quando o golpe chega e quando o grupo volta a andar. Antes dele, o grupo já se virou. */

@@ -44,17 +44,17 @@ function deslocamento(cena: EstadoIncursao, ev: EventoMapa): CSSProperties | und
 }
 
 /** Segue o relógio do andar a cada quadro, sem redesenhar o mapa. O desenho sai da parede do norte. */
-function ChamaDoJato({ em, parede, hora }: { em: Ponto; parede: Ponto; hora: () => number }) {
+function ChamaDoJato({ marca: { em, dona }, de, hora }: { marca: MarcaDeArmadilha; de: Ponto; hora: () => number }) {
   const chama = useRef<SVGGElement>(null);
   const horaDeAgora = useRef(hora);
   horaDeAgora.current = hora;
   const [x, y] = [(em.x + 0.5) * CASA, (em.y + 0.5) * CASA];
-  const giro = giroDe({ x: parede.x - em.x, y: parede.y - em.y }) * 90;
+  const giro = giroDe({ x: de.x - em.x, y: de.y - em.y }) * 90;
   useEffect(() => {
     let quadro = 0;
     const desenhar = (): void => {
       quadro = requestAnimationFrame(desenhar);
-      const tamanho = chamaDoJato(em, horaDeAgora.current());
+      const tamanho = chamaDoJato(dona, horaDeAgora.current());
       chama.current?.setAttribute('transform', `rotate(${giro} ${x} ${y}) translate(${x} ${y - CASA / 2}) scale(${0.5 + tamanho / 2} ${tamanho}) translate(${-x} ${CASA / 2 - y})`);
     };
     desenhar();
@@ -69,7 +69,7 @@ function ChamaDoJato({ em, parede, hora }: { em: Ponto; parede: Ponto; hora: () 
 
 /** O botão e, depois do golpe, os espinhos; `disparou` anima os que saem agora. */
 function Armadilha({ marca, disparou, hora }: { marca: MarcaDeArmadilha; disparou: boolean; hora: () => number }) {
-  const { em, qual, estado, parede } = marca;
+  const { em, qual, estado, parede, chamaDe } = marca;
   const [x, y] = [(em.x + 0.5) * CASA, (em.y + 0.5) * CASA];
   return (
     <>
@@ -84,7 +84,7 @@ function Armadilha({ marca, disparou, hora }: { marca: MarcaDeArmadilha; disparo
           />
         </g>
       )}
-      {qual === 'jato' && estado === 'ativa' && parede && <ChamaDoJato em={em} parede={parede} hora={hora} />}
+      {qual === 'jato' && estado === 'ativa' && chamaDe && <ChamaDoJato marca={marca} de={chamaDe} hora={hora} />}
       {qual === 'pedra' && <Marca em={em} href={desenho('objetos/pedra_do_teto')} className={disparou ? 'no-teto disparou' : 'no-teto'} />}
     </>
   );
@@ -195,7 +195,7 @@ export function Mapa({ cena, principal, portaAberta, sinal, hora, aoAndar }: Pro
           {marcasDeArmadilha(cena).map((marca) => (
             <Armadilha
               // A chave muda a cada golpe para a animação recomeçar.
-              key={disparada?.evento === marca.id ? `${marca.id}/${disparada.vez}` : marca.id}
+              key={`${marca.id}/${marca.em.x},${marca.em.y}/${disparada?.evento === marca.id ? disparada.vez : ''}`}
               marca={marca}
               disparou={disparada?.evento === marca.id}
               hora={hora}

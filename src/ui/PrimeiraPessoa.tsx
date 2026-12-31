@@ -20,8 +20,8 @@ import { nicho as modeloDoNicho } from './nichos';
 import { giroDe, ladoForaDaVista, type Lado } from './olhar';
 import { aberturasDaPassagem, folhaDaPassagem, lugarDaFolha, molduraDaPassagem, paredeFurada } from './passagens';
 import { desenhoDoInimigo, desenhosDoHeroi, flutua } from './Retrato';
-import { LUZES, TEMAS, espalhar, focosDosNichos, focosDasParedes, meioDoNicho, praFora, temasDoAndar, vaoDoNicho, type Foco, type SalaComTema } from './temas';
-import { acender, assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type Placa, type Solido } from './visao';
+import { LUZES, TEMAS, espalhar, focosDosNichos, focosDasParedes, meioDoNicho, praFora, temasDoAndar, vaoDoNicho, type Foco, type FocoNoAndar, type SalaComTema } from './temas';
+import { acender, assentar, chaveDaFace, pintarVisao, textura, type Camera, type Cenario, type LuzParada, type Placa, type Solido } from './visao';
 
 /** Quanto leva virar um quarto de volta. */
 export const GIRO_MS = 200;
@@ -166,14 +166,14 @@ function placasDaCena(
     const { x, y } = fogo.posicao;
     placas.push({ x: x + 0.5, y: y + 0.5, textura: chama, altura: 0.56, base: 0.06, brilhoMinimo: 1, acesa: true });
   }
-  for (const { em, parede } of jatosAcesos(cena)) {
-    const tamanho = chamaDoJato(em, hora);
-    if (tamanho === 0 || !parede) continue;
+  for (const { em, dona, chamaDe } of jatosAcesos(cena)) {
+    const tamanho = chamaDoJato(dona, hora);
+    if (tamanho === 0 || !chamaDe) continue;
     CHAMAS_DO_JATO.forEach((longe, i) => {
       const fogo = labaredas[semAnimar ? 0 : (Math.floor(agora / (LABAREDA_MS / 2)) + i * 2) % QUADROS_DO_FOGO];
       const t = longe * tamanho - 0.5;
       const altura = (0.3 + 0.35 * longe) * tamanho;
-      if (fogo) placas.push({ x: em.x + 0.5 + (em.x - parede.x) * t, y: em.y + 0.5 + (em.y - parede.y) * t, textura: fogo, altura, base: 0.44 - altura / 3, brilhoMinimo: 1, acesa: true });
+      if (fogo) placas.push({ x: em.x + 0.5 + (em.x - chamaDe.x) * t, y: em.y + 0.5 + (em.y - chamaDe.y) * t, textura: fogo, altura, base: 0.44 - altura / 3, brilhoMinimo: 1, acesa: true });
     });
   }
   const po = poeiraDoTeto(cena);
@@ -231,7 +231,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora
   const visiveis = eventosVisiveis(cena);
   const andantes = visiveis.filter(ehLuta);
 
-  const portas = visiveis.filter((ev) => ev.tipo === 'porta_secreta').map((ev) => ev.id).join();
+  const achados = achadosDoCenario(cena);
   const enfeites = useMemo(
     () => {
       const [soltos, nasFaces] = [enfeitesDoAndar(cena, bioma), enfeitesDasOutrasFaces(cena, bioma)];
@@ -244,7 +244,7 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora
   );
   const solida = useMemo(
     () => Array.from({ length: cena.mapa.lado ** 2 }, (_, i) => !aberta(cena, pontoDe(cena.mapa.lado, i))),
-    [cena.mapa, portas, cena.resolvidos],
+    [cena.mapa, achados],
   );
 
   const camera = useRef<{ andar: Deslize; girar: Deslize; mapa: unknown } | null>(null);
@@ -389,17 +389,41 @@ function solidoDoNicho({ tema, nicho }: SalaComTema): Solido[] {
   if (!nicho) return [];
   const { x, y, giro } = meioDoNicho(nicho);
   const fora = praFora(nicho.face);
-  const malha = modeloDoNicho(tema, nicho.casas.length, nicho.fundo, (nicho.casas[0]?.x ?? 0) + (nicho.casas[0]?.y ?? 0));
+  const malha = () => modeloDoNicho(tema, nicho.casas.length, nicho.fundo, (nicho.casas[0]?.x ?? 0) + (nicho.casas[0]?.y ?? 0));
   const { cor, forca } = TEMAS[tema].luz;
   const dentro: Foco = { cor, forca: forca * 1.1, raio: nicho.fundo + 2, x: x - fora.x * nicho.fundo * 0.45, y: y - fora.y * nicho.fundo * 0.45, z: 0.05 };
-  return [assentar(colocar(malha, { x, y, giro }), x, y, 0, [dentro], Math.max(nicho.casas.length / 2, nicho.fundo))];
+  return [assentar(() => colocar(malha(), { x, y, giro }), x, y, 0, [dentro], Math.max(nicho.casas.length / 2, nicho.fundo))];
+}
+
+/**
+ * O que o grupo já achou e muda o cenário. As listas de `cena` são outras a cada passo, mesmo com tudo igual: comparar por
+ * elas refaria o andar inteiro a cada casa.
+ */
+const achadosDoCenario = ({ mapa, conhecidos }: EstadoIncursao): string =>
+  mapa.eventos.filter((ev) => (ev.tipo === 'porta_secreta' || ev.tipo === 'descanso') && conhecidos.includes(ev.id)).map((ev) => ev.id).join();
+
+let iluminado: { de: unknown[]; focos: FocoNoAndar[]; luzes: LuzParada | undefined } | null = null;
+
+/** As luzes paradas não dependem das texturas: guardadas à parte, não se refazem enquanto elas carregam. */
+function iluminacao(cena: EstadoIncursao, solida: boolean[], enfeites: NaCena['enfeites'], bioma: string) {
+  const de = [cena.mapa, solida, achadosDoCenario(cena)];
+  if (iluminado?.de.every((v, i) => v === de[i])) return iluminado;
+  const fogo = fogueira(cena);
+  const focos = [
+    ...(fogo ? [espalhar(cena, { ...CLARAO_DA_FOGUEIRA, x: fogo.posicao.x + 0.5, y: fogo.posicao.y + 0.5 }, fogo.posicao)] : []),
+    ...focosDosNichos(cena, enfeites.temas),
+    ...focosDasParedes(cena, enfeites.luzes),
+    ...focosDeFora(cena, bioma, enfeites.alturas),
+  ];
+  iluminado = { de, focos, luzes: acender(focos, cena.mapa.lado) };
+  return iluminado;
 }
 
 let montado: { de: unknown[]; feito: Cenario } | null = null;
 
 /** As texturas do andar. Refeito enquanto alguma ainda carrega e quando o andar muda. */
 function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): Cenario {
-  const de = [cena.mapa, solida, cena.conhecidos, cena.resolvidos, portaAberta];
+  const de = [cena.mapa, solida, achadosDoCenario(cena), portaAberta];
   if (montado?.de.every((v, i) => v === de[i])) return montado.feito;
   const { lado } = cena.mapa;
   let falta = false;
@@ -411,7 +435,7 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
   const pisos = variacoes(`cenario/${bioma}/chao`).map(pegar);
   const muros = variacoes(`cenario/${bioma}/parede`).map(pegar);
   const tetos = variacoes(`cenario/${bioma}/teto`).map(pegar);
-  const sobreposta: Cenario['sobreposta'] = new Map();
+  const sobreposta: Cenario['sobreposta'] = [];
   const naParede: Cenario['naParede'] = new Map();
   const vaos: Cenario['vaos'] = new Map();
   const portas: Objeto[] = [];
@@ -420,7 +444,7 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
     if (lugar === 'encosto' || lugar === 'teto' || temModelo(lugar === 'parede' ? 'parede' : 'pequeno', nome)) continue;
     const t = pegar(desenho(`enfeites/${nome}`));
     if (!t) continue;
-    if (lugar === 'chao') sobreposta.set(indiceDe(lado, em), t);
+    if (lugar === 'chao') sobreposta[indiceDe(lado, em)] = t;
     else if (lugar === 'parede') naParede.set(chaveDaFace(indiceDe(lado, em), 2), t);
   }
   for (const { em, face, nome } of enfeites.nasFaces) {
@@ -459,12 +483,7 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
     nicho?.casas.forEach((casa, i) => vaos.set(chaveDaFace(indiceDe(lado, casa), nicho.face), vaoDoNicho(nicho, i)));
   }
   const fogo = fogueira(cena);
-  const focos = [
-    ...(fogo ? [espalhar(cena, { ...CLARAO_DA_FOGUEIRA, x: fogo.posicao.x + 0.5, y: fogo.posicao.y + 0.5 }, fogo.posicao)] : []),
-    ...focosDosNichos(cena, enfeites.temas),
-    ...focosDasParedes(cena, enfeites.luzes),
-    ...focosDeFora(cena, bioma, enfeites.alturas),
-  ];
+  const { focos, luzes } = iluminacao(cena, solida, enfeites, bioma);
   const doAcampamento = fogo ? objetosDoAcampamento(cena, fogo.posicao, assentos(cena, fogo)) : [];
   const feito: Cenario = {
     lado,
@@ -482,10 +501,10 @@ function montarCenario({ cena, solida, enfeites, bioma, portaAberta }: NaCena): 
       // Na divisa das duas casas, a luz que vale é a da casa da frente.
       const fora = porte === 'parede' ? 0.1 : 0;
       const casa = { x: Math.floor(x + Math.sin(giro) * fora), y: Math.floor(y - Math.cos(giro) * fora) };
-      const solido = assentar(colocar(malha ?? modelo(porte, nome, variacao), { x, y, z, giro, escala }), x, y, malha ? 0 : RAIO_DA_SOMBRA[porte] * escala, focos.filter((f) => f.casas.has(indiceDe(lado, casa))));
-      return { ...solido, noPiso: porte === 'grande' || porte === 'pequeno', ...(soDeFrente && { frente: [Math.sin(giro), -Math.cos(giro)] as const }) };
+      const solido = assentar(() => colocar(malha ?? modelo(porte, nome, variacao), { x, y, z, giro, escala }), x, y, malha ? 0 : RAIO_DA_SOMBRA[porte] * escala, focos.filter((f) => f.casas.has(indiceDe(lado, casa))));
+      return Object.assign(solido, { noPiso: porte === 'grande' || porte === 'pequeno', ...(soDeFrente && { frente: [Math.sin(giro), -Math.cos(giro)] as const }) });
     })),
-    luzes: acender(focos, lado),
+    luzes,
   };
   montado = falta ? null : { de, feito };
   return feito;

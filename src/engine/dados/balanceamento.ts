@@ -200,6 +200,8 @@ export const MAPA = {
   armadilhas: 2,
   baus: 2,
   chanceAventureiro: 0.2,
+  /** Nas plantas com `armadilhaAte`: quem dá a volta numa armadilha anda pelo menos isto, e duas nunca ficam mais perto que `folga`. */
+  armadilhaLarga: { volta: 10, folga: 8 },
   /** Chance de a primeira armadilha do andar ser a do bioma (`bioma` em `ARMADILHAS`). */
   chanceArmadilhaDoBioma: 0.6,
   /** O último bioma: andar maior, com mais salas, lutas e armadilhas. Troca as medidas de cima. */
@@ -237,6 +239,8 @@ export interface Planta {
   lagoNaSala?: boolean;
   /** Quantas casas de rocha dos lados dos corredores viram vazio. */
   vazio?: number;
+  /** Onde há passagem larga: cada armadilha fecha a largura toda, até tantas casas, e só fica onde não dá para dar a volta. */
+  armadilhaAte?: number;
 }
 
 /** A planta de cada bioma. Os passos até o guardião ficam na média de quando todos usavam a mesma: 38, e 53 no último. */
@@ -245,12 +249,12 @@ export const PLANTAS: Record<BiomaId, Planta> = {
   catacumbas: { disposicao: 'fileiras', lado: [2, 3], forma: 'reta', corredor: { largura: 1, variacao: 1, curva: 12 }, corredoresExtras: 4, passos: [26, 50], alcovas: 9 },
   gelo: { disposicao: 'solta', salas: [7, 8], lado: [4, 6], forma: 'roida', corredor: { largura: 1, variacao: 12, curva: 2 }, corredoresExtras: 4, passos: [24, 46], lagoNaSala: true, bacias: 2 },
   ruinas: { disposicao: 'solta', salas: [8, 10], lado: [3, 5], forma: 'colunas', corredor: { largura: 1, variacao: 4, curva: 4 }, corredoresExtras: 3, passos: [26, 50], desabadas: 4, bacias: 6 },
-  bosque: { disposicao: 'solta', salas: [8, 10], lado: [4, 5], forma: 'redonda', corredor: { largura: 2, variacao: 12, curva: 1 }, corredoresExtras: 3, passos: [26, 50], bacias: 4 },
+  bosque: { disposicao: 'solta', salas: [8, 10], lado: [4, 5], forma: 'redonda', corredor: { largura: 2, variacao: 12, curva: 1 }, corredoresExtras: 3, passos: [26, 50], bacias: 4, armadilhaAte: 4 },
   vulcao: { disposicao: 'lago', salas: [8, 10], lado: [3, 4], forma: 'roida', corredor: { largura: 1, variacao: 10, curva: 4 }, corredoresExtras: 4, passos: [26, 50] },
   cidadela: { disposicao: 'malha', salas: [9, 11], lado: [3, 3], forma: 'reta', corredor: { largura: 1, variacao: 1, curva: 0 }, corredoresExtras: 4, passos: [26, 50] },
-  elfos: { disposicao: 'espelho', salas: [9, 9], lado: [3, 4], forma: 'reta', corredor: { largura: 2, variacao: 1, curva: 10 }, corredoresExtras: 1, passos: [26, 50] },
+  elfos: { disposicao: 'espelho', salas: [9, 9], lado: [3, 4], forma: 'reta', corredor: { largura: 2, variacao: 1, curva: 10 }, corredoresExtras: 1, passos: [26, 50], armadilhaAte: 4 },
   abismo: { disposicao: 'solta', lado: [3, 4], forma: 'roida', corredor: { largura: 1, variacao: 8, curva: 4 }, corredoresExtras: 4, passos: [26, 50], vazio: 2 },
-  deuses: { disposicao: 'avenida', lado: [3, 4], forma: 'reta', corredor: { largura: 1, variacao: 2, curva: 8 }, corredoresExtras: 5, passos: [38, 68] },
+  deuses: { disposicao: 'avenida', lado: [3, 4], forma: 'reta', corredor: { largura: 1, variacao: 2, curva: 8 }, corredoresExtras: 5, passos: [38, 68], armadilhaAte: 4 },
 };
 
 export const EXPLORACAO = {

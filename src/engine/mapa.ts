@@ -52,6 +52,10 @@ export function paredeDaArmadilha(mapa: Mapa, armadilha: Ponto): Ponto | undefin
   );
 }
 
+/** Todas as casas do evento: só a armadilha de passagem larga tem mais de uma. */
+export const casasDoEvento = (ev: EventoMapa): Ponto[] => [ev.posicao, ...(ev.tambemEm ?? [])];
+export const ocupa = (ev: EventoMapa, p: Ponto): boolean => casasDoEvento(ev).some((c) => mesmoPonto(c, p));
+
 type RegraDeArmadilha = { desde: number; bioma?: BiomaId; maximoPorAndar?: number; foraDe?: readonly BiomaId[] };
 
 /** O tipo de cada armadilha do andar. Semente própria: não muda o resto do mapa. */
@@ -78,7 +82,7 @@ export function comPatrulhas(mapa: Mapa): Mapa {
   const grade = mapa.casas.map((linha) => [...linha]);
   for (const alarme of mapa.eventos.filter((ev) => ev.armadilha === 'alarme')) {
     const perto = [...passosDesde(grade, alarme.posicao)].find(
-      ([i, passos]) => passos >= ARMADILHAS.alarme.patrulhaLonge && !eventos.some((ev) => mesmoPonto(ev.posicao, pontoDe(mapa.lado, i))),
+      ([i, passos]) => passos >= ARMADILHAS.alarme.patrulhaLonge && !eventos.some((ev) => ocupa(ev, pontoDe(mapa.lado, i))),
     );
     if (perto) eventos.push({ id: `${PREFIXO_PATRULHA}${alarme.id}`, tipo: 'luta', posicao: pontoDe(mapa.lado, perto[0]) });
   }
@@ -95,7 +99,7 @@ export function casaDaQueda(mapa: Mapa, de: Ponto): Ponto {
   const longe = (a: Ponto, b: Ponto): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
   const casas = [...passosDesde(grade, mapa.entrada).keys()]
     .map((i) => pontoDe(mapa.lado, i))
-    .filter((p) => mapa.eventos.every((ev) => distancia(ev.posicao, p) >= ARMADILHAS.alcapao.longeDeInimigo));
+    .filter((p) => mapa.eventos.every((ev) => casasDoEvento(ev).every((c) => distancia(c, p) >= ARMADILHAS.alcapao.longeDeInimigo)));
   return casas.reduce((melhor, p) => (longe(p, de) < longe(melhor, de) ? p : melhor), casas[0] ?? mapa.entrada);
 }
 
@@ -114,7 +118,7 @@ export function gerarMapa(semente: number, andar: number, garantirAventureiro = 
     casas: grade.map((linha) => linha.join('')),
     salas: salaSecreta ? [...salas, salaSecreta.sala] : salas,
     entrada: centro(entrada),
-    eventos: posicionarEventos(grade, { salas, entrada, guardiao, acampamento }, salaSecreta, garantirAventureiro, rng, andar, medidas, tiposDeArmadilha(semente, andar)),
+    eventos: posicionarEventos(grade, { salas, entrada, guardiao, acampamento }, salaSecreta, garantirAventureiro, rng, andar, medidas, tiposDeArmadilha(semente, andar), planta.armadilhaAte),
   };
 }
 
@@ -168,6 +172,7 @@ function posicionarEventos(
   andar: number,
   { lutas }: Medidas,
   armadilhas: ArmadilhaId[],
+  armadilhaAte: number | undefined,
 ): EventoMapa[] {
   const lado = grade.length;
   const entrada = centro(salaDaEntrada);
@@ -212,6 +217,71 @@ function posicionarEventos(
     .filter((p) => distancia(p, entrada) > M.folgaDaEntrada);
   const emboscadas = M.emboscadas + (andar >= M.emboscadaExtraDesde ? 1 : 0);
   for (let i = 0; i < emboscadas; i++) por('emboscada', corredores);
-  for (const armadilha of armadilhas) por('armadilha', corredores, 'armadilha', armadilha);
+  if (armadilhaAte === undefined) {
+    for (const armadilha of armadilhas) por('armadilha', corredores, 'armadilha', armadilha);
+    return eventos;
+  }
+  const faixas = rng.embaralhar(faixasDoCorredor(grade, corredores, armadilhaAte));
+  const postas: Ponto[] = [];
+  for (const armadilha of armadilhas) {
+    const daParede = armadilha === 'espinhos' || armadilha === 'jato';
+    const encosta = (p: Ponto): boolean => vizinhos(lado, p).some((v) => ler(grade, v) === PAREDE);
+    const faixa = faixas.find((casas) =>
+      casas.every((p) => !ocupadas.has(indiceDe(lado, p)) && postas.every((q) => distancia(p, q) >= M.armadilhaLarga.folga)) && (!daParede || casas.some(encosta)));
+    const posicao = faixa && (faixa.find(encosta) ?? faixa[0]);
+    // Sem passagem livre, vale uma casa qualquer de corredor.
+    if (!posicao) {
+      por('armadilha', corredores, 'armadilha', armadilha);
+      continue;
+    }
+    postas.push(...faixa);
+    for (const p of faixa) ocupadas.add(indiceDe(lado, p));
+    const tambemEm = faixa.filter((p) => p !== posicao);
+    const n = (contagem.get('armadilha') ?? 0) + 1;
+    contagem.set('armadilha', n);
+    eventos.push({ id: `armadilha-${n}`, tipo: 'armadilha', posicao, armadilha, ...(tambemEm.length > 0 && { tambemEm }) });
+  }
   return eventos;
+}
+
+/**
+ * Os lugares em que uma armadilha fecha a passagem: de uma beirada à outra de um trecho reto de corredor, em até `maxima`
+ * casas, onde quem quisesse passar por outro lado teria de dar uma volta grande.
+ */
+function faixasDoCorredor(grade: Grade, corredores: Ponto[], maxima: number): Ponto[][] {
+  const lado = grade.length;
+  const doCorredor = new Set(corredores.map((p) => indiceDe(lado, p)));
+  const chao = (p: Ponto): boolean => ler(grade, p) === CHAO;
+  const fechada = (p: Ponto): boolean => [PAREDE, FUNDO].includes(ler(grade, p));
+  return corredores.flatMap((inicio) =>
+    [{ x: 1, y: 0 }, { x: 0, y: 1 }].flatMap(({ x, y }) => {
+      if (!fechada({ x: inicio.x - x, y: inicio.y - y })) return [];
+      const casas: Ponto[] = [];
+      let p = inicio;
+      for (; chao(p) && casas.length <= maxima; p = { x: p.x + x, y: p.y + y }) casas.push(p);
+      if (casas.length > maxima || !fechada(p) || !casas.every((c) => doCorredor.has(indiceDe(lado, c)))) return [];
+      // Atravessa-se na outra direção: `y` e `x` trocados.
+      const [antes, depois] = [-1, 1].map((s) => casas.map((c) => ({ x: c.x + s * y, y: c.y + s * x }))) as [Ponto[], Ponto[]];
+      if (![...antes, ...depois].every(chao)) return [];
+      return daVolta(grade, casas, antes, depois) >= M.armadilhaLarga.volta ? [casas] : [];
+    }),
+  );
+}
+
+/** Quantos passos de um lado ao outro da faixa sem passar por ela; para de contar em `armadilhaLarga.volta`. */
+function daVolta(grade: Grade, faixa: Ponto[], antes: Ponto[], depois: Ponto[]): number {
+  const lado = grade.length;
+  const vistas = new Set([...faixa, ...antes].map((p) => indiceDe(lado, p)));
+  const fim = new Set(depois.map((p) => indiceDe(lado, p)));
+  let beira = antes;
+  for (let passos = 1; passos < M.armadilhaLarga.volta && beira.length > 0; passos++) {
+    beira = beira.flatMap((p) => vizinhos(lado, p)).filter((v) => {
+      const i = indiceDe(lado, v);
+      if (vistas.has(i) || ler(grade, v) !== CHAO) return false;
+      vistas.add(i);
+      return true;
+    });
+    if (beira.some((p) => fim.has(indiceDe(lado, p)))) return passos;
+  }
+  return M.armadilhaLarga.volta;
 }

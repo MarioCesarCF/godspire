@@ -256,6 +256,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   | Runa sombria | 71 | Todos os de pé perdem 35% da mana máxima |
   | Alçapão | 81 | O grupo cai um andar, e cada um perde 10% da vida máxima. Não derruba |
 
+  - **Na passagem larga, uma só fecha tudo** (31/12): no Bosque, nos Elfos e nos Deuses (`armadilhaAte` em `PLANTAS`), a armadilha
+    vai de uma beirada à outra, em até 4 casas, e vale como uma: vista, desarmada ou pisada em qualquer casa, resolve-se
+    inteira. Antes ficava numa casa só, e bastava passar ao lado. Só fica onde a volta por outro caminho tem 10 passos ou
+    mais, e duas ficam a pelo menos 8 casas uma da outra. O andar já começado segue com as que tinha (versão 22). Medido
+    (andares 45, 75 e 95, 200 sementes, peças Comuns): o andar completo ficou igual, dentro da margem (±7 pontos); quem
+    não tem Ladino nem Arqueiro aciona perto de 60% mais armadilhas no Bosque.
   - **As dos biomas altos** (30/12, `planos/armadilhas-novas.md`): o jato é do Vulcão, a runa sombria, dos Elfos, e o
     alçapão, do Abismo. No seu bioma, a primeira armadilha do andar é a dele em 60% das vezes (`chanceArmadilhaDoBioma`).
     O Reino dos Deuses não tem tipo próprio: repete todos.
@@ -723,7 +729,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   - **Estados:** pisado, afunda e se apaga; desarmado, fica partido; nos dois, o sinal some. O não percebido só aparece depois da
     pisada. As marcas ficam até o grupo subir; no minimapa, só a ativa tem cor. A visão de cima, desligada, mantém os botões.
   - **Golpe:** o grupo fica parado de 0,6 a 1,6 s, e a vida só desce na carta quando o golpe chega. Os espinhos saltam da parede,
-    com o grupo virado para ela, e ficam um pouco para fora, também na desarmada. A pedra desce numa corrente e volta ao
+    com o grupo virado para ela (na passagem larga, das duas paredes), e ficam um pouco para fora, também na desarmada. A pedra desce numa corrente e volta ao
     teto, à vista. O veneno solta uma fumaça verde que cobre a visão, menos as cartas; o gelo dá um clarão azul e o alarme,
     um dourado. Tempos em `src/ui/armadilhas.ts`.
   - **Jato, runa sombria e alçapão** (30/12): o jato não tem gatilho, só o chão queimado e a boca na parede; a chama segue o
@@ -813,6 +819,10 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — marca de cada andar** (30/12): alagado, desabado, tomado por teias, às escuras, em festa, florido ou ossário,
   conforme o bioma, pela semente e sem repetir a do andar anterior. Muda os objetos, as luzes de parede e a cor da tocha; o
   último andar do bioma é o mais carregado. Só visual: "às escuras" não encurta o alcance da tocha. Em `src/ui/marcas.ts`.
+- **Decidido — desempenho da primeira pessoa** (31/12): o cenário do andar só se refaz quando muda algo que se vê nele (porta
+  secreta ou fogueira achada, escada aberta), nunca a cada passo; cada objeto só é preparado quando aparece na tela pela
+  primeira vez. Antes, o andar inteiro se refazia a cada casa: no computador, 36 ms no Abismo e nos Deuses, 22 no Vulcão
+  e de 5 a 17 nos outros, várias vezes mais no celular. Agora fica abaixo de 1 ms em todos.
 - **Decidido — desempenho do mapa:** o andar é desenhado inteiro uma vez, ao entrar (`src/ui/cenario.ts`), e
   uma camada de escuridão esconde o não revelado. Detalhe de cenário novo entra nesse desenho, para não
   pesar ao andar.

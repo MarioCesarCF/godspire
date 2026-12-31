@@ -1,5 +1,5 @@
 import { aberta, temLinhaDeVisao } from '../engine/exploracao';
-import { CHAO, PAREDE, distancia, escadaDe, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe } from '../engine/mapa';
+import { CHAO, PAREDE, casasDoEvento, escadaDe, indiceDe, mesmoPonto, paredeDaArmadilha } from '../engine/mapa';
 import { criarRng, derivarSemente } from '../engine/rng';
 import type { EstadoIncursao, Mapa, Ponto, Sala } from '../engine/types';
 import type { Vetor } from './malhas';
@@ -180,7 +180,7 @@ const LARGURA_DO_NICHO = 3;
 /** O maior trecho de parede inteira em volta da sala; no empate, o que entra mais fundo na rocha. */
 function acharNicho(mapa: Mapa, sala: Sala, fundoMax: number): Nicho | undefined {
   const porta = escadaDe(mapa)?.porta;
-  const deArmadilha = mapa.eventos.flatMap((ev) => (ev.armadilha ? [paredeDaArmadilha(mapa, ev.posicao)] : []));
+  const deArmadilha = mapa.eventos.flatMap((ev) => (ev.armadilha ? casasDoEvento(ev).map((p) => paredeDaArmadilha(mapa, p)) : []));
   const rocha = (p: Ponto): boolean => mapa.casas[p.y]?.[p.x] === PAREDE && !(porta && mesmoPonto(p, porta));
   let melhor: Nicho | undefined;
   for (const face of [2, 0, 1, 3]) {
@@ -250,9 +250,12 @@ export interface FocoNoAndar extends Foco {
 export function espalhar(cena: EstadoIncursao, foco: Foco, de: Ponto): FocoNoAndar {
   const { lado } = cena.mapa;
   const casas = new Set<number>();
-  for (let i = 0; i < lado ** 2; i++) {
-    const p = pontoDe(lado, i);
-    if (distancia(p, de) <= Math.ceil(foco.raio) && aberta(cena, p) && temLinhaDeVisao(cena, de, p)) casas.add(indiceDe(lado, p));
+  const longe = Math.ceil(foco.raio);
+  for (let y = Math.max(0, de.y - longe); y <= Math.min(lado - 1, de.y + longe); y++) {
+    for (let x = Math.max(0, de.x - longe); x <= Math.min(lado - 1, de.x + longe); x++) {
+      const p = { x, y };
+      if (aberta(cena, p) && temLinhaDeVisao(cena, de, p)) casas.add(indiceDe(lado, p));
+    }
   }
   return { ...foco, casas };
 }

@@ -2,7 +2,7 @@
  * O que enche o alto das salas de teto alto e o que fica no meio da lava, da água e do vazio. Os altos são presos na
  * face da parede (y = 0, o lado de fora é -y), de z = 1 até `teto`.
  */
-import { CHAO, FUNDO, PAREDE, escadaDe, mesmoPonto, pontoDe } from '../engine/mapa';
+import { CHAO, FUNDO, PAREDE, escadaDe, mesmoPonto, ocupa, pontoDe } from '../engine/mapa';
 import { criarRng, derivarSemente, type Rng } from '../engine/rng';
 import type { EstadoIncursao } from '../engine/types';
 import { fundoDo, type AlturaDoAndar } from './alturas';
@@ -152,7 +152,7 @@ export function objetosAltos({ mapa, semente, andar }: Andar, bioma: string, { t
       });
     });
     const hex = COLUNA[bioma];
-    if (!hex || aqui !== CHAO || (pe && mesmoPonto(pe, p)) || mapa.eventos.some((ev) => mesmoPonto(ev.posicao, p))) continue;
+    if (!hex || aqui !== CHAO || (pe && mesmoPonto(pe, p)) || mapa.eventos.some((ev) => ocupa(ev, p))) continue;
     const [dx, dy] = [casa(p.x + 1, p.y) === PAREDE ? 1 : -1, casa(p.x, p.y + 1) === PAREDE ? 1 : -1];
     const canto = casa(p.x + dx, p.y) === PAREDE && casa(p.x, p.y + dy) === PAREDE && casa(p.x - dx, p.y) === CHAO && casa(p.x, p.y - dy) === CHAO;
     if (!canto || !rng.chance(CHANCE_DA_COLUNA)) continue;

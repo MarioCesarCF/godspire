@@ -1,4 +1,4 @@
-import { CHAO, FUNDO, PORTA_SECRETA, distancia, escadaDe, indiceDe, mesmoPonto, pontoDe } from '../engine/mapa';
+import { CHAO, FUNDO, PORTA_SECRETA, distancia, escadaDe, indiceDe, mesmoPonto, ocupa, pontoDe } from '../engine/mapa';
 import { criarRng, derivarSemente, sortearPorPeso } from '../engine/rng';
 import type { EstadoIncursao, Ponto } from '../engine/types';
 import type { AlturaDoAndar } from './alturas';
@@ -225,7 +225,7 @@ export function objetosDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
   const tomada = faceTomada({ mapa }, temas);
 
   return Array.from({ length: mapa.lado ** 2 }, (_, i) => pontoDe(mapa.lado, i)).flatMap((em): Objeto[] => {
-    if (casa(em) !== CHAO || mapa.eventos.some((ev) => mesmoPonto(ev.posicao, em))) return [];
+    if (casa(em) !== CHAO || mapa.eventos.some((ev) => ocupa(ev, em))) return [];
     if (fogo && distancia(fogo, em) <= 1) return [];
     if (escada && mesmoPonto(escada.pe, em)) return [];
     const vizinha = (dx: number, dy: number): string | undefined => casa({ x: em.x + dx, y: em.y + dy });
@@ -279,7 +279,7 @@ const DO_ACAMPAMENTO = ['tenda', 'lenha', 'cama'];
  */
 export function objetosDoAcampamento({ mapa }: Pick<EstadoIncursao, 'mapa'>, fogo: Ponto, pedras: Ponto[]): Objeto[] {
   const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
-  const livre = (p: Ponto): boolean => !mapa.eventos.some((ev) => mesmoPonto(ev.posicao, p));
+  const livre = (p: Ponto): boolean => !mapa.eventos.some((ev) => ocupa(ev, p));
   const por = (nome: string, x: number, y: number, giro: number, variacao = 0): Objeto => ({
     porte: 'grande', nome, variacao, x: x + 0.5, y: y + 0.5, giro, escala: 1,
   });
@@ -340,7 +340,7 @@ export function enfeitesDoAndar(
   const escada = escadaDe(mapa);
   for (let i = 0; i < mapa.lado ** 2; i++) {
     const em = pontoDe(mapa.lado, i);
-    if (mapa.eventos.some((ev) => mesmoPonto(ev.posicao, em))) continue;
+    if (mapa.eventos.some((ev) => ocupa(ev, em))) continue;
     if (escada && (mesmoPonto(escada.porta, em) || mesmoPonto(escada.pe, em))) continue;
     // Nas pedras do acampamento não cabe mais nada.
     if (fogo && casa(em) === CHAO && distancia(fogo, em) <= 1) continue;

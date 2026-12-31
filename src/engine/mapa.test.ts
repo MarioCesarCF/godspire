@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARMADILHAS, MAPA, PLANTAS } from './dados/balanceamento';
 import { BIOMAS, biomaDoAndar } from './dados/biomas';
 import { passosDesde } from './grade';
-import { CHAO, FUNDO, PAREDE, PORTA_SECRETA, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe, vizinhos } from './mapa';
+import { CHAO, FUNDO, PAREDE, PORTA_SECRETA, casasDoEvento, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe, vizinhos } from './mapa';
 import type { Mapa } from './types';
 
 /** Trinta de cada bioma. */
@@ -238,6 +238,32 @@ describe('gerarMapa', () => {
         expect(parede).not.toEqual(escadaDe(m)?.porta);
       }
     }
+  });
+
+  it('nas plantas de passagem larga, uma armadilha só fecha a passagem de beirada a beirada', () => {
+    let [todas, fecham, largas] = [0, 0, 0];
+    for (const m of ['bosque', 'elfos', 'deuses'].flatMap(doBioma)) {
+      const casa = (x: number, y: number): string | undefined => m.casas[y]?.[x];
+      const armadilhas = m.eventos.filter((e) => e.tipo === 'armadilha');
+      const casas = armadilhas.map(casasDoEvento);
+      expect(casas.flat().every((p) => casa(p.x, p.y) === CHAO)).toBe(true);
+      expect(new Set(m.eventos.flatMap(casasDoEvento).map((p) => indiceDe(m.lado, p))).size).toBe(m.eventos.flatMap(casasDoEvento).length);
+      for (const faixa of casas) {
+        todas++;
+        if (faixa.length > 1) largas++;
+        const [xs, ys] = [faixa.map((p) => p.x), faixa.map((p) => p.y)];
+        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const deitada = casa(x0 - 1, y0) !== CHAO && casa(x1 + 1, y0) !== CHAO && y0 === y1;
+        const emPe = casa(x0, y0 - 1) !== CHAO && casa(x0, y1 + 1) !== CHAO && x0 === x1;
+        if (deitada || emPe) fecham++;
+      }
+    }
+    expect(fecham / todas).toBeGreaterThan(0.97);
+    expect(largas / todas).toBeGreaterThan(0.4);
+  });
+
+  it('nas outras plantas, cada armadilha ocupa uma casa', () => {
+    for (const m of MAPAS.filter((m) => PLANTAS[biomaDoAndar(m.andar).id].armadilhaAte === undefined)) expect(m.eventos.every((e) => e.tambemEm === undefined)).toBe(true);
   });
 
   it('parte dos andares tem sala secreta', () => {

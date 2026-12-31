@@ -19,7 +19,7 @@ const ler = (versao: number): unknown =>
   JSON.parse(readFileSync(new URL(`./salvos-teste/versao-${versao}.json`, import.meta.url), 'utf8'));
 
 // Gravados pelo motor de cada versão (68c4f6a, 8882ad9, 47d9baa, aee0702, 768deb0, 7147b36, 52c6013, 3a6c7f2,
-// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b, a52fc88, bf1cff1 e a5add76).
+// 5f69596, 0f290d0, 3ae37b5, 950f9d7, 038f26c, f4e4e1b, a52fc88, bf1cff1, a5add76 e 3823738).
 // Não editar à mão.
 const SALVOS = ler(1) as Record<
   'cidade' | 'comReserva' | 'noMeioDoAndar' | 'incursaoTerminada',
@@ -44,6 +44,7 @@ const SALVOS_V17 = ler(17) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V18 = ler(18) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V19 = ler(19) as Record<'cidade' | 'noMeioDoAndar', EstadoJogo>;
 const SALVOS_V20 = ler(20) as Record<'cidade' | 'noMeioDoAndar' | 'noTopo', EstadoJogo>;
+const SALVOS_V21 = ler(21) as Record<'cidade' | 'comArmadilha' | 'comJato', EstadoJogo>;
 const AGORA = 1_765_300_000_000;
 /** Campos que as versões 5 e 6 acrescentam: elixires, efeitos na torre e a conquista. */
 const DA_VERSAO_5 = ['buffs', 'conquistou', ...Object.keys(INVENTARIO_VAZIO).filter((k) => k.startsWith('elixir_'))];
@@ -751,6 +752,25 @@ describe('converter da versão 20', () => {
       expect(agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo.incursao).not.toBeNull();
       expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
     }
+  });
+});
+
+describe('converter da versão 21', () => {
+  it.each(Object.entries(SALVOS_V21))('%s: só a versão muda, e o andar segue com as armadilhas que tinha', (_nome, salvo) => {
+    const copia = structuredClone(salvo);
+    expect(convertido(salvo)).toEqual({ ...salvo, versao: VERSAO_JOGO });
+    expect(salvo).toEqual(copia);
+  });
+
+  it('a armadilha à vista de uma casa só ainda fecha a casa dela, e o andar segue', () => {
+    for (const salvo of [SALVOS_V21.comArmadilha, SALVOS_V21.comJato]) {
+      const j = convertido(salvo);
+      expect(agirNaTorre(j, { tipo: 'esperar', ms: 500 }).jogo.incursao).not.toBeNull();
+      expect(voltarACidade(agirNaTorre(j, { tipo: 'retornar' }).jogo, 1, AGORA).incursao).toBeNull();
+    }
+    const e = convertido(SALVOS_V21.comArmadilha).incursao;
+    const vista = e?.mapa.eventos.find((ev) => ev.tipo === 'armadilha' && e.conhecidos.includes(ev.id));
+    expect(e && vista && caminho(e, vista.posicao)).toBeNull();
   });
 });
 

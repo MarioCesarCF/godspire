@@ -16,8 +16,10 @@ export type Conversao =
   /** `versao_nova`: salvo por um app mais novo que este. */
   | { problema: 'versao_nova' | 'ilegivel' };
 
+/** Na versão 21 o formato é o da 22, mas nenhuma armadilha ocupava mais de uma casa (`tambemEm`). */
+type JogoV21 = EstadoJogo;
 /** Na versão 20 o formato é o da 21, mas nenhum andar tinha casa de lava, água ou vazio (`~`). */
-type JogoV20 = EstadoJogo;
+type JogoV20 = JogoV21;
 /** Na versão 19 o formato é o da 20, mas dava para jogar com a visão de cima. */
 type JogoV19 = JogoV20;
 type IncursaoV18 = Omit<EstadoIncursao, 'relogio' | 'acima'>;
@@ -77,17 +79,18 @@ export function converter(salvo: unknown, semente: number): Conversao {
   if (versao > VERSAO_JOGO) return { problema: 'versao_nova' };
   if (versao === VERSAO_JOGO) return { jogo: salvo as EstadoJogo };
   try {
-    if (versao === 20) return { jogo: daVersao20(salvo as JogoV20) };
-    if (versao === 19) return { jogo: daVersao20(daVersao19(salvo as JogoV19)) };
-    if (versao === 18) return { jogo: daVersao20(daVersao19(daVersao18(salvo as JogoV18))) };
-    if (versao === 17) return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(salvo as JogoV17)))) };
-    if (versao === 16) return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(salvo as JogoV16))))) };
-    if (versao === 15) return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(salvo as JogoV15)))))) };
-    if (versao === 14) return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(salvo as JogoV14))))))) };
-    if (versao === 13) return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(salvo as JogoV13)))))))) };
-    if (versao === 12) return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(salvo as JogoV12))))))))) };
-    if (versao === 11) return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11)))))))))) };
-    if (versao === 10) return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10))))))))))) };
+    if (versao === 21) return { jogo: daVersao21(salvo as JogoV21) };
+    if (versao === 20) return { jogo: daVersao21(daVersao20(salvo as JogoV20)) };
+    if (versao === 19) return { jogo: daVersao21(daVersao20(daVersao19(salvo as JogoV19))) };
+    if (versao === 18) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(salvo as JogoV18)))) };
+    if (versao === 17) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(salvo as JogoV17))))) };
+    if (versao === 16) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(salvo as JogoV16)))))) };
+    if (versao === 15) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(salvo as JogoV15))))))) };
+    if (versao === 14) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(salvo as JogoV14)))))))) };
+    if (versao === 13) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(salvo as JogoV13))))))))) };
+    if (versao === 12) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(salvo as JogoV12)))))))))) };
+    if (versao === 11) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(salvo as JogoV11))))))))))) };
+    if (versao === 10) return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(salvo as JogoV10)))))))))))) };
     const v9 = (): JogoV9 => {
       if (versao === 9) return salvo as JogoV9;
       if (versao === 8) return daVersao8(salvo as JogoV8);
@@ -99,7 +102,7 @@ export function converter(salvo: unknown, semente: number): Conversao {
       const v2 = versao === 1 ? daVersao1(salvo as JogoV1, semente) : (salvo as JogoV2);
       return daVersao8(daVersao7(daVersao6(daVersao5(daVersao4(daVersao3(daVersao2(v2)))))));
     };
-    return { jogo: daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9())))))))))))) };
+    return { jogo: daVersao21(daVersao20(daVersao19(daVersao18(daVersao17(daVersao16(daVersao15(daVersao14(daVersao13(daVersao12(daVersao11(daVersao10(daVersao9(v9()))))))))))))) };
   } catch {
     return { problema: 'ilegivel' };
   }
@@ -369,8 +372,13 @@ function daVersao19(antigo: JogoV19): JogoV20 {
 }
 
 /** O andar em que o grupo está fica com a planta que tinha: as novas valem do próximo em diante. */
-function daVersao20(antigo: JogoV20): EstadoJogo {
+function daVersao20(antigo: JogoV20): JogoV21 {
   return { ...antigo, versao: 21 };
+}
+
+/** O andar em que o grupo está fica com as armadilhas que tinha: as de passagem larga valem do próximo em diante. */
+function daVersao21(antigo: JogoV21): EstadoJogo {
+  return { ...antigo, versao: 22 };
 }
 
 type ComPersonagens = Pick<JogoV4, 'grupo' | 'reserva' | 'taverna'> & {
