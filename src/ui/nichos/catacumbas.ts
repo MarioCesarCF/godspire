@@ -80,7 +80,7 @@ export function ossuario(m: Medidas): Malha {
     // Uma delas olha de volta.
     ...((): Malha => {
       const x = (Math.floor(colunas / 2) - (colunas - 1) / 2) * passo;
-      return colocar([...caveira(OSSO), ...dosDois((l) => [plaquinha(l * 0.028, 0.056, 0.024, 0.026, -0.082, ESPECTRO)])], { x, y: y - 0.02, z: 0.59, escala: 1.3 });
+      return colocar([...caveira(OSSO), ...dosDois((l) => [plaquinha(l * 0.03, 0.074, 0.022, 0.022, -0.082, ESPECTRO)])], { x, y: y - 0.02, z: 0.59, escala: 1.3 });
     })(),
     ...repetir(Math.round(largura * 3), () =>
       colocar(tubo([[-0.13, 0, 0.03], [0.13, 0, 0.03]], [0.026, 0.026], OSSO_VELHO, 5), { x: rng.entre(-1, 1) * (largura / 2 - 0.25), y: rng.entre(0.2, Math.max(0.25, y - 0.25)), giro: rng.entre(0, 3) }),

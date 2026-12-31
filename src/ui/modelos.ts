@@ -47,6 +47,7 @@ import {
   type Vetor,
   vezes,
 } from './malhas';
+import { caveira } from './nichos/pecas';
 import { DE_PAREDE_DAS_MARCAS, DE_TETO_DAS_MARCAS, PEQUENOS_DAS_MARCAS } from './objetosDasMarcas';
 import { GRANDES_DOS_TEMAS, LUZES_DA_PAREDE } from './objetosDosTemas';
 
@@ -255,19 +256,8 @@ function osso(comprimento: number): Malha {
     ...[-meio, meio].flatMap((y) => [...cabeca(-r, y), ...cabeca(r, y)]),
   ];
 }
-/** Meio enterrado e tombado para o lado, com as órbitas para a frente (-y). */
-function cranio(): Malha {
-  const orbita = (x: number): Malha => colocar(bloco(0.03, 0.012, 0.028, ESCURO), { x, y: -0.071, z: 0.03 });
-  return colocar(
-    [
-      ...torno([[0.055, 0], [0.075, 0.03], [0.072, 0.065], [0.045, 0.098], [0, 0.11]], OSSO, { lados: 9 }),
-      ...colocar(bloco(0.07, 0.05, 0.03, OSSO_VELHO), { y: -0.055 }),
-      ...orbita(-0.026),
-      ...orbita(0.026),
-    ],
-    { giro: 0.3 },
-  );
-}
+/** Largado no piso, virado para o lado. */
+const cranio = (): Malha => colocar(caveira(OSSO), { giro: 0.3, escala: 0.95 });
 /** A espinha no chão e as costelas em arco baixo, dos dois lados. */
 function costelas(rng: Rng): Malha {
   const costela = (lado: 1 | -1, y: number, tamanho: number): Malha => {

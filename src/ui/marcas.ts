@@ -81,6 +81,10 @@ export const MARCAS: Record<MarcaId, Marca> = {
 const NO_FIM_DO_BIOMA = 1.4;
 export const fimDoBioma = (andar: number): boolean => andar % ANDARES_POR_BIOMA === 0;
 
+/** No Abismo, as caveiras da parede são as demoníacas. */
+const daParede = (parede: Marca['parede'], bioma: string): Marca['parede'] =>
+  bioma === 'abismo' && parede?.cranios ? { cranios_demoniacos: parede.cranios } : parede;
+
 /** A marca do andar, nunca a do anterior. */
 export function marcaDoAndar({ semente, andar }: Pick<EstadoIncursao, 'semente' | 'andar'>, bioma: string): { id: MarcaId } & Marca {
   const doBioma = (Object.keys(MARCAS) as MarcaId[]).filter((id) => MARCAS[id].biomas.includes(bioma));
@@ -91,7 +95,7 @@ export function marcaDoAndar({ semente, andar }: Pick<EstadoIncursao, 'semente' 
     id = criarRng(derivarSemente(semente, a, 'marca')).embaralhar(doBioma.filter((m) => m !== antes))[0];
   }
   if (!id) throw new Error(`Bioma sem marcas: ${bioma}`);
-  const marca = MARCAS[id];
+  const marca = { ...MARCAS[id], parede: daParede(MARCAS[id].parede, bioma) };
   if (!fimDoBioma(andar)) return { id, ...marca };
   const { chao, parede, teto } = marca.chance;
   return { id, ...marca, chance: { chao: chao * NO_FIM_DO_BIOMA, parede: parede * NO_FIM_DO_BIOMA, teto: teto * NO_FIM_DO_BIOMA } };

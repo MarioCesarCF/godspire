@@ -202,11 +202,70 @@ export const cristais = (rng: Rng, quantos: number, alto: number, mats: Material
     });
   });
 
-/** Caveira de poucas faces, para as paredes cheias delas. */
+/* Caveiras */
+
+const DENTE = manchado('#d8cda8', 0.08);
+/** Um dente a cada quatro pontos, com o vão escuro entre eles. */
+const DENTES = material((x, y) => (x % 4 === 3 ? cor('#17110d') : vezes(cor('#d8cda8'), 0.94 + 0.12 * grao(x >> 2, y))));
+const CHIFRE = manchado('#4a3a3c', 0.25);
+const BRASA_DO_OLHO = aceso('#ff5a34', 0.2);
+type Contorno = readonly (readonly [number, number])[];
+/** O buraco de um olho, em volta do centro dele; o `x` cresce para fora. */
+const ORBITA: Contorno = [[-0.017, 0.002], [-0.008, -0.013], [0.01, -0.014], [0.018, -0.002], [0.016, 0.011], [-0.012, 0.013]];
+const ORBITA_BRAVA: Contorno = [[-0.017, 0.002], [-0.008, -0.013], [0.01, -0.014], [0.018, -0.002], [0.016, 0.018], [-0.012, 0.004]];
+
+/** Contorno chato de frente para a sala, como a `plaquinha`, mas de qualquer forma. */
+const recorte = (contorno: Contorno, y: number, mat: Material): Face =>
+  face(contorno.map(([x, z]) => [x, y, z]), contorno.map(([x, z]) => [x * 32, z * 32]), mat, [0, y + 9, 0]);
+const orbitas = (contorno: Contorno, mat: Material, y: number): Malha => dosDois((l) => [recorte(contorno.map(([x, z]) => [l * (0.029 + x), 0.086 + z]), y, mat)]);
+/** Anéis de oito cantos, de baixo para cima, tampados no alto: altura, meia largura, frente e costas. */
+const casco = (aneis: (readonly [z: number, meia: number, frente: number, costas: number])[], mat: Material): Malha => {
+  const cantos = aneis.map(([z, meia, frente, costas]): Vetor[] => {
+    const canto = (costas - frente) * 0.3;
+    const lado = (l: number): Vetor[] => [[l * meia * 0.6, frente, z], [l * meia, frente + canto, z], [l * meia, costas - canto, z], [l * meia * 0.6, costas, z]];
+    return [...lado(1), ...lado(-1).reverse()];
+  });
+  const emVolta = aneis.slice(1).flatMap((cima, k) => {
+    const baixo = aneis[k]!;
+    // O que afina olha para cima; o que alarga, para baixo.
+    const dentro: Vetor = [0, (baixo[2] + baixo[3]) / 2, (baixo[0] + cima[0]) / 2 - (baixo[1] - cima[1]) * 2];
+    return repetir(8, (i) => {
+      const j = (i + 1) % 8;
+      const uv = [[i * 2, baixo[0] * 90], [i * 2 + 2, baixo[0] * 90], [i * 2 + 2, cima[0] * 90], [i * 2, cima[0] * 90]] as const;
+      return [face([cantos[k]![i]!, cantos[k]![j]!, cantos[k + 1]![j]!, cantos[k + 1]![i]!], [...uv], mat, dentro)];
+    });
+  });
+  const alto = cantos.at(-1)!;
+  return [...emVolta, face(alto, alto.map(([x, y]) => [x * 90, y * 90] as const), mat, [0, 0, -9])];
+};
+/** Uma fileira de seis dentes, dobrada no meio para acompanhar o arco da boca. */
+const fileira = (z: number, alto: number, meia: number, y: number): Malha =>
+  dosDois((l) => [face([[0, y, z], [l * meia, y + 0.009, z], [l * meia, y + 0.009, z + alto], [0, y, z + alto]], [[0, 4], [11.9, 4], [11.9, 0], [0, 0]], DENTES, [0, 9, z])]);
+/** Tudo menos os olhos: testa larga, maçãs do rosto, nariz, dentes e a mandíbula separada. */
+const ossoDoRosto = (osso: Material): Malha => [
+  ...casco([[0.046, 0.04, -0.07, 0.01], [0.06, 0.048, -0.074, 0.04], [0.072, 0.066, -0.071, 0.06], [0.094, 0.063, -0.07, 0.075], [0.104, 0.071, -0.08, 0.08], [0.128, 0.068, -0.066, 0.078], [0.146, 0.05, -0.042, 0.06], [0.155, 0.024, -0.014, 0.03]], osso),
+  // O escuro de dentro da boca.
+  ...colocar(bloco(0.07, 0.05, 0.034, ESCURO), { y: -0.036, z: 0.018 }),
+  ...casco([[0, 0.028, -0.066, -0.02], [0.012, 0.042, -0.072, 0], [0.022, 0.044, -0.068, 0.01]], osso),
+  ...dosDois((l) => colocar(bloco(0.012, 0.03, 0.05, osso), { x: l * 0.046, z: 0.014 })),
+  recorte([[-0.009, 0.056], [0, 0.06], [0.009, 0.056], [0.003, 0.074], [-0.003, 0.074]], -0.079, ESCURO),
+  ...fileira(0.034, 0.014, 0.034, -0.0755),
+  ...fileira(0.019, 0.012, 0.032, -0.0735),
+];
+/** Caveira de poucas faces, para as paredes cheias delas. Olha para a sala (-y). */
 export const caveira = (osso: Material): Malha => [
-  ...torno([[0.05, 0], [0.075, 0.05], [0.068, 0.1], [0, 0.14]], osso, { lados: 7, voltas: 1 }),
-  ...dosDois((l) => [plaquinha(l * 0.028, 0.052, 0.034, 0.034, -0.078, ESCURO)]),
-  plaquinha(0, 0.012, 0.06, 0.016, -0.066, ESCURO),
+  ...ossoDoRosto(osso),
+  ...orbitas(ORBITA, ESCURO, -0.0785),
+];
+/** A caveira das paredes do Abismo: chifres, presas, olhar bravo e brasa nas órbitas. */
+export const caveiraDemoniaca = (osso: Material): Malha => [
+  ...ossoDoRosto(osso),
+  ...orbitas(ORBITA_BRAVA, ESCURO, -0.0785),
+  ...orbitas(ORBITA_BRAVA.map(([x, z]) => [x * 0.42, z * 0.42] as const), BRASA_DO_OLHO, -0.081),
+  ...dosDois((l) => [
+    recorte([[l * 0.019, 0.048], [l * 0.033, 0.048], [l * 0.026, 0.022]], -0.077, DENTE),
+    ...tubo([[l * 0.05, -0.02, 0.125], [l * 0.078, -0.03, 0.138], [l * 0.09, -0.045, 0.158], [l * 0.086, -0.058, 0.18]], [0.017, 0.014, 0.009, 0.002], CHIFRE, 4),
+  ]),
 ];
 /** Uma face só, de frente para a sala: olho, runa, lombada. */
 export const plaquinha = (x: number, z: number, largura: number, alto: number, y: number, mat: Material): Face =>

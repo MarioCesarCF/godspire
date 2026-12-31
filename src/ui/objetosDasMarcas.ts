@@ -1,7 +1,7 @@
 /** O que a marca de cada andar espalha por ele. */
 import type { Rng } from '../engine/rng';
-import { bloco, colocar, cor, ESCURO, FOLHAGEM, grao, liquido, liso, manchado, material, monte, OSSO, OSSO_VELHO, pedra, TABUA, torno, tubo, vezes, type Malha } from './malhas';
-import { aceso, caveira, dosDois, plaquinha, repetir } from './nichos/pecas';
+import { bloco, colocar, cor, ESCURO, FOLHAGEM, grao, liquido, liso, manchado, material, monte, OSSO, OSSO_VELHO, pedra, TABUA, torno, tubo, vezes, type Malha, type Material } from './malhas';
+import { aceso, caveira, caveiraDemoniaca, dosDois, plaquinha, repetir } from './nichos/pecas';
 
 const AGUA = { ...liquido(['#1d3c4c', '#28505f', '#356876', '#4c8794', '#9ccfd6'], 1, 0.8), aceso: false };
 const PEDRA = manchado('#7a736a', 0.28);
@@ -32,6 +32,10 @@ export const PEQUENOS_DAS_MARCAS: Record<string, (rng: Rng) => Malha> = {
   confete: (rng) => repetir(16, (i) => colocar(bloco(0.026, 0.02, 0.006, CORES_DA_FESTA[i % 5]!), { x: rng.entre(-0.26, 0.26), y: rng.entre(-0.26, 0.2), giro: rng.entre(0, 3) })),
   flores: (rng) => repetir(8, () => colocar(flor(rng, rng.entre(0.07, 0.17)), { x: rng.entre(-0.22, 0.22), y: rng.entre(-0.2, 0.16) })).concat(repetir(3, () => colocar(pedra(rng, 0.05, 0.045, FOLHAGEM), { x: rng.entre(-0.18, 0.18), y: rng.entre(-0.14, 0.14) }))),
 };
+
+/** Cinco caveiras cravadas na parede. */
+const cranios = (cabeca: (osso: Material) => Malha) => (rng: Rng): Malha =>
+  repetir(5, (i) => colocar(cabeca(i % 2 ? OSSO : OSSO_VELHO), { x: [0, -0.17, 0.17, -0.09, 0.09][i]!, y: -0.065, z: [0.42, 0.42, 0.42, 0.56, 0.56][i]! + rng.entre(-0.01, 0.01), giro: rng.entre(-0.3, 0.3), escala: 0.9 }).filter((f) => f.pontos.every((p) => p[1] < 0.005)));
 
 export const DE_PAREDE_DAS_MARCAS: Record<string, (rng: Rng) => Malha> = {
   goteira: (rng) => {
@@ -65,8 +69,8 @@ export const DE_PAREDE_DAS_MARCAS: Record<string, (rng: Rng) => Malha> = {
         ...repetir(4, (k) => colocar(pedra(rng, 0.036, 0.05, k === 2 ? PETALAS[i % 4]! : FOLHAGEM), { x: x + rng.entre(-0.04, 0.04), y: -0.045, z: fim + ((0.9 - fim) * k) / 4 })),
       ];
     }),
-  cranios: (rng) =>
-    repetir(5, (i) => colocar(caveira(i % 2 ? OSSO : OSSO_VELHO), { x: [0, -0.17, 0.17, -0.09, 0.09][i]!, y: -0.065, z: [0.42, 0.42, 0.42, 0.56, 0.56][i]! + rng.entre(-0.01, 0.01), giro: rng.entre(-0.3, 0.3), escala: 0.9 }).filter((f) => f.pontos.every((p) => p[1] < 0.005))),
+  cranios: cranios(caveira),
+  cranios_demoniacos: cranios(caveiraDemoniaca),
 };
 
 export const DE_TETO_DAS_MARCAS: Record<string, (rng: Rng) => Malha> = {

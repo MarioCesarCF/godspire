@@ -63,6 +63,14 @@ describe('marca de cada andar', () => {
     expect(chance.chao).toBeGreaterThan(MARCAS[id].chance.chao);
   });
 
+  it('as caveiras da parede são demoníacas no Abismo, e só nele', () => {
+    const paredes = (bioma: string, primeiro: number) =>
+      new Set([1, 2, 3, 4, 5].flatMap((semente) => Array.from({ length: ANDARES_POR_BIOMA }, (_, i) => Object.keys(marcaDoAndar({ semente, andar: primeiro + i }, bioma).parede ?? {})).flat()));
+    expect([...paredes('abismo', 81)].filter((n) => n.startsWith('cranios'))).toEqual(['cranios_demoniacos']);
+    expect(temModelo('parede', 'cranios_demoniacos')).toBe(true);
+    for (const [bioma, primeiro] of [['gelo', 21], ['vulcao', 51]] as const) expect([...paredes(bioma, primeiro)].filter((n) => n.startsWith('cranios'))).toEqual(['cranios']);
+  });
+
   it('tudo o que uma marca espalha tem desenho', () => {
     // Os que não têm modelo são pintados na pedra, e são os mesmos dos biomas.
     const pintados = new Set(Object.values(ENFEITES).flatMap((e) => [...Object.keys(e.parede), ...Object.keys(e.chao)]));

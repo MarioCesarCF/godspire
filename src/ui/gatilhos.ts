@@ -51,9 +51,9 @@ export const GATILHOS: Record<string, (luz: Material, rng: Rng) => Malha> = {
   ],
   catacumbas: (luz, rng) => [
     ...colocar(caveira(OSSO), { z: -0.03, escala: 1.6 }),
-    ...dosDois((l) => colocar(bloco(0.05, 0.02, 0.05, luz), { x: l * 0.046, y: -0.128, z: 0.056 })),
+    ...dosDois((l) => colocar(bloco(0.05, 0.02, 0.05, luz), { x: l * 0.047, y: -0.128, z: 0.083 })),
     // Pela moleira e pela nuca também sai luz.
-    ...colocar(bloco(0.03, 0.12, 0.012, luz), { z: 0.188 }),
+    ...colocar(bloco(0.03, 0.12, 0.012, luz), { z: 0.213 }),
     ...roda(7, 0.17, (i) => colocar(tubo([[-0.05, 0, 0.018], [0.05, 0, 0.018]], [0.02, 0.018], i % 2 ? OSSO : OSSO_VELHO, 5), { giro: rng.entre(-0.4, 0.4) }), 0.3),
   ],
   gelo: (luz, rng) => [

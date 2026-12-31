@@ -74,7 +74,7 @@ describe('modelos dos enfeites', () => {
       for (let v = 0; v < VARIACOES_DO_MODELO; v++) {
         const pontos = modelo('pequeno', nome, v).flatMap((f) => f.pontos);
         expect(Math.min(...pontos.map((p) => p[2])), nome).toBeGreaterThan(-0.01);
-        expect(Math.max(...pontos.map((p) => p[2])), nome).toBeLessThan(0.12);
+        expect(Math.max(...pontos.map((p) => p[2])), nome).toBeLessThan(0.15);
         expect(Math.max(...pontos.flatMap((p) => [Math.abs(p[0]), Math.abs(p[1])])), nome).toBeLessThan(0.35);
       }
     }

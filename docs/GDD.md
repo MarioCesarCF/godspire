@@ -793,6 +793,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   (`src/ui/enfeites.ts`). São só visuais: não bloqueiam o movimento, saem da semente do andar e não
   cobrem nem denunciam evento ou segredo. Bioma novo precisa dos seus.
   Na primeira pessoa, os ossos também têm volume, baixinhos no piso (27/12).
+- **Decidido — caveiras** (31/12): têm testa larga, nariz, dentes um a um e mandíbula separada, em todos os biomas. Nas
+  paredes do Abismo são demoníacas, com chifres, presas e brasa nos olhos; no chão, nas jaulas e nos nichos dele, são as
+  comuns (`caveira` e `caveiraDemoniaca` em `src/ui/nichos/pecas.ts`).
 - **Decidido — enfeites com volume** (27/12): na primeira pessoa, caixotes, barris, vasos, cogumelos, pedras, colunas,
   cristais, plantas e afins são modelos 3D de poucas faces, feitos por código (`src/ui/modelos.ts`), com texturas na
   escala de ponto das paredes. Ficam sempre encostados: os grandes nas salas, de preferência nos cantos, às vezes com
