@@ -53,7 +53,7 @@ export function sobreACacada(e: EstadoIncursao): { titulo: string; linhas: strin
     return {
       titulo: 'O Reflexo caça o grupo!',
       linhas: [
-        'Os deuses copiaram vocês: as mesmas habilidades e quase a mesma força, com a vida e a mana que vocês tiverem ao começar a luta.',
+        'Os deuses copiaram vocês: as mesmas habilidades, mais ataque e menos vida e defesa. Ele começa a luta com a vida e a mana que vocês tiverem na hora.',
         `${jaSaiu ? 'Ele já' : `${espera} ele`} está atrás do grupo, sabe onde vocês estão e nunca desiste.`,
         `Vencê-lo dá uma peça ${premio}.`,
         fuga,

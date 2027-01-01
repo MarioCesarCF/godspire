@@ -2033,6 +2033,11 @@ image.reflexo,
   color: var(--carvao);
 }
 
+.reacao-fulminado {
+  background: #fff3b8;
+  color: var(--carvao);
+}
+
 @keyframes apanhar {
   30% {
     transform: translateX(-5px);

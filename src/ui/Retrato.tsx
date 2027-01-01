@@ -40,15 +40,15 @@ const FLUTUAM = new Set([
 ]);
 export const flutua = (chave: string): boolean => FLUTUAM.has(chave);
 
-/** As criaturas usam os desenhos dos inimigos parecidos. */
+/** Quem também é inimigo tem desenho próprio, para não se confundir com ele; os do Necromante são os mesmos mortos. */
 const DESENHO_CRIATURA: Record<CriaturaId, string> = {
-  lobo: 'lobo',
-  urso: 'urso',
-  esqueleto: 'esqueleto',
-  cavaleiro_morto: 'cavaleiro_morto',
-  espirito_do_bosque: 'driade',
+  lobo: 'criaturas/lobo',
+  urso: 'criaturas/urso',
+  esqueleto: 'inimigos/esqueleto',
+  cavaleiro_morto: 'inimigos/cavaleiro_morto',
+  espirito_do_bosque: 'criaturas/espirito_do_bosque',
 };
-export const desenhoDaCriatura = (id: CriaturaId): string => desenhoDoInimigo(DESENHO_CRIATURA[id]);
+export const desenhoDaCriatura = (id: CriaturaId): string => desenho(DESENHO_CRIATURA[id]);
 
 /** Em partes, a de cima é a imagem e as outras, o fundo dela (no CSS, o primeiro fundo fica por cima). */
 export function Retrato({ p }: { p: Aparencia }) {

@@ -129,7 +129,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, lado
     const alvo = impacto ? batida?.alvos.find((a) => a.id === c.id) : undefined;
     const golpes = alvo?.golpes ?? [];
     const teve = (efeito: Golpe['efeito']): boolean => golpes.some((g) => g.efeito === efeito);
-    const atingido = teve('dano') ? 'dano' : teve('cura') || alvo?.brilho ? 'cura' : teve('esquiva') ? 'esquiva' : null;
+    const atingido = alvo?.fulminado || teve('dano') ? 'dano' : teve('cura') || alvo?.brilho ? 'cura' : teve('esquiva') ? 'esquiva' : null;
     const elemento = golpes.find((g) => g.elemento)?.elemento;
     const golpe = atingido && [
       `golpe-${atingido}`,
@@ -137,7 +137,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, lado
       elemento && `elemento-${elemento}`,
     ];
     const reacao = golpes.find((g) => g.reacao)?.reacao;
-    const rotulo = atingido === 'esquiva' ? 'Esquivou' : reacao ? NOME_REACAO[reacao] : null;
+    const rotulo = alvo?.fulminado ? 'Fulminado' : atingido === 'esquiva' ? 'Esquivou' : reacao ? NOME_REACAO[reacao] : null;
     const agindo = batida?.ator === c.id;
     const novoNivel = acabou ? niveis.findIndex((n) => n.id === c.id) : -1;
     const classes = ['lutador', canto !== undefined && `canto canto-${canto + 1}`, c.criatura && 'criatura', reflexo && 'reflexo', pv === 0 && 'caido', agindo && 'agindo'];
@@ -160,7 +160,7 @@ export function Combate({ resultado, surpresa, chefe, grupo, niveis, fundo, lado
             )}
           </Moldura>
           {rotulo && (
-            <span className={`reacao reacao-${reacao ?? 'esquiva'}`} aria-hidden="true">
+            <span className={`reacao reacao-${alvo?.fulminado ? 'fulminado' : (reacao ?? 'esquiva')}`} aria-hidden="true">
               {rotulo}
             </span>
           )}

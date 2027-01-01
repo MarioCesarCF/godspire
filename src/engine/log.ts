@@ -46,10 +46,12 @@ export function formatarEvento(e: EventoCombate, nome: (id: string) => string): 
       return `  ${nome(e.alvo)} ferido: cura −${Math.round(e.corte * 100)}% por ${e.duracao} turnos`;
     case 'dano_veneno':
       return `${nome(e.alvo)} sofre ${e.valor} de veneno (PV ${e.pvRestante})`;
+    case 'fulminou':
+      return `  ${nome(e.alvo)} é fulminado`;
     case 'queda':
       return `  ${nome(e.alvo)} caiu!`;
     case 'reviveu':
-      return `  ${nome(e.alvo)} se levanta! (PV ${e.pvRestante})`;
+      return `  ${e.pena ? 'Pena da Fênix: ' : ''}${nome(e.alvo)} se levanta! (PV ${e.pvRestante})`;
     case 'preso':
       return `  ${nome(e.alvo)} ${e.resistiu ? 'resiste e se solta' : 'fica preso'}`;
     case 'perdeu_vez':

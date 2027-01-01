@@ -131,6 +131,8 @@ export function somDoCombate(e: EventoCombate, habilidade: string | null): NomeE
       if (e.critico) return 'critico';
       if (golpe?.natureza !== 'magico') return 'golpe';
       return golpe.elemento === 'fogo' ? 'fogo' : 'impacto';
+    case 'fulminou':
+      return 'critico';
     case 'esquiva':
     case 'cura':
     case 'veneno':

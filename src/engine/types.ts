@@ -39,6 +39,8 @@ export type Lado = 'aliado' | 'inimigo';
 export type RegraAlvo =
   | 'primeiro_inimigo'
   | 'inimigo_menor_pv'
+  /** Sorteado entre todos de pé, criaturas inclusas. */
+  | 'inimigo_qualquer'
   | 'todos_inimigos'
   | 'aliado_menor_pv'
   /** Quem tem a menor fração de PM; criaturas não têm PM e ficam de fora. */
@@ -68,7 +70,7 @@ export type Efeito =
   | { tipo: 'mana'; fracao: number }
   /**
    * Levanta quem caiu nesta luta, com essa fração do PV máximo. Em quem está de pé, não faz nada.
-   * `sacrifica`: quem levanta cai no lugar.
+   * `sacrifica`: quem levanta cai no lugar, e não levanta mais ninguém nesta luta, mesmo chamado de novo.
    */
   | { tipo: 'reviver'; fracao: number; sacrifica?: true }
   /** Com essa chance, o alvo perde a próxima vez. Chefes resistem. */
@@ -80,7 +82,9 @@ export type Efeito =
   /** Chama a criatura para o lado de quem invoca; com uma dele de pé, ela recupera a vida toda. */
   | { tipo: 'invocar'; criatura: CriaturaId }
   /** Corta essa fração de toda cura que o alvo recebe, por `duracao` turnos dele. Reaplicar renova. */
-  | { tipo: 'ferida'; corte: number; duracao: number };
+  | { tipo: 'ferida'; corte: number; duracao: number }
+  /** Derruba na hora: não há defesa, esquiva nem vida que segure. */
+  | { tipo: 'fulminar' };
 
 export type CriaturaId = 'lobo' | 'urso' | 'esqueleto' | 'cavaleiro_morto' | 'espirito_do_bosque';
 
@@ -278,6 +282,8 @@ export interface Combatente {
   chefe?: true;
   /** Perde a próxima vez. */
   preso?: true;
+  /** Já se deu para levantar alguém nesta luta. */
+  sacrificado?: true;
   /** Cura recebida cortada; conta como os modificadores. */
   ferida?: { corte: number; turnosRestantes: number };
 }
@@ -301,8 +307,10 @@ export type EventoCombate =
   | { tipo: 'veneno'; alvo: string; dano: number; duracao: number; origem: string; reacao?: Reacao }
   | { tipo: 'dano_veneno'; alvo: string; valor: number; pvRestante: number }
   | { tipo: 'ferida'; alvo: string; corte: number; duracao: number }
+  | { tipo: 'fulminou'; alvo: string }
   | { tipo: 'queda'; alvo: string }
-  | { tipo: 'reviveu'; alvo: string; pvRestante: number }
+  /** `pena`: foi a Pena da Fênix, não alguém da luta. */
+  | { tipo: 'reviveu'; alvo: string; pvRestante: number; pena?: true }
   /** Preso: perde a próxima vez; o chefe resiste. */
   | { tipo: 'preso'; alvo: string; resistiu: boolean }
   | { tipo: 'perdeu_vez'; alvo: string }

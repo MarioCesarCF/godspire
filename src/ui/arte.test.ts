@@ -12,7 +12,9 @@ import { temModelo } from './modelos';
 import { arquivoDaPeca } from './Pecas';
 import { desenhosDoHeroi } from './Retrato';
 import { peca } from '../engine/cenario-teste';
-import type { ClasseId, Elemento } from '../engine/types';
+import { CRIATURAS } from '../engine/dados/criaturas';
+import type { ClasseId, CriaturaId, Elemento } from '../engine/types';
+import { desenhoDaCriatura } from './Retrato';
 import { CENA } from './TelaDeViagem';
 
 describe('desenhos', () => {
@@ -24,6 +26,12 @@ describe('desenhos', () => {
 
   it('todo inimigo tem desenho', () => {
     for (const chave of Object.keys(INIMIGOS)) expect(desenho(`inimigos/${chave}`)).toBeTruthy();
+  });
+
+  it('toda criatura invocada tem desenho, e as que também são inimigas não repetem o dele', () => {
+    for (const id of Object.keys(CRIATURAS) as CriaturaId[]) expect(desenhoDaCriatura(id)).toBeTruthy();
+    for (const id of ['lobo', 'urso'] as const) expect(desenhoDaCriatura(id)).not.toBe(desenho(`inimigos/${id}`));
+    expect(desenhoDaCriatura('espirito_do_bosque')).not.toBe(desenho('inimigos/driade'));
   });
 
   it('todo bioma tem enfeites, e todo enfeite tem desenho ou modelo', () => {

@@ -30,6 +30,8 @@ export interface Golpe {
 export interface Alvo {
   id: string;
   golpes: Golpe[];
+  /** Morto de uma vez, sem número de dano. */
+  fulminado: boolean;
   /** Foi atacado: é até ele que vai o projétil ou o corte. */
   atacado: boolean;
   /** Recebeu algo bom que não tem número: mana, vida nova, melhoria. */
@@ -112,9 +114,10 @@ function alvosDe(eventos: EventoCombate[], momentos: Momento[], ator: string | n
   eventos.forEach((e, i) => {
     const m = momentos[i];
     if (!m || e.tipo === 'acao' || e.tipo === 'fim') return;
-    const alvo = alvos.get(e.alvo) ?? { id: e.alvo, golpes: [], atacado: false, brilho: false, caiu: false };
+    const alvo = alvos.get(e.alvo) ?? { id: e.alvo, golpes: [], fulminado: false, atacado: false, brilho: false, caiu: false };
     alvos.set(e.alvo, alvo);
-    if (e.tipo === 'dano' || e.tipo === 'esquiva' || e.tipo === 'veneno') alvo.atacado = true;
+    if (e.tipo === 'fulminou') alvo.fulminado = true;
+    if (e.tipo === 'dano' || e.tipo === 'esquiva' || e.tipo === 'veneno' || e.tipo === 'fulminou') alvo.atacado = true;
     if (e.tipo === 'mana' || e.tipo === 'reviveu' || e.tipo === 'invocou' || (e.tipo === 'modificador' && e.valor > 0)) {
       alvo.brilho = true;
     }
@@ -152,6 +155,7 @@ function golpeDe(
   const h = e?.tipo === 'acao' ? HABILIDADES[e.habilidade] : undefined;
   if (e?.tipo !== 'acao' || h?.tipo !== 'ativa' || !alvos.some((a) => a.atacado)) return { forma: null, elemento: null };
   for (const x of h.efeitos) {
+    if (x.tipo === 'fulminar') return { forma: 'magia', elemento: 'luz' };
     if (x.tipo !== 'dano' && x.tipo !== 'veneno') continue;
     const forma = x.natureza === 'magico' ? 'magia' : ehArqueiro(e.ator) ? 'flecha' : 'corpo';
     return { forma, elemento: x.tipo === 'veneno' ? 'veneno' : (x.elemento ?? SO_DESENHO[e.habilidade] ?? null) };

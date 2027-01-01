@@ -104,7 +104,7 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
     } else if (e.tipo === 'dano' || e.tipo === 'dano_veneno' || e.tipo === 'cura' || e.tipo === 'reviveu') {
       mudar(e.alvo, () => ({ pv: e.pvRestante }));
       if (e.tipo === 'dano_veneno') ator = null;
-    } else if (e.tipo === 'queda') {
+    } else if (e.tipo === 'queda' || e.tipo === 'fulminou') {
       // Quem se sacrifica cai sem levar dano.
       mudar(e.alvo, () => ({ pv: 0 }));
     } else if (e.tipo === 'perdeu_vez') {
@@ -119,7 +119,7 @@ export function reproduzir(r: ResultadoCombate): Momento[] {
     }
   };
   const efeitoDe = (e: EventoCombate): Momento['efeito'] => {
-    if (e.tipo === 'dano' || e.tipo === 'dano_veneno') return 'dano';
+    if (e.tipo === 'dano' || e.tipo === 'dano_veneno' || e.tipo === 'fulminou') return 'dano';
     if (e.tipo === 'reviveu' || e.tipo === 'mana' || e.tipo === 'invocou') return 'cura';
     return e.tipo === 'cura' || e.tipo === 'queda' || e.tipo === 'esquiva' ? e.tipo : null;
   };

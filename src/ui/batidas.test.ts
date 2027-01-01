@@ -39,6 +39,11 @@ describe('agruparEmBatidas', () => {
     }
   });
 
+  it('o golpe que mata na hora voa até o alvo e não mostra número', () => {
+    const b = umaBatida(acao('sentenca_divina'), { tipo: 'fulminou', alvo: 'x' }, { tipo: 'queda', alvo: 'x' });
+    expect(b).toMatchObject({ forma: 'magia', elemento: 'luz', alvos: [{ id: 'x', fulminado: true, atacado: true, caiu: true, golpes: [] }] });
+  });
+
   it('a soma dos números na tela é a do log', () => {
     const somaDe = (tipos: string[], es: EventoCombate[]) =>
       es.reduce((s, e) => s + (tipos.includes(e.tipo) && 'valor' in e ? e.valor : 0), 0);

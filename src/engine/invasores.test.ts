@@ -155,7 +155,7 @@ describe('caçada', () => {
     }
   });
 
-  it('no último bioma vem o Reflexo: cópia um pouco mais fraca de quem está de pé, com a vida e a mana do momento', () => {
+  it('no último bioma vem o Reflexo: cópia de quem está de pé, com a vida e a mana do momento', () => {
     const base = cacado(95);
     const e = { ...base, grupo: base.grupo.map((m, i) => ({ ...m, pv: i === 0 ? 0 : i === 1 ? 10 : m.pv })) };
     const { luta } = ateLutar(e);

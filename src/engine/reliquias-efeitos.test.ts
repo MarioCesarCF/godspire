@@ -88,7 +88,8 @@ describe('progresso', () => {
     expect(com.map((p) => p !== null)).toEqual(sem.map((p) => p !== null));
     expect(sem.some((p) => p?.raridade === 'comum')).toBe(true);
     expect(com.some((p) => p?.raridade === 'comum')).toBe(false);
-  });
+    // Gera 400 andares: passa dos 5 s do padrão com a máquina ocupada.
+  }, 20_000);
 });
 
 describe('exploração', () => {
@@ -174,6 +175,18 @@ describe('sobrevivência', () => {
     expect(a.perdaCobrada).toBe(false);
     const comXp = comMembro({ ...r.estado, andar: 50 }, 0, { pv: 0, personagem: { ...a.personagem, xp: 100 } });
     expect(agir(comXp, { tipo: 'retornar' }).acontecimentos).toContainEqual({ tipo: 'perdeu_xp', id: 'a', quantidade: 50 });
+  });
+
+  it('Pena da Fênix: quem cai no meio da luta levanta na hora, uma vez por andar', () => {
+    const lutas = [evento('luta', 3), { ...evento('luta', 5), id: 'luta-2' }];
+    const fragil = (r: ReliquiaId | null) => comMembro(cenario(r, lutas, [heroi({ id: 'a', nome: 'A' }), forte()]), 0, { pv: 1 });
+    const levantou = (r: ReturnType<typeof agir>) => lutaDe(r).resultado.log.filter((e) => e.tipo === 'reviveu');
+    const r = ir(fragil('pena_fenix'), 3);
+    expect(levantou(r)).toMatchObject([{ alvo: 'a', pena: true }]);
+    expect(r.estado.reliquiaUsada).toBe(true);
+    expect(agiu(r)).toEqual([{ tipo: 'reliquia_agiu', reliquia: 'pena_fenix', alvo: 'a' }]);
+    expect(levantou(ir(comMembro(r.estado, 0, { pv: 1 })))).toEqual([]);
+    expect(levantou(ir(fragil(null), 3))).toEqual([]);
   });
 
   it('Pena da Fênix: sem ninguém caído, o uso fica guardado', () => {

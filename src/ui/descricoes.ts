@@ -110,7 +110,7 @@ export const RESUMO_AVANCADA: Record<AvancadaId, string> = {
   bardo: 'Canta para o grupo: fortalece, enfraquece os inimigos e devolve mana.',
   domador: 'Luta ao lado de uma fera, que vai na frente e apanha no lugar do grupo.',
   necromante: 'Levanta mortos para proteger o grupo e suga a vida dos inimigos.',
-  druida: 'Cura o grupo e prende os inimigos com raízes. O espírito do bosque se sacrifica para levantar quem caiu.',
+  druida: 'Cura o grupo e prende os inimigos com raízes. O espírito do bosque se sacrifica para levantar quem caiu, uma vez por luta.',
 };
 
 /** "Andar 21, Cavernas de Gelo." */
@@ -127,6 +127,7 @@ const ALVO: Record<RegraAlvo, string> = {
   primeiro_inimigo: 'no inimigo da frente',
   todos_inimigos: 'em todos os inimigos',
   inimigo_menor_pv: 'no inimigo com menos vida',
+  inimigo_qualquer: 'em qualquer inimigo',
   aliado_menor_pv: 'no aliado mais ferido',
   aliado_menor_pm: 'no aliado com menos mana',
   aliado_caido: 'em quem caiu na luta ou, sem ninguém caído, no aliado mais ferido',
@@ -185,6 +186,8 @@ function descreverEfeito(efeito: Efeito): string {
       return `veneno de ${pct(efeito.poder)} ${efeito.natureza === 'fisico' ? 'do Ataque' : 'da Magia'} por ${turnos(efeito.duracao)}`;
     case 'ferida':
       return `fere: a cura recebida cai ${pct(efeito.corte)} por ${turnos(efeito.duracao)}`;
+    case 'fulminar':
+      return 'mata na hora';
     case 'invocar': {
       const { nome, frente } = CRIATURAS[efeito.criatura];
       return `chama ${nome}, que luta ${frente ? 'na frente do grupo' : 'atrás do grupo'} e cresce com quem a chama; com ela de pé, recupera a vida dela`;

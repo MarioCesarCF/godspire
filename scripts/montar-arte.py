@@ -392,6 +392,54 @@ def inimigos():
     return {nome: contornar(im, 20 if nome == 'fantasma' else 127) for nome, im in todos.items()}
 
 
+
+def espirito_do_bosque():
+    """A figura da dríade em azul de luar, com galhada de cervo e flores: não se confunde com a inimiga."""
+    im = sem_sombra(abrir('mon/dryad'))
+    im = trocar_cor(im, lambda h, s, v: h < 75 and s > 0.2, lambda h, s, v: (178, s * 0.6, v * 1.5))
+    im = trocar_cor(im, lambda h, s, v: 90 < h < 160, lambda h, s, v: (318, s * 0.55, v * 1.6))
+    pontos = {
+        # Galhada, dos dois lados da cabeça.
+        '#f2e3bd': [(10, 3), (9, 2), (8, 2), (7, 1), (6, 1), (5, 0), (8, 1), (8, 0), (6, 2), (5, 3), (18, 3), (19, 2), (20, 2), (21, 1), (22, 1), (23, 0), (20, 1), (20, 0), (22, 2), (23, 3)],
+        # Flores no cabelo, no peito e nos galhos dos braços.
+        '#ffffff': [(11, 5), (15, 4), (18, 6), (13, 13), (26, 10), (3, 18), (16, 22)],
+        '#ffd23f': [(12, 5), (16, 4), (17, 6), (14, 13), (26, 11), (3, 17), (16, 21)],
+    }
+    for cor, casas in pontos.items():
+        for casa in casas:
+            im.putpixel(casa, ImageColor.getcolor(cor, 'RGBA'))
+    return im
+
+
+
+def encantar(im):
+    """Luz azul em volta da figura e um pó brilhante no ar, como o fogo frio do cavaleiro morto."""
+    brilho = Image.new('RGBA', im.size)
+    for raio, alfa in ((2, 45), (1, 95)):
+        halo = im.getchannel('A').point(lambda a: 255 if a else 0).filter(ImageFilter.MaxFilter(2 * raio + 1))
+        brilho.paste((70, 225, 235, alfa), (0, 0), halo)
+    brilho.alpha_composite(im)
+    # Os maiores em cruz, com o centro branco; os outros, um ponto só.
+    for x, y in ((28, 5), (2, 9), (25, 22), (6, 26)):
+        for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            brilho.putpixel((x + dx, y + dy), (60, 215, 230, 255))
+        brilho.putpixel((x, y), (255, 255, 255, 255))
+    for x, y in ((14, 0), (30, 15), (1, 14), (22, 17), (29, 28), (9, 21), (2, 30), (23, 29), (26, 1)):
+        brilho.putpixel((x, y), (150, 245, 245, 255))
+    return brilho
+
+
+def criaturas():
+    """As invocadas que tinham o desenho de um inimigo; as outras seguem com o dele (`DESENHO_CRIATURA`, em Retrato.tsx)."""
+    todas = {
+        'espirito_do_bosque': espirito_do_bosque(),
+        'urso': pisar(trocar_cor(abrir('mon/animals/black_bear'), lambda h, s, v: True, lambda h, s, v: (225, 0.22, v * 0.95))),
+        'lobo': pisar(trocar_cor(abrir('mon/animals/wolf'), lambda h, s, v: s < 0.3 and v > 0.05, lambda h, s, v: (22, 0.55 if v < 0.75 else 0.2, v * 1.05)), NO_CHAO['lobo']),
+    }
+    prontas = {nome: contornar(im) for nome, im in todas.items()}
+    return {**prontas, 'espirito_do_bosque': encantar(prontas['espirito_do_bosque'])}
+
+
 # Desenho próprio: o pacote não tem fogueira. Cada letra é um ponto de 2×2.
 FOGUEIRA = """
 .......v........
@@ -1894,6 +1942,6 @@ def bau_de_reliquia():
 
 if __name__ == '__main__':
     montar_herois()
-    for pasta, desenhos in (('inimigos', inimigos()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao()), ('armaduras', armaduras_no_corpo()), ('golpes', golpes()), ('efeitos', efeitos()), ('reliquias', reliquias())):
+    for pasta, desenhos in (('inimigos', inimigos()), ('criaturas', criaturas()), ('objetos', objetos()), ('enfeites', enfeites()), ('cenario', cenario()), ('viagens', viagens()), ('letreiros', letreiros()), ('itens', itens()), ('pecas', pecas()), ('armas', armas_na_mao()), ('armaduras', armaduras_no_corpo()), ('golpes', golpes()), ('efeitos', efeitos()), ('reliquias', reliquias())):
         for nome, im in desenhos.items():
             salvar(im, f'{pasta}/{nome}')

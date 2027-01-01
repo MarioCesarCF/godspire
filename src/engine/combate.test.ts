@@ -527,6 +527,70 @@ describe('invocação', () => {
   });
 });
 
+describe('Espírito do Bosque: um por luta', () => {
+  it('chamado de novo, só cura: não levanta mais ninguém', () => {
+    const r = executarCombate({
+      aliados: [
+        ficha('x', { pv: 50, agi: 1 }),
+        ficha('y', { pv: 50, agi: 1 }),
+        ficha('dono', { pv: 100_000, pm: 9999, atm: 80, def: 1000, defm: 1000, agi: 60 }, ['chamar_espirito']),
+      ],
+      inimigos: [ficha('algoz', { pv: 1_000_000, atq: 300, def: 1000, defm: 1000, agi: 30, sor: -10 })],
+      semente: 3,
+    });
+    const i = r.log.findIndex((e) => e.tipo === 'reviveu');
+    const depois = r.log.slice(i + 1);
+    expect(r.log.filter((e) => e.tipo === 'reviveu')).toHaveLength(1);
+    expect(depois.some((e) => e.tipo === 'invocou')).toBe(true);
+    // Com gente caída, ele passa a curar quem está de pé.
+    expect(r.combatentes.filter((c) => c.pv === 0).map((c) => c.id)).toEqual(['x', 'y']);
+    const seiva = depois.findLastIndex((e) => e.tipo === 'acao' && e.habilidade === 'seiva');
+    expect(depois[seiva + 1]).toMatchObject({ tipo: 'cura' });
+  });
+});
+
+describe('Sentença Divina e Pena da Fênix', () => {
+  // Nenhuma defesa, esquiva ou vida segura o golpe.
+  const parado = (id: string, agi = 1) => ficha(id, { pv: 1_000_000, pm: 1000, def: 100_000, defm: 100_000, agi });
+  const custo = habilidade('sentenca_divina', 'ativa').custoPm;
+  const deus = (usos: number) => ficha('deus', { pv: 1_000_000, pm: custo * usos, atq: 0, agi: 50 }, ['sentenca_divina']);
+  const fulminados = (r: ResultadoCombate) => r.log.flatMap((e) => (e.tipo === 'fulminou' ? [e.alvo] : []));
+
+  it('mata na hora quem acerta, só até a mana acabar', () => {
+    const r = executarCombate({ aliados: ['a', 'b', 'c'].map((id) => parado(id)), inimigos: [deus(2)], semente: 1 });
+    const mortos = fulminados(r);
+    expect(new Set(mortos).size).toBe(2);
+    for (const c of r.combatentes.filter((x) => x.lado === 'aliado')) expect(c.pv === 0).toBe(mortos.includes(c.id));
+  });
+
+  it('sorteia entre todos de pé, criatura inclusa', () => {
+    const alvos = new Set<string>();
+    for (let semente = 1; semente <= 60; semente++) {
+      const dono = { ...parado('dono', 200), sequencia: ['chamar_espirito'] };
+      const r = executarCombate({ aliados: [parado('a'), dono], inimigos: [deus(1)], semente });
+      for (const id of fulminados(r)) alvos.add(id);
+    }
+    expect([...alvos].sort()).toEqual(['a', 'dono', 'dono:espirito_do_bosque']);
+  });
+
+  it('a Pena levanta na hora o primeiro que cai, uma vez, mesmo sendo o último de pé', () => {
+    const lutar = (pena?: number) => executarCombate({ aliados: [parado('a')], inimigos: [deus(2)], semente: 1, ...(pena && { pena }) });
+    expect(fulminados(lutar())).toEqual(['a']);
+    const com = lutar(0.3);
+    expect(com.log.filter((e) => e.tipo === 'reviveu')).toEqual([{ tipo: 'reviveu', alvo: 'a', pvRestante: 300_000, pena: true }]);
+    expect(fulminados(com)).toEqual(['a', 'a']);
+    expect(com.vencedor).toBe('inimigo');
+  });
+
+  it('a Pena não se gasta com criatura', () => {
+    for (let semente = 1; semente <= 30; semente++) {
+      const dono = { ...parado('dono', 200), sequencia: ['chamar_espirito'] };
+      const r = executarCombate({ aliados: [dono], inimigos: [deus(1)], semente, pena: 0.3 });
+      for (const e of r.log) if (e.tipo === 'reviveu') expect(e.alvo).toBe('dono');
+    }
+  });
+});
+
 describe('preso', () => {
   const RAIZES = ['raizes_constritoras'];
   const druida = ficha('druida', { pv: 10_000, pm: 9999, atm: 50, agi: 50 }, RAIZES);

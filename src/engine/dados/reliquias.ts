@@ -42,7 +42,7 @@ export const RELIQUIAS: Record<ReliquiaId, { nome: string; descricao: string }> 
   mapa_arquiteto: { nome: 'Mapa do Arquiteto', descricao: 'O andar começa com salas e corredores no mapa. O que há neles continua escondido.' },
   amuleto: { nome: 'Amuleto do Caminhante', descricao: 'Uma vez por andar, a armadilha em que o grupo cair não faz efeito. Não vale para o jato de fogo.' },
   calice: { nome: 'Cálice da Vida', descricao: `Cada vitória recupera mais ${pct(E.calice.pv)} da vida e ${pct(E.calice.pm)} da mana.` },
-  pena_fenix: { nome: 'Pena da Fênix', descricao: `Uma vez por andar, depois de uma vitória, o primeiro caído da linha levanta com ${pct(E.pena_fenix.pv)} da vida.` },
+  pena_fenix: { nome: 'Pena da Fênix', descricao: `Uma vez por andar, o primeiro do grupo que cair numa luta levanta na hora com ${pct(E.pena_fenix.pv)} da vida. Quem já estava caído levanta depois da vitória.` },
   brasa: { nome: 'Brasa Eterna', descricao: `Uma vez por andar, fora de luta, quem está de pé recupera ${pct(E.brasa.pv)} da vida e da mana.` },
   frasco: { nome: 'Frasco sem Fundo', descricao: 'Em cada andar, a primeira poção usada não é gasta.' },
   mochila: { nome: 'Mochila Sem Fim', descricao: 'O grupo leva mais poções da cidade para a torre.' },

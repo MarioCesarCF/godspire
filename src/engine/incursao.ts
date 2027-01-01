@@ -389,8 +389,13 @@ function lutar(
     inimigos: ehReflexo(e, evento) ? fichas.map(reflexoDe) : fichasDoEvento(e, evento),
     semente: derivarSemente(e.semente, e.andar, evento.id, 'luta', empates),
     inimigosPrimeiro: surpresa,
+    ...(e.reliquia === 'pena_fenix' && !e.reliquiaUsada && { pena: R.pena_fenix.pv }),
   });
   saida.push({ tipo: 'luta', evento, surpresa, resultado });
+  const levantado = resultado.log.find((x) => x.tipo === 'reviveu' && x.pena);
+  if (levantado?.tipo === 'reviveu' && gastarReliquia(e, 'pena_fenix')) {
+    saida.push({ tipo: 'reliquia_agiu', reliquia: 'pena_fenix', alvo: levantado.alvo });
+  }
   e.descansado = false;
   e.gelado = false;
   // Por id: as criaturas também estão em `combatentes`, e não levam nada para fora da luta.

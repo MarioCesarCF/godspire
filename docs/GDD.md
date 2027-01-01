@@ -228,12 +228,15 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   ao 6º, com −7%, porque a força dela subiu em 30/12. Tudo em `INVASORES`; passar para dois
   biomas acima é mudar `biomasAcima` (medido: do 63 ao 69, 0–13% de vitória).
 - **Decidido — o Reflexo** (24/12): no 10º bioma, onde não há nada acima, os deuses mandam uma cópia do grupo: quem está de
-  pé, com as mesmas peças, habilidades, elixires, vida e mana do momento. Soma 6% por andar. Desde 30/12 ele tem 70% da vida
-  e 90% do ataque e da defesa: igual ao grupo, a luta de quem se cura acabava em empate (100% das vezes com Paladino,
-  Berserker, Necromante e Druida).
+  pé, com as mesmas peças, habilidades, elixires, vida e mana do momento. Soma 6% por andar. Desde 01/01 ele tem 80% da vida,
+  120% do ataque e 85% da defesa. Igual ao grupo, a luta de quem se cura empatava; com 70, 90 e 90% (30/12), o grupo
+  vencia 98% ou mais. Mais ataque em vez de mais vida dá derrota sem empate.
 - **Medido** (40 sementes, invasores forçados no andar): derrotas do grupo forte 8 níveis abaixo, com poções, nas lutas contra
   eles: 55% no 55, 70% no 63, 54% no 67, 33% no 75, 51% no 85; com os 5 elixires, 25, 25, 0, 0 e 25%. Grupo esperado: 48, 98,
-  90, 75 e 63%. Reflexo (92, 95 e 99): 36 a 53% para todos.
+  90, 75 e 63%. Reflexo: ver a medição de 01/01.
+- **Medido — o Reflexo** (01/01, só a luta, andar 95, grupos Lendários com peças Épicas +3, vida e mana cheias, 400 sementes):
+  derrotas de 43 a 45% com Paladino, Berserker, Druida e um mago; 28% com Paladino, dois magos e Druida; 21% sem Paladino nem
+  Druida. Empates: até 3%; até 10% com os magos sem mana. Com o Punhal do Regicida, derrotas de 0 a 1%.
 - **Decidido — a caçada** (30/12, `planos/melhorias-andar-70.md`): o aviso trava a tela, com o relógio dos inimigos parado,
   até o jogador fechar. Diz de onde desceram, que não desistem, como fugir e o prêmio. Enquanto o bando vive no andar, toca
   uma música só dela.
@@ -372,7 +375,7 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   | Mapa do Arquiteto | O andar começa com salas e corredores no mapa, sem o que há neles nem a sala secreta |
   | Amuleto do Caminhante | Uma vez por andar, a armadilha em que o grupo cai não faz efeito; não vale para o jato |
   | Cálice da Vida | Cada vitória recupera mais 5% da vida e 2,5% da mana |
-  | Pena da Fênix | Uma vez por andar, depois de uma vitória, o primeiro caído levanta com 30% da vida |
+  | Pena da Fênix | Uma vez por andar, o primeiro personagem que cair numa luta levanta na hora com 30% da vida; quem já estava caído levanta depois da vitória (só depois da vitória, até 01/01/2027) |
   | Brasa Eterna | Uma vez por andar, fora de luta, quem está de pé recupera 40% da vida e da mana |
   | Frasco sem Fundo | A primeira poção de cada andar não é gasta |
   | Mochila Sem Fim | Leva mais poções da cidade (§10) |
@@ -538,7 +541,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — Necromante:** o esqueleto (20) e o cavaleiro morto (80) vão na frente; Pacto Sombrio os fortalece.
   Toque Sepulcral suga vida e a Maldição da Carne enfraquece todos os inimigos.
 - **Decidido — Druida:** o Espírito do Bosque fica atrás e, a cada vez, cura um pouco o mais ferido. Se alguém do
-  grupo caiu, ele se sacrifica para levantá-lo com 30% da vida e cai no lugar; o Druida pode chamá-lo de novo.
+  grupo caiu, ele se sacrifica para levantá-lo com 30% da vida e cai no lugar; o Druida pode chamá-lo de novo, mas
+  desde 01/01/2027 ele só levanta uma pessoa por luta: depois disso, volta só para curar. Sem limite, o Druida levantava alguém a cada
+  chamada e passava o Sacerdote em quase toda a torre. Medido com peças Comuns e poções, 120 sementes, antes / depois (Cavaleiro,
+  Feiticeiro, Druida e Assassino; com Sacerdote no lugar): 100 / 100% no 35 (90%), 68 / 64% no 55 (46%), 61 / 57% no 65 (52%) e
+  28 / 28% no 75 (18%).
+  Desde 01/01/2027, o Espírito, o urso e o lobo invocados têm desenho próprio, para não se confundirem com a Dríade, o Urso e o
+  Lobo inimigos: azul com galhada, flores e um pó brilhante em volta, preto e avermelhado.
   Sem levantar ninguém, o Druida ficava em 31% contra 73% do grupo padrão: quem cai segue caído o andar todo.
   As Raízes Constritoras podem prender cada inimigo (§9).
 - **Decidido — Monge:** usa arma física. O Ataque dele parte da Magia que o Clérigo tinha, e a Magia fica,
@@ -625,6 +634,27 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   Cavaleiro Infernal (81–90) e Sentinela (91–100), os que aplicam ferida. Do 70 ao 99, 1 em cada 3 guardiões da escada
   tem 4 inimigos em vez de 3 (os grandes chefes dos andares 70, 80, 90 e 100 não mudam). O jogador
   automático de `scripts/simular.ts`, que travava desde o movimento em tempo real, voltou a funcionar em 24/12.
+- **Decidido — Sentença Divina** (01/01/2027): o grande chefe do 100 vinha com só 3 inimigos e não derrubava ninguém de um grupo com
+  cura. O Avatar ganhou um golpe que mata na hora: sem defesa, esquiva nem vida que segure, em qualquer um de pé, sorteado, criaturas
+  inclusas. Custa 450 da mana dele (1.297 no andar 100), o que dá duas por luta, uma logo depois da outra: a segunda chega antes de
+  o Druida chamar o Espírito de novo, que ainda por cima só levanta uma pessoa por luta. Para compensar, a vida dele caiu 15%. Pesam mais quem revive (Druida, Sacerdote), quem invoca
+  e a Pena da Fênix, que passou a agir no meio da luta para servir a quem não tem nenhum dos dois.
+- **Medido — o Avatar** (01/01/2027, só a luta, 250 sementes, vida e mana cheias, com os 5 elixires): vitória sem / com a Pena da
+  Fênix. Peças +5 e encantadas, como as de quem chega ao fim da torre. "Médio": nível 98, três Lendários e um Épico, peças Épicas.
+  "Forte": nível 100, todos Lendários, peças Épicas e Lendárias.
+
+  | Grupo | Médio | Forte |
+  |---|---|---|
+  | Berserker, Assassino, Druida, Necromante | 100 / 100% | 100 / 100% |
+  | Cavaleiro, Assassino, Druida, Necromante | 100 / 100% | 100 / 100% |
+  | Paladino, Berserker, Feiticeiro, Druida | 100 / 100% | 100 / 100% |
+  | Cavaleiro, Assassino, Monge, Bruxo | 82 / 100% | 88 / 100% |
+  | Cavaleiro, Domador, Sacerdote, Necromante | 65 / 86% | 77 / 93% |
+  | Cavaleiro, Feiticeiro, Sacerdote, Assassino | 60 / 93% | 84 / 99% |
+  | Paladino, Berserker, Atirador, Feiticeiro | 2 / 52% | 27 / 86% |
+
+  Com peças até +2 e sem encantar, o grupo com Druida fica entre 91 e 99%, e o sem clérigo em 0%, ou 9% com a Pena. Aceito pelo
+  usuário: a Pena é o caminho de quem não cura nem revive.
 
 ## 10. Cidade
 

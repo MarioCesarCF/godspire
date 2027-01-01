@@ -29,7 +29,7 @@ export function reforcar(ficha: FichaCombatente, andar: number): FichaCombatente
 
 export const PREFIXO_REFLEXO = 'reflexo:';
 
-/** O mesmo personagem do outro lado, um pouco mais fraco, com a fração de vida e a mana deste momento. */
+/** O mesmo personagem do outro lado, com mais ataque e menos vida e defesa, com a fração de vida e a mana deste momento. */
 export function reflexoDe(ficha: FichaCombatente): FichaCombatente {
   const { pv, ataque, defesa } = INVASORES.reflexo;
   const a = ficha.atributos;

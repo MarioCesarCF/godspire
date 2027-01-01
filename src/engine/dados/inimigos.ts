@@ -487,8 +487,9 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   },
   avatar_dos_deuses: {
     nome: 'Avatar dos Deuses',
-    atributos: { pv: 395, pm: 200, atq: 15, def: 13, atm: 16, defm: 13, agi: 12, per: 12, sor: 10 },
-    sequencia: ['juizo_final', 'espada_de_luz', 'graca_divina', 'fogo_sagrado'],
+    atributos: { pv: 336, pm: 200, atq: 15, def: 13, atm: 16, defm: 13, agi: 12, per: 12, sor: 10 },
+    // Duas sentenças seguidas: quem revive precisa aguentar a segunda antes de se refazer.
+    sequencia: ['juizo_final', 'sentenca_divina', 'sentenca_divina', 'graca_divina', 'fogo_sagrado'],
     resistencia: 'luz',
     xp: 150,
   },

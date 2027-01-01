@@ -365,10 +365,10 @@ export const INVASORES = {
     deuses: { chancePorAndar: 0.06, biomasAcima: 0, reforco: 1 },
   } as Partial<Record<BiomaId, { chancePorAndar: number; biomasAcima: number; reforco: number }>>,
   /**
-   * O Reflexo é um pouco mais fraco que o grupo que copia. Igual, a luta de quem se cura não acabava: 100% de empate no
-   * andar 95 com Paladino, Berserker, Necromante e Druida (30/12).
+   * O Reflexo bate mais forte que o grupo que copia, mas aguenta menos: com mais vida e defesa em vez de ataque, a luta
+   * de quem se cura empata. Poucos pontos mudam muito a vitória: meça antes de mexer.
    */
-  reflexo: { pv: 0.7, ataque: 0.9, defesa: 0.9 },
+  reflexo: { pv: 0.8, ataque: 1.2, defesa: 0.85 },
   /** Tempo para o grupo se preparar antes de eles saírem da escada. */
   esperaInicialMs: 8000,
   /** Uma casa a cada tanto: mais lentos que o grupo, mas nunca desistem. */
