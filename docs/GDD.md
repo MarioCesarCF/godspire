@@ -140,7 +140,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   (`ligada` em `src/ui/CriarHeroi.tsx`), mas não recebe mais nada novo: o que só tem modelo 3D não aparece de cima.
 - **Decidido — controle: quatro setas** (20/12): anda-se só pelas setas em cruz na metade esquerda da faixa de
   controle. Tocar numa seta anda uma casa; segurar anda seguido, uma casa por passo, e soltar para; deslizar o dedo
-  para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. O mapa não anda por toque nem por
+  para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. Vale a seta mais perto do dedo, também
+  nos cantos entre duas e até 12 px fora da cruz (01/01/2027; antes, só em cima do desenho). O mapa não anda por toque nem por
   deslizar (fica livre para olhar); no desktop, as setas do teclado também andam. A câmera segue o grupo. Luta,
   armadilha, baú ou convite param o grupo: para seguir, é preciso tocar de novo ou passar por outra seta (até 31/12 só tocando de novo:
   virar deslizando o dedo e voltar para a frente não andava). Vale o último dedo que encostou. Um perigo que aparece não

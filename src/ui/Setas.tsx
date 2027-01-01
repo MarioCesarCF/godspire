@@ -5,12 +5,35 @@ import type { Ponto } from '../engine/types';
 const RETA = 'M0 -6 L7 4 L-7 4 Z';
 const CURVA = 'M-6 7 V1 A5 5 0 0 1 -1 -4 H1 V-8 L8 -2.5 L1 3 V-1 H-1 A2 2 0 0 0 -3 1 V7 Z';
 
-const RUMOS: { nome: string; passo: Ponto; giro: number }[] = [
+interface Rumo {
+  nome: string;
+  passo: Ponto;
+  giro: number;
+}
+const RUMOS: Rumo[] = [
   { nome: 'cima', passo: { x: 0, y: -1 }, giro: 0 },
   { nome: 'direita', passo: { x: 1, y: 0 }, giro: 90 },
   { nome: 'baixo', passo: { x: 0, y: 1 }, giro: 180 },
   { nome: 'esquerda', passo: { x: -1, y: 0 }, giro: 270 },
 ];
+
+/** O meio da cruz, do centro até a borda dele, em partes do lado dela: ali o rumo não muda. */
+const MEIO = 1 / 6;
+/** Para trocar de seta deslizando, o dedo passa da diagonal por esta folga: tremendo em cima dela, o grupo viraria sem parar. */
+const FOLGA_DA_DIAGONAL = 1.3;
+
+/**
+ * A seta mais perto do dedo, que está a `dx` e `dy` do centro, em partes do lado da cruz. Os cantos entre duas setas também
+ * valem. `atual` é a seta já apertada.
+ */
+export function rumoDoToque(dx: number, dy: number, atual: string | null): Rumo | undefined {
+  const [x, y] = [Math.abs(dx), Math.abs(dy)];
+  if (Math.max(x, y) < MEIO) return undefined;
+  const antes = RUMOS.find((r) => r.nome === atual);
+  const [pesoX, pesoY] = [antes?.passo.x ? FOLGA_DA_DIAGONAL : 1, antes?.passo.y ? FOLGA_DA_DIAGONAL : 1];
+  const passo = x * pesoX > y * pesoY ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+  return RUMOS.find((r) => r.passo.x === passo.x && r.passo.y === passo.y);
+}
 
 interface Props {
   /** Na primeira pessoa, as setas dos lados viram o grupo; na visão de cima, andam para o lado. */
@@ -38,8 +61,10 @@ export function Setas({ ladosViram, aoSegurar, aoSoltar }: Props) {
     });
   };
   const ler = (ev: PointerEvent): void => {
-    const alvo = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-rumo]');
-    const escolhido = alvo && area.current?.contains(alvo) && RUMOS.find((r) => r.nome === alvo.getAttribute('data-rumo'));
+    const cruz = area.current?.getBoundingClientRect();
+    if (!cruz) return;
+    const [dx, dy] = [(ev.clientX - cruz.left) / cruz.width - 0.5, (ev.clientY - cruz.top) / cruz.height - 0.5];
+    const escolhido = rumoDoToque(dx, dy, rumo.current);
     if (!escolhido || escolhido.nome === rumo.current) return;
     rumo.current = escolhido.nome;
     marcar(escolhido.nome);
