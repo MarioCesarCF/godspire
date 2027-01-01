@@ -17,7 +17,7 @@ interface Props {
   ladosViram: boolean;
   /** A seta sob o dedo. Sem ele (na luta), as setas ficam apagadas. */
   aoSegurar?: (passo: Ponto) => void;
-  /** O dedo encostou ou saiu: um grupo parado no meio só volta a andar depois disso. */
+  /** O dedo encostou ou saiu. */
   aoSoltar?: () => void;
 }
 
@@ -28,7 +28,8 @@ interface Props {
  */
 export function Setas({ ladosViram, aoSegurar, aoSoltar }: Props) {
   const area = useRef<HTMLDivElement>(null);
-  const segurando = useRef(false);
+  /** O dedo que vale é o último que encostou: outro esquecido na tela, ou a palma da mão, não prende as setas. */
+  const dedo = useRef<number | null>(null);
   const rumo = useRef<string | null>(null);
 
   const marcar = (nome: string | null): void => {
@@ -45,8 +46,8 @@ export function Setas({ ladosViram, aoSegurar, aoSoltar }: Props) {
     aoSegurar?.(escolhido.passo);
   };
   const soltar = (ev: PointerEvent): void => {
-    if (!ev.isPrimary || !segurando.current) return;
-    segurando.current = false;
+    if (ev.pointerId !== dedo.current) return;
+    dedo.current = null;
     rumo.current = null;
     marcar(null);
     aoSoltar?.();
@@ -57,14 +58,14 @@ export function Setas({ ladosViram, aoSegurar, aoSoltar }: Props) {
       ref={area}
       className={aoSegurar ? 'setas' : 'setas desligado'}
       onPointerDown={(ev) => {
-        if (!aoSegurar || !ev.isPrimary || ev.button !== 0) return;
+        if (!aoSegurar || ev.button !== 0) return;
         ev.currentTarget.setPointerCapture(ev.pointerId);
-        segurando.current = true;
+        dedo.current = ev.pointerId;
         rumo.current = null;
         aoSoltar?.();
         ler(ev);
       }}
-      onPointerMove={(ev) => ev.isPrimary && segurando.current && ler(ev)}
+      onPointerMove={(ev) => ev.pointerId === dedo.current && ler(ev)}
       onPointerUp={soltar}
       onPointerCancel={soltar}
       onContextMenu={(ev) => ev.preventDefault()}

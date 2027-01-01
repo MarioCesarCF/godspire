@@ -132,7 +132,7 @@ describe('biomas', () => {
   // promovido; desde as anotações de 12/12, também com o Clérigo mais forte (planos/ajustes-anotacoes.md).
   it('os biomas prontos não mudam quando entra outro', () => {
     // Recalibrados juntos em 26/12, para o grupo de 4 (planos/primeira-pessoa.md); o 6º e o 7º subiram em 30/12,
-    // fáceis demais para quem jogou (planos/melhorias-andar-70.md).
+    // fáceis demais para quem jogou (planos/melhorias-andar-70.md); o 9º e o 10º, em 01/01 (planos/fim-mais-duro.md).
     expect(BIOMAS.map(({ id, forca, xp }) => [id, forca, xp])).toEqual([
       ['goblins', 1.01, 1],
       ['catacumbas', 0.96, 1.15],
@@ -142,8 +142,8 @@ describe('biomas', () => {
       ['vulcao', 1.265, 2.9],
       ['cidadela', 1.57, 3.1],
       ['elfos', 1.3, 3.3],
-      ['abismo', 1.31, 3.5],
-      ['deuses', 1.39, 3.7],
+      ['abismo', 1.7, 3.5],
+      ['deuses', 1.55, 3.7],
     ]);
   });
 });

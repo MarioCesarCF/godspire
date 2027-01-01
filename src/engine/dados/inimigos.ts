@@ -399,14 +399,14 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   diabrete_rubro: {
     nome: 'Diabrete Rubro',
     atributos: { pv: 32, pm: 20, atq: 10, def: 7, atm: 13, defm: 7, agi: 18, per: 10, sor: 7 },
-    sequencia: ['cuspe_de_fogo', 'ataque', 'ataque'],
+    sequencia: ['labareda', 'ataque', 'labareda'],
     fraqueza: 'gelo',
     xp: 9,
   },
   diabo_vermelho: {
     nome: 'Diabo Vermelho',
     atributos: { pv: 70, pm: 14, atq: 17, def: 11, atm: 6, defm: 8, agi: 11, per: 8, sor: 6 },
-    sequencia: ['ataque', 'golpe_pesado', 'ataque'],
+    sequencia: ['ataque', 'chicote_de_fogo', 'golpe_pesado'],
     fraqueza: 'luz',
     resistencia: 'fogo',
     xp: 12,
@@ -414,7 +414,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   carrasco: {
     nome: 'Carrasco',
     atributos: { pv: 85, pm: 12, atq: 19, def: 12, atm: 0, defm: 6, agi: 7, per: 6, sor: 4 },
-    sequencia: ['ataque', 'decapitar', 'ataque'],
+    sequencia: ['decapitar', 'varredura', 'ataque'],
     fraqueza: 'luz',
     resistencia: 'fogo',
     xp: 14,
@@ -422,7 +422,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   cavaleiro_infernal: {
     nome: 'Cavaleiro Infernal',
     atributos: { pv: 75, pm: 24, atq: 16, def: 14, atm: 10, defm: 10, agi: 10, per: 8, sor: 6 },
-    sequencia: ['lamina_infernal', 'ataque', 'investida'],
+    sequencia: ['chama_profana', 'lamina_infernal', 'chama_profana'],
     fraqueza: 'luz',
     resistencia: 'fogo',
     xp: 13,
@@ -448,7 +448,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   anjo: {
     nome: 'Anjo',
     atributos: { pv: 55, pm: 30, atq: 14, def: 10, atm: 12, defm: 12, agi: 13, per: 10, sor: 8 },
-    sequencia: ['lanca_celeste', 'ataque', 'curar_inimigo'],
+    sequencia: ['lanca_celeste', 'luz_cortante', 'curar_inimigo'],
     fraqueza: 'veneno',
     resistencia: 'luz',
     xp: 13,
@@ -456,7 +456,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   querubim: {
     nome: 'Querubim',
     atributos: { pv: 36, pm: 30, atq: 8, def: 6, atm: 14, defm: 10, agi: 17, per: 10, sor: 8 },
-    sequencia: ['canto_celeste', 'seta_magica', 'seta_magica'],
+    sequencia: ['canto_celeste', 'luz_cortante', 'seta_magica'],
     fraqueza: 'gelo',
     resistencia: 'luz',
     xp: 11,
@@ -464,7 +464,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   sentinela: {
     nome: 'Sentinela',
     atributos: { pv: 80, pm: 12, atq: 16, def: 15, atm: 4, defm: 12, agi: 7, per: 8, sor: 4 },
-    sequencia: ['ataque', 'golpe_dilacerante', 'ataque'],
+    sequencia: ['golpe_dilacerante', 'varredura', 'ataque'],
     fraqueza: 'raio',
     resistencia: 'luz',
     xp: 14,

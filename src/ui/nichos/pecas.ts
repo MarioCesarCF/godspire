@@ -2,7 +2,7 @@
  * As peças de que se montam os marcos das salas com tema. Local do nicho: x ao longo da parede, y para dentro da rocha
  * (0 no plano dela) e z para cima. Mede em casas, como os outros modelos.
  */
-import type { Rng } from '../../engine/rng';
+import { sortear, type Rng } from '../../engine/rng';
 import { bloco, colocar, DEITADO, ESCURO, face, liso, manchado, material, cor, grao, vezes, pedra, torno, tubo, type Face, type Malha, type Material, type Vetor } from '../malhas';
 
 /** O piso do que tem lava ou água: a beirada esconde onde ela encosta na parede. */
@@ -219,7 +219,7 @@ const recorte = (contorno: Contorno, y: number, mat: Material): Face =>
   face(contorno.map(([x, z]) => [x, y, z]), contorno.map(([x, z]) => [x * 32, z * 32]), mat, [0, y + 9, 0]);
 const orbitas = (contorno: Contorno, mat: Material, y: number): Malha => dosDois((l) => [recorte(contorno.map(([x, z]) => [l * (0.029 + x), 0.086 + z]), y, mat)]);
 /** Anéis de oito cantos, de baixo para cima, tampados no alto: altura, meia largura, frente e costas. */
-const casco = (aneis: (readonly [z: number, meia: number, frente: number, costas: number])[], mat: Material): Malha => {
+const casco = (aneis: readonly (readonly [z: number, meia: number, frente: number, costas: number])[], mat: Material): Malha => {
   const cantos = aneis.map(([z, meia, frente, costas]): Vetor[] => {
     const canto = (costas - frente) * 0.3;
     const lado = (l: number): Vetor[] => [[l * meia * 0.6, frente, z], [l * meia, frente + canto, z], [l * meia, costas - canto, z], [l * meia * 0.6, costas, z]];
@@ -241,32 +241,114 @@ const casco = (aneis: (readonly [z: number, meia: number, frente: number, costas
 /** Uma fileira de seis dentes, dobrada no meio para acompanhar o arco da boca. */
 const fileira = (z: number, alto: number, meia: number, y: number): Malha =>
   dosDois((l) => [face([[0, y, z], [l * meia, y + 0.009, z], [l * meia, y + 0.009, z + alto], [0, y, z + alto]], [[0, 4], [11.9, 4], [11.9, 0], [0, 0]], DENTES, [0, 9, z])]);
-/** Tudo menos os olhos: testa larga, maçãs do rosto, nariz, dentes e a mandíbula separada. */
-const ossoDoRosto = (osso: Material): Malha => [
-  ...casco([[0.046, 0.04, -0.07, 0.01], [0.06, 0.048, -0.074, 0.04], [0.072, 0.066, -0.071, 0.06], [0.094, 0.063, -0.07, 0.075], [0.104, 0.071, -0.08, 0.08], [0.128, 0.068, -0.066, 0.078], [0.146, 0.05, -0.042, 0.06], [0.155, 0.024, -0.014, 0.03]], osso),
-  // O escuro de dentro da boca.
-  ...colocar(bloco(0.07, 0.05, 0.034, ESCURO), { y: -0.036, z: 0.018 }),
-  ...casco([[0, 0.028, -0.066, -0.02], [0.012, 0.042, -0.072, 0], [0.022, 0.044, -0.068, 0.01]], osso),
-  ...dosDois((l) => colocar(bloco(0.012, 0.03, 0.05, osso), { x: l * 0.046, z: 0.014 })),
-  recorte([[-0.009, 0.056], [0, 0.06], [0.009, 0.056], [0.003, 0.074], [-0.003, 0.074]], -0.079, ESCURO),
-  ...fileira(0.034, 0.014, 0.034, -0.0755),
-  ...fileira(0.019, 0.012, 0.032, -0.0735),
+/** O que falta numa caveira. O buraco na testa aparece de frente; a metade perdida mostra o escuro de dentro. */
+export type Estrago = 'inteira' | 'sem_mandibula' | 'furada' | 'rachada' | 'sem_topo' | 'meia';
+/** Os que se repetem na lista saem mais. */
+const QUEBRADAS: Estrago[] = ['sem_mandibula', 'sem_mandibula', 'furada', 'furada', 'rachada', 'sem_topo', 'meia'];
+/** De uma caveira sozinha: metade das vezes, inteira. */
+export const estragoDeUma = (rng: Rng): Estrago => (rng.chance(0.5) ? 'inteira' : sortear(rng, QUEBRADAS));
+/** A metade de caveira só faz sentido pousada sozinha no chão: empilhada, parece um erro. */
+const NA_PILHA = QUEBRADAS.filter((e) => e !== 'meia');
+/** De várias juntas: metade sempre quebrada, cada uma de um jeito, para a pilha nunca sair toda igual. */
+export function estragosDaPilha(rng: Rng, quantas: number): Estrago[] {
+  const quebradas = rng.embaralhar(NA_PILHA);
+  return rng.embaralhar(Array.from({ length: quantas }, (_, i) => (i % 2 ? 'inteira' : quebradas[(i / 2) % quebradas.length]!)));
+}
+
+const ANEIS_DO_CRANIO = [[0.046, 0.04, -0.07, 0.01], [0.06, 0.048, -0.074, 0.04], [0.072, 0.066, -0.071, 0.06], [0.094, 0.063, -0.07, 0.075], [0.104, 0.071, -0.08, 0.08], [0.128, 0.068, -0.066, 0.078], [0.146, 0.05, -0.042, 0.06], [0.155, 0.024, -0.014, 0.03]] as const;
+/** Logo acima dos olhos: dali para cima é a tampa que cai. */
+const ANEIS_SEM_TOPO = 5;
+/** A testa dobra nesta altura: o que se desenha nela vem em duas partes, uma de cada lado da dobra. */
+const DOBRA = 0.128;
+const BURACO: Contorno[] = [
+  [[-0.008, 0.113], [0.004, 0.106], [0.022, 0.109], [0.039, 0.106], [0.04, DOBRA], [-0.014, DOBRA]],
+  [[-0.014, DOBRA], [0.039, DOBRA], [0.031, 0.137], [0.02, 0.135], [0.012, 0.143], [-0.002, 0.136]],
 ];
+/** Do alto da cabeça até o olho. */
+const TRINCA: Contorno[] = [
+  [[-0.021, DOBRA], [-0.012, DOBRA], [-0.018, 0.12], [-0.01, 0.113], [-0.022, 0.105], [-0.026, 0.105], [-0.019, 0.113], [-0.028, 0.12]],
+  [[-0.021, DOBRA], [-0.012, DOBRA], [-0.001, 0.137], [-0.006, 0.145], [-0.01, 0.137]],
+];
+const frenteDaTesta = (z: number): number => -0.0815 + (Math.min(z, DOBRA) - 0.104) * 0.583 + Math.max(0, z - DOBRA) * 1.333;
+const naTesta = (partes: Contorno[]): Malha =>
+  partes.map((contorno) => ({ ...recorte(contorno, -0.08, ESCURO), pontos: contorno.map(([x, z]): Vetor => [x, frenteDaTesta(z), z]) }));
+
+/** Tira o que passa de `limite` no eixo x, cortando as faces na linha. */
+const cortar = (malha: Malha, limite: number): Malha =>
+  malha.flatMap((f): Malha => {
+    const [pontos, uv]: [Vetor[], (readonly [number, number])[]] = [[], []];
+    f.pontos.forEach((p, i) => {
+      const j = (i + 1) % f.pontos.length;
+      const [q, a, b] = [f.pontos[j]!, f.uv[i]!, f.uv[j]!];
+      if (p[0] <= limite) { pontos.push(p); uv.push(a); }
+      if (p[0] <= limite !== q[0] <= limite) {
+        const t = (limite - p[0]) / (q[0] - p[0]);
+        pontos.push([limite, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t]);
+        uv.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+      }
+    });
+    return pontos.length < 3 ? [] : [{ ...f, pontos, uv }];
+  });
+
+/** Testa larga, maçãs do rosto, nariz, dentes e a mandíbula separada, com o que o `estrago` tirou. */
+const montar = (osso: Material, olhos: Malha, estrago: Estrago): Malha => {
+  const aneis = estrago === 'sem_topo' ? ANEIS_DO_CRANIO.slice(0, ANEIS_SEM_TOPO) : ANEIS_DO_CRANIO;
+  const cranio = [
+    ...casco(aneis, osso),
+    ...olhos,
+    recorte([[-0.009, 0.056], [0, 0.06], [0.009, 0.056], [0.003, 0.074], [-0.003, 0.074]], -0.079, ESCURO),
+    ...fileira(0.034, 0.014, 0.034, -0.0755),
+  ];
+  const mandibula = [
+    // O escuro de dentro da boca.
+    ...colocar(bloco(0.07, 0.05, 0.034, ESCURO), { y: -0.036, z: 0.018 }),
+    ...casco([[0, 0.028, -0.066, -0.02], [0.012, 0.042, -0.072, 0], [0.022, 0.044, -0.068, 0.01]], osso),
+    ...dosDois((l) => colocar(bloco(0.012, 0.03, 0.05, osso), { x: l * 0.046, z: 0.014 })),
+    ...fileira(0.019, 0.012, 0.032, -0.0735),
+  ];
+  if (estrago === 'sem_mandibula') return colocar(cranio, { z: -0.034 });
+  if (estrago === 'furada') return [...cranio, ...mandibula, ...naTesta(BURACO)];
+  if (estrago === 'rachada') return [...cranio, ...mandibula, ...naTesta(TRINCA)];
+  if (estrago === 'sem_topo') {
+    const [z, meia, frente, costas] = ANEIS_DO_CRANIO[ANEIS_SEM_TOPO - 1]!;
+    return [
+      ...cranio,
+      ...mandibula,
+      // O oco, e as pontas do osso que sobraram em volta dele.
+      ...casco([[z, meia * 0.8, frente * 0.8, costas * 0.8], [z + 0.001, meia * 0.8, frente * 0.8, costas * 0.8]], ESCURO),
+      ...([[-0.045, -0.05, 0.022], [0.02, -0.066, 0.012], [0.058, 0.01, 0.026], [-0.05, 0.04, 0.016], [0.015, 0.068, 0.024]] as const)
+        .flatMap(([x, y, alto]) => colocar(torno([[0.017, 0], [0, alto]], osso, { lados: 4 }), { x, y, z: z - 0.002 })),
+    ];
+  }
+  if (estrago === 'meia') {
+    // Só um lado da cabeça, sem a mandíbula: o corte mostra o oco.
+    const contorno: Vetor[] = [
+      ...ANEIS_DO_CRANIO.map(([z, , frente]): Vetor => [0.012, frente + 0.002, z]),
+      ...[...ANEIS_DO_CRANIO].reverse().map(([z, , , costas]): Vetor => [0.012, costas - 0.002, z]),
+    ];
+    return colocar([...cortar(cranio, 0.012), face(contorno, contorno.map(([, y, z]) => [y * 32, z * 32] as const), ESCURO, [-9, 0, 0.1])], { z: -0.034 });
+  }
+  return [...cranio, ...mandibula];
+};
 /** Caveira de poucas faces, para as paredes cheias delas. Olha para a sala (-y). */
-export const caveira = (osso: Material): Malha => [
-  ...ossoDoRosto(osso),
-  ...orbitas(ORBITA, ESCURO, -0.0785),
-];
+export const caveira = (osso: Material, estrago: Estrago = 'inteira'): Malha => montar(osso, orbitas(ORBITA, ESCURO, -0.0785), estrago);
 /** A caveira das paredes do Abismo: chifres, presas, olhar bravo e brasa nas órbitas. */
-export const caveiraDemoniaca = (osso: Material): Malha => [
-  ...ossoDoRosto(osso),
-  ...orbitas(ORBITA_BRAVA, ESCURO, -0.0785),
-  ...orbitas(ORBITA_BRAVA.map(([x, z]) => [x * 0.42, z * 0.42] as const), BRASA_DO_OLHO, -0.081),
-  ...dosDois((l) => [
-    recorte([[l * 0.019, 0.048], [l * 0.033, 0.048], [l * 0.026, 0.022]], -0.077, DENTE),
-    ...tubo([[l * 0.05, -0.02, 0.125], [l * 0.078, -0.03, 0.138], [l * 0.09, -0.045, 0.158], [l * 0.086, -0.058, 0.18]], [0.017, 0.014, 0.009, 0.002], CHIFRE, 4),
-  ]),
-];
+export const caveiraDemoniaca = (osso: Material, estrago: Estrago = 'inteira'): Malha => {
+  // Partida ao meio, perderia o olhar: fica sem a mandíbula e com um chifre quebrado.
+  const chifreQuebrado = estrago !== 'inteira' && estrago !== 'furada';
+  return [
+    ...montar(osso, [
+      ...orbitas(ORBITA_BRAVA, ESCURO, -0.0785),
+      ...orbitas(ORBITA_BRAVA.map(([x, z]) => [x * 0.42, z * 0.42] as const), BRASA_DO_OLHO, -0.081),
+    ], estrago === 'meia' ? 'sem_mandibula' : estrago),
+    ...colocar(dosDois((l) => [
+      recorte([[l * 0.019, 0.048], [l * 0.033, 0.048], [l * 0.026, 0.022]], -0.077, DENTE),
+      ...(estrago === 'sem_topo' ? [] : l === 1 && chifreQuebrado
+        ? tubo([[l * 0.05, -0.02, 0.125], [l * 0.072, -0.027, 0.134]], [0.017, 0.013], CHIFRE, 4)
+        : tubo([[l * 0.05, -0.02, 0.125], [l * 0.078, -0.03, 0.138], [l * 0.09, -0.045, 0.158], [l * 0.086, -0.058, 0.18]], [0.017, 0.014, 0.009, 0.002], CHIFRE, 4)),
+    ]), { z: estrago === 'sem_mandibula' || estrago === 'meia' ? -0.034 : 0 }),
+  ];
+};
 /** Uma face só, de frente para a sala: olho, runa, lombada. */
 export const plaquinha = (x: number, z: number, largura: number, alto: number, y: number, mat: Material): Face =>
   face([[x - largura / 2, y, z], [x + largura / 2, y, z], [x + largura / 2, y, z + alto], [x - largura / 2, y, z + alto]], [[0, alto * 32], [largura * 32, alto * 32], [largura * 32, 0], [0, 0]], mat, [x, y + 9, z]);

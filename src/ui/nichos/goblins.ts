@@ -1,7 +1,7 @@
 /** Cavernas dos Goblins: madeira roubada, ossos e fogo de tocha. */
 import { bloco, colocar, cone, DEITADO, ESCURO, FERRO, liquido, manchado, OSSO, OSSO_VELHO, PANO, pedra, TABUA, torno, tubo, type Malha } from '../malhas';
 import { modelo } from '../modelos';
-import { caveira, chama, corrente, dosDois, encaixar, gruta, pedregulhos, piso, pira, repetir, vela, type Medidas } from './pecas';
+import { caveira, chama, corrente, dosDois, encaixar, gruta, pedregulhos, piso, pira, repetir, vela, type Medidas, estragoDeUma, estragosDaPilha } from './pecas';
 
 const ROCHA = manchado('#5b452f', 0.3);
 const ROCHA_ESCURA = manchado('#3d2d20', 0.3, 5);
@@ -26,12 +26,12 @@ export function trono_goblin(m: Medidas): Malha {
     ...dosDois((l) => [
       ...colocar(bloco(0.07, 0.36, 0.05, TABUA, true), { x: l * 0.27, z: 0.56 }),
       ...colocar(bloco(0.06, 0.06, 0.42, TABUA, true), { x: l * 0.27, y: -0.14, z: 0.16 }),
-      ...colocar(caveira(OSSO), { x: l * 0.27, y: -0.15, z: 0.6, escala: 0.8 }),
+      ...colocar(caveira(OSSO, estragoDeUma(rng)), { x: l * 0.27, y: -0.15, z: 0.6, escala: 0.8 }),
       ...[0.42, 0.6, 0.78].flatMap((z, i) => tubo([[l * 0.2, 0.2, z], [l * (0.42 - i * 0.03), 0.16, z + 0.05], [l * (0.5 - i * 0.03), 0.04, z + 0.2]], [0.028, 0.025, 0.004], OSSO_VELHO, 5)),
       ...tubo([[l * 0.12, 0.15, 0.98], [l * 0.32, 0.13, 1.04], [l * 0.42, 0.08, 1.28]], [0.045, 0.036, 0.004], OSSO),
     ]),
-    ...colocar(caveira(OSSO), { y: 0.13, z: 0.84, escala: 1.9 }),
-    ...repetir(5, (i) => colocar(caveira(i % 2 ? OSSO : OSSO_VELHO), { x: (i - 2) * 0.2 + rng.entre(-0.04, 0.04), y: -0.42 + Math.abs(i - 2) * 0.05, z: 0.02, giro: rng.entre(-0.5, 0.5), escala: rng.entre(0.8, 1.1) })),
+    ...colocar(caveira(OSSO, estragoDeUma(rng)), { y: 0.13, z: 0.84, escala: 1.9 }),
+    ...estragosDaPilha(rng, 5).flatMap((estrago, i) => colocar(caveira(i % 2 ? OSSO : OSSO_VELHO, estrago), { x: (i - 2) * 0.2 + rng.entre(-0.04, 0.04), y: -0.42 + Math.abs(i - 2) * 0.05, z: 0.02, giro: rng.entre(-0.5, 0.5), escala: rng.entre(0.8, 1.1) })),
   ];
   return [
     ...caverna(m),
@@ -61,7 +61,7 @@ export function saque(m: Medidas): Malha {
     ...caverna(m),
     ...monte(0, y, Math.min(0.52, y - 0.05, largura * 0.42), fundo > 1 ? 0.46 : 0.34),
     ...espada(-0.08, y - 0.05, 0.22),
-    ...colocar(caveira(OSSO), { x: 0.16, y: y - 0.22, z: 0.18 }),
+    ...colocar(caveira(OSSO, estragoDeUma(rng)), { x: 0.16, y: y - 0.22, z: 0.18 }),
     ...(largura >= 2
       ? [
           ...colocar(bau, { x: -0.62, y: 0.38, giro: 0.25 }),
@@ -84,7 +84,7 @@ export function cozinha(m: Medidas): Malha {
     ...colocar(corrente(1.08, 0.72, FERRO), {}),
     // Um osso de fora da sopa.
     ...tubo([[0.08, 0, 0.62], [0.17, -0.04, 0.84]], [0.024, 0.024], OSSO, 5),
-    ...colocar(caveira(OSSO), { x: 0.18, y: -0.05, z: 0.8, escala: 0.55 }),
+    ...colocar(caveira(OSSO, estragoDeUma(rng)), { x: 0.18, y: -0.05, z: 0.8, escala: 0.55 }),
   ];
   const pendurado = (x: number, y: number): Malha => [
     ...colocar(corrente(1.3, 0.92, FERRO), { x, y }),
@@ -122,7 +122,7 @@ export function dormitorio(m: Medidas): Malha {
   const rede = (x: number, y: number): Malha => [
     ...dosDois((l) => tubo([[x + l * 0.42, y, 0], [x + l * 0.45, y, 0.86]], [0.035, 0.028], TABUA, 5)),
     ...tubo([[x - 0.43, y, 0.74], [x - 0.2, y, 0.5], [x + 0.2, y, 0.48], [x + 0.43, y, 0.74]], [0.015, 0.14, 0.14, 0.015], PANO, 7),
-    ...colocar(caveira(OSSO), { x: x + 0.45, y, z: 0.84, escala: 0.8 }),
+    ...colocar(caveira(OSSO, estragoDeUma(rng)), { x: x + 0.45, y, z: 0.84, escala: 0.8 }),
   ];
   const camas = largura === 1 ? [0] : largura === 2 ? [-0.6, 0.6] : [-1.1, 0, 1.1];
   return [

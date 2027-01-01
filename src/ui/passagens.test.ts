@@ -41,15 +41,16 @@ describe('passagem secreta', () => {
       for (const folha of [undefined, 1, -1] as const) {
         const malha = [...molduraDaPassagem(id), ...(folha ? colocar(folhaDaPassagem(id), lugarDaFolha(folha)) : [])];
         const pontos = malha.flatMap((f) => f.pontos);
-        for (const [x, y, z] of pontos) {
-          expect(Number.isFinite(x + y + z), id).toBe(true);
-          expect(Math.abs(x), id).toBeLessThan(0.62);
-          expect(y, id).toBeGreaterThan(-0.25);
-          expect(y, id).toBeLessThan(0.75);
-          expect(z, id).toBeGreaterThan(-0.06);
-          expect(z, id).toBeLessThan(1.06);
-          if (z < 0.6) expect(Math.abs(x), id).toBeGreaterThan(0.14);
-        }
+        // Um `expect` por medida, e não por ponto: são dezenas de milhares.
+        const extremos = (valores: number[]): [number, number] => valores.reduce(([de, ate], v) => [Math.min(de, v), Math.max(ate, v)], [Infinity, -Infinity]);
+        expect(pontos.every(([x, y, z]) => Number.isFinite(x + y + z)), id).toBe(true);
+        const [ys, zs] = [extremos(pontos.map((p) => p[1])), extremos(pontos.map((p) => p[2]))];
+        expect(extremos(pontos.map((p) => Math.abs(p[0])))[1], id).toBeLessThan(0.62);
+        expect(ys[0], id).toBeGreaterThan(-0.25);
+        expect(ys[1], id).toBeLessThan(0.75);
+        expect(zs[0], id).toBeGreaterThan(-0.06);
+        expect(zs[1], id).toBeLessThan(1.06);
+        expect(extremos(pontos.filter((p) => p[2] < 0.6).map((p) => Math.abs(p[0])))[0], id).toBeGreaterThan(0.14);
       }
     }
     expect(() => molduraDaPassagem('nenhum')).toThrow();

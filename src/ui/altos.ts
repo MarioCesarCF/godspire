@@ -8,7 +8,7 @@ import type { EstadoIncursao } from '../engine/types';
 import { fundoDo, type AlturaDoAndar } from './alturas';
 import { naFace, type Objeto } from './enfeites';
 import { bloco, CASCA, colocar, cone, DEITADO, FERRO, FOLHAGEM, LAVA_CAINDO, liquido, manchado, MARMORE, OSSO, pedra, TABUA, torno, tubo, type Malha } from './malhas';
-import { aceso, caveiraDemoniaca, corrente, cristal, dosDois, engrenagem, espinho, plaquinha, repetir } from './nichos/pecas';
+import { aceso, caveiraDemoniaca, corrente, cristal, dosDois, engrenagem, espinho, plaquinha, repetir, estragoDeUma } from './nichos/pecas';
 
 type Alto = (rng: Rng, teto: number) => Malha;
 
@@ -76,7 +76,7 @@ const ALTOS: Record<string, Alto[]> = {
   elfos: [vitral(['#5a2c9a', '#8b5ae0', '#d3a8ff', '#e39bff'], '#7c6c98')],
   abismo: [
     (rng, teto) => pendentes(rng, teto, 3, (_, x, c) => colocar(corrente(teto, teto - c, FERRO), { x, y: -0.05 })),
-    (rng, teto) => [...dosDois((l) => colocar(espinho(rng.entre(0.4, 0.55), manchado('#5a4648', 0.25)), { x: l * 0.2, y: -0.07, z: 1.06, giro: l * 1.57 })), ...colocar(caveiraDemoniaca(OSSO), { y: -0.07, z: 1 + (teto - 1) * 0.45, escala: 1.7 })],
+    (rng, teto) => [...dosDois((l) => colocar(espinho(rng.entre(0.4, 0.55), manchado('#5a4648', 0.25)), { x: l * 0.2, y: -0.07, z: 1.06, giro: l * 1.57 })), ...colocar(caveiraDemoniaca(OSSO, estragoDeUma(rng)), { y: -0.07, z: 1 + (teto - 1) * 0.45, escala: 1.7 })],
   ],
   deuses: [vitral(['#d8a93c', '#ffe28c', '#6b98d0', '#fbf4e6'], '#e2dac4')],
 };

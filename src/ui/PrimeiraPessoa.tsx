@@ -3,7 +3,8 @@ import { biomaDoAndar } from '../engine/dados/biomas';
 import { inimigosDoEvento, raioDaTocha } from '../engine/eventos';
 import { aberta, assentos, ehFundo, ehLuta, eventosVisiveis, fogueira, passoDoGrupo, posicaoDe } from '../engine/exploracao';
 import { distancia, escadaDe, indiceDe, pontoDe } from '../engine/mapa';
-import type { EstadoIncursao, Personagem, Ponto } from '../engine/types';
+import type { ArmadilhaId, EstadoIncursao, Personagem, Ponto } from '../engine/types';
+import { beiradaDoBuraco, olharDaDescida, olharDeQuemCaiu, pedacosDoPiso, tabuasNoBuraco } from './alcapao';
 import { desenho, variacoes } from './arte';
 import { variacaoDe } from './cenario';
 import { alturasDoAndar, ceuDo, focosDeFora, fundoDo, type AlturaDoAndar } from './alturas';
@@ -109,14 +110,42 @@ const jatosAcesos = (cena: EstadoIncursao) =>
 /** A armadilha que acabou de disparar e quando. */
 interface Golpe {
   evento: string;
+  qual: ArmadilhaId;
   inicio: number;
   fim: number;
 }
 
+/** O alçapão que acabou de se abrir debaixo do grupo. */
+export interface Queda {
+  casas: Ponto[];
+  inicio: number;
+  /** Já tinha sido percebido: o piso não se parte, porque o buraco já estava lá. */
+  aberto: boolean;
+}
+
+const casasDoAlcapao = (cena: EstadoIncursao, id: string): Ponto[] => marcasDeArmadilha(cena).filter((m) => m.id === id).map((m) => m.em);
+
+/** As casas sem piso: as dos alçapões conhecidos e as do que se abriu agora. */
+const buracosDoAndar = (cena: EstadoIncursao, queda: Queda | null): Set<number> =>
+  new Set([...marcasDeArmadilha(cena).filter((m) => m.qual === 'alcapao').map((m) => m.em), ...(queda?.casas ?? [])].map((p) => indiceDe(cena.mapa.lado, p)));
+
+/** O piso caindo pelo buraco. */
+function pisoCaindo(cena: EstadoIncursao, pedra: Cenario['pedra'], queda: Queda | null, agora: number): Solido[] {
+  if (!queda || queda.aberto) return [];
+  return queda.casas.flatMap((p) => {
+    const piso = pedra[indiceDe(cena.mapa.lado, p)];
+    const [x, y] = [p.x + 0.5, p.y + 0.5];
+    return piso ? [assentar(colocar(pedacosDoPiso(piso, agora - queda.inicio), { x, y }), x, y, 0)] : [];
+  });
+}
+
 /** O que a armadilha tem no chão. A que ainda vale fica de frente para o grupo, em quartos de volta. */
-function noChao(cena: EstadoIncursao, bioma: string, { em, qual, estado }: MarcaDeArmadilha): Malha {
+function noChao(cena: EstadoIncursao, bioma: string, { id, em, qual, estado }: MarcaDeArmadilha): Malha {
   if (qual === 'jato') return modelo('grande', 'chao_queimado');
-  if (qual === 'alcapao' && estado === 'acionada') return modelo('grande', 'alcapao_aberto');
+  if (qual === 'alcapao') {
+    const casas = casasDoAlcapao(cena, id);
+    return estado === 'ativa' ? beiradaDoBuraco(cena.mapa, em, casas) : tabuasNoBuraco(cena.mapa, em, casas);
+  }
   const { objeto, sinal } = gatilho(bioma, qual, estado);
   const [dx, dy] = [cena.posicao.x - em.x, cena.posicao.y - em.y];
   const paraOGrupo = giroDe(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) });
@@ -219,6 +248,7 @@ interface Props {
   /** A porta da escada já se abriu. */
   portaAberta: boolean;
   sinal?: Sinal | null;
+  queda: Queda | null;
   /** O relógio do andar neste instante: é o ritmo dos jatos de fogo. */
   hora: () => number;
   /** As setas do teclado: 1 anda para a frente, -1 recua. `tocouAgora` é falso com a tecla segurada. */
@@ -227,7 +257,7 @@ interface Props {
   aoVirar?: (sentido: 1 | -1) => void;
 }
 
-export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora, aoAndar, aoVirar }: Props) {
+export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, queda, hora, aoAndar, aoVirar }: Props) {
   const tela = useRef<HTMLCanvasElement>(null);
   const bioma = biomaDoAndar(cena.andar).id;
   const visiveis = eventosVisiveis(cena);
@@ -281,13 +311,13 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora
   useLayoutEffect(() => {
     if (sinal?.tipo !== 'armadilha' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const inicio = performance.now();
-    golpe.current = { evento: sinal.evento, inicio, fim: inicio + GOLPE_DA_ARMADILHA[sinal.qual].fim };
+    golpe.current = { evento: sinal.evento, qual: sinal.qual, inicio, fim: inicio + GOLPE_DA_ARMADILHA[sinal.qual].fim };
   }, [sinal]);
 
   const { tinta } = useMemo(() => marcaDoAndar(cena, bioma), [cena.mapa, bioma]);
   /** O que o laço de desenho lê a cada quadro. */
-  const agoraNaCena = useRef({ cena, principal, solida, enfeites, bioma, portaAberta, hora, tinta });
-  agoraNaCena.current = { cena, principal, solida, enfeites, bioma, portaAberta, hora, tinta };
+  const agoraNaCena = useRef({ cena, principal, solida, enfeites, bioma, portaAberta, hora, tinta, queda });
+  agoraNaCena.current = { cena, principal, solida, enfeites, bioma, portaAberta, hora, tinta, queda };
 
   useEffect(() => {
     const canvas = tela.current;
@@ -305,17 +335,24 @@ export function PrimeiraPessoa({ cena, principal, giro, portaAberta, sinal, hora
       const c = camera.current;
       if (!c) return;
       const mexendo =
-        (golpe.current !== null && ultimo < golpe.current.fim) || poeiraDoTeto(agoraNaCena.current.cena) !== undefined || jatosAcesos(agoraNaCena.current.cena).length > 0 ||
+        agoraNaCena.current.queda !== null || (golpe.current !== null && ultimo < golpe.current.fim) || poeiraDoTeto(agoraNaCena.current.cena) !== undefined || jatosAcesos(agoraNaCena.current.cena).length > 0 ||
         c.andar.andando(ultimo) || c.girar.andando(ultimo) || [...inimigos.current.values()].some((d) => d.andando(ultimo));
       if (!mexendo && agora - ultimo < QUADRO_PARADO_MS) return;
       ultimo = agora;
       const atual = agoraNaCena.current;
       const [x = 0, y = 0] = c.andar.em(agora);
       const [g = 0] = c.girar.em(agora);
-      const lugar: Camera = { x: x + 0.5, y: y + 0.5, giro: g };
+      const { queda } = atual;
+      const batida = golpe.current;
+      const olhar = queda
+        ? olharDaDescida(agora - queda.inicio)
+        : batida?.qual === 'alcapao' && agora < batida.fim
+          ? olharDeQuemCaiu(agora - batida.inicio, GOLPE_DA_ARMADILHA.alcapao)
+          : undefined;
+      const lugar: Camera = { x: x + 0.5, y: y + 0.5, giro: g, ...olhar };
       const cenario = montarCenario(atual);
-      const solidos = [...cenario.solidos, ...solidosDasArmadilhas(atual.cena, atual.bioma, golpe.current, agora)];
-      pintarVisao(canvas, lugar, { ...cenario, solidos }, placasDaCena(atual.cena, atual.principal, inimigos.current, agora, atual.hora(), semAnimar), {
+      const solidos = [...cenario.solidos, ...solidosDasArmadilhas(atual.cena, atual.bioma, golpe.current, agora), ...pisoCaindo(atual.cena, cenario.pedra, queda, agora)];
+      pintarVisao(canvas, lugar, { ...cenario, solidos, buracos: buracosDoAndar(atual.cena, queda) }, placasDaCena(atual.cena, atual.principal, inimigos.current, agora, atual.hora(), semAnimar), {
         alcance: raioDaTocha(atual.cena) + PENUMBRA,
         cor: corDaLuz(canvas, atual.tinta),
         forca: semAnimar ? 1 : oscilar(agora, CHAMA),

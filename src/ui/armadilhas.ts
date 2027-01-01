@@ -3,6 +3,7 @@ import { ARMADILHAS } from '../engine/dados/balanceamento';
 import { armadilhasUsadas, eventosVisiveis, ritmoDoJato } from '../engine/exploracao';
 import { casasDoEvento, distancia, paredeDaArmadilha } from '../engine/mapa';
 import type { ArmadilhaId, EstadoIncursao, EventoMapa, Ponto } from '../engine/types';
+import { TEMPOS } from './transicao';
 
 export interface MarcaDeArmadilha {
   id: string;
@@ -44,7 +45,7 @@ export function marcasDeArmadilha(cena: EstadoIncursao): MarcaDeArmadilha[] {
 }
 
 export const desenhoDoBotao = ({ qual, estado }: MarcaDeArmadilha): string => {
-  if (qual === 'alcapao' && estado === 'acionada') return 'objetos/alcapao_aberto';
+  if (qual === 'alcapao') return `objetos/alcapao_${estado === 'ativa' ? 'aberto' : 'tampado'}`;
   return `objetos/botao_${estado === 'ativa' ? qual : estado === 'acionada' ? 'acionado' : 'quebrado'}`;
 };
 
@@ -76,7 +77,8 @@ export const GOLPE_DA_ARMADILHA: Record<ArmadilhaId, { impacto: number; fim: num
   // Curto: dá tempo de sair da casa antes de ele acender de novo.
   jato: { impacto: 60, fim: 450 },
   dreno: { impacto: 150, fim: 700 },
-  alcapao: { impacto: 150, fim: 800 },
+  // O baque no andar de baixo, quando o poço acaba; depois o grupo se levanta.
+  alcapao: { impacto: TEMPOS.parada.queda, fim: TEMPOS.parada.queda + 700 },
 };
 
 /** Quanto dos espinhos fica fora da parede depois do golpe. */

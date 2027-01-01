@@ -11,6 +11,8 @@ const ABERTURA = 0.8;
 const RECUO = 0.4;
 /** Mais perto que isto, a figura cobriria a tela. */
 const PERTO = 0.6;
+/** O que `especieDe` responde para a casa de um alçapão aberto. */
+const BURACO = 2;
 const TREVAS = [5, 7, 11] as const;
 /** Paredes leste e oeste mais escuras: sem isso as quinas somem. */
 const LADO_ESCURO = 0.74;
@@ -27,6 +29,8 @@ const LUZ_DE_FRENTE = 0.42;
 const EM_CIMA = 0.5;
 /** Objeto mais perto que isto da câmera é cortado. */
 const CORTE = 0.12;
+/** Até onde se vê dentro de um alçapão aberto, em casas. */
+const FUNDO_DO_BURACO = 2.2;
 /** Em quantas partes por casa, de cada lado, se guarda a luz parada do andar. */
 const PARTES = 8;
 /** Uma luz parada se vê além da tocha, até esta distância. */
@@ -39,6 +43,10 @@ export interface Camera {
   y: number;
   /** Em quartos de volta a partir do norte; quebrado durante o giro. */
   giro: number;
+  /** A altura dos olhos, em casas: 0,5 de pé. Sempre acima do piso. */
+  olho?: number;
+  /** Quanto a vista se inclina para baixo, em alturas da tela. */
+  inclinacao?: number;
 }
 
 export interface Cenario {
@@ -55,6 +63,8 @@ export interface Cenario {
   /** Por casa: `true` onde não há piso, só o que está abaixo dele. */
   fundo: boolean[];
   oFundo?: FundoDoAndar;
+  /** As casas em que o piso se abriu: fundas e escuras, em qualquer bioma. */
+  buracos?: ReadonlySet<number>;
   /** Por casa: pintado sobre o chão. */
   sobreposta: (Textura | undefined)[];
   /** Pintado na parede, por `chaveDaFace`. */
@@ -219,14 +229,15 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   const quadro = guardado?.width === L && guardado.height === A ? guardado : p.createImageData(L, A);
   guardado = quadro;
   const saida = quadro.data;
-  const { lado, solida, pedra, sobreposta, naParede, vaos, teto, solidos, luzes, alturas, ceu, fundo: semPiso, oFundo } = cenario;
+  const { lado, solida, pedra, sobreposta, naParede, vaos, teto, solidos, luzes, alturas, ceu, fundo: semPiso, oFundo, buracos } = cenario;
+  const { olho = 0.5, inclinacao = 0 } = camera;
 
   const angulo = (camera.giro * Math.PI) / 2;
   const [fx, fy] = [Math.sin(angulo), -Math.cos(angulo)];
   const [dx, dy] = [-fy, fx];
   const [cx, cy] = [camera.x - fx * RECUO, camera.y - fy * RECUO];
   const foco = L / 2 / ABERTURA;
-  const meio = A / 2;
+  const meio = A * (0.5 - inclinacao);
 
   const claridade = (z: number): number => Math.min(CLARIDADE_MAXIMA, Math.max(0, 1 - z / luz.alcance) ** 1.1 * 1.75) * luz.forca;
   /** `qr`, `qg` e `qb`: o que as luzes paradas somam à da tocha. */
@@ -264,10 +275,10 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     const z = Float32Array.from({ length: A }, (_, y) => (acima * foco) / Math.abs(y + 0.5 - meio));
     return { z, brilho: z.map(claridade) };
   };
-  const doChao = linhasA(0.5);
-  const doTeto = new Map<number, typeof doChao>([[1, doChao]]);
+  const doChao = linhasA(olho);
+  const doTeto = new Map<number, typeof doChao>();
   const linhasDoTeto = (h: number): typeof doChao => {
-    const prontas = doTeto.get(h) ?? linhasA(h - 0.5);
+    const prontas = doTeto.get(h) ?? linhasA(h - olho);
     doTeto.set(h, prontas);
     return prontas;
   };
@@ -285,7 +296,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     const desvio = ((2 * (x + 0.5)) / L - 1) * ABERTURA;
     const [rx, ry] = [fx + dx * desvio, fy + dy * desvio];
     /** Onde `altura` fica na tela, a esta distância. */
-    const naTela = (altura: number, z: number): number => meio - ((altura - 0.5) * foco) / Math.max(z, 0.01);
+    const naTela = (altura: number, z: number): number => meio - ((altura - olho) * foco) / Math.max(z, 0.01);
     const colunaDoCeu = ceu ? Math.floor((((Math.atan2(rx, -ry) / (2 * Math.PI)) % 1) + 1) * ceu.largura) % ceu.largura : 0;
     const esticado = Math.hypot(rx, ry);
 
@@ -354,7 +365,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       const k = vertical ? parte(mx + (passoX > 0 ? -0.05 : 1.05), cy + ry * z) : parte(cx + rx * z, my + (passoY > 0 ? -0.05 : 1.05));
       const [qr, qg, qb] = [quenteEm(k, 0), quenteEm(k, 1), quenteEm(k, 2)];
       for (let y = de; y < ate; y++) {
-        const nivel = 0.5 - (y + 0.5 - meio) / altura;
+        const nivel = olho - (y + 0.5 - meio) / altura;
         if (vao && nivel < 1 && vao(fracao - 0.5, nivel)) {
           furados.push(y * L + x);
           continue;
@@ -400,7 +411,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     if (casa >= 0) pintarMuro(casa, livre, pe, true);
 
     casaDoFundo = -1;
-    for (let y = Math.max(pe, Math.ceil(meio)); y < A; y++) {
+    for (let y = Math.max(0, pe, Math.ceil(meio)); y < A; y++) {
       const zc = doChao.z[y] ?? 0;
       if (zc > vista) continue;
       const wx = cx + rx * zc;
@@ -409,9 +420,10 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       const qy = Math.floor(wy);
       if (qx < 0 || qy < 0 || qx >= lado || qy >= lado) continue;
       const i = qy * lado + qx;
-      if (semPiso[i] && oFundo) {
+      const especie = especieDe(i);
+      if (especie > 0) {
         if (i !== casaDoFundo) acharBeira(rx, ry, qx, qy);
-        pintarFundo((y * L + x) * 4, zc, rx, ry, doChao.brilho[y] ?? 0);
+        pintarFundo((y * L + x) * 4, zc, rx, ry, doChao.brilho[y] ?? 0, especie === BURACO);
         continue;
       }
       const k = parte(wx, wy);
@@ -427,12 +439,18 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     }
   }
 
+  /** 0 com piso; sobre o fundo do andar e sobre um buraco, cada um com a sua beirada. */
+  function especieDe(casa: number): number {
+    return buracos?.has(casa) ? BURACO : semPiso[casa] && oFundo ? 1 : 0;
+  }
+
   /**
    * Do outro lado das casas sem piso, a beirada que este raio encontra. Os pontos de uma coluna vão de longe para perto: a
    * beirada só muda de um vão para outro, e procurá-la em cada ponto pesava nos andares com muito vazio.
    */
   function acharBeira(rx: number, ry: number, gx: number, gy: number): void {
     const primeira = gy * lado + gx;
+    const especie = especieDe(primeira);
     for (;;) {
       const tx = ((rx > 0 ? gx + 1 : gx) - cx) / rx;
       const ty = ((ry > 0 ? gy + 1 : gy) - cy) / ry;
@@ -440,9 +458,11 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
       if (deLado) gx += rx > 0 ? 1 : -1;
       else gy += ry > 0 ? 1 : -1;
       const casa = gy * lado + gx;
-      // Entrou na casa do ponto anterior: dali em diante o caminho é o mesmo.
-      if (casa === casaDoFundo) break;
-      if (semPiso[casa]) continue;
+      if (especieDe(casa) === especie) {
+        // Entrou na casa do ponto anterior: dali em diante o caminho é o mesmo.
+        if (casa === casaDoFundo) break;
+        continue;
+      }
       zDaBeira = deLado ? tx : ty;
       beira = { pedra: pedra[casa], deLado, claridade: claridade(zDaBeira) };
       break;
@@ -451,25 +471,28 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
   }
 
   /** O raio passou do piso em `z0`, numa casa sem piso: segue até a superfície lá embaixo ou até a beirada do outro lado. */
-  function pintarFundo(i: number, z0: number, rx: number, ry: number, daTocha: number): void {
-    if (!oFundo) return;
-    const { material, nivel, brilho, luz: deBaixo } = oFundo;
-    const zFundo = z0 * (1 + 2 * nivel);
+  function pintarFundo(i: number, z0: number, rx: number, ry: number, daTocha: number, buraco: boolean): void {
+    const nivel = buraco ? FUNDO_DO_BURACO : (oFundo?.nivel ?? 0);
+    const zFundo = z0 * (1 + nivel / olho);
     if (zDaBeira < zFundo) {
       const { deLado } = beira;
       if (!beira.pedra) return;
       const wx = cx + rx * zDaBeira;
       const wy = cy + ry * zDaBeira;
-      const abaixo = 0.5 * (zDaBeira / z0 - 1);
+      const abaixo = olho * (zDaBeira / z0 - 1);
       const lugar = deLado ? wy : wx;
       const k = parte(wx - rx * 0.05, wy - ry * 0.05);
       // Quanto mais fundo, menos a tocha alcança e mais a lava, ou o que houver lá, clareia.
-      const sobe = (brilho * 0.55 * abaixo) / nivel;
-      const sombra = (deLado ? LADO_ESCURO : 1) * Math.max(0.25, 1 - abaixo * 0.6);
+      const sobe = buraco || !oFundo ? 0 : (oFundo.brilho * 0.55 * abaixo) / nivel;
+      const deBaixo = oFundo?.luz.cor ?? [0, 0, 0];
+      const sombra = (deLado ? LADO_ESCURO : 1) * (buraco ? 0.8 * Math.exp(-3.2 * abaixo) : Math.max(0.25, 1 - abaixo * 0.6));
       const j = (ponto(abaixo - Math.floor(abaixo)) * PONTOS + ponto(lugar - Math.floor(lugar))) * 4;
-      pintar(i, beira.pedra, j, beira.claridade * sombra, quenteEm(k, 0) * sombra + deBaixo.cor[0] * sobe, quenteEm(k, 1) * sombra + deBaixo.cor[1] * sobe, quenteEm(k, 2) * sombra + deBaixo.cor[2] * sobe);
+      pintar(i, beira.pedra, j, beira.claridade * sombra, quenteEm(k, 0) * sombra + deBaixo[0] * sobe, quenteEm(k, 1) * sombra + deBaixo[1] * sobe, quenteEm(k, 2) * sombra + deBaixo[2] * sobe);
       return;
     }
+    // No buraco, lá embaixo só há escuridão.
+    if (buraco || !oFundo) return;
+    const { material, brilho } = oFundo;
     const N = LADO_DO_MATERIAL;
     // Lá embaixo o desenho é maior: de perto se veria a textura repetida.
     const escala = nivel > 0.5 ? 12 : 24;
@@ -495,7 +518,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     });
     const naTela: NaTela[] = [];
     const incluir = (q: { z: number; d: number; h: number; u: number; v: number }): void => {
-      naTela.push({ sx: L / 2 + (q.d / q.z) * foco, sy: meio + ((0.5 - q.h) * foco) / q.z, iz: 1 / q.z, uz: q.u / q.z, vz: q.v / q.z });
+      naTela.push({ sx: L / 2 + (q.d / q.z) * foco, sy: meio + ((olho - q.h) * foco) / q.z, iz: 1 / q.z, uz: q.u / q.z, vz: q.v / q.z });
     };
     daCamera.forEach((a, i) => {
       const b = daCamera[(i + 1) % daCamera.length] ?? a;
@@ -569,7 +592,7 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     for (const { pontos, uv, material, normal, doisLados, comoParede, quente } of faces) {
       const [p] = pontos;
       if (!p) continue;
-      const [ox, oy, oz] = [cx - p[0], cy - p[1], 0.5 - p[2]];
+      const [ox, oy, oz] = [cx - p[0], cy - p[1], olho - p[2]];
       const deFrente = (normal[0] * ox + normal[1] * oy + normal[2] * oz) / (Math.hypot(ox, oy, oz) || 1);
       if (deFrente <= 0 && !doisLados) continue;
       const luzDaFace = !comoParede ? LUZ_DE_LADO + LUZ_DE_FRENTE * Math.abs(deFrente) : Math.abs(normal[0]) > 0.5 ? LADO_ESCURO : 1;
@@ -599,13 +622,13 @@ export function pintarVisao(tela: HTMLCanvasElement, camera: Camera, cenario: Ce
     .sort((a, b) => b.z - a.z);
   for (const { placa, z, desvio } of naFrente) {
     const tamanho = (placa.altura * foco) / z;
-    const pe = meio + ((0.5 - placa.base) * foco) / z;
+    const pe = meio + ((olho - placa.base) * foco) / z;
     const esquerda = L / 2 + (desvio / z) * foco - tamanho / 2;
     const brilho = Math.max(placa.brilhoMinimo, claridade(z));
     const k = parte(placa.x, placa.y);
     const [qr, qg, qb] = placa.acesa ? [0, 0, 0] : [quenteEm(k, 0) * 0.7, quenteEm(k, 1) * 0.7, quenteEm(k, 2) * 0.7];
     if (placa.sombra) {
-      const chao = meio + (0.5 * foco) / z;
+      const chao = meio + (olho * foco) / z;
       const [meiaLargura, meiaAltura] = [tamanho * 0.4, tamanho * 0.4 * SOMBRA_ACHATADA];
       const centro = esquerda + tamanho / 2;
       for (let x = Math.max(0, Math.ceil(centro - meiaLargura)); x < Math.min(L, centro + meiaLargura); x++) {

@@ -1,6 +1,6 @@
 /** Catacumbas: pedra talhada, ossos e fogo verde. */
 import { bloco, colocar, DEITADO, ESCURO, FERRO, manchado, liso, OSSO, OSSO_VELHO, tronco, tubo, type Malha } from '../malhas';
-import { aceso, caveira, chama, degraus, dosDois, encaixar, encapuzado, pira, piso, plaquinha, repetir, salao, tijolos, vela, velas, type Medidas } from './pecas';
+import { aceso, caveira, chama, degraus, dosDois, encaixar, encapuzado, pira, piso, plaquinha, repetir, salao, tijolos, vela, velas, type Medidas, estragoDeUma, estragosDaPilha } from './pecas';
 
 const PAREDE = tijolos('#59604f', 8, 16);
 const TETO = manchado('#3a4038', 0.25);
@@ -18,7 +18,7 @@ const pilar = (x: number, y: number, alto: number): Malha => [
 ];
 
 export function ceifador(m: Medidas): Malha {
-  const { largura, fundo } = m;
+  const { largura, fundo, rng } = m;
   const estatua: Malha = [
     ...encapuzado(PEDRA, ESCURO, ESPECTRO),
     // A foice: o cabo do lado e a lâmina por cima do capuz.
@@ -30,7 +30,7 @@ export function ceifador(m: Medidas): Malha {
     ...colocar(degraus(fundo > 1 ? 2 : 1, Math.min(1.5, largura - 0.14), fundo > 1 ? 1 : 0.8, PEDRA_ESCURA), { y: fundo > 1 ? 0.5 : 0.12 }),
     ...encaixar(estatua, m, { frente: fundo > 1 ? 0.78 : 0.24, alto: fundo > 1 ? 1.2 : 0.97, z: fundo > 1 ? 0.18 : 0.09, folga: 0.14 }),
     ...(largura >= 2 ? dosDois((l) => [...colocar(pira(0.42, FERRO, FOGO_VERDE(0.36)), { x: l * (largura / 2 - 0.3), y: 0.34 }), ...pilar(l * (largura / 2 - 0.16), fundo - 0.18, 1.5)]) : []),
-    ...(largura >= 3 ? dosDois((l) => repetir(3, (i) => colocar(caveira(i % 2 ? OSSO : OSSO_VELHO), { x: l * (0.86 + (i % 2) * 0.13), y: 0.62 + i * 0.05, z: i === 2 ? 0.12 : 0, giro: i * 0.4 - 0.3 }))) : []),
+    ...(largura >= 3 ? dosDois((l) => estragosDaPilha(rng, 3).flatMap((estrago, i) => colocar(caveira(i % 2 ? OSSO : OSSO_VELHO, estrago), { x: l * (0.86 + (i % 2) * 0.13), y: 0.62 + i * 0.05, z: i === 2 ? 0.12 : 0, giro: i * 0.4 - 0.3 }))) : []),
   ];
 }
 
@@ -73,8 +73,8 @@ export function ossuario(m: Medidas): Malha {
     // As prateleiras de pedra, uma caveira em cada vão. Falta uma ou outra.
     ...[0, 0.27, 0.54, 0.81, 1.08].flatMap((z, j) => [
       ...colocar(bloco(largura - 0.08, 0.26, 0.05, PEDRA_ESCURA, true), { y: y + 0.12, z }),
-      ...repetir(z < 1 ? colunas : 0, (i) =>
-        rng.chance(0.12) ? [] : colocar(caveira((i + j) % 3 ? OSSO : OSSO_VELHO), { x: (i - (colunas - 1) / 2) * passo, y: y + 0.08, z: z + 0.05, giro: rng.entre(-0.35, 0.35), escala: rng.entre(1.05, 1.25) }),
+      ...estragosDaPilha(rng, z < 1 ? colunas : 0).flatMap((estrago, i) =>
+        rng.chance(0.12) ? [] : colocar(caveira((i + j) % 3 ? OSSO : OSSO_VELHO, estrago), { x: (i - (colunas - 1) / 2) * passo, y: y + 0.08, z: z + 0.05, giro: rng.entre(-0.35, 0.35), escala: rng.entre(1.05, 1.25) }),
       ),
     ]),
     // Uma delas olha de volta.
@@ -102,7 +102,7 @@ export function capela(m: Medidas): Malha {
         ...bloco(largo * 0.8, 0.26, 0.3, PEDRA, true),
         ...colocar(bloco(largo, 0.36, 0.06, PEDRA_ESCURA, true), { z: 0.3 }),
         ...colocar(velas(rng, Math.round(largo * 9), largo * 0.9, 0.26), { z: 0.36 }),
-        ...colocar(caveira(OSSO), { y: -0.05, z: 0.36, escala: 1.15 }),
+        ...colocar(caveira(OSSO, estragoDeUma(rng)), { y: -0.05, z: 0.36, escala: 1.15 }),
         ...repetir(4, (i) => colocar(vela(0.06 + i * 0.03), { x: (i - 1.5) * largo * 0.22, y: -0.24, z: 0 })),
       ],
       { y, z: 0.07 },

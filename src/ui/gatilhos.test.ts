@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ARMADILHAS } from '../engine/dados/balanceamento';
 import { BIOMAS } from '../engine/dados/biomas';
-import type { ArmadilhaId } from '../engine/types';
-import { gatilho } from './gatilhos';
+import { gatilho, type ComGatilho } from './gatilhos';
 
-const TIPOS = (Object.keys(ARMADILHAS) as ArmadilhaId[]).filter((q) => q !== 'jato');
+const TIPOS = Object.keys(ARMADILHAS).filter((q): q is ComGatilho => q !== 'jato' && q !== 'alcapao');
 
 describe('gatilhos das armadilhas', () => {
   it('todo bioma tem o seu, baixo e dentro da casa, com o sinal de cada tipo', () => {

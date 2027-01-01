@@ -1,7 +1,7 @@
 /** Os objetos que só aparecem nas salas com tema, e as luzes presas nas paredes dos corredores de cada bioma. */
 import type { Rng } from '../engine/rng';
 import { bloco, CASCA, colocar, cone, DEITADO, ESCURO, face, FERRO, FOLHAGEM, LAVA, liso, liquido, manchado, OSSO, OSSO_VELHO, PANO, pedra, TABUA, TALO, torno, tubo, type Malha, type Material, type Vetor } from './malhas';
-import { aceso, caveira, chama, cristal, disco, dosDois, espinho, plaquinha, repetir } from './nichos/pecas';
+import { aceso, caveira, chama, cristal, disco, dosDois, espinho, plaquinha, repetir, estragoDeUma, estragosDaPilha } from './nichos/pecas';
 
 const OURO = manchado('#d9a53a', 0.42, 4);
 const PALHA = manchado('#b99648', 0.38, 6);
@@ -22,7 +22,7 @@ export const GRANDES_DOS_TEMAS: Record<string, (rng: Rng) => Malha> = {
     return [
       ...torno([[0.24, 0], [0.19, 0.08], [0.1, 0.16], [0, 0.19]], OURO, { lados: 9, raio: (i) => lado[i] ?? 1 }),
       ...repetir(5, () => colocar(torno([[0.03, 0], [0.03, 0.012]], OURO, { lados: 6 }), { x: rng.entre(-0.3, 0.3), y: rng.entre(-0.28, -0.1) })),
-      ...colocar(caveira(OSSO), { x: 0.05, y: -0.12, z: 0.08, giro: 0.4 }),
+      ...colocar(caveira(OSSO, estragoDeUma(rng)), { x: 0.05, y: -0.12, z: 0.08, giro: 0.4 }),
     ];
   },
   palha: () => [
@@ -41,9 +41,10 @@ export const GRANDES_DOS_TEMAS: Record<string, (rng: Rng) => Malha> = {
       { giro: rng.entre(-0.1, 0.1), tombo: rng.entre(-0.14, 0.04) },
     ),
   pilha_ossos: (rng) => [
-    ...([[-0.15, 0, 0], [0, -0.03, 0], [0.15, 0.01, 0], [-0.07, 0.01, 0.12], [0.08, 0, 0.12], [0, 0, 0.24]] as const).flatMap(([x, y, z], i) =>
-      colocar(caveira(i % 2 ? OSSO : OSSO_VELHO), { x, y, z, giro: rng.entre(-0.5, 0.5), escala: 1.05 }),
-    ),
+    ...estragosDaPilha(rng, 6).flatMap((estrago, i) => {
+      const [x, y, z] = ([[-0.15, 0, 0], [0, -0.03, 0], [0.15, 0.01, 0], [-0.07, 0.01, 0.12], [0.08, 0, 0.12], [0, 0, 0.24]] as const)[i]!;
+      return colocar(caveira(i % 2 ? OSSO : OSSO_VELHO, estrago), { x, y, z, giro: rng.entre(-0.5, 0.5), escala: 1.05 });
+    }),
     ...repetir(4, (i) => colocar(tubo([[-0.12, 0, 0.02], [0.12, 0, 0.02]], [0.022, 0.022], OSSO_VELHO, 5), { x: (i - 1.5) * 0.12, y: -0.17, giro: rng.entre(-1, 1) })),
   ],
   estalagmites: (rng) => repetir(5, (i) => colocar(cone([0.12, 0.08, 0.075, 0.06, 0.05][i]!, [0.72, 0.42, 0.34, 0.24, 0.18][i]! * rng.entre(0.85, 1.1), GELO[i % 2]!), { x: [0, 0.17, -0.16, 0.05, -0.08][i]!, y: [0.05, 0, 0.02, -0.17, -0.16][i]! })),
@@ -76,13 +77,13 @@ export const GRANDES_DOS_TEMAS: Record<string, (rng: Rng) => Malha> = {
     ...[0.05, 0.31, 0.57].flatMap((z) => repetir(8, (i) => (rng.chance(0.15) ? [] : [plaquinha((i - 3.5) * 0.058, z, 0.052, rng.entre(0.14, 0.2), -0.08, CAPAS[rng.inteiro(0, 4)]!)]))),
   ],
   espinhos_rubros: (rng) => repetir(5, (i) => colocar(espinho([0.62, 0.42, 0.38, 0.26, 0.2][i]!, CHIFRE), { x: [0, 0.16, -0.16, 0.08, -0.07][i]!, y: [0.08, 0.03, 0.04, -0.12, -0.13][i]!, giro: rng.entre(2.4, 3.8) })),
-  jaula: () => [
+  jaula: (rng) => [
     ...torno([[0.2, 0], [0.2, 0.04]], FERRO, { lados: 8 }),
     ...repetir(8, (i) => {
       const [c, s] = [Math.cos(i * 0.785) * 0.18, Math.sin(i * 0.785) * 0.18];
       return tubo([[c, s, 0.03], [c, s, 0.42], [0, 0, 0.6]], [0.013, 0.013, 0.013], FERRO, 3);
     }),
-    ...colocar(caveira(OSSO), { z: 0.04, giro: 0.3 }),
+    ...colocar(caveira(OSSO, estragoDeUma(rng)), { z: 0.04, giro: 0.3 }),
     ...colocar(tubo([[-0.1, 0, 0.05], [0.1, 0, 0.05]], [0.02, 0.02], OSSO_VELHO, 5), { y: -0.09, giro: 0.4 }),
   ],
   busto: () => [

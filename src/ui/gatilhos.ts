@@ -125,8 +125,9 @@ const GEADA = manchado('#cfe8f4', 0.16);
 const POEIRA = manchado('#7a7068', 0.3);
 const VAZIO = manchado('#12100f', 0.1);
 
-/** O jato não tem gatilho: o dele é o chão queimado. */
-export const SINAIS: Record<Exclude<ArmadilhaId, 'jato'>, (luz: Material, rng: Rng) => Malha> = {
+/** Sem gatilho: o jato tem o chão queimado, e o alçapão, o buraco (`alcapao.ts`). */
+export type ComGatilho = Exclude<ArmadilhaId, 'jato' | 'alcapao'>;
+export const SINAIS: Record<ComGatilho, (luz: Material, rng: Rng) => Malha> = {
   // Os furos de onde as pontas já aparecem.
   espinhos: () => roda(10, 0.34, () => [...chapa(0.04, 0.006, VAZIO, 7), ...cone(0.022, 0.075, FERRO)]),
   veneno: (luz, rng) => {
@@ -154,14 +155,6 @@ export const SINAIS: Record<Exclude<ArmadilhaId, 'jato'>, (luz: Material, rng: R
     ...[0.29, 0.42].flatMap((r) => roda(20, r, () => bloco((r * 2 * Math.PI) / 20, 0.014, 0.006, luz))),
     ...roda(6, 0.355, (i) => (i % 2 ? [...risco([-0.03, -0.035], [0.03, 0.035], 0.016, 0, luz), ...risco([0.03, -0.035], [-0.03, 0.035], 0.016, 0, luz)] : risco([0, -0.045], [0, 0.045], 0.018, 0, luz))),
   ],
-  // As frestas da tampa e as dobradiças.
-  alcapao: () => {
-    const m = 0.42;
-    return [
-      ...([[[-m, -m], [m, -m]], [[m, -m], [m, m]], [[m, m], [-m, m]], [[-m, m], [-m, -m]], [[-m, 0], [m, 0]]] as const).flatMap(([a, b]) => risco(a, b, 0.032, 0, VAZIO)),
-      ...dosDois((l) => dosDois((k) => colocar(bloco(0.07, 0.1, 0.014, FERRO), { x: l * 0.28, y: k * m }))),
-    ];
-  },
 };
 
 /* Estados */
@@ -178,8 +171,8 @@ function partir(malha: Malha, rng: Rng): Malha {
 
 const prontos = new Map<string, Malha>();
 
-/** O gatilho deste bioma e, enquanto a armadilha vale, o sinal do tipo dela. Para o jato, que não tem, use o chão queimado. */
-export function gatilho(bioma: string, qual: Exclude<ArmadilhaId, 'jato'>, estado: MarcaDeArmadilha['estado']): { objeto: Malha; sinal: Malha } {
+/** O gatilho deste bioma e, enquanto a armadilha vale, o sinal do tipo dela. */
+export function gatilho(bioma: string, qual: ComGatilho, estado: MarcaDeArmadilha['estado']): { objeto: Malha; sinal: Malha } {
   const guardar = (chave: string, fazer: () => Malha): Malha => {
     const malha = prontos.get(chave) ?? fazer();
     prontos.set(chave, malha);

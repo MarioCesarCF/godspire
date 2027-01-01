@@ -8,7 +8,7 @@ import { efeitosDeArmadilha, podeDescansar, podePreparar } from '../engine/incur
 import { proximoPasso } from '../engine/inimigos';
 import { biomaDosInvasores } from '../engine/invasores';
 import { agirNaTorre, voltarACidade } from '../engine/jogo';
-import { escadaDe, indiceDe, mesmoPonto, ocupa, paredeDaArmadilha } from '../engine/mapa';
+import { casasDoEvento, escadaDe, indiceDe, mesmoPonto, ocupa, paredeDaArmadilha } from '../engine/mapa';
 import type {
   AcaoIncursao,
   Acontecimento,
@@ -20,6 +20,7 @@ import type {
   ReliquiaId,
   Visao,
 } from '../engine/types';
+import { DESCIDA_MS } from './alcapao';
 import { GOLPE_DA_ARMADILHA } from './armadilhas';
 import { desenho } from './arte';
 import { tocar as tocarSom, useMusica } from './audio';
@@ -33,7 +34,7 @@ import { AchouReliquia } from './Reliquia';
 import { Folha } from './Folha';
 import { Convite, Mochila, PrepararGrupo } from './FolhasDaTorre';
 import { frenteDe, giroDe, giroInicial } from './olhar';
-import { GIRO_MS, PrimeiraPessoa } from './PrimeiraPessoa';
+import { GIRO_MS, PrimeiraPessoa, type Queda } from './PrimeiraPessoa';
 import { Setas } from './Setas';
 import { Mapa, type Sinal } from './Mapa';
 import { MapaInteiro, Minimapa } from './Minimapa';
@@ -180,6 +181,8 @@ export function Torre({ jogo, aoMudar }: Props) {
   const [destravando, setDestravando] = useState(false);
   /** O andar em que o jogador já fechou o aviso da caçada. Reabrir o jogo no meio dela avisa de novo. */
   const [avisado, setAvisado] = useState<EstadoIncursao['mapa'] | null>(null);
+  /** O alçapão se abriu, e o grupo ainda está no andar de cima. */
+  const [queda, setQueda] = useState<Queda | null>(null);
   /** O golpe da armadilha: vindo, a vida ainda é a de antes; até acabar, o grupo fica parado. */
   const [golpe, setGolpe] = useState<{ qual: ArmadilhaId; vindo: boolean; giroAntes: number } | null>(null);
   /** Um toque dado no meio de um giro ou de um passo, para valer assim que ele acabar. */
@@ -189,8 +192,6 @@ export function Torre({ jogo, aoMudar }: Props) {
   const mapaDoGiro = useRef(atual.mapa);
   /** O mapa do andar inteiro, no lugar da visão. */
   const [mapaAberto, setMapaAberto] = useState(false);
-  /** O grupo parou com a seta segurada: só volta a andar depois que o dedo sair dela. */
-  const esperandoSoltar = useRef(false);
   /** Quando soou a última pisada. */
   const ultimaPisada = useRef(0);
   /** Quando o passo atual termina. */
@@ -215,17 +216,14 @@ export function Torre({ jogo, aoMudar }: Props) {
     if (!deCima && novo.x !== 0) {
       setRumo(null);
       virar(novo.x);
-    } else if (!esperandoSoltar.current) {
+    } else {
       pedido.current = novo;
       setRumo(novo);
     }
   };
-  const soltar = (): void => {
-    esperandoSoltar.current = false;
-    setRumo(null);
-  };
+  const soltar = (): void => setRumo(null);
+  /** Quem segura a seta só volta a andar tocando de novo ou passando por outra seta. */
   const pararDeAndar = (): void => {
-    esperandoSoltar.current = true;
     pedido.current = null;
     setRumo(null);
   };
@@ -320,9 +318,22 @@ export function Torre({ jogo, aoMudar }: Props) {
   };
 
   const concluir = (feito: EmCurso): void => {
-    // Caiu por um alçapão: o andar de baixo aparece por trás da cena da queda.
-    if (feito.depois.andar < cena.andar) viajar({ tipo: 'queda', legenda: `Andar ${feito.depois.andar}` }, () => chegar(feito));
-    else chegar(feito);
+    // Caiu por um alçapão: a vista entra no buraco, e o andar de baixo aparece por trás da cena do poço.
+    if (feito.depois.andar >= cena.andar) {
+      chegar(feito);
+      return;
+    }
+    const { andar } = feito.depois;
+    const cair = (): void => viajar({ tipo: 'queda', legenda: `Andar ${andar}`, bioma: biomaDoAndar(andar).id }, () => chegar(feito));
+    tocarSom(...feito.sons);
+    const evento = feito.sinal?.tipo === 'armadilha' ? feito.sinal.evento : undefined;
+    const alcapao = cena.mapa.eventos.find((ev) => ev.id === evento);
+    if (!alcapao || deCima || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      cair();
+      return;
+    }
+    setQueda({ casas: casasDoEvento(alcapao), inicio: performance.now(), aberto: cena.conhecidos.includes(alcapao.id) });
+    setTimeout(cair, DESCIDA_MS);
   };
   const chegar = (feito: EmCurso): void => {
     acertarRelogio(feito.depois.mapa === cena.mapa ? Math.max(hora(), feito.depois.relogio) : feito.depois.relogio, false);
@@ -343,8 +354,9 @@ export function Torre({ jogo, aoMudar }: Props) {
     setCena(feito.depois);
     setLinhas((antes) => [...antes, ...feito.linhas].slice(-LINHAS_GUARDADAS));
     setPerdas(feito.perdas);
-    // No sono, a cantiga já tocou ao fechar os olhos.
-    if (!feito.sono) tocarSom(...feito.sons);
+    setQueda(null);
+    // No sono, a cantiga já tocou ao fechar os olhos; na queda, o estalo, ao se abrir o piso.
+    if (!feito.sono && feito.depois.andar >= cena.andar) tocarSom(...feito.sons);
     setSinal(feito.sinal);
     if (feito.reliquia) {
       setAchada(feito.reliquia);
@@ -605,7 +617,7 @@ export function Torre({ jogo, aoMudar }: Props) {
           </>
         ) : (
           <>
-            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={portaAberta} sinal={sinal} hora={hora} aoAndar={(sentido, tocouAgora) => andar({ x: 0, y: -sentido }, tocouAgora)} aoVirar={virar} />
+            <PrimeiraPessoa cena={cena} principal={principal} giro={giro} portaAberta={portaAberta} sinal={sinal} queda={queda} hora={hora} aoAndar={(sentido, tocouAgora) => andar({ x: 0, y: -sentido }, tocouAgora)} aoVirar={virar} />
             <Minimapa cena={cena} giro={giro} aoAbrir={() => {
                 if (!parado) return;
                 // A visão some enquanto o mapa está aberto: sem isto, o golpe se repetiria na volta.

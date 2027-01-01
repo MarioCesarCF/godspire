@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ARMADILHAS, MAPA, PLANTAS } from './dados/balanceamento';
 import { BIOMAS, biomaDoAndar } from './dados/biomas';
 import { passosDesde } from './grade';
-import { CHAO, FUNDO, PAREDE, PORTA_SECRETA, casasDoEvento, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe, vizinhos } from './mapa';
+import { CHAO, FUNDO, PAREDE, PORTA_SECRETA, casasDoEvento, ehPatrulha, escadaDe, gerarMapa, indiceDe, mesmoPonto, paredeDaArmadilha, pontoDe, sobTetoAlto, vizinhos } from './mapa';
 import type { Mapa } from './types';
 
 /** Trinta de cada bioma. */
@@ -203,7 +203,8 @@ describe('gerarMapa', () => {
     expect([...new Set(tiposEm(51))].sort()).toEqual(['espinhos', 'jato', 'pedra', 'veneno']);
     expect([...new Set(tiposEm(60))].sort()).toEqual(['espinhos', 'jato', 'pedra', 'veneno']);
     expect([...new Set(tiposEm(75))].sort()).toEqual(['alarme', 'dreno', 'espinhos', 'gelo', 'pedra', 'veneno']);
-    expect([...new Set(tiposEm(85))].sort()).toEqual(['alarme', 'alcapao', 'dreno', 'espinhos', 'jato', 'pedra', 'veneno']);
+    // No Abismo os corredores têm o vazio ao lado e o teto alto: nada de onde a pedra pender.
+    expect([...new Set(tiposEm(85))].sort()).toEqual(['alarme', 'alcapao', 'dreno', 'espinhos', 'jato', 'veneno']);
   }, 30_000);
 
   it('a armadilha do bioma aparece na maioria dos andares dele', () => {
@@ -229,41 +230,43 @@ describe('gerarMapa', () => {
     expect(gerarMapa(1, 90).lado).toBe(MAPA.malha * MAPA.bloco);
   }, 30_000);
 
-  it('os espinhos sempre têm uma parede ao lado, que não é a da porta da escada', () => {
-    for (const m of MAPAS) {
-      for (const ev of m.eventos.filter((e) => e.armadilha === 'espinhos')) {
+  it('em todo bioma, a armadilha fecha a passagem de beirada a beirada, e a volta é longa', () => {
+    for (const m of BIOMAS.flatMap(({ id }) => doBioma(id))) {
+      const casa = (x: number, y: number): string | undefined => m.casas[y]?.[x];
+      const faixas = m.eventos.filter((e) => e.tipo === 'armadilha').map(casasDoEvento);
+      const todas = m.eventos.flatMap(casasDoEvento).map((p) => indiceDe(m.lado, p));
+      expect(new Set(todas).size).toBe(todas.length);
+      for (const faixa of faixas) {
+        const [xs, ys] = [faixa.map((p) => p.x), faixa.map((p) => p.y)];
+        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const deitada = y0 === y1 && casa(x0 - 1, y0) !== CHAO && casa(x1 + 1, y0) !== CHAO;
+        const emPe = x0 === x1 && casa(x0, y0 - 1) !== CHAO && casa(x0, y1 + 1) !== CHAO;
+        expect(deitada || emPe).toBe(true);
+        expect(faixa.every((p) => casa(p.x, p.y) === CHAO)).toBe(true);
+        // De um lado ao outro sem pisar nela.
+        const grade = m.casas.map((linha) => [...linha]);
+        for (const p of faixa) grade[p.y]![p.x] = PAREDE;
+        const [antes, depois] = deitada ? [{ x: x0, y: y0 - 1 }, { x: x0, y: y0 + 1 }] : [{ x: x0 - 1, y: y0 }, { x: x0 + 1, y: y0 }];
+        expect(passosDesde(grade, antes).get(indiceDe(m.lado, depois)) ?? Infinity).toBeGreaterThanOrEqual(MAPA.armadilhaLarga.volta);
+      }
+    }
+  });
+
+  it('a pedra só fica sob teto baixo, e o jato, ao lado de uma parede que não é a da porta', () => {
+    let pedras = 0;
+    for (const m of BIOMAS.flatMap(({ id }) => doBioma(id))) {
+      const trono = m.eventos.find((e) => e.tipo === 'boss')?.posicao;
+      for (const ev of m.eventos.filter((e) => e.armadilha === 'pedra')) {
+        pedras++;
+        expect(casasDoEvento(ev).some((p) => sobTetoAlto(m.casas, PLANTAS[biomaDoAndar(m.andar).id], m.entrada, trono, p))).toBe(false);
+      }
+      for (const ev of m.eventos.filter((e) => e.armadilha === 'jato')) {
         const parede = paredeDaArmadilha(m, ev.posicao);
-        if (!parede) throw new Error('espinhos sem parede');
-        expect(m.casas[parede.y]?.[parede.x]).toBe(PAREDE);
+        expect(parede && m.casas[parede.y]?.[parede.x]).toBe(PAREDE);
         expect(parede).not.toEqual(escadaDe(m)?.porta);
       }
     }
-  });
-
-  it('nas plantas de passagem larga, uma armadilha só fecha a passagem de beirada a beirada', () => {
-    let [todas, fecham, largas] = [0, 0, 0];
-    for (const m of ['bosque', 'elfos', 'deuses'].flatMap(doBioma)) {
-      const casa = (x: number, y: number): string | undefined => m.casas[y]?.[x];
-      const armadilhas = m.eventos.filter((e) => e.tipo === 'armadilha');
-      const casas = armadilhas.map(casasDoEvento);
-      expect(casas.flat().every((p) => casa(p.x, p.y) === CHAO)).toBe(true);
-      expect(new Set(m.eventos.flatMap(casasDoEvento).map((p) => indiceDe(m.lado, p))).size).toBe(m.eventos.flatMap(casasDoEvento).length);
-      for (const faixa of casas) {
-        todas++;
-        if (faixa.length > 1) largas++;
-        const [xs, ys] = [faixa.map((p) => p.x), faixa.map((p) => p.y)];
-        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-        const deitada = casa(x0 - 1, y0) !== CHAO && casa(x1 + 1, y0) !== CHAO && y0 === y1;
-        const emPe = casa(x0, y0 - 1) !== CHAO && casa(x0, y1 + 1) !== CHAO && x0 === x1;
-        if (deitada || emPe) fecham++;
-      }
-    }
-    expect(fecham / todas).toBeGreaterThan(0.97);
-    expect(largas / todas).toBeGreaterThan(0.4);
-  });
-
-  it('nas outras plantas, cada armadilha ocupa uma casa', () => {
-    for (const m of MAPAS.filter((m) => PLANTAS[biomaDoAndar(m.andar).id].armadilhaAte === undefined)) expect(m.eventos.every((e) => e.tambemEm === undefined)).toBe(true);
+    expect(pedras).toBeGreaterThan(5);
   });
 
   it('parte dos andares tem sala secreta', () => {

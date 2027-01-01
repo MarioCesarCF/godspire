@@ -578,6 +578,16 @@ def alcapao_aberto():
     return im
 
 
+def alcapao_tampado():
+    """O mesmo buraco com três tábuas por cima."""
+    im = alcapao_aberto()
+    d = ImageDraw.Draw(im)
+    for x in (5, 13, 21):
+        d.rectangle((x, 1, x + 6, 30), fill=(138, 92, 48), outline=CONTORNO)
+        d.line((x + 2, 4, x + 2, 27), fill=(104, 68, 36))
+    return im
+
+
 def espinhos_da_parede():
     """Saem da borda de cima da casa, a da parede ao norte. O mapa gira o desenho para as outras."""
     im = Image.new('RGBA', (32, 32))
@@ -610,6 +620,7 @@ def objetos():
         'botao_jato': chao_queimado(),
         'jato': jato_de_fogo(),
         'alcapao_aberto': alcapao_aberto(),
+        'alcapao_tampado': alcapao_tampado(),
         'botao_acionado': botao(),
         'botao_quebrado': botao(quebrado=True),
         'espinhos': espinhos_da_parede(),
@@ -1306,32 +1317,8 @@ def escada_torre():
     return im
 
 
-def queda_no_poco():
-    """Caindo pelo alçapão: as paredes do poço passam e a abertura fica pequena, lá em cima."""
-    im = Image.new('RGBA', (LARGURA, ALTURA), (6, 5, 9, 255))
-    d = ImageDraw.Draw(im)
-    meio, alto = LARGURA // 2, 40
-    # Anéis de pedra, do mais perto para o mais longe.
-    for i in range(12):
-        t = (i / 12) ** 0.6
-        meia_x, meia_y = round(75 * (1 - t) + 9 * t), round(125 * (1 - t) + 9 * t)
-        cy = round(ALTURA / 2 * (1 - t) + alto * t)
-        tom = misturar((16, 14, 20), (92, 84, 104), t)
-        d.rectangle([meio - meia_x, cy - meia_y, meio + meia_x, cy + meia_y], fill=tom, outline=(10, 8, 13))
-    d.rectangle([meio - 8, alto - 8, meio + 8, alto + 8], fill=misturar(LUZ, FOGO, 0.3))
-    brilho(im, (meio, alto), 26, LUZ, 0.5)
-    d = ImageDraw.Draw(im)
-    # Pedaços do piso caindo junto, com o rastro.
-    sorte = random.Random(3)
-    for _ in range(16):
-        x, y, lado = sorte.randrange(6, LARGURA - 8), sorte.randrange(62, ALTURA - 14), sorte.randrange(2, 6)
-        d.line((x + lado // 2, y - 9, x + lado // 2, y), fill=(60, 54, 68))
-        d.rectangle((x, y, x + lado, y + lado), fill=(122, 114, 130), outline=(24, 21, 30))
-    return im
-
-
 def viagens():
-    return {'queda': queda_no_poco(), 'estrada_cidade': estrada_cidade(), 'estrada_torre': estrada_torre(), 'escada': escada_torre()}
+    return {'estrada_cidade': estrada_cidade(), 'estrada_torre': estrada_torre(), 'escada': escada_torre()}
 
 
 # Letreiros: texto em pixel art, letra preta com contorno dourado. Só as letras que os letreiros usam.

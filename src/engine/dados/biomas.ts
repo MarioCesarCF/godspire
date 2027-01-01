@@ -80,7 +80,7 @@ export const BIOMAS: Bioma[] = [
     fraqueza: 'luz',
     resistencia: 'fogo',
     grandeChefe: ['senhor_do_abismo', 'carrasco', 'diabo_vermelho'],
-    forca: 1.31,
+    forca: 1.7,
     xp: 3.5,
   },
   // Sem fraqueza de bioma: cada inimigo tem a sua.
@@ -89,7 +89,7 @@ export const BIOMAS: Bioma[] = [
     nome: 'Salão dos Deuses',
     resistencia: 'luz',
     grandeChefe: ['avatar_dos_deuses', 'anjo', 'sentinela'],
-    forca: 1.39,
+    forca: 1.55,
     xp: 3.7,
   },
 ];

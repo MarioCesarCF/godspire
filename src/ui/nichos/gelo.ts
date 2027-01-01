@@ -1,6 +1,6 @@
 /** Cavernas Congeladas: gelo azul, neve e o que ficou preso nele. */
 import { bloco, colocar, cone, ESCURO, FERRO, liquido, manchado, OSSO, OSSO_VELHO, pedra, torno, tubo, type Malha } from '../malhas';
-import { aceso, BAIXO, beirada, caveira, cristais, cristal, degraus, dosDois, encapuzado, encaixar, gruta, piso, repetir, type Medidas } from './pecas';
+import { aceso, BAIXO, beirada, caveira, cristais, cristal, degraus, dosDois, encapuzado, encaixar, gruta, piso, repetir, type Medidas, estragoDeUma } from './pecas';
 
 const GELO = manchado('#7fa9c4', 0.22);
 const GELO_ESCURO = manchado('#4d7698', 0.25, 4);
@@ -122,7 +122,7 @@ export function congelados(m: Medidas): Malha {
     ...lugares.flatMap((x, i) => noGelo(i % 2 ? morto : guerreiro, x, fundo > 1 ? 0.62 + (i % 2) * 0.35 : 0.46, rng.entre(-0.2, 0.2))),
     // A luz fria vem de trás deles.
     ...repetir(largura * 2, (i) => colocar(cristal(0.07, rng.entre(0.5, 1), i % 2 ? LUZ : LUZ_AZUL), { x: (i - largura + 0.5) * 0.44, y: fundo - 0.2 })),
-    ...colocar(caveira(OSSO_VELHO), { x: largura > 1 ? 0.02 : 0.34, y: 0.2, giro: 0.4 }),
+    ...colocar(caveira(OSSO_VELHO, estragoDeUma(rng)), { x: largura > 1 ? 0.02 : 0.34, y: 0.2, giro: 0.4 }),
     ...pingentes(m, largura * 2, 1.65),
   ];
 }

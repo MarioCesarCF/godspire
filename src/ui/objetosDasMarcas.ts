@@ -1,7 +1,7 @@
 /** O que a marca de cada andar espalha por ele. */
 import type { Rng } from '../engine/rng';
 import { bloco, colocar, cor, ESCURO, FOLHAGEM, grao, liquido, liso, manchado, material, monte, OSSO, OSSO_VELHO, pedra, TABUA, torno, tubo, vezes, type Malha, type Material } from './malhas';
-import { aceso, caveira, caveiraDemoniaca, dosDois, plaquinha, repetir } from './nichos/pecas';
+import { aceso, caveira, caveiraDemoniaca, dosDois, plaquinha, repetir, type Estrago, estragosDaPilha } from './nichos/pecas';
 
 const AGUA = { ...liquido(['#1d3c4c', '#28505f', '#356876', '#4c8794', '#9ccfd6'], 1, 0.8), aceso: false };
 const PEDRA = manchado('#7a736a', 0.28);
@@ -34,8 +34,8 @@ export const PEQUENOS_DAS_MARCAS: Record<string, (rng: Rng) => Malha> = {
 };
 
 /** Cinco caveiras cravadas na parede. */
-const cranios = (cabeca: (osso: Material) => Malha) => (rng: Rng): Malha =>
-  repetir(5, (i) => colocar(cabeca(i % 2 ? OSSO : OSSO_VELHO), { x: [0, -0.17, 0.17, -0.09, 0.09][i]!, y: -0.065, z: [0.42, 0.42, 0.42, 0.56, 0.56][i]! + rng.entre(-0.01, 0.01), giro: rng.entre(-0.3, 0.3), escala: 0.9 }).filter((f) => f.pontos.every((p) => p[1] < 0.005)));
+const cranios = (cabeca: (osso: Material, estrago: Estrago) => Malha) => (rng: Rng): Malha =>
+  estragosDaPilha(rng, 5).flatMap((estrago, i) => colocar(cabeca(i % 2 ? OSSO : OSSO_VELHO, estrago), { x: [0, -0.17, 0.17, -0.09, 0.09][i]!, y: -0.065, z: [0.42, 0.42, 0.42, 0.56, 0.56][i]! + rng.entre(-0.01, 0.01), giro: rng.entre(-0.3, 0.3), escala: 0.9 }).filter((f) => f.pontos.every((p) => p[1] < 0.005)));
 
 export const DE_PAREDE_DAS_MARCAS: Record<string, (rng: Rng) => Malha> = {
   goteira: (rng) => {

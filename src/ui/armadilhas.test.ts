@@ -32,8 +32,10 @@ describe('marcas das armadilhas', () => {
     expect(botao({ conhecidos: ['a'], resolvidos: ['a'], desarmadas: ['a'] })).toEqual(['objetos/botao_quebrado']);
   });
 
-  it('depois da queda, o alçapão fica aberto', () => {
-    expect(marcasDeArmadilha(cena(armadilha('alcapao'), { resolvidos: ['a'] })).map(desenhoDoBotao)).toEqual(['objetos/alcapao_aberto']);
+  it('o alçapão percebido é um buraco, e o gasto tem tábuas por cima', () => {
+    const botao = (muda: Partial<EstadoIncursao>) => marcasDeArmadilha(cena(armadilha('alcapao'), muda)).map(desenhoDoBotao);
+    expect(botao({ conhecidos: ['a'] })).toEqual(['objetos/alcapao_aberto']);
+    expect(botao({ resolvidos: ['a'] })).toEqual(['objetos/alcapao_tampado']);
   });
 
   it('a chama do jato só é grande quando ele queima, e avisa antes', () => {

@@ -1,7 +1,7 @@
 /** Abismo Demoníaco: carne, ferro e luz vermelha. */
 import { bloco, colocar, ESCURO, FERRO, liquido, manchado, OSSO, OSSO_VELHO, pedra, torno, tubo, type Malha, type Vetor } from '../malhas';
 import { modelo } from '../modelos';
-import { aceso, anel, BAIXO, beirada, caveira, corrente, degraus, dosDois, encaixar, espinho, galho, gruta, pedregulhos, pira, piso, plaquinha, repetir, vela, type Medidas } from './pecas';
+import { aceso, anel, BAIXO, beirada, caveira, corrente, degraus, dosDois, encaixar, espinho, galho, gruta, pedregulhos, pira, piso, plaquinha, repetir, vela, type Medidas, estragoDeUma } from './pecas';
 
 const CARNE = manchado('#6a2a2c', 0.32);
 const CARNE_ESCURA = manchado('#3f181d', 0.32, 5);
@@ -58,7 +58,7 @@ export function prisao(m: Medidas): Malha {
     // Sentado contra o fundo, de braços presos no alto.
     ...tubo([[0, 0, 0.08], [0, 0.03, 0.26], [0, 0, 0.46]], [0.045, 0.035, 0.04], OSSO_VELHO, 5),
     ...[0.24, 0.31, 0.38].flatMap((z, i) => colocar(anel(0.1 - i * 0.008, 0.013, OSSO, 8), { z, y: -0.02, tombo: 1.35 })),
-    ...colocar(caveira(OSSO), { y: -0.05, z: 0.47, giro: 0.3, escala: 1.05 }),
+    ...colocar(caveira(OSSO, estragoDeUma(rng)), { y: -0.05, z: 0.47, giro: 0.3, escala: 1.05 }),
     ...dosDois((l) => [
       ...tubo([[l * 0.05, 0, 0.42], [l * 0.18, -0.03, 0.54], [l * 0.2, 0, 0.74]], [0.02, 0.018, 0.016], OSSO, 4),
       ...tubo([[l * 0.05, 0, 0.08], [l * 0.12, -0.24, 0.2], [l * 0.14, -0.4, 0.02]], [0.024, 0.022, 0.02], OSSO, 4),
@@ -74,7 +74,7 @@ export function prisao(m: Medidas): Malha {
           return tubo([[c * 0.18, s * 0.18, 0], [c * 0.19, s * 0.19, 0.36], [0, 0, 0.62]], [0.013, 0.013, 0.013], FERRO, 3);
         }),
         ...torno([[0.2, 0], [0.2, 0.035]], FERRO, { lados: 8 }),
-        ...colocar(caveira(OSSO_VELHO), { z: 0.04, giro: 0.5 }),
+        ...colocar(caveira(OSSO_VELHO, estragoDeUma(rng)), { z: 0.04, giro: 0.5 }),
       ],
       { x, y: ondeY, z: 0.62 },
     );
@@ -96,7 +96,7 @@ export function prisao(m: Medidas): Malha {
 }
 
 export function altar_sangue(m: Medidas): Malha {
-  const { largura, fundo } = m;
+  const { largura, fundo, rng } = m;
   const altar: Malha = [
     ...degraus(2, 1.35, 0.85, NEGRA, 0.08),
     ...colocar(bloco(0.72, 0.3, 0.3, CHIFRE, true), { y: 0.48, z: 0.16 }),
@@ -105,7 +105,7 @@ export function altar_sangue(m: Medidas): Malha {
     // O que escorre pela frente, até o piso.
     ...[-0.2, 0.05, 0.24].map((x, i) => plaquinha(x, i === 1 ? 0.16 : 0.26, 0.09 - i * 0.012, i === 1 ? 0.37 : 0.27, 0.262, JORRO)),
     plaquinha(0.05, 0.0, 0.1, 0.17, -0.006, JORRO),
-    ...colocar(caveira(OSSO), { x: -0.26, y: 0.42, z: 0.53, giro: -0.3, escala: 1.1 }),
+    ...colocar(caveira(OSSO, estragoDeUma(rng)), { x: -0.26, y: 0.42, z: 0.53, giro: -0.3, escala: 1.1 }),
     ...colocar([...bloco(0.04, 0.014, 0.34, FERRO, true), ...colocar(bloco(0.13, 0.03, 0.03, CHIFRE), { z: 0.34 }), ...colocar(bloco(0.03, 0.03, 0.1, CHIFRE), { z: 0.37 })], { x: 0.12, y: 0.5, z: 0.5, tombo: 0.12 }),
     ...dosDois((l) => [...colocar(vela(0.2, 0.036), { x: l * 0.38, y: 0.48, z: 0.53 }), ...colocar(vela(0.12, 0.034), { x: l * 0.5, y: 0.2, z: 0.08 })]),
   ];

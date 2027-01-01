@@ -2,9 +2,10 @@
  * O que há acima e abaixo do andar, na primeira pessoa: salas de teto alto ou a céu aberto, e lava, água ou vazio nas
  * casas em que não se pisa. Só visual: a altura sai do mapa e da semente, e vale também para andares já salvos.
  */
-import { CHAO, FUNDO, distancia, indiceDe, pontoDe } from '../engine/mapa';
+import { PLANTAS } from '../engine/dados/balanceamento';
+import { CHAO, FUNDO, distancia, indiceDe, pontoDe, sobTetoAlto } from '../engine/mapa';
 import { criarRng, derivarSemente } from '../engine/rng';
-import type { EstadoIncursao, Ponto } from '../engine/types';
+import type { BiomaId, EstadoIncursao, Ponto } from '../engine/types';
 import { cor, grao, LAVA, liquido, manchado, vezes, type Cor, type Material } from './malhas';
 import { fimDoBioma } from './marcas';
 import { espalhar, naSala, type Brilho, type FocoNoAndar } from './temas';
@@ -18,10 +19,8 @@ interface Alturas {
   /** Das salas comuns: quantas são altas e quantas, a céu aberto. */
   chance: { alta: number; ceu: number };
   guardiaoNoCeu?: boolean;
-  /** Sobre a lava, a água e o vazio. */
+  /** Sobre a lava, a água e o vazio, e na beirada deles (`sobTetoAlto`). */
   sobreFundo?: 'alta' | 'ceu';
-  /** Até quantas casas em volta: dá a largura do corredor, para o teto não mudar no meio dele. */
-  beirada?: number;
 }
 
 const ALTURAS: Record<string, Alturas> = {
@@ -29,7 +28,7 @@ const ALTURAS: Record<string, Alturas> = {
   catacumbas: { alta: 1.6, guardiao: 2, chance: { alta: 0.45, ceu: 0 } },
   gelo: { alta: 1.8, guardiao: 2.2, chance: { alta: 0.7, ceu: 0 }, sobreFundo: 'alta' },
   ruinas: { alta: 1.6, guardiao: 2, chance: { alta: 0.35, ceu: 0.35 }, sobreFundo: 'ceu' },
-  bosque: { alta: 1.7, guardiao: 1.9, chance: { alta: 0.25, ceu: 0.55 }, guardiaoNoCeu: true, sobreFundo: 'ceu', beirada: 2 },
+  bosque: { alta: 1.7, guardiao: 1.9, chance: { alta: 0.25, ceu: 0.55 }, guardiaoNoCeu: true, sobreFundo: 'ceu' },
   vulcao: { alta: 1.6, guardiao: 2, chance: { alta: 0.45, ceu: 0 }, sobreFundo: 'alta' },
   cidadela: { alta: 1.7, guardiao: 2.2, chance: { alta: 0.5, ceu: 0 }, sobreFundo: 'alta' },
   elfos: { alta: 1.7, guardiao: 2.2, chance: { alta: 0.6, ceu: 0 } },
@@ -54,27 +53,11 @@ export function alturasDoAndar({ mapa, semente, andar }: Andar, bioma: string): 
     teto[i] = altura;
     aberto[i] = ceu ? 1 : 0;
   };
-  const casa = (p: Ponto): string | undefined => mapa.casas[p.y]?.[p.x];
   const casas = Array.from({ length: lado ** 2 }, (_, i) => pontoDe(lado, i));
-  const { sobreFundo, beirada = 1 } = regra;
-  if (sobreFundo) {
-    for (const p of casas) {
-      if (casa(p) !== FUNDO) continue;
-      for (let dy = -beirada; dy <= beirada; dy++) {
-        for (let dx = -beirada; dx <= beirada; dx++) {
-          const perto = { x: p.x + dx, y: p.y + dy };
-          if (casa(perto) !== undefined) por(indiceDe(lado, perto), regra.alta, sobreFundo === 'ceu');
-        }
-      }
-    }
-  }
   const daSala = (tipo: string) => mapa.salas.find((s) => mapa.eventos.some((ev) => ev.tipo === tipo && naSala(s, ev.posicao)));
   const [guardiao, acampamento] = [daSala('boss'), daSala('descanso')];
-  // A avenida até o trono, larga de três casas.
   const trono = mapa.eventos.find((ev) => ev.tipo === 'boss')?.posicao;
-  if (bioma === 'deuses' && trono?.x === mapa.entrada.x) {
-    for (const p of casas) if (Math.abs(p.x - trono.x) <= 1 && p.y > trono.y && p.y < mapa.entrada.y) por(indiceDe(lado, p), regra.alta, true);
-  }
+  for (const p of casas) if (sobTetoAlto(mapa.casas, PLANTAS[bioma as BiomaId], mapa.entrada, trono, p)) por(indiceDe(lado, p), regra.alta, regra.sobreFundo === 'ceu');
   const rng = criarRng(derivarSemente(semente, andar, 'alturas'));
   for (const sala of mapa.salas) {
     const [ceu, alta] = [rng.chance(regra.chance.ceu), fimDoBioma(andar) || rng.chance(regra.chance.alta)];

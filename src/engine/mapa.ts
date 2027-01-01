@@ -1,4 +1,4 @@
-import { ARMADILHAS, MAPA as M, PLANTAS } from './dados/balanceamento';
+import { ARMADILHAS, MAPA as M, PLANTAS, type Planta } from './dados/balanceamento';
 import { biomaDoAndar } from './dados/biomas';
 import { CHAO, FUNDO, PAREDE, PORTA_SECRETA, casasDaSala, centro, distancia, escrever, indiceDe, ler, mesmoPonto, passosDesde, pontoDe, vizinhos, type Grade } from './grade';
 import { cavarAndar, salaNoBloco, type Escavado } from './plantas';
@@ -118,7 +118,7 @@ export function gerarMapa(semente: number, andar: number, garantirAventureiro = 
     casas: grade.map((linha) => linha.join('')),
     salas: salaSecreta ? [...salas, salaSecreta.sala] : salas,
     entrada: centro(entrada),
-    eventos: posicionarEventos(grade, { salas, entrada, guardiao, acampamento }, salaSecreta, garantirAventureiro, rng, andar, medidas, tiposDeArmadilha(semente, andar), planta.armadilhaAte),
+    eventos: posicionarEventos(grade, { salas, entrada, guardiao, acampamento }, salaSecreta, garantirAventureiro, rng, andar, medidas, tiposDeArmadilha(semente, andar), planta),
   };
 }
 
@@ -172,23 +172,21 @@ function posicionarEventos(
   andar: number,
   { lutas }: Medidas,
   armadilhas: ArmadilhaId[],
-  armadilhaAte: number | undefined,
+  planta: Planta,
 ): EventoMapa[] {
   const lado = grade.length;
   const entrada = centro(salaDaEntrada);
   const eventos: EventoMapa[] = [];
   const ocupadas = new Set([indiceDe(lado, entrada)]);
   const contagem = new Map<string, number>();
-  const por = (tipo: TipoEventoMapa, candidatas: Ponto[], prefixo: string = tipo, armadilha?: ArmadilhaId): void => {
-    // Os espinhos e o fogo precisam de uma parede ao lado.
-    const daParede = armadilha === 'espinhos' || armadilha === 'jato';
-    const serve = (p: Ponto): boolean => ler(grade, p) === (tipo === 'porta_secreta' ? PORTA_SECRETA : CHAO) && (!daParede || vizinhos(lado, p).some((v) => ler(grade, v) === PAREDE));
+  const por = (tipo: TipoEventoMapa, candidatas: Ponto[], prefixo: string = tipo): void => {
+    const serve = (p: Ponto): boolean => ler(grade, p) === (tipo === 'porta_secreta' ? PORTA_SECRETA : CHAO);
     const posicao = rng.embaralhar(candidatas).find((p) => !ocupadas.has(indiceDe(lado, p)) && serve(p));
     if (!posicao) return;
     const n = (contagem.get(prefixo) ?? 0) + 1;
     contagem.set(prefixo, n);
     ocupadas.add(indiceDe(lado, posicao));
-    eventos.push({ id: `${prefixo}-${n}`, tipo, posicao, ...(armadilha && { armadilha }) });
+    eventos.push({ id: `${prefixo}-${n}`, tipo, posicao });
   };
 
   const passos = passosDesde(grade, entrada);
@@ -217,38 +215,50 @@ function posicionarEventos(
     .filter((p) => distancia(p, entrada) > M.folgaDaEntrada);
   const emboscadas = M.emboscadas + (andar >= M.emboscadaExtraDesde ? 1 : 0);
   for (let i = 0; i < emboscadas; i++) por('emboscada', corredores);
-  if (armadilhaAte === undefined) {
-    for (const armadilha of armadilhas) por('armadilha', corredores, 'armadilha', armadilha);
-    return eventos;
-  }
-  const faixas = rng.embaralhar(faixasDoCorredor(grade, corredores, armadilhaAte));
+  const faixas = rng.embaralhar(faixasDoCorredor(grade, corredores));
   const postas: Ponto[] = [];
-  for (const armadilha of armadilhas) {
-    const daParede = armadilha === 'espinhos' || armadilha === 'jato';
-    const encosta = (p: Ponto): boolean => vizinhos(lado, p).some((v) => ler(grade, v) === PAREDE);
-    const faixa = faixas.find((casas) =>
-      casas.every((p) => !ocupadas.has(indiceDe(lado, p)) && postas.every((q) => distancia(p, q) >= M.armadilhaLarga.folga)) && (!daParede || casas.some(encosta)));
-    const posicao = faixa && (faixa.find(encosta) ?? faixa[0]);
-    // Sem passagem livre, vale uma casa qualquer de corredor.
-    if (!posicao) {
-      por('armadilha', corredores, 'armadilha', armadilha);
-      continue;
+  const encosta = (p: Ponto): boolean => vizinhos(lado, p).some((v) => ler(grade, v) === PAREDE);
+  const trono = centro(salaBoss);
+  /** O fogo sai da parede, e a pedra pende do teto. Os espinhos, sem parede, saem do chão. */
+  const combina = (armadilha: ArmadilhaId, faixa: Ponto[]): boolean =>
+    armadilha === 'jato' ? faixa.some(encosta) : armadilha !== 'pedra' || !faixa.some((p) => sobTetoAlto(grade, planta, entrada, trono, p));
+  const faixaPara = (armadilha: ArmadilhaId, folga: number): Ponto[] | undefined =>
+    faixas.find((casas) => casas.every((p) => !ocupadas.has(indiceDe(lado, p)) && postas.every((q) => distancia(p, q) >= folga)) && combina(armadilha, casas));
+  armadilhas.forEach((sorteada, n) => {
+    // Sem lugar para a sorteada, os espinhos, que cabem em todos. Num andar apertado, duas ficam perto uma da outra.
+    for (const [armadilha, folga] of [[sorteada, M.armadilhaLarga.folga], ['espinhos', M.armadilhaLarga.folga], ['espinhos', 1]] as const) {
+      const faixa = faixaPara(armadilha, folga);
+      const posicao = faixa && (faixa.find(encosta) ?? faixa[0]);
+      if (!posicao) continue;
+      postas.push(...faixa);
+      for (const p of faixa) ocupadas.add(indiceDe(lado, p));
+      const tambemEm = faixa.filter((p) => p !== posicao);
+      eventos.push({ id: `armadilha-${n + 1}`, tipo: 'armadilha', posicao, armadilha, ...(tambemEm.length > 0 && { tambemEm }) });
+      return;
     }
-    postas.push(...faixa);
-    for (const p of faixa) ocupadas.add(indiceDe(lado, p));
-    const tambemEm = faixa.filter((p) => p !== posicao);
-    const n = (contagem.get('armadilha') ?? 0) + 1;
-    contagem.set('armadilha', n);
-    eventos.push({ id: `armadilha-${n}`, tipo: 'armadilha', posicao, armadilha, ...(tambemEm.length > 0 && { tambemEm }) });
-  }
+  });
   return eventos;
 }
 
 /**
- * Os lugares em que uma armadilha fecha a passagem: de uma beirada à outra de um trecho reto de corredor, em até `maxima`
- * casas, onde quem quisesse passar por outro lado teria de dar uma volta grande.
+ * Fora das salas, onde o teto sobe ou se abre para o céu: em volta da lava, da água e do vazio, até a largura do corredor,
+ * e na avenida até o trono. Quem desenha as alturas (`ui/alturas.ts`) usa esta mesma conta.
  */
-function faixasDoCorredor(grade: Grade, corredores: Ponto[], maxima: number): Ponto[][] {
+export function sobTetoAlto(casas: readonly (string | readonly string[])[], planta: Planta, entrada: Ponto, trono: Ponto | undefined, p: Ponto): boolean {
+  if (planta.disposicao === 'avenida' && trono?.x === entrada.x && Math.abs(p.x - trono.x) <= 1 && p.y > trono.y && p.y < entrada.y) return true;
+  const { largura } = planta.corredor;
+  for (let y = p.y - largura; y <= p.y + largura; y++) {
+    for (let x = p.x - largura; x <= p.x + largura; x++) if (casas[y]?.[x] === FUNDO) return true;
+  }
+  return false;
+}
+
+/**
+ * Os lugares em que uma armadilha fecha a passagem: de uma beirada à outra de um trecho reto de corredor, em até
+ * `armadilhaLarga.ate` casas, onde quem quisesse passar por outro lado teria de dar uma volta grande.
+ */
+function faixasDoCorredor(grade: Grade, corredores: Ponto[]): Ponto[][] {
+  const maxima = M.armadilhaLarga.ate;
   const lado = grade.length;
   const doCorredor = new Set(corredores.map((p) => indiceDe(lado, p)));
   const chao = (p: Ponto): boolean => ler(grade, p) === CHAO;

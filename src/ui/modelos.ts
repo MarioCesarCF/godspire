@@ -47,7 +47,7 @@ import {
   type Vetor,
   vezes,
 } from './malhas';
-import { caveira } from './nichos/pecas';
+import { caveira, estragoDeUma } from './nichos/pecas';
 import { DE_PAREDE_DAS_MARCAS, DE_TETO_DAS_MARCAS, PEQUENOS_DAS_MARCAS } from './objetosDasMarcas';
 import { GRANDES_DOS_TEMAS, LUZES_DA_PAREDE } from './objetosDosTemas';
 
@@ -257,7 +257,7 @@ function osso(comprimento: number): Malha {
   ];
 }
 /** Largado no piso, virado para o lado. */
-const cranio = (): Malha => colocar(caveira(OSSO), { giro: 0.3, escala: 0.95 });
+const cranio = (rng: Rng): Malha => colocar(caveira(OSSO, estragoDeUma(rng)), { giro: 0.3, escala: 0.95 });
 /** A espinha no chão e as costelas em arco baixo, dos dois lados. */
 function costelas(rng: Rng): Malha {
   const costela = (lado: 1 | -1, y: number, tamanho: number): Malha => {
@@ -671,15 +671,8 @@ const cama = (): Malha => [
 
 /* Armadilhas */
 
-const LAJE = manchado('#5e5a58', 0.2);
-
 /** O jato não tem gatilho: só o chão queimado embaixo dele. */
 const chaoQueimado = (): Malha => torno([[0.34, 0], [0.3, 0.004]], manchado('#2b211c', 0.3), { lados: 11, tampa: manchado('#1c1512', 0.3) });
-/** O buraco que fica depois da queda, com a borda de laje. */
-const alcapaoAberto = (): Malha => [
-  ...bloco(0.9, 0.9, 0.012, LAJE, true),
-  ...colocar(bloco(0.78, 0.78, 0.004, ESCURO, true), { z: 0.012 }),
-];
 
 const ACO = material((x, y) => vezes(cor('#8d95a3'), (0.85 + 0.25 * grao(x, y)) * (x % 6 < 2 ? 1.35 : 1)));
 /** Até onde a ponta chega, em casas: da parede até o peito de quem está no meio da casa. */
@@ -750,7 +743,6 @@ const GRANDES: Record<string, (rng: Rng) => Malha> = {
   tenda,
   cama,
   chao_queimado: chaoQueimado,
-  alcapao_aberto: alcapaoAberto,
   pedra_do_teto: pedraDoTeto,
 };
 
@@ -778,9 +770,9 @@ const PEQUENOS: Record<string, (rng: Rng) => Malha> = {
   algas,
   musgo0: musgo,
   musgo1: musgo,
-  ossos0: ossos((rng) => [...colocar(cranio(), { x: 0.02, y: 0.03 }), ...colocar(osso(0.2), { y: -0.14, giro: rng.entre(1, 2) })]),
+  ossos0: ossos((rng) => [...colocar(cranio(rng), { x: 0.02, y: 0.03 }), ...colocar(osso(0.2), { y: -0.14, giro: rng.entre(1, 2) })]),
   ossos1: ossos(costelas),
-  ossos2: ossos(() => colocar(cranio(), { x: 0.03 })),
+  ossos2: ossos((rng) => colocar(cranio(rng), { x: 0.03 })),
 };
 
 /** Presos numa face de parede. A fenda é parte da pedra: fica pintada nela. */
@@ -822,7 +814,7 @@ const DO_PORTE = { grande: GRANDES, pequeno: PEQUENOS, parede: DE_PAREDE, teto: 
 export const temModelo = (porte: Porte, nome: string): boolean => nome in DO_PORTE[porte];
 
 /** Formas diferentes de um mesmo objeto. */
-export const VARIACOES_DO_MODELO = 3;
+export const VARIACOES_DO_MODELO = 5;
 const prontos = new Map<string, Malha>();
 
 export function modelo(porte: Porte, nome: string, variacao = 0): Malha {

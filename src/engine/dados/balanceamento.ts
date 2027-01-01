@@ -200,8 +200,11 @@ export const MAPA = {
   armadilhas: 2,
   baus: 2,
   chanceAventureiro: 0.2,
-  /** Nas plantas com `armadilhaAte`: quem dá a volta numa armadilha anda pelo menos isto, e duas nunca ficam mais perto que `folga`. */
-  armadilhaLarga: { volta: 10, folga: 8 },
+  /**
+   * Cada armadilha fecha a passagem de beirada a beirada, em até `ate` casas. Quem dá a volta nela anda pelo menos `volta`
+   * passos, e duas nunca ficam mais perto que `folga`.
+   */
+  armadilhaLarga: { ate: 4, volta: 10, folga: 8 },
   /** Chance de a primeira armadilha do andar ser a do bioma (`bioma` em `ARMADILHAS`). */
   chanceArmadilhaDoBioma: 0.6,
   /** O último bioma: andar maior, com mais salas, lutas e armadilhas. Troca as medidas de cima. */
@@ -239,8 +242,6 @@ export interface Planta {
   lagoNaSala?: boolean;
   /** Quantas casas de rocha dos lados dos corredores viram vazio. */
   vazio?: number;
-  /** Onde há passagem larga: cada armadilha fecha a largura toda, até tantas casas, e só fica onde não dá para dar a volta. */
-  armadilhaAte?: number;
 }
 
 /** A planta de cada bioma. Os passos até o guardião ficam na média de quando todos usavam a mesma: 38, e 53 no último. */
@@ -249,12 +250,12 @@ export const PLANTAS: Record<BiomaId, Planta> = {
   catacumbas: { disposicao: 'fileiras', lado: [2, 3], forma: 'reta', corredor: { largura: 1, variacao: 1, curva: 12 }, corredoresExtras: 4, passos: [26, 50], alcovas: 9 },
   gelo: { disposicao: 'solta', salas: [7, 8], lado: [4, 6], forma: 'roida', corredor: { largura: 1, variacao: 12, curva: 2 }, corredoresExtras: 4, passos: [24, 46], lagoNaSala: true, bacias: 2 },
   ruinas: { disposicao: 'solta', salas: [8, 10], lado: [3, 5], forma: 'colunas', corredor: { largura: 1, variacao: 4, curva: 4 }, corredoresExtras: 3, passos: [26, 50], desabadas: 4, bacias: 6 },
-  bosque: { disposicao: 'solta', salas: [8, 10], lado: [4, 5], forma: 'redonda', corredor: { largura: 2, variacao: 12, curva: 1 }, corredoresExtras: 3, passos: [26, 50], bacias: 4, armadilhaAte: 4 },
+  bosque: { disposicao: 'solta', salas: [8, 10], lado: [4, 5], forma: 'redonda', corredor: { largura: 2, variacao: 12, curva: 1 }, corredoresExtras: 3, passos: [26, 50], bacias: 4 },
   vulcao: { disposicao: 'lago', salas: [8, 10], lado: [3, 4], forma: 'roida', corredor: { largura: 1, variacao: 10, curva: 4 }, corredoresExtras: 4, passos: [26, 50] },
   cidadela: { disposicao: 'malha', salas: [9, 11], lado: [3, 3], forma: 'reta', corredor: { largura: 1, variacao: 1, curva: 0 }, corredoresExtras: 4, passos: [26, 50] },
-  elfos: { disposicao: 'espelho', salas: [9, 9], lado: [3, 4], forma: 'reta', corredor: { largura: 2, variacao: 1, curva: 10 }, corredoresExtras: 1, passos: [26, 50], armadilhaAte: 4 },
+  elfos: { disposicao: 'espelho', salas: [9, 9], lado: [3, 4], forma: 'reta', corredor: { largura: 2, variacao: 1, curva: 10 }, corredoresExtras: 1, passos: [26, 50] },
   abismo: { disposicao: 'solta', lado: [3, 4], forma: 'roida', corredor: { largura: 1, variacao: 8, curva: 4 }, corredoresExtras: 4, passos: [26, 50], vazio: 2 },
-  deuses: { disposicao: 'avenida', lado: [3, 4], forma: 'reta', corredor: { largura: 1, variacao: 2, curva: 8 }, corredoresExtras: 5, passos: [38, 68], armadilhaAte: 4 },
+  deuses: { disposicao: 'avenida', lado: [3, 4], forma: 'reta', corredor: { largura: 1, variacao: 2, curva: 8 }, corredoresExtras: 5, passos: [38, 68] },
 };
 
 export const EXPLORACAO = {
@@ -318,7 +319,8 @@ export const ARMADILHAS = {
   /** Em todos: o grupo anda mais devagar (`passoMs`) até a próxima luta, que começa mais lento, ou até descansar. */
   gelo: { desde: 21, agi: -0.25, turnos: 3, passoMs: 340, foraDe: ['vulcao', 'abismo'] },
   /** Derruba um; `dano` é para quem está sozinho de pé, que ela não derruba. */
-  pedra: { desde: 51, dano: 0.3, maximoPorAndar: 1 },
+  // No Abismo quase todo corredor tem o vazio ao lado e o teto alto: ela não teria de onde pender.
+  pedra: { desde: 51, dano: 0.3, maximoPorAndar: 1, foraDe: ['abismo'] },
   /**
    * Chama as lutas a até `alcance` casas; `passos` é quantos dão até desistir de chegar. Sem ninguém para atender, vem
    * uma patrulha que não estava no andar, de pelo menos `patrulhaLonge` casas de caminho.
@@ -356,8 +358,9 @@ export const INVASORES = {
   porBioma: {
     vulcao: { chancePorAndar: 0.02, biomasAcima: 1, reforco: 0.93 },
     cidadela: { chancePorAndar: 0.03, biomasAcima: 1, reforco: 1.1 },
-    elfos: { chancePorAndar: 0.04, biomasAcima: 1, reforco: 1.1 },
-    abismo: { chancePorAndar: 0.05, biomasAcima: 1, reforco: 1 },
+    // Abaixo de 1: o Abismo e o Salão ficaram mais fortes para os andares deles, não para quem desce de lá.
+    elfos: { chancePorAndar: 0.04, biomasAcima: 1, reforco: 0.7 },
+    abismo: { chancePorAndar: 0.05, biomasAcima: 1, reforco: 0.9 },
     // Acima não há ninguém: vem o Reflexo, a cópia do próprio grupo.
     deuses: { chancePorAndar: 0.06, biomasAcima: 0, reforco: 1 },
   } as Partial<Record<BiomaId, { chancePorAndar: number; biomasAcima: number; reforco: number }>>,

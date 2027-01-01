@@ -7,7 +7,7 @@ import { CHAO, PAREDE, indiceDe, mapaDePassos, vizinhos } from '../engine/grade'
 import { criarRng, type Rng } from '../engine/rng';
 import type { Mapa, Ponto } from '../engine/types';
 import { bloco, colocar, cone, DEITADO, ESCURO, face, FERRO, FOLHAGEM, LADO_DO_MATERIAL, LAVA, manchado, MARMORE, OSSO, OSSO_VELHO, pedra, TABUA, torno, tubo, type Malha, type Material, type Vetor } from './malhas';
-import { aceso, anel, caveira, cristal, disco, dosDois, engrenagem, espinho, plaquinha, repetir } from './nichos/pecas';
+import { aceso, anel, caveira, cristal, disco, dosDois, engrenagem, espinho, plaquinha, repetir, estragoDeUma, estragosDaPilha } from './nichos/pecas';
 import { giroDe } from './olhar';
 
 /** O vão: meia largura, onde o arco começa e quanto ele sobe. */
@@ -135,11 +135,14 @@ const MOLDURAS: Record<string, (rng: Rng) => Malha> = {
     ...dosDois((l) => [0.88, 0.92].flatMap((z) => dosDois((f) => colocar(bloco(0.03, 0.02, 0.03, FERRO), { x: l * (0.38 + (z - 0.88)), y: f * 0.105, z })))),
   ],
   // Ossuário: caveiras empilhadas, com fêmures por trás.
-  catacumbas: (rng) => [
-    ...pedrasEmVolta(11, 0.12, PEDRA_VELHA, (i) => (i % 2 ? 0.05 : 0.065)),
-    ...emVolta(13, ({ x, z }, i) => dosDois((f) => colocar(caveira(i % 3 ? OSSO : OSSO_VELHO), { x, y: f * 0.05, z: z - 0.06, giro: (f > 0 ? Math.PI : 0) + rng.entre(-0.35, 0.35), escala: 0.9 }))),
-    ...dosDois((l) => tubo([[l * 0.12, -0.08, 0.86], [l * -0.12, -0.08, 0.97]], [0.022, 0.022], OSSO, 5)),
-  ],
+  catacumbas: (rng) => {
+    const estragos = estragosDaPilha(rng, 26);
+    return [
+      ...pedrasEmVolta(11, 0.12, PEDRA_VELHA, (i) => (i % 2 ? 0.05 : 0.065)),
+      ...emVolta(13, ({ x, z }, i) => dosDois((f) => colocar(caveira(i % 3 ? OSSO : OSSO_VELHO, estragos[i * 2 + (f > 0 ? 1 : 0)]), { x, y: f * 0.05, z: z - 0.06, giro: (f > 0 ? Math.PI : 0) + rng.entre(-0.35, 0.35), escala: 0.9 }))),
+      ...dosDois((l) => tubo([[l * 0.12, -0.08, 0.86], [l * -0.12, -0.08, 0.97]], [0.022, 0.022], OSSO, 5)),
+    ];
+  },
   gelo: (rng) => [
     ...canoEmVolta(0.07, GELO[1]!),
     ...emVolta(19, ({ x, z, fora }, i) =>
@@ -220,7 +223,7 @@ const ABERTA = (80 / 180) * Math.PI;
 /** A folha de cada bioma: de que é feita e o que tem na frente, o lado -y dela. */
 const FOLHAS: Record<string, { mat: Material; enfeite: (rng: Rng) => Malha }> = {
   goblins: { mat: TABUA, enfeite: () => [...[0.16, 0.62].flatMap((z) => colocar(bloco(0.56, 0.03, 0.08, TABUA), { y: -0.04, z })), ...colocar(anel(0.05, 0.012, FERRO, 8), { x: -0.2, y: -0.05, z: 0.44 })] },
-  catacumbas: { mat: PEDRA_VELHA[1]!, enfeite: () => [...colocar(caveira(OSSO), { y: -0.06, z: 0.46, escala: 1.4 }), ...dosDois((l) => tubo([[l * 0.16, -0.045, 0.3], [-l * 0.16, -0.045, 0.44]], [0.022, 0.022], OSSO_VELHO, 5))] },
+  catacumbas: { mat: PEDRA_VELHA[1]!, enfeite: (rng) => [...colocar(caveira(OSSO, estragoDeUma(rng)), { y: -0.06, z: 0.46, escala: 1.4 }), ...dosDois((l) => tubo([[l * 0.16, -0.045, 0.3], [-l * 0.16, -0.045, 0.44]], [0.022, 0.022], OSSO_VELHO, 5))] },
   gelo: { mat: GELO[1]!, enfeite: (rng) => repetir(6, (i) => colocar(inclinar(cristal(0.04, rng.entre(0.14, 0.26), GELO[0]!), (i - 2.5) * 0.5), { y: -0.03, z: 0.3 })) },
   ruinas: { mat: RUINA[1]!, enfeite: (rng) => [...colocar(anel(0.14, 0.02, RUINA[0]!, 10), { y: -0.035, z: 0.48 }), ...colocar(disco(0.05, 0.02, RUINA[0]!), { y: -0.03, z: 0.48 }), ...repetir(4, () => colocar(pedra(rng, 0.06, 0.05, MUSGO), { x: rng.entre(-0.22, 0.22), y: -0.03, z: rng.entre(0, 0.2) }))] },
   bosque: { mat: RAIZ[1]!, enfeite: (rng) => [...repetir(4, (i) => tubo([[(i - 1.5) * 0.15, -0.04, 0], [(i - 1.5) * 0.12 + 0.04, -0.05, 0.42], [(i - 1.5) * 0.15, -0.04, 0.82]], [0.03, 0.024, 0.014], RAIZ[0]!)), ...repetir(6, () => colocar(pedra(rng, 0.055, 0.05, FOLHAGEM), { x: rng.entre(-0.24, 0.24), y: -0.05, z: rng.entre(0.2, 0.74) }))] },

@@ -323,6 +323,10 @@ const DE_INIMIGOS: Habilidade[] = [
   ativa('golpe_dilacerante', 'Golpe Dilacerante', 5, 'primeiro_inimigo', dano('fisico', 1.6), ferida(0.5, 2)),
   ativa('chicote_de_fogo', 'Chicote de Fogo', 8, 'todos_inimigos', dano('fisico', 0.8)),
   ativa('chuva_infernal', 'Chuva Infernal', 10, 'todos_inimigos', dano('magico', 0.95)),
+  // Ferem todos e cortam a cura de todos: curar só a frente não segura mais a luta (GDD §9, 01/01).
+  ativa('chama_profana', 'Chama Profana', 7, 'todos_inimigos', dano('magico', 0.6), ferida(0.5, 2)),
+  ativa('luz_cortante', 'Luz Cortante', 7, 'todos_inimigos', dano('magico', 0.6), ferida(0.5, 2)),
+  ativa('varredura', 'Varredura', 7, 'todos_inimigos', dano('fisico', 0.7)),
   ativa('espada_de_luz', 'Espada de Luz', 5, 'primeiro_inimigo', dano('magico', 1.3)),
   ativa('canto_celeste', 'Canto Celeste', 7, 'todos_aliados', mod('atq', 0.15, 3), mod('atm', 0.15, 3)),
   ativa('fogo_sagrado', 'Fogo Sagrado', 9, 'todos_inimigos', dano('magico', 0.9)),

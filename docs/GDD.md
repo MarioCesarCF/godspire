@@ -142,7 +142,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   controle. Tocar numa seta anda uma casa; segurar anda seguido, uma casa por passo, e soltar para; deslizar o dedo
   para outra seta troca o rumo sem soltar; o meio da cruz não muda nada. O mapa não anda por toque nem por
   deslizar (fica livre para olhar); no desktop, as setas do teclado também andam. A câmera segue o grupo. Luta,
-  armadilha, baú ou convite param o grupo: para seguir, é preciso soltar e tocar de novo. Um perigo que aparece não
+  armadilha, baú ou convite param o grupo: para seguir, é preciso tocar de novo ou passar por outra seta (até 31/12 só tocando de novo:
+  virar deslizando o dedo e voltar para a frente não andava). Vale o último dedo que encostou. Um perigo que aparece não
   para (no teste no celular parecia travamento); a armadilha à vista pergunta se é para desarmar, e encostar num inimigo já
   é a luta. O grupo segue um token só (a fila
   atrás do principal foi testada e descartada).
@@ -240,6 +241,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   Os do Abismo e dos Deuses, fáceis demais, ganharam quem acerta todos (Demônio das Chamas, Serafim) ou vai no mais ferido
   (Carrasco, Anjo). As emboscadas comuns não mudaram. Vitória com o grupo cheio, 2 níveis abaixo, com Feiticeiro / com
   Berserker (100 lutas): 55, 84–100 / 66–100%; 65, 53–99 / 66–94%; 75 e 78, 72–89 / 65–87%; 85, 87–99 / 37–78%.
+- **Decidido — a caçada não acompanhou o 81 a 100** (01/01/2027): os bandos do Abismo e do Salão usam os golpes novos, mas descem com 70% e
+  90% da vida e do ataque de lá (`reforco`), para o 71 a 90 não endurecer junto. Vitória no 72 e no 78 com o grupo forte: 95–100% antes,
+  90–100% agora; no 85, 100% nos dois. Sem o ajuste, o bando de 4 do Abismo caía para 3%.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança.
 - **Decidido — armadilhas** (27/12, `planos/armadilhas.md`): oito tipos (eram cinco até 30/12), que se acumulam conforme se sobe. São 2 por
   andar (4 do 91 em diante), em corredor, com o tipo sorteado pela semente do andar e no máximo uma pedra e um alçapão. Nenhuma fica em baú. Números em
@@ -247,21 +251,24 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 
   | Tipo | Desde o andar | Efeito |
   |---|---|---|
-  | Espinhos | 1 | Saem de uma parede ao lado e tiram 30% da vida máxima de um, sorteado entre os de pé. Não derrubam |
+  | Espinhos | 1 | Saem de uma parede ao lado, ou do chão, e tiram 30% da vida máxima de um, sorteado entre os de pé. Não derrubam |
   | Veneno | 11 | Todos os de pé perdem 1% da vida máxima por passo do grupo ou por turno próprio na luta, 25 vezes ao todo |
   | Runa de gelo | 21, menos 51–60 e 81–90 | Todos com −25% de AGI nos 3 primeiros turnos da próxima luta, e passo de 0,34 s até lá (o normal é 0,25 s) |
-  | Pedra | 51 | Um dos de pé, sorteado, cai na hora, inclusive o principal. Com um só de pé, tira 30% e não derruba |
+  | Pedra | 51, menos 81–90 | Um dos de pé, sorteado, cai na hora, inclusive o principal. Com um só de pé, tira 30% e não derruba |
   | Alarme | 61 | As lutas comuns a até 18 casas, sem contar as paredes, correm até o ponto do alarme, por até 40 passos |
   | Jato de fogo | 51, menos 71–80 | Sai da parede em ritmo fixo. Aceso, tira 15% da vida máxima de todos. Não derruba |
   | Runa sombria | 71 | Todos os de pé perdem 35% da mana máxima |
   | Alçapão | 81 | O grupo cai um andar, e cada um perde 10% da vida máxima. Não derruba |
 
-  - **Na passagem larga, uma só fecha tudo** (31/12): no Bosque, nos Elfos e nos Deuses (`armadilhaAte` em `PLANTAS`), a armadilha
-    vai de uma beirada à outra, em até 4 casas, e vale como uma: vista, desarmada ou pisada em qualquer casa, resolve-se
-    inteira. Antes ficava numa casa só, e bastava passar ao lado. Só fica onde a volta por outro caminho tem 10 passos ou
-    mais, e duas ficam a pelo menos 8 casas uma da outra. O andar já começado segue com as que tinha (versão 22). Medido
-    (andares 45, 75 e 95, 200 sementes, peças Comuns): o andar completo ficou igual, dentro da margem (±7 pontos); quem
-    não tem Ladino nem Arqueiro aciona perto de 60% mais armadilhas no Bosque.
+  - **Uma só fecha a passagem** (31/12; em todo bioma desde 01/01/2027, `planos/armadilhas-no-lugar.md`): a armadilha vai de uma
+    beirada à outra de um trecho reto de corredor, em até 4 casas, e vale como uma: vista, desarmada ou pisada em qualquer
+    casa, resolve-se inteira. Só fica onde a volta por outro caminho tem 10 passos ou mais, e duas ficam a pelo menos 8 casas
+    uma da outra (`MAPA.armadilhaLarga`). Até 31/12 isso só valia no Bosque, nos Elfos e nos Deuses. Nos outros, dava para
+    passar ao lado em parte delas: Catacumbas 14%, Ruínas 8%, Abismo 6%, Vulcão 5%, Gelo 4%, Goblins 1%. Agora, 0% em todos
+    (180 andares de cada). O andar já começado segue com as que tinha.
+  - **Cada uma no seu lugar** (01/01/2027): a pedra só fica onde o teto do corredor é baixo, e não aparece no Abismo, onde
+    quase todo corredor tem o vazio ao lado e o teto alto. O jato precisa de uma parede ao lado. Os espinhos saem da parede
+    ou, sem ela (entre a lava ou o vazio dos dois lados), do chão. Sem lugar para a sorteada, entram espinhos.
   - **As dos biomas altos** (30/12, `planos/armadilhas-novas.md`): o jato é do Vulcão, a runa sombria, dos Elfos, e o
     alçapão, do Abismo. No seu bioma, a primeira armadilha do andar é a dele em 60% das vezes (`chanceArmadilhaDoBioma`).
     O Reino dos Deuses não tem tipo próprio: repete todos.
@@ -574,6 +581,13 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   para 1,265 e a da Cidadela, de 1,31 para 1,57. O Colosso (70) ficou com menos vida e ataque, porque o 70 já estava no ponto.
   Medido com peças Raras, 3 níveis abaixo e poções (40 sementes; 60 no 70), andar completo com Feiticeiro / com Berserker:
   52, 98 / 100 → 83 / 93%; 62, 100 / 100 → 93 / 90%; 68, 100 / 100 → 93 / 100%; 70, 100 / 38 → 73 / 55%.
+- **Decidido — 81 a 100 mais duros** (01/01/2027, `planos/fim-mais-duro.md`): fáceis demais para quem jogou, que só gastava poção de
+  mana. Todos os inimigos comuns do Abismo e do Salão ferem o grupo inteiro; a Chama Profana
+  (Cavaleiro Infernal) e a Luz Cortante (Anjo e Querubim) também cortam a cura de todos pela metade por 2 turnos. A força do Abismo foi
+  de 1,31 para 1,70 e a do Salão, de 1,39 para 1,55. Medido com Paladino, Berserker, Necromante e Druida, poções e os 5 elixires (30
+  sementes antes, 40 depois), andares 82/85/88/92/95/98. Três Lendários e um Épico com peças Épicas, no nível do andar: de 100% em todos
+  para 90/80/83/78/73/85%; os chefes do 90 e do 100 ficaram em 98%. Um Lendário e três Épicos com peças Raras, 3 níveis abaixo: no 85 e
+  no 95, de 100 e 83% para 8 e 0%. Quem chega ao 81 abaixo do nível precisa subir antes.
 - **Decidido — ataque básico** (30/12): devolve 5% da mana máxima ao acertar (`MANA_DO_ATAQUE`), e quem usa arma mágica
   bate com a Magia. Vale só para o grupo, e a descrição diz. Antes, o Berserker ficava sem mana na 4ª luta seguida.
 - **Decidido — buffs e debuffs** (30/12): medidos, vários rendiam menos que bater. Postura Defensiva, Grito de Guerra,
@@ -771,8 +785,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
     | Bosque | roda de cogumelos | Deuses | selo dourado com gema |
 
   - **Qual é a armadilha:** duas pistas. O gatilho acende na cor do tipo (espinhos vermelho, veneno verde, gelo azul, pedra laranja,
-    alarme amarelo, runa sombria roxa, alçapão azul-acinzentado), e o piso em volta tem um sinal igual em todos os biomas: pontas
-    de ferro, poça, geada, cascalho, fio com sinos, círculo de runas e frestas de tampa. Só a cor não bastava: vermelho, laranja e
+    alarme amarelo, runa sombria roxa), e o piso em volta tem um sinal igual em todos os biomas: pontas
+    de ferro, poça, geada, cascalho, fio com sinos e círculo de runas. O alçapão não tem gatilho: é o próprio buraco. Só a cor não bastava: vermelho, laranja e
     amarelo se confundem no escuro.
   - **Estados:** pisado, afunda e se apaga; desarmado, fica partido; nos dois, o sinal some. O não percebido só aparece depois da
     pisada. As marcas ficam até o grupo subir; no minimapa, só a ativa tem cor. A visão de cima, desligada, mantém os botões.
@@ -781,8 +795,11 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
     teto, à vista. O veneno solta uma fumaça verde que cobre a visão, menos as cartas; o gelo dá um clarão azul e o alarme,
     um dourado. Tempos em `src/ui/armadilhas.ts`.
   - **Jato, runa sombria e alçapão** (30/12): o jato não tem gatilho, só o chão queimado e a boca na parede; a chama segue o
-    mesmo relógio que o motor usa para queimar. A runa dá um clarão roxo, e a carta mostra a mana perdida em azul. Na queda, uma cena
-    de poço cobre a troca de andar; na volta, o buraco segue aberto no lugar.
+    mesmo relógio que o motor usa para queimar. A runa dá um clarão roxo, e a carta mostra a mana perdida em azul.
+  - **Alçapão é um buraco** (01/01/2027): percebido, o piso da passagem inteira está aberto, com paredes que somem no escuro e lascas
+    na beirada; gasto, tem três tábuas por cima. Na queda, o piso se parte (só se ninguém o percebeu), a vista se inclina e
+    desce até a beirada (0,75 s), o poço com a pedra do bioma passa pelos lados até o piso de baixo (1 s), e o grupo se levanta
+    no baque (`src/ui/alcapao.ts`). Antes eram um sinal de frestas e dobradiças no piso e uma figura parada de molduras.
   - **Cartas:** veneno e gelo têm ícone fora da luta e desde o primeiro momento dela.
   - Em jogo salvo antigo a armadilha pode estar longe das paredes: os espinhos saem do chão, em volta do gatilho.
   - Com "reduzir movimento", ficam só as marcas e os ícones, sem os golpes.
@@ -844,6 +861,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — caveiras** (31/12): têm testa larga, nariz, dentes um a um e mandíbula separada, em todos os biomas. Nas
   paredes do Abismo são demoníacas, com chifres, presas e brasa nos olhos; no chão, nas jaulas e nos nichos dele, são as
   comuns (`caveira` e `caveiraDemoniaca` em `src/ui/nichos/pecas.ts`).
+- **Decidido — caveiras quebradas** (01/01/2027): sem mandíbula, furada, rachada, sem o topo ou só metade. Numa pilha, parede ou
+  prateleira, metade delas sempre sai quebrada, de jeitos diferentes, menos a de só metade, que empilhada ficava estranha; a que está sozinha, metade das vezes. A da armadilha e a de olhos
+  acesos do ossuário ficam inteiras. Todo objeto com volume passou de 3 para 5 formas.
 - **Decidido — enfeites com volume** (27/12): na primeira pessoa, caixotes, barris, vasos, cogumelos, pedras, colunas,
   cristais, plantas e afins são modelos 3D de poucas faces, feitos por código (`src/ui/modelos.ts`), com texturas na
   escala de ponto das paredes. Ficam sempre encostados: os grandes nas salas, de preferência nos cantos, às vezes com
