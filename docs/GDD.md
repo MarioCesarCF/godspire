@@ -248,6 +248,8 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
 - **Decidido — a caçada não acompanhou o 81 a 100** (01/01/2027): os bandos do Abismo e do Salão usam os golpes novos, mas descem com 70% e
   90% da vida e do ataque de lá (`reforco`), para o 71 a 90 não endurecer junto. Vitória no 72 e no 78 com o grupo forte: 95–100% antes,
   90–100% agora; no 85, 100% nos dois. Sem o ajuste, o bando de 4 do Abismo caía para 3%.
+  Com mais golpes em área no 81 a 100 (mesmo dia), o `reforco` baixou para 65% no 71 a 80 e 70% no 81 a 90. Vitória com peças Épicas +5, 3
+  níveis abaixo: 97–100% no 78; no 82, 92/69% com Necromante e 100% com os outros grupos.
 - **Decidido — segredos:** um teste de PER por segredo, quando a tocha o alcança.
 - **Decidido — armadilhas** (27/12, `planos/armadilhas.md`): oito tipos (eram cinco até 30/12), que se acumulam conforme se sobe. São 2 por
   andar (4 do 91 em diante), em corredor, com o tipo sorteado pela semente do andar e no máximo uma pedra e um alçapão. Nenhuma fica em baú. Números em
@@ -598,6 +600,12 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   sementes antes, 40 depois), andares 82/85/88/92/95/98. Três Lendários e um Épico com peças Épicas, no nível do andar: de 100% em todos
   para 90/80/83/78/73/85%; os chefes do 90 e do 100 ficaram em 98%. Um Lendário e três Épicos com peças Raras, 3 níveis abaixo: no 85 e
   no 95, de 100 e 83% para 8 e 0%. Quem chega ao 81 abaixo do nível precisa subir antes.
+- **Decidido — mais dano em área no 81 a 100** (01/01/2027, `planos/avatar-e-area.md`): ainda fáceis para quem joga com peças +5. Os inimigos
+  comuns do Abismo e do Salão agora ferem o grupo todo em 2 de cada 3 ações, metade deles com dano físico (Chicote de Fogo, Varredura, Pisão) e
+  metade com mágico (Labareda, Chama Profana, Luz Cortante). O diabrete só usa Labareda. A Luz Cortante foi de 0,6 para 0,85. A força dos
+  biomas não mudou. Medido no andar completo (20 sementes, peças Épicas +5 encantadas, 5 elixires e poções): três Lendários e um Épico no nível
+  do andar, 85–100% no 83 e no 88 e 60–100% no 93 e no 98; dois Lendários e dois Épicos 3 níveis abaixo, 50–80% no 83 e 35–100% no 93 e no
+  98. Antes, 96–100% com o primeiro grupo. O Necromante é o que mais sofre; Paladino, dois magos e Druida ainda vencem quase sempre.
 - **Decidido — ataque básico** (30/12): devolve 5% da mana máxima ao acertar (`MANA_DO_ATAQUE`), e quem usa arma mágica
   bate com a Magia. Vale só para o grupo, e a descrição diz. Antes, o Berserker ficava sem mana na 4ª luta seguida.
 - **Decidido — buffs e debuffs** (30/12): medidos, vários rendiam menos que bater. Postura Defensiva, Grito de Guerra,
@@ -634,27 +642,28 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   Cavaleiro Infernal (81–90) e Sentinela (91–100), os que aplicam ferida. Do 70 ao 99, 1 em cada 3 guardiões da escada
   tem 4 inimigos em vez de 3 (os grandes chefes dos andares 70, 80, 90 e 100 não mudam). O jogador
   automático de `scripts/simular.ts`, que travava desde o movimento em tempo real, voltou a funcionar em 24/12.
-- **Decidido — Sentença Divina** (01/01/2027): o grande chefe do 100 vinha com só 3 inimigos e não derrubava ninguém de um grupo com
-  cura. O Avatar ganhou um golpe que mata na hora: sem defesa, esquiva nem vida que segure, em qualquer um de pé, sorteado, criaturas
-  inclusas. Custa 450 da mana dele (1.297 no andar 100), o que dá duas por luta, uma logo depois da outra: a segunda chega antes de
-  o Druida chamar o Espírito de novo, que ainda por cima só levanta uma pessoa por luta. Para compensar, a vida dele caiu 15%. Pesam mais quem revive (Druida, Sacerdote), quem invoca
-  e a Pena da Fênix, que passou a agir no meio da luta para servir a quem não tem nenhum dos dois.
-- **Medido — o Avatar** (01/01/2027, só a luta, 250 sementes, vida e mana cheias, com os 5 elixires): vitória sem / com a Pena da
-  Fênix. Peças +5 e encantadas, como as de quem chega ao fim da torre. "Médio": nível 98, três Lendários e um Épico, peças Épicas.
-  "Forte": nível 100, todos Lendários, peças Épicas e Lendárias.
+- **Decidido — Sentença Divina** (01/01/2027, `planos/avatar-e-area.md`): o Avatar tem um golpe que mata na hora: sem defesa, esquiva nem vida que
+  segure, em qualquer um de pé, sorteado, criaturas inclusas. Sai em 3 dos 12 primeiros turnos dele, sorteados a cada luta e nunca dois
+  seguidos (`sorteado`, em `inimigos.ts`); se a luta acaba antes, saem menos. Ele perdeu a cura, que alongava a luta até empatar, e ganhou 25%
+  de Ataque e Magia. Antes eram duas seguidas, e todo grupo com Druida vencia sempre. Pesam mais quem revive (Druida, Sacerdote), quem invoca
+  e a Pena da Fênix, que age no meio da luta para servir a quem não tem nenhum dos dois.
+- **Medido — o Avatar** (01/01/2027, só a luta, vida e mana cheias, os 5 elixires, nível 98, três Lendários e um Épico, peças Épicas +5
+  encantadas): vitória sem / com a Pena da Fênix. "Antes" e as alternativas com 200 sementes, com os ajudantes ainda sem os golpes novos;
+  "Agora" com 300, com eles.
 
-  | Grupo | Médio | Forte |
-  |---|---|---|
-  | Berserker, Assassino, Druida, Necromante | 100 / 100% | 100 / 100% |
-  | Cavaleiro, Assassino, Druida, Necromante | 100 / 100% | 100 / 100% |
-  | Paladino, Berserker, Feiticeiro, Druida | 100 / 100% | 100 / 100% |
-  | Cavaleiro, Assassino, Monge, Bruxo | 82 / 100% | 88 / 100% |
-  | Cavaleiro, Domador, Sacerdote, Necromante | 65 / 86% | 77 / 93% |
-  | Cavaleiro, Feiticeiro, Sacerdote, Assassino | 60 / 93% | 84 / 99% |
-  | Paladino, Berserker, Atirador, Feiticeiro | 2 / 52% | 27 / 86% |
+  | Grupo | Antes | Antes, +50% de ataque | Antes, 3 ajudantes | Agora |
+  |---|---|---|---|---|
+  | Paladino, Berserker, Feiticeiro, Druida | 100 / 100% | 94 / 100% | 90 / 100% | 85 / 99% |
+  | Paladino, Berserker, Necromante, Druida | 100 / 100% | 88 / 100% | 73 / 100% | 59 / 90% |
+  | Paladino, Feiticeiro, Bruxo, Druida | 100 / 100% | 100 / 100% | 100 / 100% | 97 / 100% |
+  | Cavaleiro, Feiticeiro, Sacerdote, Assassino | 61 / 93% | 54 / 83% | 53 / 87% | 47 / 74% |
+  | Cavaleiro, Assassino, Monge, Bruxo | 84 / 99% | 62 / 99% | 63 / 99% | 56 / 92% |
+  | Paladino, Berserker, Atirador, Feiticeiro | 30 / 82% | 11 / 60% | 7 / 38% | 20 / 45% |
 
-  Com peças até +2 e sem encantar, o grupo com Druida fica entre 91 e 99%, e o sem clérigo em 0%, ou 9% com a Pena. Aceito pelo
-  usuário: a Pena é o caminho de quem não cura nem revive.
+  Só as sentenças sorteadas apertam os grupos com Druida sem fechar a porta a quem não revive. Três ajudantes junto com elas derrubavam o
+  grupo com Necromante para 9%.
+- **Proposto — restrições por bioma** (01/01/2027, `planos/restricoes-por-bioma.md`): andar custa vida ou mana, ou o bioma tira atributos.
+  Medido, não implementado.
 
 ## 10. Cidade
 

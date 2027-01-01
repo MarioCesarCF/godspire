@@ -325,15 +325,14 @@ const DE_INIMIGOS: Habilidade[] = [
   ativa('chuva_infernal', 'Chuva Infernal', 10, 'todos_inimigos', dano('magico', 0.95)),
   // Ferem todos e cortam a cura de todos: curar só a frente não segura mais a luta (GDD §9, 01/01).
   ativa('chama_profana', 'Chama Profana', 7, 'todos_inimigos', dano('magico', 0.6), ferida(0.5, 2)),
-  ativa('luz_cortante', 'Luz Cortante', 7, 'todos_inimigos', dano('magico', 0.6), ferida(0.5, 2)),
+  ativa('luz_cortante', 'Luz Cortante', 7, 'todos_inimigos', dano('magico', 0.85), ferida(0.5, 2)),
   ativa('varredura', 'Varredura', 7, 'todos_inimigos', dano('fisico', 0.7)),
   ativa('espada_de_luz', 'Espada de Luz', 5, 'primeiro_inimigo', dano('magico', 1.3)),
   ativa('canto_celeste', 'Canto Celeste', 7, 'todos_aliados', mod('atq', 0.15, 3), mod('atm', 0.15, 3)),
   ativa('fogo_sagrado', 'Fogo Sagrado', 9, 'todos_inimigos', dano('magico', 0.9)),
   ativa('juizo_final', 'Juízo Final', 11, 'todos_inimigos', dano('magico', 1.0), mod('def', -0.1, 2)),
-  // Mata qualquer um, criatura inclusa. A mana do Avatar paga duas por luta: é ela que limita o golpe (GDD §9, 01/01).
-  ativa('sentenca_divina', 'Sentença Divina', 450, 'inimigo_qualquer', { tipo: 'fulminar' }),
-  ativa('graca_divina', 'Graça Divina', 12, 'todos_aliados', cura(0.6)),
+  // Mata qualquer um, criatura inclusa. Quantas vezes sai por luta está em `sorteado`, no Avatar (GDD §9, 01/01).
+  ativa('sentenca_divina', 'Sentença Divina', 20, 'inimigo_qualquer', { tipo: 'fulminar' }),
 ];
 export const IDS_DE_INIMIGOS = DE_INIMIGOS.map((h) => h.id);
 

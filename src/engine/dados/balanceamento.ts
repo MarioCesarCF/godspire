@@ -359,8 +359,8 @@ export const INVASORES = {
     vulcao: { chancePorAndar: 0.02, biomasAcima: 1, reforco: 0.93 },
     cidadela: { chancePorAndar: 0.03, biomasAcima: 1, reforco: 1.1 },
     // Abaixo de 1: o Abismo e o Salão ficaram mais fortes para os andares deles, não para quem desce de lá.
-    elfos: { chancePorAndar: 0.04, biomasAcima: 1, reforco: 0.7 },
-    abismo: { chancePorAndar: 0.05, biomasAcima: 1, reforco: 0.9 },
+    elfos: { chancePorAndar: 0.04, biomasAcima: 1, reforco: 0.65 },
+    abismo: { chancePorAndar: 0.05, biomasAcima: 1, reforco: 0.7 },
     // Acima não há ninguém: vem o Reflexo, a cópia do próprio grupo.
     deuses: { chancePorAndar: 0.06, biomasAcima: 0, reforco: 1 },
   } as Partial<Record<BiomaId, { chancePorAndar: number; biomasAcima: number; reforco: number }>>,

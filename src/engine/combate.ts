@@ -34,8 +34,8 @@ export interface EntradaCombate {
 export function executarCombate(entrada: EntradaCombate): ResultadoCombate {
   const rng = criarRng(entrada.semente);
   const combatentes = [
-    ...entrada.aliados.map((f) => criarCombatente(f, 'aliado')),
-    ...entrada.inimigos.map((f) => criarCombatente(f, 'inimigo')),
+    ...entrada.aliados.map((f) => criarCombatente(f, 'aliado', rng)),
+    ...entrada.inimigos.map((f) => criarCombatente(f, 'inimigo', rng)),
   ];
   if (entrada.inimigosPrimeiro) {
     for (const c of combatentes) if (c.lado === 'inimigo') c.proximaAcao = 0;
@@ -74,7 +74,7 @@ function efeitosTrazidos(c: Combatente): EventoCombate[] {
   ];
 }
 
-function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
+function criarCombatente(ficha: FichaCombatente, lado: Lado, rng: Rng): Combatente {
   const passivas = [...(ficha.passivas ?? []).map((id) => buscarHabilidade(id, 'passiva')), ...(ficha.passivasExtras ?? [])];
   const base = aplicarPassivasDeAtributo(ficha.atributos, passivas);
   const combatente: Combatente = {
@@ -86,6 +86,8 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
     pm: Math.min(ficha.pmAtual ?? base.pm, base.pm),
     sequencia: ficha.sequencia.length > 0 ? [...ficha.sequencia] : [ficha.basico ?? ATAQUE_BASICO],
     posicaoSequencia: 0,
+    turno: 0,
+    ...(ficha.sorteado && { sorteado: { habilidade: ficha.sorteado.habilidade, em: turnosSorteados(rng, ficha.sorteado) } }),
     basico: ficha.basico ?? ATAQUE_BASICO,
     proximaAcao: 0,
     modificadores: (ficha.modificadores ?? []).map((m) => ({ ...m })),
@@ -98,6 +100,12 @@ function criarCombatente(ficha: FichaCombatente, lado: Lado): Combatente {
   };
   combatente.proximaAcao = intervaloAcao(atributoEfetivo(combatente, 'agi'));
   return combatente;
+}
+
+/** Sorteia entre menos turnos e depois abre um de folga entre eles: nunca caem dois seguidos. */
+function turnosSorteados(rng: Rng, { vezes, turnos }: NonNullable<FichaCombatente['sorteado']>): number[] {
+  const opcoes = Array.from({ length: turnos - vezes + 1 }, (_, i) => i);
+  return rng.embaralhar(opcoes).slice(0, vezes).sort((a, b) => a - b).map((t, i) => t + i);
 }
 
 export function aplicarPassivasDeAtributo(
@@ -159,8 +167,7 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
     return;
   }
 
-  const id = ator.sequencia[ator.posicaoSequencia % ator.sequencia.length] ?? ator.basico;
-  ator.posicaoSequencia++;
+  const id = proximoGolpe(ator);
   const { habilidade, semPm } = escolherHabilidade(ator, id);
   ator.pm -= habilidade.custoPm;
   log.push({ tipo: 'acao', tempo: ator.proximaAcao, ator: ator.id, habilidade: habilidade.id, semPm });
@@ -181,6 +188,12 @@ function agirTurno(ator: Combatente, cs: Combatente[], rng: Rng, log: EventoComb
   }
 
   ator.proximaAcao += intervaloAcao(atributoEfetivo(ator, 'agi'));
+}
+
+/** O golpe sorteado entra no meio da sequência, que segue de onde estava. */
+function proximoGolpe(ator: Combatente): string {
+  if (ator.sorteado?.em.includes(ator.turno++)) return ator.sorteado.habilidade;
+  return ator.sequencia[ator.posicaoSequencia++ % ator.sequencia.length] ?? ator.basico;
 }
 
 /** Cada veneno tira PV no início do turno da vítima e pode derrubá-la antes de agir. */
@@ -300,6 +313,7 @@ function invocar(ator: Combatente, id: CriaturaId, cs: Combatente[], log: Evento
       pm: 0,
       sequencia: [...sequencia],
       posicaoSequencia: 0,
+      turno: 0,
       basico: ATAQUE_BASICO,
       proximaAcao: 0,
       modificadores: [],

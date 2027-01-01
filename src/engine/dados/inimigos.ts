@@ -399,14 +399,14 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   diabrete_rubro: {
     nome: 'Diabrete Rubro',
     atributos: { pv: 32, pm: 20, atq: 10, def: 7, atm: 13, defm: 7, agi: 18, per: 10, sor: 7 },
-    sequencia: ['labareda', 'ataque', 'labareda'],
+    sequencia: ['labareda'],
     fraqueza: 'gelo',
     xp: 9,
   },
   diabo_vermelho: {
     nome: 'Diabo Vermelho',
     atributos: { pv: 70, pm: 14, atq: 17, def: 11, atm: 6, defm: 8, agi: 11, per: 8, sor: 6 },
-    sequencia: ['ataque', 'chicote_de_fogo', 'golpe_pesado'],
+    sequencia: ['chicote_de_fogo', 'golpe_pesado', 'chicote_de_fogo'],
     fraqueza: 'luz',
     resistencia: 'fogo',
     xp: 12,
@@ -414,7 +414,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   carrasco: {
     nome: 'Carrasco',
     atributos: { pv: 85, pm: 12, atq: 19, def: 12, atm: 0, defm: 6, agi: 7, per: 6, sor: 4 },
-    sequencia: ['decapitar', 'varredura', 'ataque'],
+    sequencia: ['varredura', 'decapitar', 'varredura'],
     fraqueza: 'luz',
     resistencia: 'fogo',
     xp: 14,
@@ -430,7 +430,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   demonio_das_chamas: {
     nome: 'Demônio das Chamas',
     atributos: { pv: 230, pm: 60, atq: 20, def: 13, atm: 15, defm: 10, agi: 10, per: 8, sor: 6 },
-    sequencia: ['chicote_de_fogo', 'golpe_pesado', 'labareda', 'ataque'],
+    sequencia: ['chicote_de_fogo', 'labareda', 'golpe_pesado', 'chicote_de_fogo', 'labareda'],
     fraqueza: 'luz',
     resistencia: 'fogo',
     xp: 60,
@@ -448,7 +448,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   anjo: {
     nome: 'Anjo',
     atributos: { pv: 55, pm: 30, atq: 14, def: 10, atm: 12, defm: 12, agi: 13, per: 10, sor: 8 },
-    sequencia: ['lanca_celeste', 'luz_cortante', 'curar_inimigo'],
+    sequencia: ['luz_cortante', 'lanca_celeste', 'luz_cortante', 'curar_inimigo'],
     fraqueza: 'veneno',
     resistencia: 'luz',
     xp: 13,
@@ -456,7 +456,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   querubim: {
     nome: 'Querubim',
     atributos: { pv: 36, pm: 30, atq: 8, def: 6, atm: 14, defm: 10, agi: 17, per: 10, sor: 8 },
-    sequencia: ['canto_celeste', 'luz_cortante', 'seta_magica'],
+    sequencia: ['canto_celeste', 'luz_cortante', 'luz_cortante'],
     fraqueza: 'gelo',
     resistencia: 'luz',
     xp: 11,
@@ -464,7 +464,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   sentinela: {
     nome: 'Sentinela',
     atributos: { pv: 80, pm: 12, atq: 16, def: 15, atm: 4, defm: 12, agi: 7, per: 8, sor: 4 },
-    sequencia: ['golpe_dilacerante', 'varredura', 'ataque'],
+    sequencia: ['pisao', 'golpe_dilacerante', 'pisao'],
     fraqueza: 'raio',
     resistencia: 'luz',
     xp: 14,
@@ -472,7 +472,7 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   touro_sagrado: {
     nome: 'Touro Sagrado',
     atributos: { pv: 95, pm: 14, atq: 20, def: 11, atm: 0, defm: 7, agi: 9, per: 6, sor: 4 },
-    sequencia: ['investida', 'ataque', 'pisao'],
+    sequencia: ['pisao', 'investida', 'pisao'],
     fraqueza: 'fogo',
     resistencia: 'luz',
     xp: 14,
@@ -480,16 +480,17 @@ export const INIMIGOS: Record<string, ModeloInimigo> = {
   serafim: {
     nome: 'Serafim',
     atributos: { pv: 240, pm: 80, atq: 18, def: 13, atm: 18, defm: 14, agi: 13, per: 10, sor: 8 },
-    sequencia: ['fogo_sagrado', 'espada_de_luz', 'canto_celeste', 'ataque'],
+    sequencia: ['fogo_sagrado', 'espada_de_luz', 'fogo_sagrado', 'canto_celeste'],
     fraqueza: 'raio',
     resistencia: 'luz',
     xp: 60,
   },
   avatar_dos_deuses: {
     nome: 'Avatar dos Deuses',
-    atributos: { pv: 336, pm: 200, atq: 15, def: 13, atm: 16, defm: 13, agi: 12, per: 12, sor: 10 },
-    // Duas sentenças seguidas: quem revive precisa aguentar a segunda antes de se refazer.
-    sequencia: ['juizo_final', 'sentenca_divina', 'sentenca_divina', 'graca_divina', 'fogo_sagrado'],
+    atributos: { pv: 336, pm: 200, atq: 19, def: 13, atm: 20, defm: 13, agi: 12, per: 12, sor: 10 },
+    // Não se cura: com cura, a luta longa empatava.
+    sequencia: ['juizo_final', 'fogo_sagrado', 'espada_de_luz', 'fogo_sagrado'],
+    sorteado: { habilidade: 'sentenca_divina', vezes: 3, turnos: 12 },
     resistencia: 'luz',
     xp: 150,
   },
@@ -508,7 +509,7 @@ const escalar = (valor: number, taxa: number, andar: number, fator: number): num
   Math.round(valor * (1 + taxa * (andar - 1) ** EXPOENTE_INIMIGO) * fator);
 
 export function inimigo(chave: string, sufixo = '', andar = 1): FichaCombatente {
-  const { nome, atributos: doPrimeiroAndar, sequencia, fraqueza, resistencia } = modeloDe(chave);
+  const { nome, atributos: doPrimeiroAndar, sequencia, sorteado, fraqueza, resistencia } = modeloDe(chave);
   const { forca } = biomaDoAndar(andar);
   const atributos = { ...doPrimeiroAndar };
   for (const a of Object.keys(atributos) as Atributo[]) {
@@ -519,6 +520,7 @@ export function inimigo(chave: string, sufixo = '', andar = 1): FichaCombatente 
     nome: sufixo ? `${nome} ${sufixo}` : nome,
     atributos,
     sequencia: [...sequencia],
+    ...(sorteado && { sorteado }),
     ...(fraqueza && { fraqueza }),
     ...(resistencia && { resistencia }),
   };

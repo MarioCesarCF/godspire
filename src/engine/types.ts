@@ -222,6 +222,8 @@ export interface FichaCombatente {
   atributos: Atributos;
   /** Ids de habilidades ativas, repetidos em loop. */
   sequencia: string[];
+  /** Golpe fora da sequência: sai em `vezes` turnos sorteados entre os `turnos` primeiros, nunca dois seguidos. */
+  sorteado?: { habilidade: string; vezes: number; turnos: number };
   /** O golpe de quando falta PM; ausente, o Ataque comum. */
   basico?: string;
   /** Ids das passivas equipadas. */
@@ -267,6 +269,9 @@ export interface Combatente {
   pm: number;
   sequencia: string[];
   posicaoSequencia: number;
+  /** Os turnos próprios, contados de 0, em que sai o golpe sorteado. */
+  sorteado?: { habilidade: string; em: number[] };
+  turno: number;
   basico: string;
   proximaAcao: number;
   modificadores: Modificador[];

@@ -563,6 +563,21 @@ describe('Sentença Divina e Pena da Fênix', () => {
     for (const c of r.combatentes.filter((x) => x.lado === 'aliado')) expect(c.pv === 0).toBe(mortos.includes(c.id));
   });
 
+  it('sorteada: três vezes nos turnos combinados, nunca seguidas e em turnos que mudam de luta para luta', () => {
+    const avatar = { ...ficha('deus', { pv: 1_000_000, pm: 1000, atq: 0, agi: 50 }), sorteado: { habilidade: 'sentenca_divina', vezes: 3, turnos: 12 } };
+    const vistos = new Set<string>();
+    for (let semente = 1; semente <= 60; semente++) {
+      const r = executarCombate({ aliados: ['a', 'b', 'c', 'd'].map((id) => parado(id)), inimigos: [avatar], semente });
+      const golpes = r.log.flatMap((e) => (e.tipo === 'acao' && e.ator === 'deus' ? [e.habilidade] : []));
+      const em = golpes.flatMap((h, i) => (h === 'sentenca_divina' ? [i] : []));
+      expect(em).toHaveLength(3);
+      expect(Math.max(...em)).toBeLessThan(12);
+      for (const i of em) expect(em).not.toContain(i + 1);
+      vistos.add(em.join());
+    }
+    expect(vistos.size).toBeGreaterThan(20);
+  });
+
   it('sorteia entre todos de pé, criatura inclusa', () => {
     const alvos = new Set<string>();
     for (let semente = 1; semente <= 60; semente++) {
