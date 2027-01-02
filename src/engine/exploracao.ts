@@ -110,7 +110,10 @@ export function casasIluminadas(e: EstadoIncursao, raio: number): Ponto[] {
   return casas;
 }
 
-/** Linha de Bresenham; só as casas intermediárias bloqueiam, então a parede em si é vista. */
+/**
+ * Linha de Bresenham; só as casas intermediárias bloqueiam, então a parede em si é vista. Entre duas paredes que só se
+ * tocam na quina não se vê: mostraria o corredor de uma sala secreta ainda não achada.
+ */
 export function temLinhaDeVisao(e: EstadoIncursao, de: Ponto, ate: Ponto): boolean {
   const dx = Math.abs(ate.x - de.x);
   const dy = -Math.abs(ate.y - de.y);
@@ -118,6 +121,7 @@ export function temLinhaDeVisao(e: EstadoIncursao, de: Ponto, ate: Ponto): boole
   let erro = dx + dy;
   while (!mesmoPonto(p, ate)) {
     if (!mesmoPonto(p, de) && !aberta(e, p)) return false;
+    const antes = { ...p };
     const dobro = 2 * erro;
     if (dobro >= dy) {
       erro += dy;
@@ -127,6 +131,8 @@ export function temLinhaDeVisao(e: EstadoIncursao, de: Ponto, ate: Ponto): boole
       erro += dx;
       p.y += Math.sign(ate.y - de.y);
     }
+    const naDiagonal = p.x !== antes.x && p.y !== antes.y;
+    if (naDiagonal && aberta(e, p) && !aberta(e, { x: p.x, y: antes.y }) && !aberta(e, { x: antes.x, y: p.y })) return false;
   }
   return true;
 }

@@ -111,6 +111,9 @@ saída voluntária ou morte → cidade. Morte custa o que se achou na incursão 
   grupo, cortado pelas paredes. Batedor (Arqueiro) soma 1 casa (7 × 7); Olhos de Lince (Explorador) dobra o raio,
   já com o Batedor (9 × 9 sozinho, 13 × 13 com ele). Era raio 5, +2 e +3: dava para ver a sala inteira da porta, e
   agora é preciso andar por ela para achar o que tem.
+- **Decidido — a luz não passa pela quina** (02/01/2027): entre duas paredes que só se tocam na ponta não se vê nem se é
+  visto. Antes, o mapa mostrava chão da sala secreta sem a porta ter sido achada (40 de 270 andares do primeiro bioma com
+  sala secreta). Vale para a tocha, as luzes do andar e os inimigos que perseguem.
 - **Decidido:** o jogador escolhe a direção; o conteúdo aparece conforme se aproxima: monstros,
   baús, armadilhas, portas secretas, emboscadas, aventureiros perdidos, descanso, boss.
 - **Decidido — mapa:** grade de 32×32 com 8 a 12 salas pequenas e corredores; do andar 91 em diante, 40×40 com 12 a 17

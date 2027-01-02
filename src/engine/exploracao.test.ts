@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { heroi, incursaoEm, mapaDe, tudoRevelado } from './cenario-teste';
 import { raioDaTocha } from './eventos';
 import { assentos, caminho, casasIluminadas, transitavel } from './exploracao';
+import { passosDesde } from './grade';
+import { CHAO, gerarMapa, indiceDe, pontoDe } from './mapa';
 import { agir, podeDescansar, podePreparar } from './incursao';
 import type { EventoMapa } from './types';
 
@@ -14,6 +16,33 @@ describe('tocha', () => {
     const casas = casasIluminadas(e, 5);
     expect(casas).toContainEqual({ x: 3, y: 1 });
     expect(casas).not.toContainEqual({ x: 4, y: 1 });
+  });
+
+  it('não passa entre duas paredes que só se tocam na quina, mas mostra a parede do canto', () => {
+    const fechada = casasIluminadas(incursaoEm(mapaDe(['#####', '#.###', '##..#', '#####'], inicio)), 3);
+    expect(fechada).not.toContainEqual({ x: 2, y: 2 });
+    expect(fechada).not.toContainEqual({ x: 3, y: 2 });
+    expect(fechada).toContainEqual({ x: 0, y: 0 });
+    const comUmLado = casasIluminadas(incursaoEm(mapaDe(['#####', '#..##', '##..#', '#####'], inicio)), 3);
+    expect(comUmLado).toContainEqual({ x: 2, y: 2 });
+  });
+
+  it('não mostra chão de sala secreta antes de a porta ser achada', () => {
+    let comSecreta = 0;
+    for (let semente = 1; semente <= 30; semente++) {
+      for (const andar of [1, 4, 9]) {
+        const mapa = gerarMapa(semente * 7919, andar);
+        if (!mapa.eventos.some((ev) => ev.tipo === 'porta_secreta')) continue;
+        comSecreta++;
+        const e = incursaoEm(mapa);
+        const conhecido = passosDesde(mapa.casas.map((l) => [...l]), mapa.entrada);
+        for (const i of conhecido.keys()) {
+          const vistas = casasIluminadas({ ...e, posicao: pontoDe(mapa.lado, i) }, 3).filter((p) => mapa.casas[p.y]?.[p.x] === CHAO);
+          expect(vistas.every((p) => conhecido.has(indiceDe(mapa.lado, p)))).toBe(true);
+        }
+      }
+    }
+    expect(comSecreta).toBeGreaterThan(20);
   });
 
   it('Batedor de pé aumenta o raio; caído, não', () => {
